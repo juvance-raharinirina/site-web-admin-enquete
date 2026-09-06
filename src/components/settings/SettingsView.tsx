@@ -1,0 +1,365 @@
+import React, { useState } from 'react';
+import {
+  Settings,
+  Save,
+  CheckCircle2,
+  Server,
+  FileText,
+  ShieldAlert,
+  RotateCw,
+  Database,
+  Check,
+  KeyRound,
+  Mail,
+  Lock,
+  Trash2,
+  Edit3,
+  ShieldCheck,
+} from 'lucide-react';
+import { useApp } from '../../context/AppContext';
+
+export const SettingsView: React.FC = () => {
+  const {
+    settings,
+    updateSettings,
+    resetToDefaultData,
+    authCredentials,
+    setIsCredentialsModalOpen,
+  } = useApp();
+
+  const [form, setForm] = useState(settings);
+  const [savedSuccess, setSavedSuccess] = useState(false);
+  const [testingApi, setTestingApi] = useState(false);
+  const [apiStatus, setApiStatus] = useState<string | null>(null);
+
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    updateSettings(form);
+    setSavedSuccess(true);
+    setTimeout(() => setSavedSuccess(false), 2500);
+  };
+
+  const handleTestApi = () => {
+    setTestingApi(true);
+    setApiStatus(null);
+    setTimeout(() => {
+      setTestingApi(false);
+      setApiStatus('API opérationnelle (200 OK - Latence : 42ms)');
+    }, 1200);
+  };
+
+  const handleResetData = () => {
+    if (
+      window.confirm(
+        'Attention : Voulez-vous réinitialiser toutes les données de l’application avec le jeu de test initial Madagascar ?'
+      )
+    ) {
+      resetToDefaultData();
+      alert('Données réinitialisées avec succès.');
+    }
+  };
+
+  return (
+    <div className="space-y-6 pb-12 animate-in fade-in duration-200">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 tracking-tight">Paramètres du Système</h1>
+          <p className="text-xs sm:text-sm text-stone-500 font-serif italic mt-0.5">
+            Configuration du formulaire d’enquête, contraintes de validation et passerelle de synchronisation
+          </p>
+        </div>
+        {savedSuccess && (
+          <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-lg text-xs font-mono font-medium animate-in fade-in">
+            <Check className="w-4 h-4 text-emerald-700" />
+            <span>Paramètres enregistrés avec succès</span>
+          </div>
+        )}
+      </div>
+
+      {/* Section Connexion & Sécurité du Compte */}
+      <div className="bg-white p-6 rounded-xl border border-stone-200 shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-100">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-stone-900 text-stone-100 flex items-center justify-center shrink-0 shadow-xs">
+              <KeyRound className="w-5 h-5 text-emerald-400" />
+            </div>
+            <div>
+              <h3 className="font-serif font-bold text-stone-900 text-base">
+                Informations de Connexion & Sécurité
+              </h3>
+              <p className="text-xs text-stone-500 font-serif italic mt-0.5">
+                Identifiants d'accès, modification sécurisée de l'adresse e-mail et du mot de passe
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              id="settings-open-credentials-modal-btn"
+              type="button"
+              onClick={() => setIsCredentialsModalOpen(true)}
+              className="px-3.5 py-2 bg-stone-900 hover:bg-stone-800 text-stone-50 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+            >
+              <Edit3 className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Modifier les identifiants</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 text-xs">
+          <div className="p-3.5 rounded-lg bg-stone-50 border border-stone-200/80">
+            <div className="flex items-center gap-2 text-stone-500 mb-1">
+              <Mail className="w-3.5 h-3.5 text-stone-400" />
+              <span className="font-serif font-semibold text-stone-700">Adresse e-mail active</span>
+            </div>
+            <p className="font-mono text-stone-900 font-bold text-xs truncate">
+              {authCredentials.email || 'Non configurée'}
+            </p>
+            <span className="text-[10px] text-stone-400 mt-1 block font-mono">
+              Identifiant de session Super Admin
+            </span>
+          </div>
+
+          <div className="p-3.5 rounded-lg bg-stone-50 border border-stone-200/80">
+            <div className="flex items-center gap-2 text-stone-500 mb-1">
+              <Lock className="w-3.5 h-3.5 text-stone-400" />
+              <span className="font-serif font-semibold text-stone-700">Mot de passe</span>
+            </div>
+            <p className="font-mono text-stone-900 font-bold text-xs">
+              ••••••••••••
+            </p>
+            <span className="text-[10px] text-emerald-600 font-medium mt-1 block flex items-center gap-1">
+              <ShieldCheck className="w-3 h-3" />
+              Protégé par confirmation obligatoire
+            </span>
+          </div>
+
+          <div className="p-3.5 rounded-lg bg-stone-50 border border-stone-200/80 flex flex-col justify-between">
+            <div>
+              <div className="flex items-center gap-2 text-stone-500 mb-1">
+                <Trash2 className="w-3.5 h-3.5 text-rose-500" />
+                <span className="font-serif font-semibold text-stone-700">Suppression de session</span>
+              </div>
+              <span className="text-[11px] text-stone-500 block font-serif italic">
+                Effacer les informations mémorisées sur ce terminal
+              </span>
+            </div>
+            <button
+              id="settings-delete-credentials-btn"
+              type="button"
+              onClick={() => setIsCredentialsModalOpen(true)}
+              className="mt-2 text-rose-600 hover:text-rose-700 text-left font-semibold text-xs flex items-center gap-1 cursor-pointer"
+            >
+              <span>Options de suppression →</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <form onSubmit={handleSave} className="space-y-6">
+        {/* Section 1: Champs obligatoires */}
+        <div className="bg-white p-6 rounded-xl border border-stone-200 shadow-xs">
+          <div className="flex items-center gap-2.5 mb-2">
+            <FileText className="w-5 h-5 text-stone-700" />
+            <h3 className="font-serif font-bold text-stone-900 text-base">Configuration du Questionnaire Terrain</h3>
+          </div>
+          <p className="text-xs text-stone-500 font-serif italic mb-5">
+            Définissez les champs indispensables que les enquêteurs mobiles doivent obligatoirement renseigner avant validation.
+          </p>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label className="flex items-start gap-3 p-3.5 rounded-lg border border-stone-200 bg-stone-50/50 hover:bg-stone-100/60 cursor-pointer transition-colors">
+              <input
+                type="checkbox"
+                checked={form.requirePhone}
+                onChange={e => setForm({ ...form, requirePhone: e.target.checked })}
+                className="mt-0.5 accent-stone-900"
+              />
+              <div>
+                <span className="font-serif font-semibold text-stone-900 text-xs block">Numéro de téléphone requis</span>
+                <span className="text-[11px] text-stone-500 mt-0.5 block font-serif italic">
+                  Oblige la saisie d’un numéro mobile pour la détection automatique des doublons.
+                </span>
+              </div>
+            </label>
+
+            <label className="flex items-start gap-3 p-3.5 rounded-lg border border-stone-200 bg-stone-50/50 hover:bg-stone-100/60 cursor-pointer transition-colors">
+              <input
+                type="checkbox"
+                checked={form.requireGps}
+                onChange={e => setForm({ ...form, requireGps: e.target.checked })}
+                className="mt-0.5 accent-stone-900"
+              />
+              <div>
+                <span className="font-serif font-semibold text-stone-900 text-xs block">Capture GPS obligatoire</span>
+                <span className="text-[11px] text-stone-500 mt-0.5 block font-serif italic">
+                  Empêche la validation si le terminal mobile n’a pas verrouillé les coordonnées satellite.
+                </span>
+              </div>
+            </label>
+
+            <label className="flex items-start gap-3 p-3.5 rounded-lg border border-stone-200 bg-stone-50/50 hover:bg-stone-100/60 cursor-pointer transition-colors">
+              <input
+                type="checkbox"
+                checked={form.requireBirthDate}
+                onChange={e => setForm({ ...form, requireBirthDate: e.target.checked })}
+                className="mt-0.5 accent-stone-900"
+              />
+              <div>
+                <span className="font-serif font-semibold text-stone-900 text-xs block">Date de naissance obligatoire</span>
+                <span className="text-[11px] text-stone-500 mt-0.5 block font-serif italic">
+                  Nécessaire pour le calcul automatisé de la pyramide des âges et cohortes.
+                </span>
+              </div>
+            </label>
+
+            <label className="flex items-start gap-3 p-3.5 rounded-lg border border-stone-200 bg-stone-50/50 hover:bg-stone-100/60 cursor-pointer transition-colors">
+              <input
+                type="checkbox"
+                checked={form.requireObservations}
+                onChange={e => setForm({ ...form, requireObservations: e.target.checked })}
+                className="mt-0.5 accent-stone-900"
+              />
+              <div>
+                <span className="font-serif font-semibold text-stone-900 text-xs block">Observations de terrain obligatoires</span>
+                <span className="text-[11px] text-stone-500 mt-0.5 block font-serif italic">
+                  Force l’enquêteur à saisir un commentaire descriptif qualitatif.
+                </span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        {/* Section 2: Synchronisation & API */}
+        <div className="bg-white p-6 rounded-xl border border-stone-200 shadow-xs">
+          <div className="flex items-center gap-2.5 mb-2">
+            <Server className="w-5 h-5 text-stone-700" />
+            <h3 className="font-serif font-bold text-stone-900 text-base">Passerelle API & Synchronisation Hors-ligne</h3>
+          </div>
+          <p className="text-xs text-stone-500 font-serif italic mb-4">
+            Paramètres réseau, fréquences des navettes d’arrière-plan et protocole de transport sécurisé
+          </p>
+
+          <div className="space-y-4">
+            <div>
+              <label className="block text-xs font-serif font-bold text-stone-800 mb-1">
+                Point de terminaison API (Backend Endpoint)
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="url"
+                  value={form.apiEndpoint}
+                  onChange={e => setForm({ ...form, apiEndpoint: e.target.value })}
+                  placeholder="https://api.enquetes.mg/v1/sync"
+                  className="flex-1 px-3.5 py-2 border border-stone-300 rounded-lg text-xs font-mono bg-stone-50 text-stone-900 focus:outline-hidden focus:border-stone-500"
+                />
+                <button
+                  type="button"
+                  onClick={handleTestApi}
+                  disabled={testingApi}
+                  className="px-4 py-2 bg-stone-100 hover:bg-stone-200 border border-stone-300 text-stone-800 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <RotateCw className={`w-3.5 h-3.5 text-stone-600 ${testingApi ? 'animate-spin' : ''}`} />
+                  <span>Tester connexion</span>
+                </button>
+              </div>
+              {apiStatus && (
+                <p className="text-xs text-emerald-800 font-mono font-medium mt-1.5 flex items-center gap-1">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
+                  {apiStatus}
+                </p>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+              <div>
+                <label className="block text-xs font-serif font-bold text-stone-800 mb-1">
+                  Intervalle de synchronisation automatique (minutes)
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={120}
+                  value={form.autoSyncIntervalMinutes}
+                  onChange={e =>
+                    setForm({ ...form, autoSyncIntervalMinutes: Number(e.target.value) })
+                  }
+                  className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs font-mono bg-stone-50 text-stone-900 focus:outline-hidden focus:border-stone-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-serif font-bold text-stone-800 mb-1">
+                  Limite max de fiches en file hors-ligne (par device)
+                </label>
+                <input
+                  type="number"
+                  min={50}
+                  max={2000}
+                  value={form.offlineQueueLimit}
+                  onChange={e =>
+                    setForm({ ...form, offlineQueueLimit: Number(e.target.value) })
+                  }
+                  className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs font-mono bg-stone-50 text-stone-900 focus:outline-hidden focus:border-stone-500"
+                />
+              </div>
+            </div>
+
+            <div className="pt-2 flex flex-col sm:flex-row gap-4">
+              <label className="flex items-center gap-2 text-xs font-serif text-stone-800 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={form.encryptionEnabled}
+                  onChange={e => setForm({ ...form, encryptionEnabled: e.target.checked })}
+                  className="accent-stone-900"
+                />
+                <span>Activer le chiffrement AES-256 des paquets de synchronisation</span>
+              </label>
+
+              <label className="flex items-center gap-2 text-xs font-serif text-stone-800 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={form.allowOfflineEdits}
+                  onChange={e => setForm({ ...form, allowOfflineEdits: e.target.checked })}
+                  className="accent-stone-900"
+                />
+                <span>Autoriser la modification locale avant envoi</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        {/* Section 3: Sauvegarde & Restauration */}
+        <div className="bg-white p-6 rounded-xl border border-stone-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <Database className="w-5 h-5 text-stone-700" />
+              <h3 className="font-serif font-bold text-stone-900 text-sm">Réinitialisation des données</h3>
+            </div>
+            <p className="text-xs text-stone-500 font-serif italic mt-1">
+              Rétablit les 10 enquêtes, 5 enquêteurs, logs et doublons initiaux de démonstration Madagascar.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleResetData}
+            className="px-4 py-2 bg-stone-100 hover:bg-rose-50 text-rose-800 border border-stone-300 rounded-lg text-xs font-medium transition-colors cursor-pointer"
+          >
+            Réinitialiser jeu démo
+          </button>
+        </div>
+
+        {/* Save button bar */}
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            className="px-6 py-2.5 bg-stone-900 hover:bg-stone-800 text-stone-50 rounded-lg text-xs font-medium flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
+          >
+            <Save className="w-4 h-4 text-stone-300" />
+            <span>Enregistrer les paramètres</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+};

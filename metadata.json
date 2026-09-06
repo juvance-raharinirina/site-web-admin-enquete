@@ -1,0 +1,6 @@
+{
+  "name": "Enquêtes Terrain - Admin Dashboard",
+  "description": "Interface d'administration pour la collecte de données terrain, le suivi de synchronisation hors ligne et la gestion des doublons.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
