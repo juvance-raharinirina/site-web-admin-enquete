@@ -9,6 +9,7 @@ import {
   AppSettings,
   NavTab,
   AuthCredentials,
+  Questionnaire,
 } from '../types';
 import {
   initialUsers,
@@ -18,6 +19,7 @@ import {
   initialDuplicates,
   initialNotifications,
   initialSettings,
+  initialQuestionnaires,
 } from '../data/initialData';
 
 export const DEFAULT_AUTH_CREDENTIALS: AuthCredentials = {
@@ -47,6 +49,7 @@ interface AppContextType {
 
   // Data
   enquetes: Enquete[];
+  questionnaires: Questionnaire[];
   users: User[];
   devices: Device[];
   syncLogs: SyncLog[];
@@ -57,6 +60,8 @@ interface AppContextType {
   // Search & Global Modals
   searchQuery: string;
   setSearchQuery: (q: string) => void;
+  selectedQuestionnaireFilter: string | null;
+  setSelectedQuestionnaireFilter: (id: string | null) => void;
   selectedEnquete: Enquete | null;
   setSelectedEnquete: (enquete: Enquete | null) => void;
   isDetailOpen: boolean;
@@ -94,6 +99,14 @@ interface AppContextType {
   toggleUserStatus: (id: string) => void;
   deleteUser: (id: string) => void;
 
+  // Questionnaire Actions
+  addQuestionnaire: (q: Omit<Questionnaire, 'id' | 'createdAt' | 'updatedAt' | 'reponsesCount'>) => void;
+  updateQuestionnaire: (id: string, updates: Partial<Questionnaire>) => void;
+  deleteQuestionnaire: (id: string) => void;
+  deleteMultipleQuestionnaires: (ids: string[]) => void;
+  duplicateQuestionnaire: (id: string) => void;
+  toggleQuestionnaireStatus: (id: string) => void;
+
   // Device Actions
   pingDevice: (id: string) => void;
   detachDevice: (id: string) => void;
@@ -107,6 +120,7 @@ interface AppContextType {
   // Quick stats computed
   stats: {
     totalEnquetes: number;
+    totalQuestionnaires: number;
     enquetesToday: number;
     nonSynchronisees: number;
     doublonsDetectes: number;
@@ -124,6 +138,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [enquetes, setEnquetes] = useState<Enquete[]>(() => {
     const saved = localStorage.getItem('enquetes_data');
     return saved ? JSON.parse(saved) : initialEnquetes;
+  });
+
+  const [questionnaires, setQuestionnaires] = useState<Questionnaire[]>(() => {
+    const saved = localStorage.getItem('questionnaires_data_v2');
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch {
+        return initialQuestionnaires;
+      }
+    }
+    return initialQuestionnaires;
   });
 
   const [users, setUsers] = useState<User[]>(() => {
@@ -168,6 +194,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Modals & Active selections
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedQuestionnaireFilter, setSelectedQuestionnaireFilter] = useState<string | null>(null);
   const [selectedEnquete, setSelectedEnquete] = useState<Enquete | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -180,6 +207,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     localStorage.setItem('enquetes_data', JSON.stringify(enquetes));
   }, [enquetes]);
+
+  useEffect(() => {
+    localStorage.setItem('questionnaires_data_v2', JSON.stringify(questionnaires));
+  }, [questionnaires]);
 
   useEffect(() => {
     localStorage.setItem('users_data', JSON.stringify(users));
@@ -209,6 +240,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Computed stats
   const totalEnquetes = 2458 + (enquetes.length - initialEnquetes.length);
+  const totalQuestionnaires = questionnaires.length;
   const enquetesToday = 78 + enquetes.filter(e => e.date_enquete.includes('2025-05-13') || e.created_at.includes('2025-05-13')).length - 3;
   const nonSynchronisees = enquetes.filter(e => e.sync_status === 'EN_ATTENTE' || e.sync_status === 'ECHEC').length + 31;
   const doublonsDetectes = duplicates.filter(d => d.status === 'PENDING').length + 10;
@@ -246,6 +278,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             : item
         )
       );
+      if (selectedEnquete && selectedEnquete.id === enqueteToEdit.id) {
+        setSelectedEnquete(prev => prev ? { ...prev, ...enqueteData, updated_at: now.toISOString() } : null);
+      }
       // Also add sync log
       const newLog: SyncLog = {
         id: `log-${Date.now()}`,
@@ -267,8 +302,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const newId = `ENQ-${Math.floor(2459 + Math.random() * 500)}`;
       const newEnquete: Enquete = {
         id: newId,
+        id_questionnaire: enqueteData.id_questionnaire,
+        questionnaire_id: enqueteData.questionnaire_id,
+        questionnaire_titre: enqueteData.questionnaire_titre,
         enqueteur_id: 'usr-001',
         enqueteur_nom: 'Admin',
+        enqueteur_telephone: '034 00 000 00',
+        device_name: 'Console Web Admin',
         nom: enqueteData.nom || 'Nouveau',
         prenom: enqueteData.prenom || 'Participant',
         sexe: enqueteData.sexe || 'M',
@@ -286,6 +326,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         created_at: now.toISOString(),
         updated_at: now.toISOString(),
         gps_coordinates: enqueteData.gps_coordinates || { lat: -18.8792, lng: 47.5079 },
+        reponses: enqueteData.reponses || [],
+        photo_url: enqueteData.photo_url,
+        audio_url: enqueteData.audio_url,
+        audio_duration: enqueteData.audio_duration,
       };
       setEnquetes(prev => [newEnquete, ...prev]);
 
@@ -619,6 +663,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setDuplicates(initialDuplicates);
     setNotifications(initialNotifications);
     setSettings(initialSettings);
+    setQuestionnaires(initialQuestionnaires);
+    localStorage.removeItem('questionnaires_data_v2');
+    localStorage.removeItem('questionnaires_data');
     setAuthCredentials(DEFAULT_AUTH_CREDENTIALS);
   };
 
@@ -640,6 +687,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         deleteAuthCredentials,
         resetAuthCredentialsToDefault,
         enquetes,
+        questionnaires,
         users,
         devices,
         syncLogs,
@@ -648,6 +696,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         settings,
         searchQuery,
         setSearchQuery,
+        selectedQuestionnaireFilter,
+        setSelectedQuestionnaireFilter,
         selectedEnquete,
         setSelectedEnquete,
         isDetailOpen,
@@ -674,6 +724,65 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         saveUser,
         toggleUserStatus,
         deleteUser,
+        addQuestionnaire: (q) => {
+          const newId = `QST-2025-${String(questionnaires.length + 1).padStart(2, '0')}`;
+          const now = new Date().toISOString();
+          const newQ: Questionnaire = {
+            ...q,
+            id: newId,
+            reponsesCount: 0,
+            createdAt: now,
+            updatedAt: now,
+          };
+          setQuestionnaires(prev => [newQ, ...prev]);
+        },
+        updateQuestionnaire: (id, updates) => {
+          setQuestionnaires(prev =>
+            prev.map(q => (q.id === id ? { ...q, ...updates, updatedAt: new Date().toISOString() } : q))
+          );
+        },
+        deleteQuestionnaire: (id) => {
+          setQuestionnaires(prev =>
+            prev.filter(q => q.id !== id && String(q.id_questionnaire) !== String(id))
+          );
+        },
+        deleteMultipleQuestionnaires: (ids) => {
+          const idsSet = new Set(ids.map(String));
+          setQuestionnaires(prev =>
+            prev.filter(
+              q => !idsSet.has(String(q.id)) && (!q.id_questionnaire || !idsSet.has(String(q.id_questionnaire)))
+            )
+          );
+        },
+        duplicateQuestionnaire: (id) => {
+          const target = questionnaires.find(q => q.id === id);
+          if (!target) return;
+          const newId = `QST-2025-${String(questionnaires.length + 1).padStart(2, '0')}`;
+          const now = new Date().toISOString();
+          const copy: Questionnaire = {
+            ...target,
+            id: newId,
+            code: `${target.code}-CPY`,
+            title: `${target.title} (Copie)`,
+            version: 'v1.0',
+            status: 'BROUILLON',
+            reponsesCount: 0,
+            createdAt: now,
+            updatedAt: now,
+          };
+          setQuestionnaires(prev => [copy, ...prev]);
+        },
+        toggleQuestionnaireStatus: (id) => {
+          setQuestionnaires(prev =>
+            prev.map(q => {
+              if (q.id === id) {
+                const nextStatus = q.status === 'ACTIF' ? 'ARCHIVE' : 'ACTIF';
+                return { ...q, status: nextStatus, updatedAt: new Date().toISOString() };
+              }
+              return q;
+            })
+          );
+        },
         pingDevice,
         detachDevice,
         markNotificationAsRead,
@@ -682,6 +791,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         resetToDefaultData,
         stats: {
           totalEnquetes,
+          totalQuestionnaires,
           enquetesToday,
           nonSynchronisees,
           doublonsDetectes,

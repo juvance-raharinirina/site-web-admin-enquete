@@ -5,11 +5,13 @@ import { Topbar } from './components/layout/Topbar';
 import { LoginView } from './components/auth/LoginView';
 import { DashboardView } from './components/dashboard/DashboardView';
 import { EnquetesView } from './components/enquetes/EnquetesView';
+import { QuestionnairesView } from './components/questionnaires/QuestionnairesView';
 import { SyncView } from './components/sync/SyncView';
 import { DoublonsView } from './components/doublons/DoublonsView';
 import { UsersView } from './components/utilisateurs/UsersView';
 import { DevicesView } from './components/devices/DevicesView';
 import { RapportsView } from './components/rapports/RapportsView';
+import { DatabaseSchemaView } from './components/schema/DatabaseSchemaView';
 import { SettingsView } from './components/settings/SettingsView';
 import { EnqueteDetailModal } from './components/enquetes/EnqueteDetailModal';
 import { EnqueteFormModal } from './components/enquetes/EnqueteFormModal';
@@ -40,11 +42,13 @@ const AppContent: React.FC = () => {
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
           {activeTab === 'dashboard' && <DashboardView />}
           {activeTab === 'enquetes' && <EnquetesView />}
+          {activeTab === 'questionnaires' && <QuestionnairesView />}
           {activeTab === 'synchronisation' && <SyncView />}
           {activeTab === 'doublons' && <DoublonsView />}
           {activeTab === 'utilisateurs' && <UsersView />}
           {activeTab === 'devices' && <DevicesView />}
           {activeTab === 'rapports' && <RapportsView />}
+          {activeTab === 'schema' && <DatabaseSchemaView />}
           {activeTab === 'parametres' && <SettingsView />}
         </main>
       </div>

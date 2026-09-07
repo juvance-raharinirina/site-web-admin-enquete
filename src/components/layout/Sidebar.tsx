@@ -2,11 +2,13 @@ import React from 'react';
 import {
   LayoutDashboard,
   ClipboardList,
+  ClipboardCheck,
   RefreshCw,
   Copy,
   Users,
   FileBarChart,
   ShieldCheck,
+  Database,
   X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -41,16 +43,27 @@ export const Sidebar: React.FC = () => {
       badge: stats.totalEnquetes,
     },
     {
+      id: 'questionnaires',
+      label: 'Questionnaires',
+      icon: ClipboardCheck,
+      badge: stats.totalQuestionnaires,
+    },
+    {
       id: 'synchronisation',
-      label: 'Synchronisation',
+      label: 'Synchronisations',
       icon: RefreshCw,
       badge: stats.nonSynchronisees > 0 ? stats.nonSynchronisees : undefined,
     },
     {
       id: 'doublons',
-      label: 'Détection doublons',
+      label: 'Détection des doublons',
       icon: Copy,
       badge: stats.doublonsDetectes > 0 ? stats.doublonsDetectes : undefined,
+    },
+    {
+      id: 'utilisateurs',
+      label: 'Utilisateurs',
+      icon: Users,
     },
     {
       id: 'rapports',
@@ -58,9 +71,9 @@ export const Sidebar: React.FC = () => {
       icon: FileBarChart,
     },
     {
-      id: 'utilisateurs',
-      label: 'Utilisateurs',
-      icon: Users,
+      id: 'schema',
+      label: 'Schéma BD (Supabase)',
+      icon: Database,
     },
   ];
 

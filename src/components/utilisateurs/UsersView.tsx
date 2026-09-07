@@ -23,13 +23,16 @@ export const UsersView: React.FC = () => {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [userToEdit, setUserToEdit] = useState<User | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
 
   const [formData, setFormData] = useState<Partial<User>>({
     nom: '',
     prenom: '',
     email: '',
     telephone: '',
+    mot_de_passe: '',
     role: 'ENQUETEUR',
+    statut: 'Actif',
   });
 
   const [error, setError] = useState('');
@@ -41,17 +44,33 @@ export const UsersView: React.FC = () => {
       prenom: '',
       email: '',
       telephone: '034 ',
+      mot_de_passe: `Enq@${Math.floor(1000 + Math.random() * 9000)}!`,
       role: 'ENQUETEUR',
+      statut: 'Actif',
     });
+    setShowPassword(false);
     setError('');
     setIsModalOpen(true);
   };
 
   const openEditModal = (user: User) => {
     setUserToEdit(user);
-    setFormData(user);
+    setFormData({
+      ...user,
+      mot_de_passe: user.mot_de_passe || '••••••••',
+    });
+    setShowPassword(false);
     setError('');
     setIsModalOpen(true);
+  };
+
+  const generateRandomPassword = () => {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%';
+    let pass = '';
+    for (let i = 0; i < 10; i++) {
+      pass += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    setFormData(prev => ({ ...prev, mot_de_passe: pass }));
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -357,15 +376,65 @@ export const UsersView: React.FC = () => {
               </div>
 
               <div>
-                <label className="block font-serif font-bold text-stone-800 mb-1">Rôle assigné</label>
-                <select
-                  value={formData.role || 'ENQUETEUR'}
-                  onChange={e => setFormData({ ...formData, role: e.target.value as UserRole })}
-                  className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs bg-stone-50 focus:outline-hidden cursor-pointer"
-                >
-                  <option value="ENQUETEUR">Enquêteur de terrain</option>
-                  <option value="ADMIN">Administrateur système</option>
-                </select>
+                <label className="block font-serif font-bold text-stone-800 mb-1">
+                  Mot de passe <span className="text-[10px] text-stone-400 font-sans font-normal">(Authentification mobile & web)</span>
+                </label>
+                <div className="flex gap-2">
+                  <div className="relative flex-1">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      value={formData.mot_de_passe || ''}
+                      onChange={e => setFormData({ ...formData, mot_de_passe: e.target.value })}
+                      placeholder="••••••••"
+                      className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs font-mono bg-stone-50 focus:outline-hidden focus:border-stone-500"
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-2.5 top-2 text-stone-400 hover:text-stone-700 text-[11px] cursor-pointer"
+                    >
+                      {showPassword ? 'Masquer' : 'Afficher'}
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={generateRandomPassword}
+                    className="px-2.5 py-1.5 border border-stone-300 hover:bg-stone-100 rounded-lg text-[11px] font-medium text-stone-700 cursor-pointer"
+                    title="Générer un mot de passe sécurisé"
+                  >
+                    Générer
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-serif font-bold text-stone-800 mb-1">Rôle (Table UTILISATEUR)</label>
+                  <select
+                    value={formData.role || 'ENQUETEUR'}
+                    onChange={e => setFormData({ ...formData, role: e.target.value as UserRole })}
+                    className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs bg-stone-50 focus:outline-hidden cursor-pointer"
+                  >
+                    <option value="ENQUETEUR">Enquêteur</option>
+                    <option value="ADMIN">Admin</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-serif font-bold text-stone-800 mb-1">Statut du compte</label>
+                  <select
+                    value={formData.statut || (formData.is_active !== false ? 'Actif' : 'Inactif')}
+                    onChange={e => {
+                      const val = e.target.value;
+                      setFormData({ ...formData, statut: val as any, is_active: val === 'Actif' });
+                    }}
+                    className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs bg-stone-50 focus:outline-hidden cursor-pointer"
+                  >
+                    <option value="Actif">Actif</option>
+                    <option value="Inactif">Inactif</option>
+                  </select>
+                </div>
               </div>
 
               <div className="pt-4 border-t border-stone-200 flex items-center justify-end gap-2">
