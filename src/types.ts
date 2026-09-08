@@ -42,9 +42,20 @@ export function normalizeQuestionnaireStatus(
   return 'BROUILLON';
 }
 
+export function cleanQuestionLibelle(libelle?: string | null): string {
+  if (!libelle) return '';
+  return libelle.replace(/\s*\[PHOTO\]/gi, '').replace(/\s*\[AUDIO\]/gi, '').trim();
+}
+
 export function normalizeQuestionType(
-  t?: string | null
+  t?: string | null,
+  libelle?: string | null
 ): 'TEXTE' | 'NOMBRE' | 'DATE' | 'CHOIX_UNIQUE' | 'CHOIX_MULTIPLE' | 'PHOTO' | 'AUDIO' {
+  if (libelle) {
+    const lbl = libelle.toLowerCase();
+    if (lbl.includes('[photo]') || lbl.includes('📸') || lbl.includes('(photo)') || lbl.includes('maka sary')) return 'PHOTO';
+    if (lbl.includes('[audio]') || lbl.includes('🎙️') || lbl.includes('(audio)') || lbl.includes('(voix)') || lbl.includes('maka feo')) return 'AUDIO';
+  }
   if (!t) return 'TEXTE';
   const upper = t.toUpperCase().trim();
   if (upper === 'CHOIX_UNIQUE' || upper === 'CHOIX UNIQUE' || upper.includes('UNIQUE')) return 'CHOIX_UNIQUE';
@@ -53,6 +64,11 @@ export function normalizeQuestionType(
   if (upper === 'DATE') return 'DATE';
   if (upper === 'PHOTO' || upper.includes('SARY') || upper.includes('PHOTO') || upper.includes('IMAGE')) return 'PHOTO';
   if (upper === 'AUDIO' || upper.includes('FEO') || upper.includes('VOIX') || upper.includes('AUDIO') || upper.includes('VOICE')) return 'AUDIO';
+  if (libelle) {
+    const lbl = libelle.toLowerCase();
+    if (lbl.includes('photo') || lbl.includes('sary')) return 'PHOTO';
+    if (lbl.includes('audio') || lbl.includes('voix') || lbl.includes('feo')) return 'AUDIO';
+  }
   return 'TEXTE';
 }
 

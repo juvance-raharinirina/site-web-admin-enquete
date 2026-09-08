@@ -114,18 +114,17 @@ interface AppContextType {
     }
   ) => Promise<Question | null>;
   updateQuestionInQuestionnaire: (
-    id_question: number | string,
-    updates: {
-      libelle?: string;
-      type?: QuestionType;
-      obligatoire?: boolean;
-      ordre?: number;
-      options?: (string | Option | { id_option?: number; libelle: string; ordre?: number })[];
-    }
+    param1: number | string,
+    param2: any,
+    param3?: any
   ) => Promise<boolean>;
-  deleteQuestionFromQuestionnaire: (id_question: number | string) => Promise<boolean>;
+  deleteQuestionFromQuestionnaire: (
+    param1: number | string,
+    param2?: number | string
+  ) => Promise<boolean>;
   reorderQuestionsInQuestionnaire: (
-    orderedList: { id_question: number; ordre: number }[]
+    param1: any,
+    param2?: any
   ) => Promise<boolean>;
 
   // Actions on Options (direct Supabase operations)
@@ -198,6 +197,23 @@ function formatEnquete(raw: any): Enquete {
         item.village = val;
       } else if (qLib.includes('observation')) {
         item.observations = val;
+      } else if (
+        qLib.includes('photo') ||
+        qLib.includes('sary') ||
+        rep.questions?.type === 'PHOTO' ||
+        val.startsWith('data:image') ||
+        (val.startsWith('http') && (val.includes('photo') || val.includes('image') || /\.(jpg|jpeg|png|webp|gif)/i.test(val)))
+      ) {
+        item.photo_url = val;
+      } else if (
+        qLib.includes('audio') ||
+        qLib.includes('voix') ||
+        qLib.includes('feo') ||
+        rep.questions?.type === 'AUDIO' ||
+        val.startsWith('data:audio') ||
+        (val.startsWith('http') && (val.includes('audio') || val.includes('voice') || /\.(webm|mp3|wav|ogg|m4a)/i.test(val)))
+      ) {
+        item.audio_url = val;
       }
     }
   }
@@ -298,9 +314,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         console.error('Error fetching questionnaires:', qErr);
       } else if (qData) {
         const formattedQ: Questionnaire[] = qData.map((q) => {
-          const sortedQuestions = (q.questions || []).sort(
-            (a: any, b: any) => (a.ordre || 0) - (b.ordre || 0)
-          );
+          const sortedQuestions = (q.questions || [])
+            .map((quest: any) => ({
+              ...quest,
+              type: normalizeQuestionType(quest.type, quest.libelle),
+              options: Array.isArray(quest.options)
+                ? [...quest.options].sort((a: any, b: any) => (a.ordre || 0) - (b.ordre || 0))
+                : [],
+            }))
+            .sort((a: any, b: any) => (a.ordre || 0) - (b.ordre || 0));
           return {
             ...q,
             id: `QST-${q.id_questionnaire}`,
@@ -403,6 +425,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     answersMap?: Record<number, { valeur: string; id_option?: number | null }>
   ): Promise<boolean> => {
     try {
+      // Pre-fetch valid questions and options to ensure foreign keys never fail
+      let validOptSet = new Set<number>();
+      try {
+        const { data: optRows } = await supabase.from('options').select('id_option');
+        if (optRows) {
+          validOptSet = new Set(optRows.map((o: any) => Number(o.id_option)));
+        }
+      } catch (err) {
+        console.warn('Could not check options:', err);
+      }
+
+      let validQSet = new Set<number>();
+      try {
+        const { data: qRows } = await supabase.from('questions').select('id_question');
+        if (qRows) {
+          validQSet = new Set(qRows.map((q: any) => Number(q.id_question)));
+        }
+      } catch (err) {
+        console.warn('Could not check questions:', err);
+      }
+
       if (enqueteToEdit) {
         // UPDATE existing enquete
         const { error: updateErr } = await supabase
@@ -424,6 +467,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (answersMap && Object.keys(answersMap).length > 0) {
           for (const [qIdStr, ans] of Object.entries(answersMap)) {
             const qId = Number(qIdStr);
+            if (validQSet.size > 0 && !validQSet.has(qId)) continue;
+
+            const safeOptId = (ans.id_option && validOptSet.has(Number(ans.id_option))) ? Number(ans.id_option) : null;
+
             // Check if response exists
             const { data: existingRep } = await supabase
               .from('reponses')
@@ -437,15 +484,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 .from('reponses')
                 .update({
                   valeur: ans.valeur,
-                  id_option: ans.id_option || null,
+                  id_option: safeOptId,
+                  updated_at: new Date().toISOString(),
                 })
                 .eq('id_reponse', existingRep.id_reponse);
-            } else {
+            } else if (ans.valeur && ans.valeur.trim() !== '') {
               await supabase.from('reponses').insert({
                 id_enquete: enqueteToEdit.id_enquete,
                 id_question: qId,
                 valeur: ans.valeur,
-                id_option: ans.id_option || null,
+                id_option: safeOptId,
               });
             }
           }
@@ -481,18 +529,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         // Insert reponses for this new enquete
         if (answersMap && Object.keys(answersMap).length > 0) {
           const reponsesToInsert = Object.entries(answersMap)
-            .filter(([_, a]) => a.valeur && a.valeur.trim() !== '')
-            .map(([qIdStr, a]) => ({
-              id_enquete: insertedEnq.id_enquete,
-              id_question: Number(qIdStr),
-              id_option: a.id_option || null,
-              valeur: a.valeur,
-            }));
+            .filter(([qIdStr, a]) => {
+              const qId = Number(qIdStr);
+              const isValidQ = validQSet.size === 0 || validQSet.has(qId);
+              return isValidQ && a.valeur && a.valeur.trim() !== '';
+            })
+            .map(([qIdStr, a]) => {
+              const qId = Number(qIdStr);
+              const safeOptId = (a.id_option && validOptSet.has(Number(a.id_option))) ? Number(a.id_option) : null;
+              return {
+                id_enquete: insertedEnq.id_enquete,
+                id_question: qId,
+                id_option: safeOptId,
+                valeur: a.valeur,
+              };
+            });
 
           if (reponsesToInsert.length > 0) {
             const { error: repErr } = await supabase.from('reponses').insert(reponsesToInsert);
             if (repErr) {
-              console.error('Insert reponses error:', repErr);
+              console.warn('Batch reponses insert error, falling back to sequential safe insert:', repErr);
+              for (const row of reponsesToInsert) {
+                const { error: sErr } = await supabase.from('reponses').insert(row);
+                if (sErr) {
+                  // Fallback without option ID to ensure values (photos, audios, choices) are always preserved
+                  await supabase.from('reponses').insert({
+                    id_enquete: row.id_enquete,
+                    id_question: row.id_question,
+                    valeur: row.valeur,
+                    id_option: null,
+                  });
+                }
+              }
             }
           }
         }
@@ -974,7 +1042,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const qId = parseQuestionnaireId(id_questionnaire);
       if (isNaN(qId)) return null;
 
-      const normType = normalizeQuestionType(question.type);
+      const normType = normalizeQuestionType(question.type, question.libelle);
 
       // Determine order
       let order = question.ordre;
@@ -988,7 +1056,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         order = existing && existing.length > 0 ? (existing[0].ordre || 0) + 1 : 1;
       }
 
-      const { data: insQuestion, error: insErr } = await supabase
+      // Direct insert
+      let insQuestion: any = null;
+      const { data: directIns, error: insErr } = await supabase
         .from('questions')
         .insert({
           id_questionnaire: qId,
@@ -1000,9 +1070,37 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         .select()
         .single();
 
-      if (insErr || !insQuestion) {
-        console.error('Add question error:', insErr);
-        return null;
+      if (insErr) {
+        // If check constraint 23514 fails on PHOTO or AUDIO
+        if (insErr.code === '23514' && (normType === 'PHOTO' || normType === 'AUDIO')) {
+          console.warn(`Supabase check constraint rejected '${normType}', falling back to TEXTE with tag.`);
+          const tag = normType === 'PHOTO' ? '[PHOTO]' : '[AUDIO]';
+          const clean = question.libelle.trim();
+          const taggedLibelle = clean.includes(tag) ? clean : `${clean} ${tag}`;
+
+          const { data: fallbackIns, error: fbErr } = await supabase
+            .from('questions')
+            .insert({
+              id_questionnaire: qId,
+              libelle: taggedLibelle,
+              type: 'TEXTE',
+              obligatoire: question.obligatoire ?? false,
+              ordre: order,
+            })
+            .select()
+            .single();
+
+          if (fbErr || !fallbackIns) {
+            console.error('Fallback question insert error:', fbErr);
+            return null;
+          }
+          insQuestion = fallbackIns;
+        } else {
+          console.error('Add question error:', insErr);
+          return null;
+        }
+      } else {
+        insQuestion = directIns;
       }
 
       // Add options if choice question
@@ -1020,7 +1118,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
 
       await refreshAllData();
-      return insQuestion as Question;
+      return {
+        ...insQuestion,
+        type: normType,
+      } as Question;
     } catch (e) {
       console.error('addQuestionToQuestionnaire exception:', e);
       return null;
@@ -1028,17 +1129,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const updateQuestionInQuestionnaire = async (
-    id_question: number | string,
-    updates: {
-      libelle?: string;
-      type?: QuestionType;
-      obligatoire?: boolean;
-      ordre?: number;
-      options?: (string | Option | { id_option?: number; libelle: string; ordre?: number })[];
-    }
+    param1: number | string,
+    param2: any,
+    param3?: any
   ): Promise<boolean> => {
     try {
-      const qId = parseQuestionId(id_question);
+      let qId: number;
+      let updates: any;
+      if (param3 !== undefined) {
+        // Called as (id_questionnaire, id_question, updates)
+        qId = parseQuestionId(param2);
+        updates = param3;
+      } else {
+        // Called as (id_question, updates)
+        qId = parseQuestionId(param1);
+        updates = param2;
+      }
+
       if (isNaN(qId)) return false;
 
       const payload: Record<string, any> = {
@@ -1048,7 +1155,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         payload.libelle = updates.libelle.trim();
       }
       if (updates.type !== undefined) {
-        payload.type = normalizeQuestionType(updates.type);
+        payload.type = normalizeQuestionType(updates.type, updates.libelle);
       }
       if (updates.obligatoire !== undefined) {
         payload.obligatoire = Boolean(updates.obligatoire);
@@ -1063,8 +1170,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         .eq('id_question', qId);
 
       if (updErr) {
-        console.error('Update question error:', updErr);
-        return false;
+        if (updErr.code === '23514' && (payload.type === 'PHOTO' || payload.type === 'AUDIO')) {
+          console.warn(`Supabase check constraint rejected update for '${payload.type}', falling back to TEXTE with tag.`);
+          const tag = payload.type === 'PHOTO' ? '[PHOTO]' : '[AUDIO]';
+          const clean = (payload.libelle || '').trim();
+          const taggedLibelle = clean.includes(tag) ? clean : `${clean} ${tag}`;
+
+          await supabase
+            .from('questions')
+            .update({
+              ...payload,
+              libelle: taggedLibelle,
+              type: 'TEXTE',
+            })
+            .eq('id_question', qId);
+        } else {
+          console.error('Update question error:', updErr);
+          return false;
+        }
       }
 
       // If options were provided: synchronize options
@@ -1098,10 +1221,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deleteQuestionFromQuestionnaire = async (
-    id_question: number | string
+    param1: number | string,
+    param2?: number | string
   ): Promise<boolean> => {
     try {
-      const qId = parseQuestionId(id_question);
+      const qId = param2 !== undefined ? parseQuestionId(param2) : parseQuestionId(param1);
       if (isNaN(qId)) return false;
 
       // 1. Delete related reponses to prevent FK constraint failure
@@ -1130,9 +1254,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const reorderQuestionsInQuestionnaire = async (
-    orderedList: { id_question: number; ordre: number }[]
+    param1: any,
+    param2?: any
   ): Promise<boolean> => {
     try {
+      const orderedList: { id_question: number; ordre: number }[] = Array.isArray(param1)
+        ? param1
+        : Array.isArray(param2)
+        ? param2
+        : [];
       for (const item of orderedList) {
         await supabase
           .from('questions')

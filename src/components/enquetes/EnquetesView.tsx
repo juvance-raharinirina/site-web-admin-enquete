@@ -606,8 +606,14 @@ export const EnquetesView: React.FC = () => {
                 paginatedList.map(item => {
                   const isChecked = selectedIds.includes(item.id);
                   const responsesCount = item.reponses?.length || 15;
-                  const hasPhoto = Boolean(item.photo_url || item.reponses?.some(r => r.type === 'Photo'));
-                  const hasAudio = Boolean(item.audio_url || item.reponses?.some(r => r.type === 'Audio'));
+                  const hasPhoto = Boolean(
+                    item.photo_url ||
+                    item.reponses?.some(r => r.type === 'Photo' || r.type === 'PHOTO' || (r.valeur && (r.valeur.startsWith('data:image') || (r.valeur.startsWith('http') && (r.valeur.includes('photo') || r.valeur.includes('image'))))))
+                  );
+                  const hasAudio = Boolean(
+                    item.audio_url ||
+                    item.reponses?.some(r => r.type === 'Audio' || r.type === 'AUDIO' || (r.valeur && (r.valeur.startsWith('data:audio') || (r.valeur.startsWith('http') && (r.valeur.includes('audio') || r.valeur.includes('voice'))))))
+                  );
 
                   return (
                     <tr

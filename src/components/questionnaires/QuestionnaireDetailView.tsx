@@ -26,11 +26,12 @@ import {
   Image as ImageIcon,
   Check,
 } from 'lucide-react';
-import { Questionnaire, Question, QuestionnaireStatus } from '../../types';
+import { Questionnaire, Question, QuestionnaireStatus, cleanQuestionLibelle } from '../../types';
 import { QuestionEditModal } from './QuestionEditModal';
 import { DeleteQuestionnaireModal } from './DeleteQuestionnaireModal';
 import { initialStandardQuestions } from '../../data/initialData';
 import { useApp } from '../../context/AppContext';
+import { uploadMediaToSupabase } from '../../utils/mediaStorage';
 
 interface QuestionnaireDetailViewProps {
   questionnaire: Questionnaire;
@@ -135,7 +136,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
   const handleQuickAddPhoto = async () => {
     const nextOrdre = questions.length + 1;
     if (currentQId) {
-      await addQuestionToQuestionnaire(currentQId, {
+      const created = await addQuestionToQuestionnaire(currentQId, {
         libelle: 'Photo du ménage ou pièce d’identité',
         type: 'PHOTO',
         obligatoire: false,
@@ -146,6 +147,9 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
           compressionQuality: 'Standard (Éco SQLite)',
         },
       });
+      if (created) {
+        setQuestions((prev) => [...prev, created].sort((a, b) => a.ordre - b.ordre));
+      }
       showToast('📸 Nampidirina tao amin\'ny Supabase ny champ Photo (Maka sary) !');
     }
   };
@@ -153,7 +157,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
   const handleQuickAddAudio = async () => {
     const nextOrdre = questions.length + 1;
     if (currentQId) {
-      await addQuestionToQuestionnaire(currentQId, {
+      const created = await addQuestionToQuestionnaire(currentQId, {
         libelle: 'Enregistrement vocal / Déclaration de l’enquêté',
         type: 'AUDIO',
         obligatoire: false,
@@ -163,6 +167,9 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
           compressionQuality: 'Standard (Éco SQLite)',
         },
       });
+      if (created) {
+        setQuestions((prev) => [...prev, created].sort((a, b) => a.ordre - b.ordre));
+      }
       showToast('🎙️ Nampidirina tao amin\'ny Supabase ny champ Voix (Maka feo/voix) !');
     }
   };
@@ -252,9 +259,12 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
         options: savedQuestion.options,
         mediaConfig: savedQuestion.mediaConfig,
       });
+      setQuestions((prev) =>
+        prev.map((q) => (q.id_question === savedQuestion.id_question ? savedQuestion : q)).sort((a, b) => a.ordre - b.ordre)
+      );
       showToast(`✓ Voaova ao amin'ny Supabase ny fanontaniana « ${savedQuestion.libelle} »`);
     } else {
-      await addQuestionToQuestionnaire(currentQId, {
+      const created = await addQuestionToQuestionnaire(currentQId, {
         libelle: savedQuestion.libelle,
         type: savedQuestion.type,
         obligatoire: savedQuestion.obligatoire,
@@ -262,6 +272,9 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
         options: savedQuestion.options,
         mediaConfig: savedQuestion.mediaConfig,
       });
+      if (created) {
+        setQuestions((prev) => [...prev, created].sort((a, b) => a.ordre - b.ordre));
+      }
       showToast(`✓ Nampidirina ao amin'ny Supabase ny fanontaniana « ${savedQuestion.libelle} »`);
     }
 
@@ -301,15 +314,14 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
   };
 
   // --- Dynamic Mobile Preview Audio & Photo Handlers ---
-  const handleMobilePhotoChange = (qId: number, e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleMobilePhotoChange = async (qId: number, e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        setMobileAnswers((prev) => ({ ...prev, [qId]: reader.result }));
-        showToast('📸 Photo capturée et enregistrée dans le formulaire');
-      };
-      reader.readAsDataURL(file);
+      const result = await uploadMediaToSupabase(file, 'photo', file.name);
+      if (result.url) {
+        setMobileAnswers((prev) => ({ ...prev, [qId]: result.url }));
+        showToast('📸 Sary voarakitra sy vonona ho any amin\'ny Supabase !');
+      }
     }
   };
 
@@ -330,10 +342,13 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
           }
         };
 
-        recorder.onstop = () => {
+        recorder.onstop = async () => {
           const blob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-          const url = URL.createObjectURL(blob);
-          setMobileAnswers((prev) => ({ ...prev, [qId]: url }));
+          const result = await uploadMediaToSupabase(blob, 'audio', `mobile_voice_${Date.now()}.webm`);
+          if (result.url) {
+            setMobileAnswers((prev) => ({ ...prev, [qId]: result.url }));
+            showToast('🎙️ Feo voarakitra sy vonona ho any amin\'ny Supabase !');
+          }
           stream.getTracks().forEach((track) => track.stop());
         };
 
@@ -420,7 +435,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
 
   // Render question type badge
   const renderTypeBadge = (type: string) => {
-    if (type === 'Photo') {
+    if (type === 'PHOTO' || type === 'Photo') {
       return (
         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-purple-50 text-purple-700 border border-purple-200 rounded-md font-semibold text-[11px]">
           <Camera className="w-3 h-3 text-purple-600" />
@@ -428,7 +443,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
         </span>
       );
     }
-    if (type === 'Audio') {
+    if (type === 'AUDIO' || type === 'Audio') {
       return (
         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-rose-50 text-rose-700 border border-rose-200 rounded-md font-semibold text-[11px]">
           <Mic className="w-3 h-3 text-rose-600" />
@@ -436,10 +451,31 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
         </span>
       );
     }
-    if (type === 'Choix unique' || type === 'Choix multiple') {
+    if (type === 'CHOIX_UNIQUE' || type === 'Choix unique') {
       return (
         <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded-md font-semibold text-[11px]">
-          <span>☑️ {type}</span>
+          <span>☑️ Choix unique</span>
+        </span>
+      );
+    }
+    if (type === 'CHOIX_MULTIPLE' || type === 'Choix multiple') {
+      return (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded-md font-semibold text-[11px]">
+          <span>☑️ Choix multiple</span>
+        </span>
+      );
+    }
+    if (type === 'NOMBRE' || type === 'Nombre') {
+      return (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded-md font-semibold text-[11px]">
+          <span>🔢 Nombre</span>
+        </span>
+      );
+    }
+    if (type === 'DATE' || type === 'Date') {
+      return (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 text-amber-700 rounded-md font-semibold text-[11px]">
+          <span>📅 Date</span>
         </span>
       );
     }
@@ -635,10 +671,10 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
               ) : (
                 <div className="space-y-3">
                   {questions.map((q, index) => {
-                    const isChoice = q.type === 'Choix unique' || q.type === 'Choix multiple';
+                    const isChoice = q.type === 'CHOIX_UNIQUE' || q.type === 'Choix unique' || q.type === 'CHOIX_MULTIPLE' || q.type === 'Choix multiple';
                     const hasOptions = isChoice && q.options && q.options.length > 0;
-                    const isPhoto = q.type === 'Photo';
-                    const isAudio = q.type === 'Audio';
+                    const isPhoto = q.type === 'PHOTO' || q.type === 'Photo';
+                    const isAudio = q.type === 'AUDIO' || q.type === 'Audio';
 
                     return (
                       <div
@@ -656,7 +692,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
                           <div className="space-y-1.5 flex-1">
                             <div className="flex items-center gap-2">
                               <span className="font-bold text-slate-900 text-sm">
-                                {q.ordre}. {q.libelle}
+                                {q.ordre}. {cleanQuestionLibelle(q.libelle)}
                                 {q.obligatoire && (
                                   <span className="text-red-500 ml-1 font-bold">*</span>
                                 )}
@@ -837,25 +873,25 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
                     className="p-3 bg-slate-800/90 rounded-xl border border-slate-700 space-y-1.5"
                   >
                     <label className="font-semibold text-slate-200 block text-xs">
-                      {q.ordre}. {q.libelle}
+                      {q.ordre}. {cleanQuestionLibelle(q.libelle)}
                       {q.obligatoire && <span className="text-red-400 ml-0.5">*</span>}
                     </label>
 
                     {/* TEXT FIELD */}
-                    {q.type === 'Texte' && (
+                    {(q.type === 'TEXTE' || q.type === 'Texte') && (
                       <input
                         type="text"
                         value={answer || ''}
                         onChange={(e) =>
                           setMobileAnswers((prev) => ({ ...prev, [q.id_question]: e.target.value }))
                         }
-                        placeholder={`Saisir ${q.libelle.toLowerCase()}...`}
+                        placeholder={`Saisir ${cleanQuestionLibelle(q.libelle).toLowerCase()}...`}
                         className="w-full px-2.5 py-1.5 bg-slate-900/80 border border-slate-700 rounded-lg text-slate-200 text-xs focus:outline-hidden focus:border-emerald-500"
                       />
                     )}
 
                     {/* TEXTE LONG */}
-                    {q.type === 'Texte long' && (
+                    {(q.type === 'Texte long' || q.type === 'TEXTE_LONG') && (
                       <textarea
                         rows={2}
                         value={answer || ''}
@@ -868,7 +904,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
                     )}
 
                     {/* NOMBRE */}
-                    {q.type === 'Nombre' && (
+                    {(q.type === 'NOMBRE' || q.type === 'Nombre') && (
                       <input
                         type="number"
                         value={answer || ''}
@@ -881,7 +917,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
                     )}
 
                     {/* DATE */}
-                    {q.type === 'Date' && (
+                    {(q.type === 'DATE' || q.type === 'Date') && (
                       <input
                         type="date"
                         value={answer || ''}
@@ -893,7 +929,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
                     )}
 
                     {/* CHOIX UNIQUE / MULTIPLE */}
-                    {(q.type === 'Choix unique' || q.type === 'Choix multiple') && (
+                    {(q.type === 'CHOIX_UNIQUE' || q.type === 'Choix unique' || q.type === 'CHOIX_MULTIPLE' || q.type === 'Choix multiple') && (
                       <div className="space-y-1.5 pt-1">
                         {q.options && q.options.length > 0 ? (
                           q.options.map((opt, oIdx) => (
@@ -902,7 +938,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
                               className="flex items-center gap-2 p-1.5 rounded-lg hover:bg-slate-700/60 cursor-pointer text-slate-300 text-[11px]"
                             >
                               <input
-                                type={q.type === 'Choix unique' ? 'radio' : 'checkbox'}
+                                type={q.type === 'CHOIX_UNIQUE' || q.type === 'Choix unique' ? 'radio' : 'checkbox'}
                                 name={`q_${q.id_question}`}
                                 checked={answer === opt.libelle}
                                 onChange={() =>
@@ -923,7 +959,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
                     )}
 
                     {/* 📸 DYNAMIC PHOTO CAPTURE (MAKA SARY) */}
-                    {q.type === 'Photo' && (
+                    {(q.type === 'Photo' || q.type === 'PHOTO') && (
                       <div className="space-y-2 pt-1">
                         <input
                           type="file"
@@ -983,7 +1019,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
                     )}
 
                     {/* 🎙️ DYNAMIC AUDIO RECORDING (MAKA FEO / VOIX) */}
-                    {q.type === 'Audio' && (
+                    {(q.type === 'Audio' || q.type === 'AUDIO') && (
                       <div className="space-y-2 pt-1">
                         {activeRecordingQId === q.id_question ? (
                           <div className="p-2.5 bg-rose-950/70 border border-rose-500 rounded-xl flex items-center justify-between gap-2">

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   X,
   MapPin,
@@ -59,6 +59,8 @@ export const EnqueteDetailModal: React.FC = () => {
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [audioCurrentTime, setAudioCurrentTime] = useState(0);
   const [audioPlaybackRate, setAudioPlaybackRate] = useState<number>(1);
+  const [activeAudioUrl, setActiveAudioUrl] = useState<string | null>(null);
+  const audioElementRef = useRef<HTMLAudioElement | null>(null);
 
   // Image lightbox preview
   const [previewPhotoUrl, setPreviewPhotoUrl] = useState<string | null>(null);
@@ -76,18 +78,79 @@ export const EnqueteDetailModal: React.FC = () => {
 
   // Reset audio and search when selected enquete changes
   useEffect(() => {
+    if (audioElementRef.current) {
+      audioElementRef.current.pause();
+    }
     setIsPlayingAudio(false);
+    setActiveAudioUrl(null);
     setAudioCurrentTime(0);
     setQuestionSearch('');
     setFilterMediaType('ALL');
   }, [selectedEnquete?.id]);
 
-  // Simulated audio playback progress loop
+  // Clean up audio on unmount
+  useEffect(() => {
+    return () => {
+      if (audioElementRef.current) {
+        audioElementRef.current.pause();
+      }
+    };
+  }, []);
+
+  // Sync playback rate
+  useEffect(() => {
+    if (audioElementRef.current) {
+      audioElementRef.current.playbackRate = audioPlaybackRate;
+    }
+  }, [audioPlaybackRate]);
+
+  const handleToggleAudio = (audioUrl: string) => {
+    if (!audioUrl) return;
+
+    if (isPlayingAudio && activeAudioUrl === audioUrl) {
+      if (audioElementRef.current) {
+        audioElementRef.current.pause();
+      }
+      setIsPlayingAudio(false);
+      return;
+    }
+
+    if (audioElementRef.current) {
+      audioElementRef.current.pause();
+    }
+
+    setActiveAudioUrl(audioUrl);
+
+    if (audioUrl.startsWith('data:audio') || audioUrl.startsWith('http')) {
+      const audio = new Audio(audioUrl);
+      audio.playbackRate = audioPlaybackRate;
+      audioElementRef.current = audio;
+
+      audio.ontimeupdate = () => {
+        setAudioCurrentTime(Math.floor(audio.currentTime));
+      };
+
+      audio.onended = () => {
+        setIsPlayingAudio(false);
+        setAudioCurrentTime(0);
+      };
+
+      audio.play().then(() => {
+        setIsPlayingAudio(true);
+      }).catch(() => {
+        setIsPlayingAudio(true);
+      });
+    } else {
+      setIsPlayingAudio(true);
+    }
+  };
+
+  // Simulated audio playback progress loop if no native audio element
   useEffect(() => {
     let interval: NodeJS.Timeout | null = null;
     const totalDuration = selectedEnquete?.audio_duration || 35;
 
-    if (isPlayingAudio) {
+    if (isPlayingAudio && (!activeAudioUrl || (!activeAudioUrl.startsWith('data:audio') && !activeAudioUrl.startsWith('http')))) {
       interval = setInterval(() => {
         setAudioCurrentTime((prev) => {
           if (prev >= totalDuration) {
@@ -101,7 +164,7 @@ export const EnqueteDetailModal: React.FC = () => {
     return () => {
       if (interval) clearInterval(interval);
     };
-  }, [isPlayingAudio, audioPlaybackRate, selectedEnquete?.audio_duration]);
+  }, [isPlayingAudio, audioPlaybackRate, selectedEnquete?.audio_duration, activeAudioUrl]);
 
   // Keyboard navigation & escape key
   useEffect(() => {
@@ -637,27 +700,41 @@ export const EnqueteDetailModal: React.FC = () => {
                                       <div className="flex items-center gap-2.5">
                                         <button
                                           type="button"
-                                          onClick={() => setIsPlayingAudio(!isPlayingAudio)}
+                                          onClick={() => handleToggleAudio(item.media_url || item.valeur)}
                                           className="w-8 h-8 rounded-full bg-stone-900 hover:bg-stone-800 text-white flex items-center justify-center shadow-xs transition-transform active:scale-95 cursor-pointer"
-                                          title={isPlayingAudio ? 'Mettre en pause' : 'Écouter l’enregistrement'}
+                                          title={isPlayingAudio && activeAudioUrl === (item.media_url || item.valeur) ? 'Mettre en pause' : 'Écouter l’enregistrement'}
                                         >
-                                          {isPlayingAudio ? (
+                                          {isPlayingAudio && activeAudioUrl === (item.media_url || item.valeur) ? (
                                             <Pause className="w-4 h-4" />
                                           ) : (
                                             <Play className="w-4 h-4 ml-0.5" />
                                           )}
                                         </button>
                                         <div>
-                                          <p className="text-xs font-serif font-bold text-stone-900">
-                                            {item.valeur}
+                                          <p className="text-xs font-serif font-bold text-stone-900 truncate max-w-[200px]" title={item.valeur.startsWith('data:') ? 'Enregistrement vocal Supabase' : item.valeur}>
+                                            {item.valeur.startsWith('data:audio')
+                                              ? '🎙️ Enregistrement vocal (Supabase)'
+                                              : item.valeur.startsWith('http')
+                                              ? '🎙️ Note vocale (Cloud Storage)'
+                                              : item.valeur}
                                           </p>
                                           <p className="text-[10px] font-mono text-stone-500">
-                                            {formatSeconds(audioCurrentTime)} / {formatSeconds(totalAudioDuration)} • Audio AAC stéréo
+                                            {formatSeconds(audioCurrentTime)} / {formatSeconds(totalAudioDuration)} • Audio AAC / WebM
                                           </p>
                                         </div>
                                       </div>
 
                                       <div className="flex items-center gap-2">
+                                        {(item.media_url || item.valeur.startsWith('http') || item.valeur.startsWith('data:audio')) && (
+                                          <a
+                                            href={item.media_url || item.valeur}
+                                            download="enregistrement_vocal.webm"
+                                            className="p-1 text-stone-400 hover:text-stone-700 rounded-md transition-colors"
+                                            title="Télécharger l'audio"
+                                          >
+                                            <Download className="w-3.5 h-3.5" />
+                                          </a>
+                                        )}
                                         <button
                                           type="button"
                                           onClick={() => setAudioPlaybackRate(audioPlaybackRate === 1 ? 1.5 : 1)}

@@ -8,9 +8,12 @@ import {
   User,
   Calendar,
   Layers,
+  Camera,
+  Mic,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { Question, Option, EnqueteStatut, EnqueteSyncStatus } from '../../types';
+import { Question, Option, EnqueteStatut, EnqueteSyncStatus, cleanQuestionLibelle } from '../../types';
+import { PhotoCaptureField, AudioRecordingField } from './MediaCaptureInputs';
 
 export const EnqueteFormModal: React.FC = () => {
   const {
@@ -315,11 +318,17 @@ export const EnqueteFormModal: React.FC = () => {
                         <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-mono text-[10px] font-bold">
                           {q.ordre}
                         </span>
-                        <span>{q.libelle}</span>
+                        <span>{cleanQuestionLibelle(q.libelle)}</span>
                         {q.obligatoire && <span className="text-red-500 font-bold">*</span>}
                       </label>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-medium">
-                        {q.type}
+                      <span className={`text-[10px] font-mono px-2 py-0.5 rounded font-semibold flex items-center gap-1 ${
+                        q.type === 'PHOTO' || q.type === 'Photo'
+                          ? 'bg-purple-100 text-purple-700'
+                          : q.type === 'AUDIO' || q.type === 'Audio'
+                          ? 'bg-rose-100 text-rose-700'
+                          : 'bg-slate-100 text-slate-600'
+                      }`}>
+                        {q.type === 'PHOTO' || q.type === 'Photo' ? '📸 PHOTO' : q.type === 'AUDIO' || q.type === 'Audio' ? '🎙️ AUDIO' : q.type}
                       </span>
                     </div>
 
@@ -391,12 +400,26 @@ export const EnqueteFormModal: React.FC = () => {
                         onChange={(e) => handleTextChange(q.id_question, e.target.value)}
                         className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-800 text-xs focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 outline-none"
                       />
+                    ) : q.type === 'PHOTO' || q.type === 'Photo' || q.libelle.toLowerCase().includes('photo') || q.libelle.toLowerCase().includes('sary') ? (
+                      <PhotoCaptureField
+                        value={currentAnswer}
+                        onChange={(val) => handleTextChange(q.id_question, val)}
+                        label={cleanQuestionLibelle(q.libelle)}
+                        required={q.obligatoire}
+                      />
+                    ) : q.type === 'AUDIO' || q.type === 'Audio' || q.libelle.toLowerCase().includes('audio') || q.libelle.toLowerCase().includes('voix') || q.libelle.toLowerCase().includes('feo') ? (
+                      <AudioRecordingField
+                        value={currentAnswer}
+                        onChange={(val) => handleTextChange(q.id_question, val)}
+                        label={cleanQuestionLibelle(q.libelle)}
+                        required={q.obligatoire}
+                      />
                     ) : (
                       <input
                         type="text"
                         value={currentAnswer}
                         onChange={(e) => handleTextChange(q.id_question, e.target.value)}
-                        placeholder={`Saisir ${q.libelle.toLowerCase()}...`}
+                        placeholder={`Saisir ${cleanQuestionLibelle(q.libelle).toLowerCase()}...`}
                         className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-800 text-xs focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 outline-none"
                       />
                     )}
