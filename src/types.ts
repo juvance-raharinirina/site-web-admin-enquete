@@ -1,51 +1,104 @@
-export type UserRole = 'ADMIN' | 'ENQUETEUR' | 'Admin' | 'Enquêteur';
-export type UserStatus = 'Actif' | 'Inactif';
+// =========================================================================
+// SCHEMA DEFINITION STRICTLY MATCHING SUPABASE SQL DATABASE
+// =========================================================================
 
-export interface AuthCredentials {
-  email: string;
-  password: string;
-  lastUpdated: string;
-  hasCustomCredentials?: boolean;
-}
+export type UserRole = 'ADMIN' | 'ENQUETEUR';
+export type UserStatut = 'ACTIF' | 'INACTIF';
 
-// Table 1: UTILISATEUR
+// Table public.users
 export interface User {
-  id: string; // e.g. 'usr-001'
-  id_utilisateur?: number; // int as per spec
+  id_user: number;
   nom: string;
   prenom: string;
   email: string;
-  telephone: string;
-  mot_de_passe?: string;
-  role: UserRole; // 'Admin' | 'Enquêteur' | 'ADMIN' | 'ENQUETEUR'
-  statut?: UserStatus; // 'Actif' | 'Inactif'
-  is_active: boolean;
-  last_login: string;
+  telephone?: string | null;
+  mot_de_passe?: string | null;
+  role: UserRole;
+  statut: UserStatut;
   created_at: string;
   updated_at: string;
-  enquetes_count?: number;
-  avatar_color?: string;
+  // Aliases / helpers
+  id?: string | number;
+  is_active?: boolean;
 }
 
-export type Sexe = 'M' | 'F';
-export type SyncStatus = 'SYNCHRONISEE' | 'EN_ATTENTE' | 'ECHEC' | 'Synchronisée' | 'En attente' | 'Erreur';
+// Table public.questionnaires
+export type QuestionnaireStatus =
+  | 'BROUILLON'
+  | 'PUBLIE'
+  | 'ARCHIVE'
+  | 'Brouillon'
+  | 'Publié'
+  | 'Archivé'
+  | 'ACTIF';
 
-// Table 4: OPTION
-export interface Option {
-  id_option: number;
-  id_question: number;
-  libelle: string;
-  ordre: number;
+export function normalizeQuestionnaireStatus(
+  status?: string | null
+): 'BROUILLON' | 'PUBLIE' | 'ARCHIVE' {
+  if (!status) return 'BROUILLON';
+  const s = status.toUpperCase().trim();
+  if (s === 'PUBLIE' || s === 'PUBLIÉ' || s === 'ACTIF') return 'PUBLIE';
+  if (s === 'ARCHIVE' || s === 'ARCHIVÉ') return 'ARCHIVE';
+  return 'BROUILLON';
 }
 
-// Table 3: QUESTION
+export function normalizeQuestionType(
+  t?: string | null
+): 'TEXTE' | 'NOMBRE' | 'DATE' | 'CHOIX_UNIQUE' | 'CHOIX_MULTIPLE' | 'PHOTO' | 'AUDIO' {
+  if (!t) return 'TEXTE';
+  const upper = t.toUpperCase().trim();
+  if (upper === 'CHOIX_UNIQUE' || upper === 'CHOIX UNIQUE' || upper.includes('UNIQUE')) return 'CHOIX_UNIQUE';
+  if (upper === 'CHOIX_MULTIPLE' || upper === 'CHOIX MULTIPLE' || upper.includes('MULTIPLE')) return 'CHOIX_MULTIPLE';
+  if (upper === 'NOMBRE' || upper === 'NUMBER' || upper === 'CHIFFRE') return 'NOMBRE';
+  if (upper === 'DATE') return 'DATE';
+  if (upper === 'PHOTO' || upper.includes('SARY') || upper.includes('PHOTO') || upper.includes('IMAGE')) return 'PHOTO';
+  if (upper === 'AUDIO' || upper.includes('FEO') || upper.includes('VOIX') || upper.includes('AUDIO') || upper.includes('VOICE')) return 'AUDIO';
+  return 'TEXTE';
+}
+
+export interface Questionnaire {
+  id_questionnaire: number;
+  titre: string;
+  description: string | null;
+  version: string;
+  statut: QuestionnaireStatus;
+  created_by: number;
+  created_at?: string;
+  updated_at?: string;
+  // Computed & Relations
+  id?: string;
+  title?: string;
+  status?: string;
+  author?: User | null | string;
+  author_name?: string;
+  questions?: Question[];
+  questionsCount?: number;
+  enquetesCount?: number;
+  code?: string;
+  category?: string;
+  targetRegions?: string[];
+  sectionsCount?: number;
+  reponsesCount?: number;
+  offlineEnabled?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+// Table public.questions
 export type QuestionType =
+  | 'TEXTE'
+  | 'NOMBRE'
+  | 'DATE'
+  | 'CHOIX_UNIQUE'
+  | 'CHOIX_MULTIPLE'
+  | 'PHOTO'
+  | 'AUDIO'
   | 'Texte'
-  | 'Texte long'
   | 'Nombre'
   | 'Date'
   | 'Choix unique'
   | 'Choix multiple'
+  | 'Texte long'
   | 'Photo'
   | 'Audio';
 
@@ -56,114 +109,125 @@ export interface Question {
   type: QuestionType;
   obligatoire: boolean;
   ordre: number;
+  created_at?: string;
+  updated_at?: string;
   options?: Option[];
-  placeholder?: string;
-  mediaConfig?: {
-    maxDurationSeconds?: number; // e.g. 60 or 120s
-    allowGallery?: boolean;
-    highResolution?: boolean;
-    compressionQuality?: string;
-  };
+  // Helpers
+  id?: number | string;
+  texte?: string;
+  mediaConfig?: any;
 }
 
-// Table 6: REPONSE
-export interface Reponse {
-  id_reponse: number;
-  id_enquete: number | string;
-  id_question: number | string;
-  question_libelle?: string;
-  valeur: string;
-  type?: QuestionType | string;
-  media_url?: string;
-  created_at: string;
+// Table public.options
+export interface Option {
+  id_option: number;
+  id_question: number;
+  libelle: string;
+  ordre: number;
+  created_at?: string;
 }
 
-// Table 5: ENQUETE
+// Table public.enquetes
+export type EnqueteStatut = 'EN_COURS' | 'TERMINEE' | 'VALIDEE' | 'REJETE';
+export type EnqueteSyncStatus = 'EN_ATTENTE' | 'SYNCHRONISEE' | 'ERREUR' | 'ECHEC';
+
 export interface Enquete {
-  id: string; // e.g. ENQ-2458
-  id_enquete?: number; // int as per spec
-  code_unique?: string; // string as per spec
-  id_questionnaire?: number; // int as per spec
-  questionnaire_id?: string; // e.g. 'QST-2026-01'
-  questionnaire_titre?: string; // e.g. 'Enquête Terrain 2026'
-  id_enqueteur?: number; // int as per spec
-  enqueteur_id: string;
-  enqueteur_nom: string;
-  enqueteur_telephone?: string;
-  nom: string;
-  prenom: string;
-  sexe: Sexe;
-  date_naissance: string;
-  age: number;
-  telephone: string;
-  adresse: string;
-  region: string;
-  district: string;
-  commune: string;
-  village: string;
-  date_enquete: string; // date
-  observations: string;
-  statut?: string; // string as per spec
-  sync_status: SyncStatus; // 'En attente' | 'Synchronisée' | 'Erreur'
-  created_at: string; // datetime
+  id_enquete: number;
+  code_unique: string;
+  id_questionnaire: number;
+  id_enqueteur: number;
+  date_enquete: string; // YYYY-MM-DD
+  statut: EnqueteStatut;
+  sync_status: EnqueteSyncStatus;
+  created_at: string;
   updated_at: string;
-  gps_coordinates?: {
-    lat: number;
-    lng: number;
+
+  // Joined / computed data
+  id?: string; // alias id_enquete
+  questionnaires?: {
+    id_questionnaire: number;
+    titre: string;
+    version: string;
   };
-  reponses?: Reponse[]; // related Table REPONSE
+  users?: {
+    id_user: number;
+    nom: string;
+    prenom: string;
+    telephone?: string | null;
+  };
+  reponses?: Reponse[];
+
+  // Formatted display helpers
+  questionnaire_titre?: string;
+  questionnaire_id?: string;
+  enqueteur_nom?: string;
+  enqueteur_telephone?: string;
+  enqueteur_id?: string;
+  device_name?: string;
+
+  // Extracted respondent details for table display (derived from reponses)
+  nom?: string;
+  prenom?: string;
+  sexe?: string;
+  age?: number | string;
+  date_naissance?: string;
+  telephone?: string;
+  adresse?: string;
+  region?: string;
+  district?: string;
+  commune?: string;
+  village?: string;
+  observations?: string;
   photo_url?: string;
   audio_url?: string;
   audio_duration?: number;
-  device_name?: string;
 }
 
-export type SyncAction = 'INSERT' | 'UPDATE' | 'DELETE';
-export type SyncLogStatus = 'SUCCESS' | 'FAILED' | 'PENDING';
-
-export interface SyncLog {
-  id: string;
-  enquete_id: string;
-  enquete_nom: string;
-  enqueteur_id: string;
-  enqueteur_nom: string;
-  device_id: string;
-  device_name: string;
-  action: SyncAction;
-  status: SyncLogStatus;
-  message: string;
-  retry_count: number;
-  synced_at: string;
-}
-
-export type DevicePlatform = 'Android' | 'iOS';
-export type DeviceStatus = 'ONLINE' | 'OFFLINE' | 'SYNCING';
-
-export interface Device {
-  id: string;
-  user_id: string;
-  user_nom: string;
-  device_id: string; // IMEI or UUID
-  device_name: string;
-  platform: DevicePlatform;
-  app_version: string;
-  battery_level: number;
-  status: DeviceStatus;
-  last_sync: string;
+// Table public.reponses
+export interface Reponse {
+  id_reponse: number;
+  id_enquete: number | string;
+  id_question: number;
+  id_option?: number | null;
+  valeur: string;
   created_at: string;
+
+  // Joined question and option metadata
+  questions?: {
+    id_question: number;
+    libelle: string;
+    type: QuestionType;
+    ordre: number;
+  };
+  options?: {
+    id_option: number;
+    libelle: string;
+  } | null;
+
+  question_libelle?: string;
+  question_type?: QuestionType;
+  type?: string;
+  media_url?: string;
 }
 
-export type DuplicateStatus = 'PENDING' | 'RESOLVED' | 'VALID';
+// Navigation Tabs matching the SQL database system
+export type NavTab =
+  | 'dashboard'
+  | 'enquetes'
+  | 'questionnaires'
+  | 'synchronisation'
+  | 'utilisateurs'
+  | 'rapports'
+  | 'parametres'
+  | 'doublons'
+  | 'devices'
+  | 'schema';
 
-export interface DuplicateReport {
-  id: string;
-  enquete_id_1: string;
-  enquete_id_2: string;
-  reason: string;
-  status: DuplicateStatus;
-  confidence_score: number; // e.g. 95%
-  resolved_by?: string;
-  detected_at: string;
+export interface AuthCredentials {
+  email: string;
+  password: string;
+  lastUpdated: string;
+  hasCustomCredentials?: boolean;
 }
 
 export interface AppNotification {
@@ -171,9 +235,9 @@ export interface AppNotification {
   title: string;
   message: string;
   timestamp: string;
-  type: 'sync' | 'duplicate' | 'user' | 'system';
+  type: 'sync' | 'enquete' | 'user' | 'system' | 'duplicate';
   read: boolean;
-  linkTab?: string;
+  linkTab?: NavTab;
 }
 
 export interface AppSettings {
@@ -188,121 +252,13 @@ export interface AppSettings {
   encryptionEnabled: boolean;
 }
 
-export interface QuestionnaireQuestion {
+export interface SyncLog {
   id: string;
-  id_question?: number;
-  type: 'text' | 'number' | 'select' | 'radio' | 'checkbox' | 'date' | 'gps' | 'photo' | 'textarea' | QuestionType;
-  label: string;
-  placeholder?: string;
-  required: boolean;
-  options?: string[];
-  optionsList?: Option[];
-  hint?: string;
-  defaultValue?: string | number;
-  ordre?: number;
+  timestamp: string;
+  enquete_id: string;
+  respondent_name: string;
+  enqueteur_name: string;
+  status: 'SUCCESS' | 'PENDING' | 'FAILED';
+  details: string;
+  retryCount: number;
 }
-
-export interface QuestionnaireSection {
-  id: string;
-  title: string;
-  description?: string;
-  questions: QuestionnaireQuestion[];
-}
-
-// Table 2: QUESTIONNAIRE
-export type QuestionnaireStatus = 'Brouillon' | 'Publié' | 'Archivé' | 'ACTIF' | 'BROUILLON' | 'ARCHIVE';
-
-export interface Questionnaire {
-  id: string; // e.g. QST-2025-01
-  id_questionnaire?: number; // int as per spec
-  titre?: string; // string as per spec
-  title?: string; // alias
-  description: string;
-  version: string;
-  statut?: QuestionnaireStatus; // 'Brouillon' | 'Publié' | 'Archivé'
-  status?: 'ACTIF' | 'BROUILLON' | 'ARCHIVE'; // alias
-  created_by?: number; // int as per spec
-  code: string;
-  category: string;
-  targetRegions: string[];
-  sectionsCount: number;
-  questionsCount: number;
-  reponsesCount: number;
-  offlineEnabled: boolean;
-  author: string;
-  createdAt: string;
-  updatedAt: string;
-  sections?: QuestionnaireSection[];
-  questions?: Question[];
-}
-
-// =========================================================================
-// TYPES STRICTS ISSUS DIRECTEMENT DU CAHIER DES CHARGES DU PROJET
-// =========================================================================
-
-export interface UTILISATEUR {
-  id_utilisateur: number;
-  nom: string;
-  prenom: string;
-  email: string;
-  telephone: string;
-  mot_de_passe: string;
-  role: 'Admin' | 'Enquêteur';
-  statut: 'Actif' | 'Inactif';
-}
-
-export interface QUESTIONNAIRE {
-  id_questionnaire: number;
-  titre: string;
-  description: string;
-  version: string;
-  statut: 'Brouillon' | 'Publié' | 'Archivé';
-  created_by: number;
-}
-
-export interface QUESTION {
-  id_question: number;
-  id_questionnaire: number;
-  libelle: string;
-  type: 'Texte' | 'Texte long' | 'Nombre' | 'Date' | 'Choix unique' | 'Choix multiple';
-  obligatoire: boolean;
-  ordre: number;
-}
-
-export interface OPTION {
-  id_option: number;
-  id_question: number;
-  libelle: string;
-  ordre: number;
-}
-
-export interface ENQUETE {
-  id_enquete: number;
-  code_unique: string;
-  id_questionnaire: number;
-  id_enqueteur: number;
-  date_enquete: string;
-  statut: string;
-  sync_status: 'En attente' | 'Synchronisée' | 'Erreur';
-  created_at: string;
-}
-
-export interface REPONSE {
-  id_reponse: number;
-  id_enquete: number;
-  id_question: number;
-  valeur: string;
-  created_at: string;
-}
-
-export type NavTab = 
-  | 'dashboard'
-  | 'enquetes'
-  | 'questionnaires'
-  | 'synchronisation'
-  | 'doublons'
-  | 'utilisateurs'
-  | 'devices'
-  | 'rapports'
-  | 'schema'
-  | 'parametres';

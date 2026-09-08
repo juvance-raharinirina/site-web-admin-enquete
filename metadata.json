@@ -1,6 +1,6 @@
 {
-  "name": "Enquêtes Terrain - Admin Dashboard",
-  "description": "Interface d'administration pour la collecte de données terrain, le suivi de synchronisation hors ligne et la gestion des doublons.",
+  "name": "Enquêtes Terrain - Collecte & Supabase Sync",
+  "description": "Plateforme de collecte de données terrain et suivi de synchronisation connectée en temps réel à Supabase PostgreSQL.",
   "requestFramePermissions": ["camera", "microphone"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

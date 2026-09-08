@@ -110,45 +110,51 @@ export const QuestionnairesView: React.FC = () => {
 
   // Handle creation of new questionnaire
   const handleQuestionnaireCreated = (newQ: Questionnaire) => {
-    addQuestionnaire(newQ);
     setIsNewModalOpen(false);
     setSelectedQuestionnaire(newQ);
     setActiveView('detail');
-    showToast(`Questionnaire "${newQ.titre || newQ.title}" créé avec succès ! Configurez maintenant ses questions.`);
+    showToast(`✓ Questionnaire « ${newQ.titre || newQ.title} » nampidirina soamantsara ao amin'ny Supabase !`);
   };
 
   // Handle updates in detail view
-  const handleUpdateQuestionnaire = (updated: Questionnaire) => {
-    updateQuestionnaire(updated.id, updated);
+  const handleUpdateQuestionnaire = async (updated: Questionnaire) => {
+    const targetId = updated.id_questionnaire || updated.id!;
+    await updateQuestionnaire(targetId, updated);
     setSelectedQuestionnaire(updated);
+    showToast(`✓ Voaova ao amin'ny Supabase ny questionnaire « ${updated.titre || updated.title} »`);
   };
 
   // Quick status updates
-  const handleQuickPublish = (q: Questionnaire) => {
-    updateQuestionnaire(q.id, {
-      statut: 'Publié',
-      status: 'ACTIF',
-      updatedAt: new Date().toISOString(),
+  const handleQuickPublish = async (q: Questionnaire) => {
+    const targetId = q.id_questionnaire || q.id!;
+    await updateQuestionnaire(targetId, {
+      statut: 'PUBLIE',
     });
-    showToast(`Questionnaire "${q.titre || q.title}" publié.`);
+    showToast(`✓ Questionnaire « ${q.titre || q.title} » nivoaka (PUBLIE) ao amin'ny Supabase.`);
   };
 
-  const handleQuickDraft = (q: Questionnaire) => {
-    updateQuestionnaire(q.id, {
-      statut: 'Brouillon',
-      status: 'BROUILLON',
-      updatedAt: new Date().toISOString(),
+  const handleQuickDraft = async (q: Questionnaire) => {
+    const targetId = q.id_questionnaire || q.id!;
+    await updateQuestionnaire(targetId, {
+      statut: 'BROUILLON',
     });
-    showToast(`Questionnaire "${q.titre || q.title}" remis en brouillon.`);
+    showToast(`✓ Questionnaire « ${q.titre || q.title} » napetraka ho BROUILLON.`);
   };
 
-  const handleQuickArchive = (q: Questionnaire) => {
-    updateQuestionnaire(q.id, {
-      statut: 'Archivé',
-      status: 'ARCHIVE',
-      updatedAt: new Date().toISOString(),
+  const handleQuickArchive = async (q: Questionnaire) => {
+    const targetId = q.id_questionnaire || q.id!;
+    await updateQuestionnaire(targetId, {
+      statut: 'ARCHIVE',
     });
-    showToast(`Questionnaire "${q.titre || q.title}" archivé.`);
+    showToast(`✓ Questionnaire « ${q.titre || q.title} » nambolena (ARCHIVE).`);
+  };
+
+  const handleDuplicate = async (q: Questionnaire) => {
+    const targetId = q.id_questionnaire || q.id!;
+    const duplicated = await duplicateQuestionnaire(targetId);
+    if (duplicated) {
+      showToast(`✓ Natao kopia soamantsara tao amin'ny Supabase : « ${duplicated.titre} »`);
+    }
   };
 
   // Safe delete triggers
@@ -156,26 +162,28 @@ export const QuestionnairesView: React.FC = () => {
     setQuestionnaireToDelete(q);
   };
 
-  const handleConfirmSingleDelete = () => {
+  const handleConfirmSingleDelete = async () => {
     if (!questionnaireToDelete) return;
     const title = questionnaireToDelete.titre || questionnaireToDelete.title || 'Questionnaire';
-    deleteQuestionnaire(questionnaireToDelete.id);
+    const targetId = questionnaireToDelete.id_questionnaire || questionnaireToDelete.id!;
+    await deleteQuestionnaire(targetId);
     setSelectedIds((prev) => {
       const next = new Set(prev);
-      next.delete(questionnaireToDelete.id);
+      next.delete(String(targetId));
+      if (questionnaireToDelete.id) next.delete(questionnaireToDelete.id);
       return next;
     });
     setQuestionnaireToDelete(null);
-    showToast(`✓ Questionnaire « ${title} » voafafa soamantsara.`);
+    showToast(`✓ Questionnaire « ${title} » voafafa soamantsara tao amin'ny Supabase.`);
   };
 
-  const handleConfirmBulkDelete = () => {
+  const handleConfirmBulkDelete = async () => {
     const ids = Array.from(selectedIds);
     if (ids.length === 0) return;
-    deleteMultipleQuestionnaires(ids);
+    await deleteMultipleQuestionnaires(ids);
     setSelectedIds(new Set());
     setIsBulkDeleteModalOpen(false);
-    showToast(`✓ Questionnaires ${ids.length} voafafa soamantsara.`);
+    showToast(`✓ Questionnaires miisa ${ids.length} voafafa soamantsara tao amin'ny Supabase.`);
   };
 
   // Helper for status badge matching other tables
@@ -499,10 +507,7 @@ export const QuestionnairesView: React.FC = () => {
                                   {
                                     label: 'Dupliquer',
                                     icon: <Copy className="w-4 h-4" />,
-                                    onClick: () => {
-                                      duplicateQuestionnaire(q.id);
-                                      showToast('Copie du questionnaire créée.');
-                                    },
+                                    onClick: () => handleDuplicate(q),
                                   },
                                   ...(q.statut !== 'Archivé' && q.status !== 'ARCHIVE'
                                     ? [

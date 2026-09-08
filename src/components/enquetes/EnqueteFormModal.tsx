@@ -1,240 +1,143 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   X,
-  Smartphone,
   Save,
-  Camera,
-  Mic,
-  Square,
-  Play,
-  Trash2,
-  RefreshCw,
   CheckCircle2,
   AlertCircle,
+  FileText,
+  User,
+  Calendar,
+  Layers,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { Question, Reponse, Sexe, SyncStatus } from '../../types';
-import { initialStandardQuestions } from '../../data/initialData';
+import { Question, Option, EnqueteStatut, EnqueteSyncStatus } from '../../types';
 
 export const EnqueteFormModal: React.FC = () => {
-  const { isFormOpen, setIsFormOpen, enqueteToEdit, saveEnquete, questionnaires } = useApp();
+  const {
+    isFormOpen,
+    setIsFormOpen,
+    enqueteToEdit,
+    saveEnquete,
+    questionnaires,
+    users,
+    currentUser,
+  } = useApp();
 
-  // Retrieve the "Enquête Terrain" questionnaire
-  const targetQuestionnaire =
-    questionnaires.find(
-      (q) =>
-        q.titre?.toLowerCase().includes('terrain') ||
-        q.title?.toLowerCase().includes('terrain') ||
-        q.code?.toLowerCase().includes('terrain')
-    ) || questionnaires[0];
+  const [selectedQuestionnaireId, setSelectedQuestionnaireId] = useState<number>(2);
+  const [selectedEnqueteurId, setSelectedEnqueteurId] = useState<number>(1);
+  const [dateEnquete, setDateEnquete] = useState<string>(
+    new Date().toISOString().slice(0, 10)
+  );
+  const [statut, setStatut] = useState<EnqueteStatut>('TERMINEE');
+  const [syncStatus, setSyncStatus] = useState<EnqueteSyncStatus>('SYNCHRONISEE');
 
-  const questions: Question[] =
-    targetQuestionnaire?.questions && targetQuestionnaire.questions.length > 0
-      ? targetQuestionnaire.questions
-      : initialStandardQuestions;
-
-  // Answers keyed by question id
-  const [answers, setAnswers] = useState<Record<number, any>>({});
+  // Answers keyed by question id: { [id_question]: { valeur: string, id_option?: number | null } }
+  const [answers, setAnswers] = useState<Record<number, { valeur: string; id_option?: number | null }>>({});
   const [errors, setErrors] = useState<Record<number, string>>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Audio recording state
-  const [activeRecordingQId, setActiveRecordingQId] = useState<number | null>(null);
-  const [recordingTimer, setRecordingTimer] = useState<number>(0);
-  const [playingAudioQId, setPlayingAudioQId] = useState<number | null>(null);
+  // Determine active questionnaire
+  const currentQuestionnaire =
+    questionnaires.find((q) => q.id_questionnaire === selectedQuestionnaireId) ||
+    questionnaires[0];
 
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const audioChunksRef = useRef<Blob[]>([]);
-  const timerIntervalRef = useRef<any>(null);
-  const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
-  const filePickerRefs = useRef<Record<number, HTMLInputElement | null>>({});
+  const questions: Question[] = currentQuestionnaire?.questions || [];
 
-  // Cleanup timers & recorders on unmount
-  useEffect(() => {
-    return () => {
-      if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
-      if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
-        mediaRecorderRef.current.stop();
-      }
-      if (audioPlayerRef.current) {
-        audioPlayerRef.current.pause();
-      }
-    };
-  }, []);
-
-  // Initialize or reset form values
+  // Reset or populate on open
   useEffect(() => {
     if (!isFormOpen) return;
 
     if (enqueteToEdit) {
-      const initialMap: Record<number, any> = {};
-      questions.forEach((q) => {
-        // Try matching by id_question or label in reponses
-        const matchedRep = enqueteToEdit.reponses?.find(
-          (r) => r.id_question === q.id_question || r.question_libelle === q.libelle
-        );
+      setSelectedQuestionnaireId(enqueteToEdit.id_questionnaire || 2);
+      setSelectedEnqueteurId(enqueteToEdit.id_enqueteur || 1);
+      setDateEnquete(enqueteToEdit.date_enquete || new Date().toISOString().slice(0, 10));
+      setStatut(enqueteToEdit.statut || 'TERMINEE');
+      setSyncStatus(enqueteToEdit.sync_status || 'SYNCHRONISEE');
 
-        if (matchedRep && matchedRep.valeur !== undefined) {
-          initialMap[q.id_question] = matchedRep.valeur;
-        } else {
-          // Fallback to standard Enquete fields
-          const lbl = q.libelle.toLowerCase();
-          if (lbl.includes('nom') && !lbl.includes('prénom')) initialMap[q.id_question] = enqueteToEdit.nom;
-          else if (lbl.includes('prénom')) initialMap[q.id_question] = enqueteToEdit.prenom;
-          else if (lbl.includes('sexe')) initialMap[q.id_question] = enqueteToEdit.sexe === 'M' ? 'Masculin (M)' : 'Féminin (F)';
-          else if (lbl.includes('âge') || lbl.includes('age')) initialMap[q.id_question] = enqueteToEdit.age;
-          else if (lbl.includes('naissance')) initialMap[q.id_question] = enqueteToEdit.date_naissance;
-          else if (lbl.includes('téléphone')) initialMap[q.id_question] = enqueteToEdit.telephone;
-          else if (lbl.includes('adresse')) initialMap[q.id_question] = enqueteToEdit.adresse;
-          else if (lbl.includes('région')) initialMap[q.id_question] = enqueteToEdit.region;
-          else if (lbl.includes('district')) initialMap[q.id_question] = enqueteToEdit.district;
-          else if (lbl.includes('commune')) initialMap[q.id_question] = enqueteToEdit.commune;
-          else if (lbl.includes('village')) initialMap[q.id_question] = enqueteToEdit.village;
-          else if (lbl.includes('observation')) initialMap[q.id_question] = enqueteToEdit.observations;
-          else if (lbl.includes('statut')) initialMap[q.id_question] = enqueteToEdit.sync_status === 'EN_ATTENTE' ? 'En attente' : 'Synchronisée';
-          else if (q.type === 'Photo' && enqueteToEdit.photo_url) initialMap[q.id_question] = enqueteToEdit.photo_url;
-          else if (q.type === 'Audio' && enqueteToEdit.audio_url) initialMap[q.id_question] = enqueteToEdit.audio_url;
+      const existingAnswers: Record<number, { valeur: string; id_option?: number | null }> = {};
+      if (enqueteToEdit.reponses) {
+        enqueteToEdit.reponses.forEach((rep) => {
+          existingAnswers[rep.id_question] = {
+            valeur: rep.valeur,
+            id_option: rep.id_option || null,
+          };
+        });
+      }
+      setAnswers(existingAnswers);
+    } else {
+      const defaultQId = questionnaires[0]?.id_questionnaire || 2;
+      setSelectedQuestionnaireId(defaultQId);
+      const defaultEnqId = currentUser?.id_user || users.find((u) => u.role === 'ENQUETEUR')?.id_user || users[0]?.id_user || 1;
+      setSelectedEnqueteurId(defaultEnqId);
+      setDateEnquete(new Date().toISOString().slice(0, 10));
+      setStatut('TERMINEE');
+      setSyncStatus('SYNCHRONISEE');
+
+      // Pre-fill sensible defaults for standard questions
+      const initialMap: Record<number, { valeur: string; id_option?: number | null }> = {};
+      questions.forEach((q) => {
+        const lbl = q.libelle.toLowerCase();
+        if (lbl.includes('nom') && !lbl.includes('prénom')) {
+          initialMap[q.id_question] = { valeur: '' };
+        } else if (lbl.includes('prénom')) {
+          initialMap[q.id_question] = { valeur: '' };
+        } else if (lbl.includes('sexe') && q.options && q.options.length > 0) {
+          initialMap[q.id_question] = {
+            valeur: q.options[0].libelle,
+            id_option: q.options[0].id_option,
+          };
+        } else if (lbl.includes('région') && q.options && q.options.length > 0) {
+          initialMap[q.id_question] = {
+            valeur: q.options[0].libelle,
+            id_option: q.options[0].id_option,
+          };
         }
       });
       setAnswers(initialMap);
-    } else {
-      // Default standard values for new Enquête Terrain
-      const defaultMap: Record<number, any> = {};
-      questions.forEach((q) => {
-        const lbl = q.libelle.toLowerCase();
-        if (lbl.includes('sexe')) defaultMap[q.id_question] = 'Masculin (M)';
-        else if (lbl.includes('âge') || lbl.includes('age')) defaultMap[q.id_question] = 30;
-        else if (lbl.includes('naissance')) defaultMap[q.id_question] = '1995-01-01';
-        else if (lbl.includes('téléphone')) defaultMap[q.id_question] = '034 ';
-        else if (lbl.includes('région')) defaultMap[q.id_question] = 'Analamanga';
-        else if (lbl.includes('district')) defaultMap[q.id_question] = 'Antananarivo Renivohitra';
-        else if (lbl.includes('commune')) defaultMap[q.id_question] = '1er Arrondissement';
-        else if (lbl.includes('statut')) defaultMap[q.id_question] = 'Synchronisée';
-        else if (q.type === 'Choix unique' && q.options && q.options.length > 0) {
-          defaultMap[q.id_question] = q.options[0].libelle;
-        }
-      });
-      setAnswers(defaultMap);
     }
     setErrors({});
-  }, [enqueteToEdit, isFormOpen, questions]);
+  }, [enqueteToEdit, isFormOpen, questionnaires, users, currentUser]);
 
   if (!isFormOpen) return null;
 
-  // Photo handlers
-  const handlePhotoChange = (qId: number, e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        setAnswers((prev) => ({ ...prev, [qId]: reader.result }));
-        setErrors((prev) => {
-          const next = { ...prev };
-          delete next[qId];
-          return next;
-        });
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
-  // Audio handlers
-  const startAudioRecord = async (qId: number) => {
-    setActiveRecordingQId(qId);
-    setRecordingTimer(0);
-    audioChunksRef.current = [];
-
-    try {
-      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        const recorder = new MediaRecorder(stream);
-        mediaRecorderRef.current = recorder;
-
-        recorder.ondataavailable = (event) => {
-          if (event.data.size > 0) {
-            audioChunksRef.current.push(event.data);
-          }
-        };
-
-        recorder.onstop = () => {
-          const blob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-          const url = URL.createObjectURL(blob);
-          setAnswers((prev) => ({ ...prev, [qId]: url }));
-          setErrors((prev) => {
-            const next = { ...prev };
-            delete next[qId];
-            return next;
-          });
-          stream.getTracks().forEach((track) => track.stop());
-        };
-
-        recorder.start();
-
-        timerIntervalRef.current = setInterval(() => {
-          setRecordingTimer((prev) => prev + 1);
-        }, 1000);
-      } else {
-        throw new Error('No getUserMedia');
-      }
-    } catch {
-      // Simulation mode
-      timerIntervalRef.current = setInterval(() => {
-        setRecordingTimer((prev) => {
-          if (prev >= 6) {
-            stopAudioRecord(qId);
-            return 6;
-          }
-          return prev + 1;
-        });
-      }, 1000);
-    }
-  };
-
-  const stopAudioRecord = (qId: number) => {
-    if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
-      mediaRecorderRef.current.stop();
-    } else {
-      setAnswers((prev) => ({ ...prev, [qId]: 'simulated-audio-clip' }));
+  const handleTextChange = (qId: number, val: string) => {
+    setAnswers((prev) => ({
+      ...prev,
+      [qId]: { valeur: val, id_option: null },
+    }));
+    if (errors[qId]) {
       setErrors((prev) => {
         const next = { ...prev };
         delete next[qId];
         return next;
       });
     }
-    setActiveRecordingQId(null);
   };
 
-  const togglePlayAudio = (audioUrl: string, qId: number) => {
-    if (playingAudioQId === qId) {
-      if (audioPlayerRef.current) audioPlayerRef.current.pause();
-      setPlayingAudioQId(null);
-    } else {
-      if (audioUrl === 'simulated-audio-clip') {
-        setPlayingAudioQId(qId);
-        setTimeout(() => setPlayingAudioQId(null), 4000);
-      } else {
-        if (!audioPlayerRef.current) {
-          audioPlayerRef.current = new Audio(audioUrl);
-          audioPlayerRef.current.onended = () => setPlayingAudioQId(null);
-        } else {
-          audioPlayerRef.current.src = audioUrl;
-        }
-        audioPlayerRef.current.play();
-        setPlayingAudioQId(qId);
-      }
+  const handleOptionSelect = (qId: number, option: Option) => {
+    setAnswers((prev) => ({
+      ...prev,
+      [qId]: { valeur: option.libelle, id_option: option.id_option },
+    }));
+    if (errors[qId]) {
+      setErrors((prev) => {
+        const next = { ...prev };
+        delete next[qId];
+        return next;
+      });
     }
   };
 
-  // Validation & Submission
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    // Validate required questions
     const newErrors: Record<number, string> = {};
     questions.forEach((q) => {
       if (q.obligatoire) {
-        const val = answers[q.id_question];
-        if (val === undefined || val === null || String(val).trim() === '') {
-          newErrors[q.id_question] = 'Ce champ est obligatoire';
+        const ans = answers[q.id_question];
+        if (!ans || !ans.valeur || ans.valeur.trim() === '') {
+          newErrors[q.id_question] = 'Cette question est obligatoire';
         }
       }
     });
@@ -244,425 +147,292 @@ export const EnqueteFormModal: React.FC = () => {
       return;
     }
 
-    // Extract metadata & build responses array
-    let nom = '';
-    let prenom = '';
-    let sexe: Sexe = 'M';
-    let age = 30;
-    let date_naissance = '1995-01-01';
-    let telephone = '';
-    let adresse = '';
-    let region = 'Analamanga';
-    let district = 'Antananarivo Renivohitra';
-    let commune = '1er Arrondissement';
-    let village = '';
-    let observations = '';
-    let sync_status: SyncStatus = 'SYNCHRONISEE';
-    let photo_url: string | undefined = undefined;
-    let audio_url: string | undefined = undefined;
+    setIsSubmitting(true);
 
-    const reponsesList: Reponse[] = [];
+    const success = await saveEnquete(
+      {
+        id_questionnaire: selectedQuestionnaireId,
+        id_enqueteur: selectedEnqueteurId,
+        date_enquete: dateEnquete,
+        statut,
+        sync_status: syncStatus,
+      },
+      answers
+    );
 
-    questions.forEach((q, idx) => {
-      const val = answers[q.id_question];
-      const strVal = val !== undefined && val !== null ? String(val) : '';
-      const lbl = q.libelle.toLowerCase();
-
-      if (lbl.includes('nom') && !lbl.includes('prénom')) nom = strVal;
-      else if (lbl.includes('prénom')) prenom = strVal;
-      else if (lbl.includes('sexe')) sexe = strVal.includes('F') ? 'F' : 'M';
-      else if (lbl.includes('âge') || lbl.includes('age')) age = parseInt(strVal, 10) || 30;
-      else if (lbl.includes('naissance')) date_naissance = strVal;
-      else if (lbl.includes('téléphone')) telephone = strVal;
-      else if (lbl.includes('adresse')) adresse = strVal;
-      else if (lbl.includes('région')) region = strVal;
-      else if (lbl.includes('district')) district = strVal;
-      else if (lbl.includes('commune')) commune = strVal;
-      else if (lbl.includes('village') || lbl.includes('fokontany')) village = strVal;
-      else if (lbl.includes('observation')) observations = strVal;
-      else if (lbl.includes('statut')) sync_status = strVal === 'En attente' ? 'EN_ATTENTE' : 'SYNCHRONISEE';
-
-      if (q.type === 'Photo' && val) {
-        photo_url = String(val);
-      }
-      if (q.type === 'Audio' && val) {
-        audio_url = String(val);
-      }
-
-      if (val !== undefined && val !== null && strVal !== '') {
-        reponsesList.push({
-          id_reponse: Date.now() + idx,
-          id_enquete: enqueteToEdit ? enqueteToEdit.id : '',
-          id_question: q.id_question,
-          question_libelle: q.libelle,
-          valeur: strVal,
-          type: q.type,
-          media_url: q.type === 'Photo' ? photo_url : q.type === 'Audio' ? audio_url : undefined,
-          created_at: new Date().toISOString(),
-        });
-      }
-    });
-
-    saveEnquete({
-      ...(enqueteToEdit || {}),
-      id_questionnaire: targetQuestionnaire.id_questionnaire || 1,
-      questionnaire_id: targetQuestionnaire.id,
-      questionnaire_titre: targetQuestionnaire.titre || targetQuestionnaire.title || 'Enquête Terrain 2026',
-      nom: nom || 'Enquêté',
-      prenom: prenom || 'Terrain',
-      sexe,
-      age,
-      date_naissance,
-      telephone: telephone || '034 00 000 00',
-      adresse,
-      region,
-      district,
-      commune,
-      village,
-      observations: observations || 'Enquête terrain collectée via simulateur mobile.',
-      sync_status,
-      photo_url,
-      audio_url,
-      audio_duration: audio_url ? 14 : undefined,
-      reponses: reponsesList,
-    });
-
-    setIsFormOpen(false);
+    setIsSubmitting(false);
+    if (success) {
+      setIsFormOpen(false);
+    }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-stone-950/75 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-150">
-      {/* Mobile Device Frame Container (Simulateur Mobile Enquêteur) */}
-      <div className="w-full max-w-lg my-auto rounded-3xl bg-slate-900 border-4 border-slate-800 shadow-2xl text-white overflow-hidden flex flex-col max-h-[94vh]">
-        {/* Smartphone top bar with speaker / camera notch */}
-        <div className="pt-3 px-4 pb-2 text-center relative border-b border-slate-800/80 bg-slate-950/50">
-          <div className="w-16 h-3.5 bg-slate-900 rounded-full mx-auto mb-2 flex items-center justify-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-slate-700" />
-            <span className="w-6 h-1 rounded-full bg-slate-800" />
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-150">
+      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden flex flex-col max-h-[92vh]">
+        {/* Header */}
+        <div className="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-xs">
+              <FileText className="w-5 h-5 text-emerald-400" />
+            </div>
+            <div>
+              <h3 className="font-bold text-slate-900 text-base">
+                {enqueteToEdit
+                  ? `Modifier l'Enquête (${enqueteToEdit.code_unique})`
+                  : 'Nouvelle Collecte Terrain'}
+              </h3>
+              <p className="text-xs text-slate-500 font-serif italic">
+                Enregistrement direct dans la base PostgreSQL Supabase
+              </p>
+            </div>
           </div>
-
           <button
             type="button"
             onClick={() => setIsFormOpen(false)}
-            className="absolute top-3 right-3 p-1 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
-            title="Fermer"
+            className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-200/60 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
-
-          <span className="text-[10px] font-mono tracking-wider uppercase text-emerald-400 font-semibold flex items-center justify-center gap-1">
-            <Smartphone className="w-3.5 h-3.5" />
-            <span>Simulateur Mobile Enquêteur (Interactif)</span>
-          </span>
-
-          <h3 className="font-bold text-sm sm:text-base text-slate-100 mt-0.5">
-            {targetQuestionnaire.titre || targetQuestionnaire.title || 'Enquête Terrain 2026'}
-          </h3>
-          <p className="text-[11px] text-slate-400">
-            {enqueteToEdit
-              ? `Modification de l'enquête ${enqueteToEdit.id}`
-              : 'Vous pouvez tester la saisie, prendre une photo et enregistrer votre voix'}
-          </p>
         </div>
 
-        {/* Scrollable Questions List (Exact form from Simulateur Mobile Enquêteur) */}
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
-          {questions.map((q) => {
-            const answer = answers[q.id_question];
-            const error = errors[q.id_question];
-
-            return (
-              <div
-                key={q.id_question}
-                className={`p-3 bg-slate-800/90 rounded-xl border transition-colors space-y-1.5 ${
-                  error ? 'border-red-500/70 bg-red-950/20' : 'border-slate-700'
-                }`}
+        {/* Scrollable Form Body */}
+        <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-6 overflow-y-auto text-xs flex-1">
+          {/* Metadata Section */}
+          <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/80 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* Questionnaire select */}
+            <div>
+              <label className="block text-[11px] font-mono uppercase text-slate-600 font-bold mb-1.5 flex items-center gap-1.5">
+                <Layers className="w-3.5 h-3.5 text-slate-500" />
+                Questionnaire
+              </label>
+              <select
+                value={selectedQuestionnaireId}
+                onChange={(e) => setSelectedQuestionnaireId(Number(e.target.value))}
+                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-slate-800 font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 outline-none"
               >
-                <label className="font-semibold text-slate-200 block text-xs">
-                  {q.ordre}. {q.libelle}
-                  {q.obligatoire && <span className="text-red-400 ml-0.5">*</span>}
+                {questionnaires.map((q) => (
+                  <option key={q.id_questionnaire} value={q.id_questionnaire}>
+                    {q.titre} ({q.version})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Enquêteur select */}
+            <div>
+              <label className="block text-[11px] font-mono uppercase text-slate-600 font-bold mb-1.5 flex items-center gap-1.5">
+                <User className="w-3.5 h-3.5 text-slate-500" />
+                Enquêteur
+              </label>
+              <select
+                value={selectedEnqueteurId}
+                onChange={(e) => setSelectedEnqueteurId(Number(e.target.value))}
+                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-slate-800 font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 outline-none"
+              >
+                {users.map((u) => (
+                  <option key={u.id_user} value={u.id_user}>
+                    {u.nom} {u.prenom} ({u.role})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Date Enquête */}
+            <div>
+              <label className="block text-[11px] font-mono uppercase text-slate-600 font-bold mb-1.5 flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5 text-slate-500" />
+                Date Enquête
+              </label>
+              <input
+                type="date"
+                value={dateEnquete}
+                onChange={(e) => setDateEnquete(e.target.value)}
+                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-slate-800 font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 outline-none"
+              />
+            </div>
+
+            {/* Statut & Sync */}
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block text-[11px] font-mono uppercase text-slate-600 font-bold mb-1.5">
+                  Statut
                 </label>
-
-                {/* TEXT FIELD */}
-                {q.type === 'Texte' && (
-                  <input
-                    type="text"
-                    value={answer || ''}
-                    onChange={(e) => {
-                      setAnswers((prev) => ({ ...prev, [q.id_question]: e.target.value }));
-                      if (errors[q.id_question]) {
-                        setErrors((prev) => {
-                          const next = { ...prev };
-                          delete next[q.id_question];
-                          return next;
-                        });
-                      }
-                    }}
-                    placeholder={`Saisir ${q.libelle.toLowerCase()}...`}
-                    className="w-full px-2.5 py-1.5 bg-slate-900/80 border border-slate-700 rounded-lg text-slate-200 text-xs focus:outline-hidden focus:border-emerald-500"
-                  />
-                )}
-
-                {/* TEXTE LONG */}
-                {q.type === 'Texte long' && (
-                  <textarea
-                    rows={2}
-                    value={answer || ''}
-                    onChange={(e) => {
-                      setAnswers((prev) => ({ ...prev, [q.id_question]: e.target.value }));
-                      if (errors[q.id_question]) {
-                        setErrors((prev) => {
-                          const next = { ...prev };
-                          delete next[q.id_question];
-                          return next;
-                        });
-                      }
-                    }}
-                    placeholder="Observations ou détails..."
-                    className="w-full px-2.5 py-1.5 bg-slate-900/80 border border-slate-700 rounded-lg text-slate-200 text-xs focus:outline-hidden focus:border-emerald-500"
-                  />
-                )}
-
-                {/* NOMBRE */}
-                {q.type === 'Nombre' && (
-                  <input
-                    type="number"
-                    value={answer !== undefined && answer !== null ? answer : ''}
-                    onChange={(e) => {
-                      setAnswers((prev) => ({ ...prev, [q.id_question]: e.target.value }));
-                      if (errors[q.id_question]) {
-                        setErrors((prev) => {
-                          const next = { ...prev };
-                          delete next[q.id_question];
-                          return next;
-                        });
-                      }
-                    }}
-                    placeholder="0"
-                    className="w-full px-2.5 py-1.5 bg-slate-900/80 border border-slate-700 rounded-lg text-slate-200 text-xs focus:outline-hidden focus:border-emerald-500"
-                  />
-                )}
-
-                {/* DATE */}
-                {q.type === 'Date' && (
-                  <input
-                    type="date"
-                    value={answer || ''}
-                    onChange={(e) => {
-                      setAnswers((prev) => ({ ...prev, [q.id_question]: e.target.value }));
-                      if (errors[q.id_question]) {
-                        setErrors((prev) => {
-                          const next = { ...prev };
-                          delete next[q.id_question];
-                          return next;
-                        });
-                      }
-                    }}
-                    className="w-full px-2.5 py-1.5 bg-slate-900/80 border border-slate-700 rounded-lg text-slate-200 text-xs focus:outline-hidden focus:border-emerald-500"
-                  />
-                )}
-
-                {/* CHOIX UNIQUE / CHOIX MULTIPLE */}
-                {(q.type === 'Choix unique' || q.type === 'Choix multiple') && (
-                  <div className="space-y-1.5 pt-1">
-                    {q.options && q.options.length > 0 ? (
-                      q.options.map((opt, oIdx) => (
-                        <label
-                          key={oIdx}
-                          className="flex items-center gap-2 p-1.5 rounded-lg hover:bg-slate-700/60 cursor-pointer text-slate-300 text-[11px]"
-                        >
-                          <input
-                            type={q.type === 'Choix unique' ? 'radio' : 'checkbox'}
-                            name={`q_${q.id_question}`}
-                            checked={answer === opt.libelle}
-                            onChange={() => {
-                              setAnswers((prev) => ({
-                                ...prev,
-                                [q.id_question]: opt.libelle,
-                              }));
-                              if (errors[q.id_question]) {
-                                setErrors((prev) => {
-                                  const next = { ...prev };
-                                  delete next[q.id_question];
-                                  return next;
-                                });
-                              }
-                            }}
-                            className="text-emerald-500 focus:ring-emerald-400"
-                          />
-                          <span>{opt.libelle}</span>
-                        </label>
-                      ))
-                    ) : (
-                      <span className="text-[10px] text-slate-500 italic">Aucune option définie</span>
-                    )}
-                  </div>
-                )}
-
-                {/* 📸 DYNAMIC PHOTO CAPTURE (MAKA SARY) */}
-                {q.type === 'Photo' && (
-                  <div className="space-y-2 pt-1">
-                    <input
-                      type="file"
-                      accept="image/*"
-                      capture="environment"
-                      ref={(el) => (filePickerRefs.current[q.id_question] = el)}
-                      onChange={(e) => handlePhotoChange(q.id_question, e)}
-                      className="hidden"
-                    />
-
-                    {answer ? (
-                      <div className="relative rounded-xl overflow-hidden border border-purple-400/50 bg-black">
-                        <img
-                          src={answer}
-                          alt="Photo capturée"
-                          className="w-full h-32 object-cover"
-                        />
-                        <div className="absolute top-1.5 right-1.5 flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => filePickerRefs.current[q.id_question]?.click()}
-                            className="p-1 bg-slate-900/80 text-purple-300 hover:text-white rounded-md text-[10px]"
-                            title="Reprendre la photo"
-                          >
-                            <RefreshCw className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setAnswers((prev) => {
-                                const next = { ...prev };
-                                delete next[q.id_question];
-                                return next;
-                              })
-                            }
-                            className="p-1 bg-red-600/80 hover:bg-red-700 text-white rounded-md text-[10px]"
-                            title="Supprimer la photo"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                        <div className="absolute bottom-1.5 left-1.5 px-2 py-0.5 bg-black/80 rounded text-[9px] text-emerald-400 font-mono">
-                          ✓ Sary voarakitra • GPS Horodaté
-                        </div>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => filePickerRefs.current[q.id_question]?.click()}
-                        className="w-full py-2.5 px-3 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
-                      >
-                        <Camera className="w-4 h-4" />
-                        <span>📷 Maka sary / Prendre photo</span>
-                      </button>
-                    )}
-                  </div>
-                )}
-
-                {/* 🎙️ DYNAMIC AUDIO RECORDING (MAKA FEO / VOIX) */}
-                {q.type === 'Audio' && (
-                  <div className="space-y-2 pt-1">
-                    {activeRecordingQId === q.id_question ? (
-                      <div className="p-2.5 bg-rose-950/70 border border-rose-500 rounded-xl flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping" />
-                          <span className="font-mono text-rose-300 text-xs font-bold">
-                            Miresaka... 00:{recordingTimer < 10 ? `0${recordingTimer}` : recordingTimer}
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => stopAudioRecord(q.id_question)}
-                          className="px-2.5 py-1 bg-white hover:bg-rose-100 text-rose-900 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer"
-                        >
-                          <Square className="w-3 h-3 text-red-600 fill-red-600" />
-                          <span>Fin</span>
-                        </button>
-                      </div>
-                    ) : answer ? (
-                      <div className="p-2.5 bg-slate-900/90 border border-rose-500/40 rounded-xl flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => togglePlayAudio(answer, q.id_question)}
-                            className="p-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg cursor-pointer"
-                          >
-                            {playingAudioQId === q.id_question ? (
-                              <Square className="w-3.5 h-3.5" />
-                            ) : (
-                              <Play className="w-3.5 h-3.5 fill-white" />
-                            )}
-                          </button>
-                          <span className="font-mono text-slate-300 text-[11px]">
-                            {playingAudioQId === q.id_question ? 'Lecture en cours...' : '🎙️ Voix enregistrée'}
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setAnswers((prev) => {
-                              const next = { ...prev };
-                              delete next[q.id_question];
-                              return next;
-                            })
-                          }
-                          className="text-slate-400 hover:text-red-400 p-1 cursor-pointer"
-                          title="Supprimer l'enregistrement"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => startAudioRecord(q.id_question)}
-                        className="w-full py-2.5 px-3 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
-                      >
-                        <Mic className="w-4 h-4" />
-                        <span>🎙️ Maka feo / Enregistrer voix</span>
-                      </button>
-                    )}
-                  </div>
-                )}
-
-                {error && (
-                  <p className="text-[11px] font-mono text-red-400 flex items-center gap-1 pt-0.5">
-                    <AlertCircle className="w-3 h-3" />
-                    <span>{error}</span>
-                  </p>
-                )}
+                <select
+                  value={statut}
+                  onChange={(e) => setStatut(e.target.value as EnqueteStatut)}
+                  className="w-full px-2 py-2 bg-white border border-slate-300 rounded-lg text-slate-800 font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 outline-none"
+                >
+                  <option value="TERMINEE">TERMINEE</option>
+                  <option value="VALIDEE">VALIDEE</option>
+                  <option value="EN_COURS">EN_COURS</option>
+                  <option value="REJETE">REJETE</option>
+                </select>
               </div>
-            );
-          })}
 
-          {/* Bottom Actions inside form */}
-          <div className="pt-2 pb-1 space-y-3">
-            <div className="text-center">
-              <span className="text-[10px] text-emerald-400 font-medium">
-                ✓ Synchronisation hors-ligne SQLite / Supabase activée
-              </span>
+              <div>
+                <label className="block text-[11px] font-mono uppercase text-slate-600 font-bold mb-1.5">
+                  Sync Status
+                </label>
+                <select
+                  value={syncStatus}
+                  onChange={(e) => setSyncStatus(e.target.value as EnqueteSyncStatus)}
+                  className="w-full px-2 py-2 bg-white border border-slate-300 rounded-lg text-slate-800 font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 outline-none"
+                >
+                  <option value="SYNCHRONISEE">SYNCHRONISEE</option>
+                  <option value="EN_ATTENTE">EN_ATTENTE</option>
+                  <option value="ERREUR">ERREUR</option>
+                </select>
+              </div>
             </div>
+          </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
-              <button
-                type="button"
-                onClick={() => setIsFormOpen(false)}
-                className="px-4 py-2 border border-slate-700 text-slate-300 hover:bg-slate-800 text-xs font-medium rounded-xl transition-colors cursor-pointer"
-              >
-                Annuler
-              </button>
-              <button
-                type="submit"
-                className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl flex items-center gap-2 shadow-md transition-colors cursor-pointer"
-              >
-                <Save className="w-4 h-4" />
-                <span>{enqueteToEdit ? 'Enregistrer les modifications' : 'Valider l’enquête terrain'}</span>
-              </button>
-            </div>
+          {/* Dynamic Questionnaire Questions */}
+          <div className="space-y-4">
+            <h4 className="text-xs font-mono uppercase font-bold text-slate-700 tracking-wider pb-1 border-b border-slate-200">
+              Questions du questionnaire ({questions.length})
+            </h4>
+
+            {questions.length === 0 ? (
+              <p className="text-slate-400 italic py-4 text-center">
+                Aucune question dans ce questionnaire.
+              </p>
+            ) : (
+              questions.map((q) => {
+                const currentAnswer = answers[q.id_question]?.valeur || '';
+                const hasError = Boolean(errors[q.id_question]);
+
+                return (
+                  <div
+                    key={q.id_question}
+                    className={`p-3.5 rounded-xl border transition-all ${
+                      hasError
+                        ? 'border-red-300 bg-red-50/40'
+                        : 'border-slate-200/90 bg-white hover:border-slate-300'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-2">
+                      <label className="font-semibold text-slate-900 text-xs flex items-center gap-1.5">
+                        <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-mono text-[10px] font-bold">
+                          {q.ordre}
+                        </span>
+                        <span>{q.libelle}</span>
+                        {q.obligatoire && <span className="text-red-500 font-bold">*</span>}
+                      </label>
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-medium">
+                        {q.type}
+                      </span>
+                    </div>
+
+                    {/* Question Input depending on type */}
+                    {q.type === 'CHOIX_UNIQUE' && q.options && q.options.length > 0 ? (
+                      <div className="flex flex-wrap gap-2 mt-2">
+                        {q.options.map((opt) => {
+                          const isSelected =
+                            answers[q.id_question]?.id_option === opt.id_option ||
+                            currentAnswer === opt.libelle;
+                          return (
+                            <button
+                              key={opt.id_option}
+                              type="button"
+                              onClick={() => handleOptionSelect(q.id_question, opt)}
+                              className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-all ${
+                                isSelected
+                                  ? 'bg-slate-900 text-white shadow-xs'
+                                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                              }`}
+                            >
+                              {opt.libelle}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : q.type === 'CHOIX_MULTIPLE' && q.options && q.options.length > 0 ? (
+                      <div className="flex flex-wrap gap-2 mt-2">
+                        {q.options.map((opt) => {
+                          const currentVals = currentAnswer ? currentAnswer.split(', ') : [];
+                          const isSelected = currentVals.includes(opt.libelle);
+
+                          return (
+                            <button
+                              key={opt.id_option}
+                              type="button"
+                              onClick={() => {
+                                let nextVals: string[];
+                                if (isSelected) {
+                                  nextVals = currentVals.filter((v) => v !== opt.libelle);
+                                } else {
+                                  nextVals = [...currentVals, opt.libelle];
+                                }
+                                handleTextChange(q.id_question, nextVals.join(', '));
+                              }}
+                              className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-all ${
+                                isSelected
+                                  ? 'bg-slate-900 text-white shadow-xs'
+                                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                              }`}
+                            >
+                              {opt.libelle}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : q.type === 'NOMBRE' ? (
+                      <input
+                        type="number"
+                        value={currentAnswer}
+                        onChange={(e) => handleTextChange(q.id_question, e.target.value)}
+                        placeholder="Ex: 25"
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-800 text-xs focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 outline-none"
+                      />
+                    ) : q.type === 'DATE' ? (
+                      <input
+                        type="date"
+                        value={currentAnswer}
+                        onChange={(e) => handleTextChange(q.id_question, e.target.value)}
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-800 text-xs focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 outline-none"
+                      />
+                    ) : (
+                      <input
+                        type="text"
+                        value={currentAnswer}
+                        onChange={(e) => handleTextChange(q.id_question, e.target.value)}
+                        placeholder={`Saisir ${q.libelle.toLowerCase()}...`}
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-800 text-xs focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 outline-none"
+                      />
+                    )}
+
+                    {hasError && (
+                      <div className="flex items-center gap-1.5 mt-1.5 text-[11px] text-red-600 font-medium">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                        <span>{errors[q.id_question]}</span>
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Action Buttons */}
+          <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-3">
+            <button
+              type="button"
+              onClick={() => setIsFormOpen(false)}
+              className="px-4 py-2 border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-lg font-medium cursor-pointer"
+            >
+              Annuler
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg font-medium flex items-center gap-2 shadow-xs cursor-pointer disabled:opacity-50"
+            >
+              <Save className="w-4 h-4" />
+              <span>{isSubmitting ? 'Enregistrement Supabase...' : 'Enregistrer dans la BD'}</span>
+            </button>
           </div>
         </form>
       </div>
     </div>
   );
 };
-

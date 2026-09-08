@@ -30,6 +30,7 @@ import { Questionnaire, Question, QuestionnaireStatus } from '../../types';
 import { QuestionEditModal } from './QuestionEditModal';
 import { DeleteQuestionnaireModal } from './DeleteQuestionnaireModal';
 import { initialStandardQuestions } from '../../data/initialData';
+import { useApp } from '../../context/AppContext';
 
 interface QuestionnaireDetailViewProps {
   questionnaire: Questionnaire;
@@ -46,20 +47,41 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
   onDeleteQuestionnaire,
   showToast,
 }) => {
+  const {
+    questionnaires,
+    addQuestionToQuestionnaire,
+    updateQuestionInQuestionnaire,
+    deleteQuestionFromQuestionnaire,
+    reorderQuestionsInQuestionnaire,
+    updateQuestionnaire,
+    deleteQuestionnaire,
+  } = useApp();
+
+  // Find live questionnaire from AppContext if available
+  const currentQId = questionnaire.id_questionnaire || questionnaire.id;
+  const liveQuestionnaire = questionnaires.find(
+    (q) => String(q.id_questionnaire) === String(currentQId) || String(q.id) === String(currentQId)
+  ) || questionnaire;
+
   const [questions, setQuestions] = useState<Question[]>(() => {
-    if (questionnaire.questions && questionnaire.questions.length > 0) {
-      return [...questionnaire.questions].sort((a, b) => a.ordre - b.ordre);
+    if (liveQuestionnaire.questions && liveQuestionnaire.questions.length > 0) {
+      return [...liveQuestionnaire.questions].sort((a, b) => a.ordre - b.ordre);
     }
-    // If empty, prefill with default standard 13 questions
-    return initialStandardQuestions.map((q, idx) => ({
-      ...q,
-      id_question: idx + 1,
-      id_questionnaire: questionnaire.id_questionnaire || 1,
-    }));
+    return [];
   });
 
+  // Keep questions in sync with live questionnaire updates
+  useEffect(() => {
+    if (liveQuestionnaire?.questions) {
+      setQuestions([...liveQuestionnaire.questions].sort((a, b) => a.ordre - b.ordre));
+    }
+    if (liveQuestionnaire?.statut) {
+      setCurrentStatut(liveQuestionnaire.statut);
+    }
+  }, [liveQuestionnaire]);
+
   const [currentStatut, setCurrentStatut] = useState<QuestionnaireStatus>(
-    questionnaire.statut || (questionnaire.status === 'ACTIF' ? 'Publié' : 'Brouillon')
+    liveQuestionnaire.statut || (liveQuestionnaire.status === 'ACTIF' ? 'PUBLIE' : 'BROUILLON')
   );
 
   const [isQuestionModalOpen, setIsQuestionModalOpen] = useState(false);
@@ -99,58 +121,54 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
   ) => {
     setQuestions(newQuestions);
     const updated: Questionnaire = {
-      ...questionnaire,
+      ...liveQuestionnaire,
       questions: newQuestions,
       questionsCount: newQuestions.length,
       statut: newStatut,
-      status: newStatut === 'Publié' ? 'ACTIF' : (newStatut === 'Archivé' ? 'ARCHIVE' : 'BROUILLON'),
+      status: newStatut === 'Publié' || newStatut === 'PUBLIE' ? 'ACTIF' : (newStatut === 'Archivé' || newStatut === 'ARCHIVE' ? 'ARCHIVE' : 'BROUILLON'),
       updatedAt: new Date().toISOString(),
     };
     onUpdateQuestionnaire(updated);
   };
 
   // Quick addition of Photo / Audio questions
-  const handleQuickAddPhoto = () => {
+  const handleQuickAddPhoto = async () => {
     const nextOrdre = questions.length + 1;
-    const newQ: Question = {
-      id_question: Date.now(),
-      id_questionnaire: questionnaire.id_questionnaire || 1,
-      libelle: 'Photo du ménage ou pièce d’identité',
-      type: 'Photo',
-      obligatoire: false,
-      ordre: nextOrdre,
-      mediaConfig: {
-        allowGallery: true,
-        highResolution: false,
-        compressionQuality: 'Standard (Éco SQLite)',
-      },
-    };
-    const updated = [...questions, newQ];
-    persistChanges(updated);
-    showToast('📸 Champ Photo (Maka sary) ajouté avec succès !');
+    if (currentQId) {
+      await addQuestionToQuestionnaire(currentQId, {
+        libelle: 'Photo du ménage ou pièce d’identité',
+        type: 'PHOTO',
+        obligatoire: false,
+        ordre: nextOrdre,
+        mediaConfig: {
+          allowGallery: true,
+          highResolution: false,
+          compressionQuality: 'Standard (Éco SQLite)',
+        },
+      });
+      showToast('📸 Nampidirina tao amin\'ny Supabase ny champ Photo (Maka sary) !');
+    }
   };
 
-  const handleQuickAddAudio = () => {
+  const handleQuickAddAudio = async () => {
     const nextOrdre = questions.length + 1;
-    const newQ: Question = {
-      id_question: Date.now(),
-      id_questionnaire: questionnaire.id_questionnaire || 1,
-      libelle: 'Enregistrement vocal / Déclaration de l’enquêté',
-      type: 'Audio',
-      obligatoire: false,
-      ordre: nextOrdre,
-      mediaConfig: {
-        maxDurationSeconds: 60,
-        compressionQuality: 'Standard (Éco SQLite)',
-      },
-    };
-    const updated = [...questions, newQ];
-    persistChanges(updated);
-    showToast('🎙️ Champ Voix (Maka feo/voix) ajouté avec succès !');
+    if (currentQId) {
+      await addQuestionToQuestionnaire(currentQId, {
+        libelle: 'Enregistrement vocal / Déclaration de l’enquêté',
+        type: 'AUDIO',
+        obligatoire: false,
+        ordre: nextOrdre,
+        mediaConfig: {
+          maxDurationSeconds: 60,
+          compressionQuality: 'Standard (Éco SQLite)',
+        },
+      });
+      showToast('🎙️ Nampidirina tao amin\'ny Supabase ny champ Voix (Maka feo/voix) !');
+    }
   };
 
   // Reordering
-  const moveQuestion = (index: number, direction: 'up' | 'down') => {
+  const moveQuestion = async (index: number, direction: 'up' | 'down') => {
     if (
       (direction === 'up' && index === 0) ||
       (direction === 'down' && index === questions.length - 1)
@@ -169,17 +187,19 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
       ordre: idx + 1,
     }));
 
-    persistChanges(reordered);
-    showToast(`Question déplacée vers le ${direction === 'up' ? 'haut' : 'bas'}`);
+    setQuestions(reordered);
+    if (currentQId) {
+      await reorderQuestionsInQuestionnaire(currentQId, reordered);
+    }
+    showToast(`✓ Voalamina ao amin'ny Supabase ny filaharana (ordre)`);
   };
 
   // Safe Question Deletion with confirmation
-  const confirmDeleteQuestion = (id_question: number) => {
+  const confirmDeleteQuestion = async (id_question: number) => {
     const targetQ = questions.find((q) => q.id_question === id_question);
-    const remaining = questions
-      .filter((q) => q.id_question !== id_question)
-      .map((q, idx) => ({ ...q, ordre: idx + 1 }));
-    persistChanges(remaining);
+    if (currentQId) {
+      await deleteQuestionFromQuestionnaire(currentQId, id_question);
+    }
 
     // Also remove from preview mobile answers if present
     setMobileAnswers((prev) => {
@@ -189,65 +209,95 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
     });
 
     setQuestionToDelete(null);
-    showToast(`✓ Fanontaniana « ${targetQ?.libelle || ''} » voafafa soamantsara.`);
+    showToast(`✓ Fanontaniana « ${targetQ?.libelle || ''} » voafafa soamantsara tao amin'ny Supabase.`);
   };
 
   // Clear all questions
-  const handleClearAllQuestions = () => {
-    persistChanges([]);
+  const handleClearAllQuestions = async () => {
+    if (currentQId) {
+      // Delete questions in sequence
+      for (const q of questions) {
+        await deleteQuestionFromQuestionnaire(currentQId, q.id_question);
+      }
+    }
+    setQuestions([]);
     setMobileAnswers({});
     setIsClearAllQuestionsModalOpen(false);
-    showToast('✓ Nofoanana avokoa ny fanontaniana rehetra ao anatin\'ity questionnaire ity.');
+    showToast('✓ Nofoanana avokoa ny fanontaniana rehetra tao amin\'ny Supabase.');
   };
 
   // Confirm delete of this entire questionnaire
-  const handleConfirmDeleteQuestionnaire = () => {
-    if (onDeleteQuestionnaire) {
-      onDeleteQuestionnaire(questionnaire.id);
+  const handleConfirmDeleteQuestionnaire = async () => {
+    if (currentQId) {
+      await deleteQuestionnaire(currentQId);
     }
+    if (onDeleteQuestionnaire) {
+      onDeleteQuestionnaire(String(currentQId));
+    }
+    onBack();
   };
 
   // Save/Update from Question Modal
-  const handleSaveQuestion = (savedQuestion: Question) => {
-    let updatedList: Question[];
+  const handleSaveQuestion = async (savedQuestion: Question) => {
+    if (!currentQId) return;
+
     const exists = questions.some((q) => q.id_question === savedQuestion.id_question);
 
     if (exists) {
-      updatedList = questions.map((q) =>
-        q.id_question === savedQuestion.id_question ? savedQuestion : q
-      );
+      await updateQuestionInQuestionnaire(currentQId, savedQuestion.id_question, {
+        libelle: savedQuestion.libelle,
+        type: savedQuestion.type,
+        obligatoire: savedQuestion.obligatoire,
+        ordre: savedQuestion.ordre,
+        options: savedQuestion.options,
+        mediaConfig: savedQuestion.mediaConfig,
+      });
+      showToast(`✓ Voaova ao amin'ny Supabase ny fanontaniana « ${savedQuestion.libelle} »`);
     } else {
-      updatedList = [...questions, savedQuestion];
+      await addQuestionToQuestionnaire(currentQId, {
+        libelle: savedQuestion.libelle,
+        type: savedQuestion.type,
+        obligatoire: savedQuestion.obligatoire,
+        ordre: savedQuestion.ordre || (questions.length + 1),
+        options: savedQuestion.options,
+        mediaConfig: savedQuestion.mediaConfig,
+      });
+      showToast(`✓ Nampidirina ao amin'ny Supabase ny fanontaniana « ${savedQuestion.libelle} »`);
     }
 
-    updatedList.sort((a, b) => a.ordre - b.ordre);
-    persistChanges(updatedList);
     setIsQuestionModalOpen(false);
     setEditingQuestion(null);
-    showToast(exists ? 'Question modifiée avec succès.' : 'Nouvelle question ajoutée.');
   };
 
   // Status Change actions
-  const handleSaveAsDraft = () => {
-    setCurrentStatut('Brouillon');
-    persistChanges(questions, 'Brouillon');
-    showToast('Modifications enregistrées comme Brouillon.');
+  const handleSaveAsDraft = async () => {
+    if (currentQId) {
+      await updateQuestionnaire(currentQId, { statut: 'BROUILLON' });
+      setCurrentStatut('BROUILLON');
+      showToast('✓ Napetraka ho Brouillon ao amin\'ny Supabase.');
+    }
   };
 
-  const handlePublish = () => {
-    setCurrentStatut('Publié');
-    persistChanges(questions, 'Publié');
-    showToast('🎉 Questionnaire publié avec succès ! Prêt pour la synchronisation mobile des enquêteurs.');
+  const handlePublish = async () => {
+    if (currentQId) {
+      await updateQuestionnaire(currentQId, { statut: 'PUBLIE' });
+      setCurrentStatut('PUBLIE');
+      showToast('🎉 Questionnaire navoaka (PUBLIE) soamantsara tao amin\'ny Supabase !');
+    }
   };
 
-  const handleLoadStandard13 = () => {
-    const std = initialStandardQuestions.map((q, idx) => ({
-      ...q,
-      id_question: idx + 1,
-      id_questionnaire: questionnaire.id_questionnaire || 1,
-    }));
-    persistChanges(std);
-    showToast('Modèle standard (13 champs) chargé.');
+  const handleLoadStandard13 = async () => {
+    if (!currentQId) return;
+    for (const [idx, q] of initialStandardQuestions.entries()) {
+      await addQuestionToQuestionnaire(currentQId, {
+        libelle: q.libelle,
+        type: q.type,
+        obligatoire: q.obligatoire,
+        ordre: idx + 1,
+        options: q.options?.map((o) => ({ libelle: o.libelle, ordre: o.ordre })),
+      });
+    }
+    showToast('✓ Modely mahazatra nampidirina ao amin\'ny Supabase.');
   };
 
   // --- Dynamic Mobile Preview Audio & Photo Handlers ---

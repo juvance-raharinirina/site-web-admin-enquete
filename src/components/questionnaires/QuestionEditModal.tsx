@@ -17,7 +17,7 @@ import {
   ShieldCheck,
   RefreshCw,
 } from 'lucide-react';
-import { Question, QuestionType, Option } from '../../types';
+import { Question, QuestionType, Option, normalizeQuestionType } from '../../types';
 
 interface QuestionEditModalProps {
   isOpen: boolean;
@@ -35,7 +35,7 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
   defaultOrdre,
 }) => {
   const [libelle, setLibelle] = useState('');
-  const [type, setType] = useState<QuestionType>('Texte');
+  const [type, setType] = useState<QuestionType>('TEXTE');
   const [obligatoire, setObligatoire] = useState(false);
   const [ordre, setOrdre] = useState<number>(defaultOrdre);
   const [options, setOptions] = useState<string[]>([]);
@@ -66,7 +66,7 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
   useEffect(() => {
     if (initialQuestion) {
       setLibelle(initialQuestion.libelle);
-      setType(initialQuestion.type);
+      setType(normalizeQuestionType(initialQuestion.type));
       setObligatoire(initialQuestion.obligatoire);
       setOrdre(initialQuestion.ordre);
       if (initialQuestion.options && initialQuestion.options.length > 0) {
@@ -84,7 +84,7 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
       }
     } else {
       setLibelle('');
-      setType('Texte');
+      setType('TEXTE');
       setObligatoire(false);
       setOrdre(defaultOrdre);
       setOptions([]);
@@ -113,9 +113,10 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
 
   if (!isOpen) return null;
 
-  const isChoiceType = type === 'Choix unique' || type === 'Choix multiple';
-  const isPhotoType = type === 'Photo';
-  const isAudioType = type === 'Audio';
+  const normalizedType = normalizeQuestionType(type);
+  const isChoiceType = normalizedType === 'CHOIX_UNIQUE' || normalizedType === 'CHOIX_MULTIPLE';
+  const isPhotoType = normalizedType === 'PHOTO';
+  const isAudioType = normalizedType === 'AUDIO';
 
   const handleAddOption = () => {
     if (!newOptionText.trim()) return;
@@ -259,7 +260,7 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
       id_question: questionId,
       id_questionnaire: initialQuestion?.id_questionnaire || 1,
       libelle: libelle.trim(),
-      type,
+      type: normalizeQuestionType(type),
       obligatoire,
       ordre: Number(ordre) || 1,
       options: formattedOptions,
@@ -317,7 +318,7 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
             <button
               type="button"
               onClick={() => {
-                setType('Photo');
+                setType('PHOTO');
                 setLibelle('Photo du ménage ou justificatif');
               }}
               className="px-2.5 py-1 bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 rounded-lg font-medium shrink-0 flex items-center gap-1 cursor-pointer transition-colors"
@@ -328,7 +329,7 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
             <button
               type="button"
               onClick={() => {
-                setType('Audio');
+                setType('AUDIO');
                 setLibelle('Déclaration vocale / Témoignage');
               }}
               className="px-2.5 py-1 bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 rounded-lg font-medium shrink-0 flex items-center gap-1 cursor-pointer transition-colors"
@@ -339,7 +340,7 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
             <button
               type="button"
               onClick={() => {
-                setType('Texte');
+                setType('TEXTE');
                 setLibelle('Nom');
               }}
               className="px-2.5 py-1 bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 rounded-lg font-medium shrink-0 cursor-pointer transition-colors"
@@ -368,7 +369,7 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
             {/* Type * */}
             <div>
               <label className="block font-semibold text-slate-800 mb-1">
-                Type <span className="text-red-500">*</span>
+                Type (Supabase) <span className="text-red-500">*</span>
               </label>
               <select
                 value={type}
@@ -376,18 +377,17 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
                 className="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 cursor-pointer font-semibold"
               >
                 <optgroup label="Champs texte et chiffres">
-                  <option value="Texte">Texte (Court)</option>
-                  <option value="Texte long">Texte long (Observations, Adresse)</option>
-                  <option value="Nombre">Nombre (Âge, Quantité)</option>
-                  <option value="Date">Date (Date de naissance, Enquête)</option>
+                  <option value="TEXTE">TEXTE (Court / Long)</option>
+                  <option value="NOMBRE">NOMBRE (Âge, Quantité)</option>
+                  <option value="DATE">DATE (Date de naissance, etc.)</option>
                 </optgroup>
                 <optgroup label="Listes & Choix">
-                  <option value="Choix unique">Choix unique (Boutons radio/Sélection)</option>
-                  <option value="Choix multiple">Choix multiple (Cases à cocher)</option>
+                  <option value="CHOIX_UNIQUE">CHOIX UNIQUE (Boutons radio)</option>
+                  <option value="CHOIX_MULTIPLE">CHOIX MULTIPLE (Cases à cocher)</option>
                 </optgroup>
-                <optgroup label="Médias & Données riches (Dynamique)">
-                  <option value="Photo">📸 Photo / Image (Maka sary - Caméra/Galerie)</option>
-                  <option value="Audio">🎙️ Enregistrement vocal / Audio (Maka feo/voix)</option>
+                <optgroup label="Médias & Données riches">
+                  <option value="PHOTO">📸 PHOTO (Maka sary)</option>
+                  <option value="AUDIO">🎙️ AUDIO (Maka feo/voix)</option>
                 </optgroup>
               </select>
             </div>

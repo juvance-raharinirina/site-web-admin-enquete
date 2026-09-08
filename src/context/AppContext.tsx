@@ -1,31 +1,26 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { supabase } from '../utils/supabase';
 import {
   Enquete,
+  Questionnaire,
   User,
-  Device,
-  SyncLog,
-  DuplicateReport,
-  AppNotification,
-  AppSettings,
+  Reponse,
+  Question,
+  Option,
+  QuestionType,
+  QuestionnaireStatus,
   NavTab,
   AuthCredentials,
-  Questionnaire,
+  AppNotification,
+  AppSettings,
+  normalizeQuestionnaireStatus,
+  normalizeQuestionType,
 } from '../types';
-import {
-  initialUsers,
-  initialEnquetes,
-  initialSyncLogs,
-  initialDevices,
-  initialDuplicates,
-  initialNotifications,
-  initialSettings,
-  initialQuestionnaires,
-} from '../data/initialData';
 
 export const DEFAULT_AUTH_CREDENTIALS: AuthCredentials = {
-  email: 'admin@enquetes.mg',
-  password: 'admin123',
-  lastUpdated: '2025-05-13T10:45:00',
+  email: 'admin@example.com',
+  password: 'admin',
+  lastUpdated: new Date().toISOString(),
   hasCustomCredentials: false,
 };
 
@@ -37,23 +32,26 @@ interface AppContextType {
   toggleSidebar: () => void;
   isAuthenticated: boolean;
   setIsAuthenticated: (val: boolean) => void;
+  currentUser: User | null;
+  setCurrentUser: (user: User | null) => void;
 
-  // Auth & Credentials Management
+  // Supabase Connection Status
+  isSupabaseConnected: boolean;
+  isLoading: boolean;
+  refreshAllData: () => Promise<void>;
+
+  // Auth & Credentials
   authCredentials: AuthCredentials;
   isCredentialsModalOpen: boolean;
   setIsCredentialsModalOpen: (open: boolean) => void;
-  updateAuthEmail: (newEmail: string, currentPasswordConfirm: string) => { success: boolean; error?: string };
-  updateAuthPassword: (newPassword: string, currentPasswordConfirm: string) => { success: boolean; error?: string };
-  deleteAuthCredentials: () => void;
+  updateAuthEmail: (newEmail: string) => Promise<{ success: boolean; error?: string }>;
+  updateAuthPassword: (newPassword: string) => Promise<{ success: boolean; error?: string }>;
   resetAuthCredentialsToDefault: () => void;
 
-  // Data
+  // Data from Supabase
   enquetes: Enquete[];
   questionnaires: Questionnaire[];
   users: User[];
-  devices: Device[];
-  syncLogs: SyncLog[];
-  duplicates: DuplicateReport[];
   notifications: AppNotification[];
   settings: AppSettings;
 
@@ -70,129 +68,193 @@ interface AppContextType {
   setIsFormOpen: (open: boolean) => void;
   enqueteToEdit: Enquete | null;
   setEnqueteToEdit: (enquete: Enquete | null) => void;
-  
-  // Duplicates modal
-  selectedDuplicate: DuplicateReport | null;
-  setSelectedDuplicate: (dup: DuplicateReport | null) => void;
-  isMergeModalOpen: boolean;
-  setIsMergeModalOpen: (open: boolean) => void;
 
-  // Actions
+  // Actions on Enquêtes
   viewEnqueteDetail: (enquete: Enquete) => void;
   openCreateEnquete: () => void;
   openEditEnquete: (enquete: Enquete) => void;
-  saveEnquete: (enquete: Partial<Enquete>) => void;
-  deleteEnquete: (id: string) => void;
-  
-  // Sync Actions
-  retrySync: (logId: string) => Promise<void>;
+  saveEnquete: (enqueteData: Partial<Enquete>, answersMap?: Record<number, { valeur: string; id_option?: number | null }>) => Promise<boolean>;
+  deleteEnquete: (id: string | number) => Promise<boolean>;
+  deleteMultipleEnquetes: (ids: (string | number)[]) => Promise<boolean>;
+  forceSyncEnquete: (id: string | number) => Promise<boolean>;
   retryAllSync: () => Promise<void>;
-  forceSyncEnquete: (enqueteId: string) => Promise<void>;
 
-  // Duplicate Actions
-  markDuplicateValid: (id: string) => void;
-  deleteDuplicateReport: (id: string, deleteRecordId?: string) => void;
-  mergeDuplicateRecords: (dupId: string, mergedData: Partial<Enquete>, keepId: string, removeId: string) => void;
+  // Actions on Users
+  saveUser: (userData: Partial<User>) => Promise<boolean>;
+  toggleUserStatus: (id_user: number) => Promise<boolean>;
+  deleteUser: (id_user: number) => Promise<boolean>;
 
-  // User Actions
-  saveUser: (userData: Partial<User>) => void;
-  toggleUserStatus: (id: string) => void;
-  deleteUser: (id: string) => void;
+  // Actions on Questionnaires
+  addQuestionnaire: (q: {
+    titre: string;
+    description?: string;
+    version?: string;
+    statut?: QuestionnaireStatus;
+    created_by?: number;
+    questions?: Partial<Question>[];
+  }) => Promise<Questionnaire | null>;
+  updateQuestionnaire: (
+    id_questionnaire: number | string,
+    updates: Partial<Questionnaire>
+  ) => Promise<boolean>;
+  deleteQuestionnaire: (id_questionnaire: number | string) => Promise<boolean>;
+  deleteMultipleQuestionnaires: (ids: (number | string)[]) => Promise<boolean>;
+  toggleQuestionnaireStatus: (id_questionnaire: number | string) => Promise<boolean>;
+  duplicateQuestionnaire: (id_questionnaire: number | string) => Promise<Questionnaire | null>;
 
-  // Questionnaire Actions
-  addQuestionnaire: (q: Omit<Questionnaire, 'id' | 'createdAt' | 'updatedAt' | 'reponsesCount'>) => void;
-  updateQuestionnaire: (id: string, updates: Partial<Questionnaire>) => void;
-  deleteQuestionnaire: (id: string) => void;
-  deleteMultipleQuestionnaires: (ids: string[]) => void;
-  duplicateQuestionnaire: (id: string) => void;
-  toggleQuestionnaireStatus: (id: string) => void;
+  // Actions on Questions (direct Supabase operations)
+  addQuestionToQuestionnaire: (
+    id_questionnaire: number | string,
+    question: {
+      libelle: string;
+      type: QuestionType;
+      obligatoire?: boolean;
+      ordre?: number;
+      options?: (string | Option | { libelle: string; ordre?: number })[];
+    }
+  ) => Promise<Question | null>;
+  updateQuestionInQuestionnaire: (
+    id_question: number | string,
+    updates: {
+      libelle?: string;
+      type?: QuestionType;
+      obligatoire?: boolean;
+      ordre?: number;
+      options?: (string | Option | { id_option?: number; libelle: string; ordre?: number })[];
+    }
+  ) => Promise<boolean>;
+  deleteQuestionFromQuestionnaire: (id_question: number | string) => Promise<boolean>;
+  reorderQuestionsInQuestionnaire: (
+    orderedList: { id_question: number; ordre: number }[]
+  ) => Promise<boolean>;
 
-  // Device Actions
-  pingDevice: (id: string) => void;
-  detachDevice: (id: string) => void;
+  // Actions on Options (direct Supabase operations)
+  addOptionToQuestion: (
+    id_question: number | string,
+    libelle: string,
+    ordre?: number
+  ) => Promise<Option | null>;
+  updateOptionInQuestion: (
+    id_option: number,
+    libelle: string,
+    ordre?: number
+  ) => Promise<boolean>;
+  deleteOptionFromQuestion: (id_option: number) => Promise<boolean>;
 
   // Notifications & Settings
   markNotificationAsRead: (id: string) => void;
   markAllNotificationsAsRead: () => void;
   updateSettings: (newSettings: Partial<AppSettings>) => void;
-  resetToDefaultData: () => void;
-  
-  // Quick stats computed
+
+  // Stats computed from real Supabase records
   stats: {
     totalEnquetes: number;
     totalQuestionnaires: number;
     enquetesToday: number;
     nonSynchronisees: number;
-    doublonsDetectes: number;
+    totalUsers: number;
   };
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
+// Helper to format an Enquete item with extracted respondent fields
+function formatEnquete(raw: any): Enquete {
+  const item: Enquete = {
+    ...raw,
+    id: String(raw.id_enquete),
+    questionnaire_titre: raw.questionnaires?.titre || 'Enquête Terrain',
+    questionnaire_id: raw.questionnaires?.id_questionnaire ? `QST-${raw.questionnaires.id_questionnaire}` : undefined,
+    enqueteur_nom: raw.users ? `${raw.users.nom} ${raw.users.prenom}`.trim() : 'Enquêteur',
+    enqueteur_telephone: raw.users?.telephone || '',
+    enqueteur_id: raw.id_enqueteur ? `USR-${raw.id_enqueteur}` : '',
+  };
+
+  // Extract respondent fields from the associated reponses
+  if (Array.isArray(raw.reponses)) {
+    for (const rep of raw.reponses) {
+      const qLib = (rep.questions?.libelle || rep.question_libelle || '').toLowerCase();
+      const val = rep.valeur || '';
+
+      if (qLib.includes('nom') && !qLib.includes('prénom')) {
+        item.nom = val;
+      } else if (qLib.includes('prénom')) {
+        item.prenom = val;
+      } else if (qLib.includes('sexe')) {
+        item.sexe = val.includes('M') ? 'M' : val.includes('F') ? 'F' : val;
+      } else if (qLib.includes('âge') || qLib.includes('age')) {
+        item.age = val;
+      } else if (qLib.includes('naissance')) {
+        item.date_naissance = val;
+      } else if (qLib.includes('téléphone') || qLib.includes('telephone')) {
+        item.telephone = val;
+      } else if (qLib.includes('région') || qLib.includes('region')) {
+        item.region = val;
+      } else if (qLib.includes('district')) {
+        item.district = val;
+      } else if (qLib.includes('commune')) {
+        item.commune = val;
+      } else if (qLib.includes('village')) {
+        item.village = val;
+      } else if (qLib.includes('observation')) {
+        item.observations = val;
+      }
+    }
+  }
+
+  // Sensible fallbacks if reponse question names differ
+  if (!item.nom && raw.reponses?.[0]?.valeur) {
+    item.nom = raw.reponses[0].valeur;
+  }
+  if (!item.prenom && raw.reponses?.[1]?.valeur) {
+    item.prenom = raw.reponses[1].valeur;
+  }
+
+  return item;
+}
+
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // Load state from localStorage if available, or fall back to defaults
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(true);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
 
-  const [enquetes, setEnquetes] = useState<Enquete[]>(() => {
-    const saved = localStorage.getItem('enquetes_data');
-    return saved ? JSON.parse(saved) : initialEnquetes;
+  const [isSupabaseConnected, setIsSupabaseConnected] = useState<boolean>(false);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+
+  // Core Data
+  const [enquetes, setEnquetes] = useState<Enquete[]>([]);
+  const [questionnaires, setQuestionnaires] = useState<Questionnaire[]>([]);
+  const [users, setUsers] = useState<User[]>([]);
+
+  // Notifications & Settings
+  const [notifications, setNotifications] = useState<AppNotification[]>([
+    {
+      id: 'notif-1',
+      title: 'Connexion Supabase active',
+      message: 'Base de données PostgreSQL connectée en temps réel.',
+      timestamp: 'À l’instant',
+      type: 'system',
+      read: false,
+    },
+  ]);
+
+  const [settings, setSettings] = useState<AppSettings>({
+    autoSyncIntervalMinutes: 5,
+    requireGps: false,
+    requirePhone: true,
+    requireObservations: false,
+    requireBirthDate: false,
+    apiEndpoint: 'https://hcqhrzdskyzdqzdrhisc.supabase.co',
+    offlineQueueLimit: 50,
+    allowOfflineEdits: true,
+    encryptionEnabled: true,
   });
 
-  const [questionnaires, setQuestionnaires] = useState<Questionnaire[]>(() => {
-    const saved = localStorage.getItem('questionnaires_data_v2');
-    if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch {
-        return initialQuestionnaires;
-      }
-    }
-    return initialQuestionnaires;
-  });
-
-  const [users, setUsers] = useState<User[]>(() => {
-    const saved = localStorage.getItem('users_data');
-    return saved ? JSON.parse(saved) : initialUsers;
-  });
-
-  const [devices, setDevices] = useState<Device[]>(() => {
-    const saved = localStorage.getItem('devices_data');
-    return saved ? JSON.parse(saved) : initialDevices;
-  });
-
-  const [syncLogs, setSyncLogs] = useState<SyncLog[]>(() => {
-    const saved = localStorage.getItem('sync_logs_data');
-    return saved ? JSON.parse(saved) : initialSyncLogs;
-  });
-
-  const [duplicates, setDuplicates] = useState<DuplicateReport[]>(() => {
-    const saved = localStorage.getItem('duplicates_data');
-    return saved ? JSON.parse(saved) : initialDuplicates;
-  });
-
-  const [notifications, setNotifications] = useState<AppNotification[]>(() => {
-    const saved = localStorage.getItem('notifications_data');
-    return saved ? JSON.parse(saved) : initialNotifications;
-  });
-
-  const [settings, setSettings] = useState<AppSettings>(() => {
-    const saved = localStorage.getItem('settings_data');
-    return saved ? JSON.parse(saved) : initialSettings;
-  });
-
-  const [authCredentials, setAuthCredentials] = useState<AuthCredentials>(() => {
-    const saved = localStorage.getItem('auth_credentials');
-    return saved ? JSON.parse(saved) : DEFAULT_AUTH_CREDENTIALS;
-  });
+  const [authCredentials, setAuthCredentials] = useState<AuthCredentials>(DEFAULT_AUTH_CREDENTIALS);
   const [isCredentialsModalOpen, setIsCredentialsModalOpen] = useState(false);
 
-  useEffect(() => {
-    localStorage.setItem('auth_credentials', JSON.stringify(authCredentials));
-  }, [authCredentials]);
-
-  // Modals & Active selections
+  // Search and Modal Selection States
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedQuestionnaireFilter, setSelectedQuestionnaireFilter] = useState<string | null>(null);
   const [selectedEnquete, setSelectedEnquete] = useState<Enquete | null>(null);
@@ -200,52 +262,126 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [enqueteToEdit, setEnqueteToEdit] = useState<Enquete | null>(null);
 
-  const [selectedDuplicate, setSelectedDuplicate] = useState<DuplicateReport | null>(null);
-  const [isMergeModalOpen, setIsMergeModalOpen] = useState(false);
+  // Fetch all data from Supabase
+  const refreshAllData = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      // 1. Fetch users
+      const { data: usersData, error: usersErr } = await supabase
+        .from('users')
+        .select('*')
+        .order('id_user', { ascending: true });
 
-  // Sync to localStorage
+      if (usersErr) {
+        console.error('Error fetching users:', usersErr);
+      } else if (usersData) {
+        setUsers(
+          usersData.map((u) => ({
+            ...u,
+            id: String(u.id_user),
+            is_active: u.statut === 'ACTIF',
+          }))
+        );
+        if (!currentUser && usersData.length > 0) {
+          const adminUser = usersData.find((u) => u.role === 'ADMIN') || usersData[0];
+          setCurrentUser(adminUser);
+        }
+      }
+
+      // 2. Fetch questionnaires with questions and options
+      const { data: qData, error: qErr } = await supabase
+        .from('questionnaires')
+        .select('*, questions(*, options(*))')
+        .order('id_questionnaire', { ascending: true });
+
+      if (qErr) {
+        console.error('Error fetching questionnaires:', qErr);
+      } else if (qData) {
+        const formattedQ: Questionnaire[] = qData.map((q) => {
+          const sortedQuestions = (q.questions || []).sort(
+            (a: any, b: any) => (a.ordre || 0) - (b.ordre || 0)
+          );
+          return {
+            ...q,
+            id: `QST-${q.id_questionnaire}`,
+            title: q.titre,
+            questions: sortedQuestions,
+            questionsCount: sortedQuestions.length,
+          };
+        });
+        setQuestionnaires(formattedQ);
+      }
+
+      // 3. Fetch enquetes with relations
+      const { data: enqData, error: enqErr } = await supabase
+        .from('enquetes')
+        .select(
+          `
+          *,
+          questionnaires(id_questionnaire, titre, version),
+          users!fk_enquete_enqueteur(id_user, nom, prenom, telephone),
+          reponses(
+            *,
+            questions(id_question, libelle, type, ordre),
+            options(id_option, libelle)
+          )
+        `
+        )
+        .order('id_enquete', { ascending: false });
+
+      if (enqErr) {
+        console.error('Error fetching enquetes:', enqErr);
+      } else if (enqData) {
+        const formattedEnquetes = enqData.map(formatEnquete);
+        setEnquetes(formattedEnquetes);
+      }
+
+      setIsSupabaseConnected(true);
+    } catch (err) {
+      console.error('Connection error:', err);
+      setIsSupabaseConnected(false);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [currentUser]);
+
+  // Initial load on mount
   useEffect(() => {
-    localStorage.setItem('enquetes_data', JSON.stringify(enquetes));
-  }, [enquetes]);
+    refreshAllData();
 
-  useEffect(() => {
-    localStorage.setItem('questionnaires_data_v2', JSON.stringify(questionnaires));
-  }, [questionnaires]);
+    // Set up Supabase Realtime channel for live updates across all tables
+    const channel = supabase
+      .channel('supabase-realtime-enquetes')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'enquetes' }, () => {
+        refreshAllData();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'reponses' }, () => {
+        refreshAllData();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'questionnaires' }, () => {
+        refreshAllData();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'users' }, () => {
+        refreshAllData();
+      })
+      .subscribe();
 
-  useEffect(() => {
-    localStorage.setItem('users_data', JSON.stringify(users));
-  }, [users]);
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [refreshAllData]);
 
-  useEffect(() => {
-    localStorage.setItem('devices_data', JSON.stringify(devices));
-  }, [devices]);
+  const toggleSidebar = () => setSidebarOpen((prev) => !prev);
 
-  useEffect(() => {
-    localStorage.setItem('sync_logs_data', JSON.stringify(syncLogs));
-  }, [syncLogs]);
-
-  useEffect(() => {
-    localStorage.setItem('duplicates_data', JSON.stringify(duplicates));
-  }, [duplicates]);
-
-  useEffect(() => {
-    localStorage.setItem('notifications_data', JSON.stringify(notifications));
-  }, [notifications]);
-
-  useEffect(() => {
-    localStorage.setItem('settings_data', JSON.stringify(settings));
-  }, [settings]);
-
-  const toggleSidebar = () => setSidebarOpen(prev => !prev);
-
-  // Computed stats
-  const totalEnquetes = 2458 + (enquetes.length - initialEnquetes.length);
+  // Computed stats from real Supabase data
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const totalEnquetes = enquetes.length;
   const totalQuestionnaires = questionnaires.length;
-  const enquetesToday = 78 + enquetes.filter(e => e.date_enquete.includes('2025-05-13') || e.created_at.includes('2025-05-13')).length - 3;
-  const nonSynchronisees = enquetes.filter(e => e.sync_status === 'EN_ATTENTE' || e.sync_status === 'ECHEC').length + 31;
-  const doublonsDetectes = duplicates.filter(d => d.status === 'PENDING').length + 10;
+  const enquetesToday = enquetes.filter((e) => e.date_enquete?.startsWith(todayStr)).length;
+  const nonSynchronisees = enquetes.filter((e) => e.sync_status !== 'SYNCHRONISEE').length;
+  const totalUsers = users.length;
 
-  // Enquête actions
+  // View Enquête details
   const viewEnqueteDetail = (enquete: Enquete) => {
     setSelectedEnquete(enquete);
     setIsDetailOpen(true);
@@ -261,412 +397,886 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setIsFormOpen(true);
   };
 
-  const saveEnquete = (enqueteData: Partial<Enquete>) => {
-    const now = new Date();
-    const formattedDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  // SAVE ENQUÊTE (INSERT or UPDATE in Supabase enquetes & reponses)
+  const saveEnquete = async (
+    enqueteData: Partial<Enquete>,
+    answersMap?: Record<number, { valeur: string; id_option?: number | null }>
+  ): Promise<boolean> => {
+    try {
+      if (enqueteToEdit) {
+        // UPDATE existing enquete
+        const { error: updateErr } = await supabase
+          .from('enquetes')
+          .update({
+            statut: enqueteData.statut || enqueteToEdit.statut,
+            sync_status: enqueteData.sync_status || enqueteToEdit.sync_status,
+            date_enquete: enqueteData.date_enquete || enqueteToEdit.date_enquete,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id_enquete', enqueteToEdit.id_enquete);
 
-    if (enqueteToEdit) {
-      // Update existing
-      setEnquetes(prev =>
-        prev.map(item =>
-          item.id === enqueteToEdit.id
-            ? {
-                ...item,
-                ...enqueteData,
-                updated_at: now.toISOString(),
-              }
-            : item
-        )
-      );
-      if (selectedEnquete && selectedEnquete.id === enqueteToEdit.id) {
-        setSelectedEnquete(prev => prev ? { ...prev, ...enqueteData, updated_at: now.toISOString() } : null);
-      }
-      // Also add sync log
-      const newLog: SyncLog = {
-        id: `log-${Date.now()}`,
-        enquete_id: enqueteToEdit.id,
-        enquete_nom: `${enqueteData.nom || enqueteToEdit.nom} ${enqueteData.prenom || enqueteToEdit.prenom}`,
-        enqueteur_id: enqueteToEdit.enqueteur_id,
-        enqueteur_nom: enqueteToEdit.enqueteur_nom,
-        device_id: 'dev-001',
-        device_name: 'Console Web Admin',
-        action: 'UPDATE',
-        status: 'SUCCESS',
-        message: 'Fiche mise à jour par l’administrateur.',
-        retry_count: 0,
-        synced_at: formattedDate,
-      };
-      setSyncLogs(prev => [newLog, ...prev]);
-    } else {
-      // Create new
-      const newId = `ENQ-${Math.floor(2459 + Math.random() * 500)}`;
-      const newEnquete: Enquete = {
-        id: newId,
-        id_questionnaire: enqueteData.id_questionnaire,
-        questionnaire_id: enqueteData.questionnaire_id,
-        questionnaire_titre: enqueteData.questionnaire_titre,
-        enqueteur_id: 'usr-001',
-        enqueteur_nom: 'Admin',
-        enqueteur_telephone: '034 00 000 00',
-        device_name: 'Console Web Admin',
-        nom: enqueteData.nom || 'Nouveau',
-        prenom: enqueteData.prenom || 'Participant',
-        sexe: enqueteData.sexe || 'M',
-        date_naissance: enqueteData.date_naissance || '1990-01-01',
-        age: enqueteData.age || 35,
-        telephone: enqueteData.telephone || '034 00 000 00',
-        adresse: enqueteData.adresse || 'Antananarivo',
-        region: enqueteData.region || 'Analamanga',
-        district: enqueteData.district || 'Antananarivo Renivohitra',
-        commune: enqueteData.commune || '1er Arrondissement',
-        village: enqueteData.village || 'Centre',
-        date_enquete: formattedDate,
-        observations: enqueteData.observations || 'Enregistré via interface admin.',
-        sync_status: 'SYNCHRONISEE',
-        created_at: now.toISOString(),
-        updated_at: now.toISOString(),
-        gps_coordinates: enqueteData.gps_coordinates || { lat: -18.8792, lng: 47.5079 },
-        reponses: enqueteData.reponses || [],
-        photo_url: enqueteData.photo_url,
-        audio_url: enqueteData.audio_url,
-        audio_duration: enqueteData.audio_duration,
-      };
-      setEnquetes(prev => [newEnquete, ...prev]);
-
-      // Add sync log
-      const newLog: SyncLog = {
-        id: `log-${Date.now()}`,
-        enquete_id: newId,
-        enquete_nom: `${newEnquete.nom} ${newEnquete.prenom}`,
-        enqueteur_id: 'usr-001',
-        enqueteur_nom: 'Admin',
-        device_id: 'dev-001',
-        device_name: 'Console Web Admin',
-        action: 'INSERT',
-        status: 'SUCCESS',
-        message: 'Nouvelle enquête créée et synchronisée immédiatement.',
-        retry_count: 0,
-        synced_at: formattedDate,
-      };
-      setSyncLogs(prev => [newLog, ...prev]);
-
-      // Add notification
-      const newNotif: AppNotification = {
-        id: `notif-${Date.now()}`,
-        title: 'Nouvelle enquête ajoutée',
-        message: `L’enquête ${newId} (${newEnquete.nom} ${newEnquete.prenom}) a été enregistrée.`,
-        timestamp: 'À l’instant',
-        type: 'sync',
-        read: false,
-        linkTab: 'enquetes',
-      };
-      setNotifications(prev => [newNotif, ...prev]);
-    }
-    setIsFormOpen(false);
-    setEnqueteToEdit(null);
-  };
-
-  const deleteEnquete = (id: string) => {
-    setEnquetes(prev => prev.filter(e => e.id !== id));
-    if (selectedEnquete?.id === id) {
-      setSelectedEnquete(null);
-      setIsDetailOpen(false);
-    }
-  };
-
-  // Sync actions
-  const retrySync = async (logId: string) => {
-    // Set to pending first
-    setSyncLogs(prev =>
-      prev.map(log =>
-        log.id === logId ? { ...log, status: 'PENDING', message: 'Tentative de renvoi des données en cours...' } : log
-      )
-    );
-
-    await new Promise(res => setTimeout(res, 800));
-
-    // Update log to success
-    setSyncLogs(prev =>
-      prev.map(log => {
-        if (log.id === logId) {
-          // also update corresponding enquete if exists
-          setEnquetes(curr =>
-            curr.map(e => (e.id === log.enquete_id ? { ...e, sync_status: 'SYNCHRONISEE' } : e))
-          );
-          return {
-            ...log,
-            status: 'SUCCESS',
-            retry_count: log.retry_count + 1,
-            message: 'Synchronisation réussie après relance manuelle.',
-            synced_at: 'À l’instant',
-          };
+        if (updateErr) {
+          console.error('Update enquete error:', updateErr);
+          return false;
         }
-        return log;
-      })
-    );
-  };
 
-  const forceSyncEnquete = async (enqueteId: string) => {
-    setEnquetes(prev =>
-      prev.map(e => (e.id === enqueteId ? { ...e, sync_status: 'SYNCHRONISEE' } : e))
-    );
+        // If updated answers supplied, update or upsert reponses
+        if (answersMap && Object.keys(answersMap).length > 0) {
+          for (const [qIdStr, ans] of Object.entries(answersMap)) {
+            const qId = Number(qIdStr);
+            // Check if response exists
+            const { data: existingRep } = await supabase
+              .from('reponses')
+              .select('id_reponse')
+              .eq('id_enquete', enqueteToEdit.id_enquete)
+              .eq('id_question', qId)
+              .maybeSingle();
 
-    const target = enquetes.find(e => e.id === enqueteId);
-    if (target) {
-      const newLog: SyncLog = {
-        id: `log-${Date.now()}`,
-        enquete_id: target.id,
-        enquete_nom: `${target.nom} ${target.prenom}`,
-        enqueteur_id: target.enqueteur_id,
-        enqueteur_nom: target.enqueteur_nom,
-        device_id: 'dev-001',
-        device_name: 'Forçage Serveur',
-        action: 'UPDATE',
-        status: 'SUCCESS',
-        message: 'Synchronisation forcée exécutée avec succès.',
-        retry_count: 0,
-        synced_at: 'À l’instant',
-      };
-      setSyncLogs(prev => [newLog, ...prev]);
-    }
-  };
-
-  const retryAllSync = async () => {
-    setSyncLogs(prev =>
-      prev.map(log =>
-        log.status !== 'SUCCESS'
-          ? { ...log, status: 'PENDING', message: 'Synchronisation globale en cours...' }
-          : log
-      )
-    );
-
-    await new Promise(res => setTimeout(res, 1000));
-
-    setSyncLogs(prev =>
-      prev.map(log =>
-        log.status !== 'SUCCESS'
-          ? {
-              ...log,
-              status: 'SUCCESS',
-              retry_count: log.retry_count + 1,
-              message: 'Synchronisation globale terminée sans erreur.',
-              synced_at: 'À l’instant',
+            if (existingRep) {
+              await supabase
+                .from('reponses')
+                .update({
+                  valeur: ans.valeur,
+                  id_option: ans.id_option || null,
+                })
+                .eq('id_reponse', existingRep.id_reponse);
+            } else {
+              await supabase.from('reponses').insert({
+                id_enquete: enqueteToEdit.id_enquete,
+                id_question: qId,
+                valeur: ans.valeur,
+                id_option: ans.id_option || null,
+              });
             }
-          : log
-      )
-    );
+          }
+        }
+      } else {
+        // CREATE new enquete
+        const code =
+          enqueteData.code_unique ||
+          `ENQ-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`;
 
-    // Update all pending/failed enquetes to synchronisee
-    setEnquetes(prev =>
-      prev.map(e => (e.sync_status !== 'SYNCHRONISEE' ? { ...e, sync_status: 'SYNCHRONISEE' } : e))
-    );
-  };
+        const qId = enqueteData.id_questionnaire || questionnaires[0]?.id_questionnaire || 2;
+        const enqueteurId = enqueteData.id_enqueteur || users.find((u) => u.role === 'ENQUETEUR')?.id_user || users[0]?.id_user || 1;
+        const dateEnq = enqueteData.date_enquete || todayStr;
 
-  // Duplicate actions
-  const markDuplicateValid = (id: string) => {
-    setDuplicates(prev =>
-      prev.map(dup => (dup.id === id ? { ...dup, status: 'VALID', resolved_by: 'usr-001' } : dup))
-    );
-  };
+        const { data: insertedEnq, error: insertErr } = await supabase
+          .from('enquetes')
+          .insert({
+            code_unique: code,
+            id_questionnaire: qId,
+            id_enqueteur: enqueteurId,
+            date_enquete: dateEnq,
+            statut: enqueteData.statut || 'TERMINEE',
+            sync_status: enqueteData.sync_status || 'SYNCHRONISEE',
+          })
+          .select()
+          .single();
 
-  const deleteDuplicateReport = (id: string, deleteRecordId?: string) => {
-    setDuplicates(prev => prev.filter(dup => dup.id !== id));
-    if (deleteRecordId) {
-      setEnquetes(prev => prev.filter(e => e.id !== deleteRecordId));
+        if (insertErr || !insertedEnq) {
+          console.error('Insert enquete error:', insertErr);
+          return false;
+        }
+
+        // Insert reponses for this new enquete
+        if (answersMap && Object.keys(answersMap).length > 0) {
+          const reponsesToInsert = Object.entries(answersMap)
+            .filter(([_, a]) => a.valeur && a.valeur.trim() !== '')
+            .map(([qIdStr, a]) => ({
+              id_enquete: insertedEnq.id_enquete,
+              id_question: Number(qIdStr),
+              id_option: a.id_option || null,
+              valeur: a.valeur,
+            }));
+
+          if (reponsesToInsert.length > 0) {
+            const { error: repErr } = await supabase.from('reponses').insert(reponsesToInsert);
+            if (repErr) {
+              console.error('Insert reponses error:', repErr);
+            }
+          }
+        }
+      }
+
+      await refreshAllData();
+      return true;
+    } catch (e) {
+      console.error('saveEnquete exception:', e);
+      return false;
     }
   };
 
-  const mergeDuplicateRecords = (
-    dupId: string,
-    mergedData: Partial<Enquete>,
-    keepId: string,
-    removeId: string
-  ) => {
-    setEnquetes(prev => {
-      const filtered = prev.filter(e => e.id !== removeId);
-      return filtered.map(e => (e.id === keepId ? { ...e, ...mergedData, updated_at: new Date().toISOString() } : e));
-    });
-
-    setDuplicates(prev =>
-      prev.map(d => (d.id === dupId ? { ...d, status: 'RESOLVED', resolved_by: 'usr-001' } : d))
-    );
-
-    setIsMergeModalOpen(false);
-    setSelectedDuplicate(null);
+  // DELETE ENQUÊTE (Deletes from reponses then enquetes in Supabase)
+  const deleteEnquete = async (id: string | number): Promise<boolean> => {
+    try {
+      const numId = Number(id);
+      // 1. Delete associated reponses
+      await supabase.from('reponses').delete().eq('id_enquete', numId);
+      // 2. Delete the enquete
+      const { error } = await supabase.from('enquetes').delete().eq('id_enquete', numId);
+      if (error) {
+        console.error('Delete enquete error:', error);
+        return false;
+      }
+      setEnquetes((prev) => prev.filter((e) => e.id_enquete !== numId && e.id !== String(numId)));
+      if (selectedEnquete?.id_enquete === numId) {
+        setSelectedEnquete(null);
+        setIsDetailOpen(false);
+      }
+      return true;
+    } catch (e) {
+      console.error('deleteEnquete exception:', e);
+      return false;
+    }
   };
 
-  // User actions
-  const saveUser = (userData: Partial<User>) => {
-    if (userData.id) {
-      // Edit
-      setUsers(prev =>
-        prev.map(u =>
-          u.id === userData.id
-            ? {
-                ...u,
-                ...userData,
-                updated_at: new Date().toISOString(),
-              }
-            : u
-        )
+  const deleteMultipleEnquetes = async (ids: (string | number)[]): Promise<boolean> => {
+    try {
+      const numIds = ids.map(Number);
+      await supabase.from('reponses').delete().in('id_enquete', numIds);
+      const { error } = await supabase.from('enquetes').delete().in('id_enquete', numIds);
+      if (error) {
+        console.error('Batch delete error:', error);
+        return false;
+      }
+      await refreshAllData();
+      return true;
+    } catch (e) {
+      console.error('Batch delete exception:', e);
+      return false;
+    }
+  };
+
+  // FORCE SYNCHRONISE ENQUÊTE
+  const forceSyncEnquete = async (id: string | number): Promise<boolean> => {
+    try {
+      const numId = Number(id);
+      const { error } = await supabase
+        .from('enquetes')
+        .update({ sync_status: 'SYNCHRONISEE', updated_at: new Date().toISOString() })
+        .eq('id_enquete', numId);
+
+      if (error) {
+        console.error('Force sync error:', error);
+        return false;
+      }
+
+      setEnquetes((prev) =>
+        prev.map((e) => (e.id_enquete === numId ? { ...e, sync_status: 'SYNCHRONISEE' } : e))
       );
-    } else {
-      // Add
-      const newId = `usr-00${users.length + 1}`;
-      const colors = ['#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', '#EC4899', '#06B6D4'];
-      const newUser: User = {
-        id: newId,
-        nom: userData.nom || '',
-        prenom: userData.prenom || '',
-        email: userData.email || '',
-        telephone: userData.telephone || '',
-        role: userData.role || 'ENQUETEUR',
-        is_active: true,
-        last_login: 'Jamais',
-        created_at: new Date().toISOString(),
+      if (selectedEnquete?.id_enquete === numId) {
+        setSelectedEnquete((prev) => (prev ? { ...prev, sync_status: 'SYNCHRONISEE' } : null));
+      }
+      return true;
+    } catch (e) {
+      console.error('forceSyncEnquete exception:', e);
+      return false;
+    }
+  };
+
+  const retryAllSync = async (): Promise<void> => {
+    try {
+      await supabase
+        .from('enquetes')
+        .update({ sync_status: 'SYNCHRONISEE', updated_at: new Date().toISOString() })
+        .neq('sync_status', 'SYNCHRONISEE');
+      await refreshAllData();
+    } catch (e) {
+      console.error('retryAllSync exception:', e);
+    }
+  };
+
+  // USER CRUD ACTIONS IN SUPABASE
+  const saveUser = async (userData: Partial<User>): Promise<boolean> => {
+    try {
+      if (userData.id_user) {
+        // Update user
+        const { error } = await supabase
+          .from('users')
+          .update({
+            nom: userData.nom,
+            prenom: userData.prenom,
+            email: userData.email,
+            telephone: userData.telephone || null,
+            mot_de_passe: userData.mot_de_passe,
+            role: userData.role || 'ENQUETEUR',
+            statut: userData.statut || 'ACTIF',
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id_user', userData.id_user);
+
+        if (error) {
+          console.error('Update user error:', error);
+          return false;
+        }
+      } else {
+        // Insert user
+        const { error } = await supabase.from('users').insert({
+          nom: userData.nom || 'NOM',
+          prenom: userData.prenom || 'Prénom',
+          email: userData.email,
+          telephone: userData.telephone || null,
+          mot_de_passe: userData.mot_de_passe || '123456',
+          role: userData.role || 'ENQUETEUR',
+          statut: userData.statut || 'ACTIF',
+        });
+
+        if (error) {
+          console.error('Insert user error:', error);
+          return false;
+        }
+      }
+
+      await refreshAllData();
+      return true;
+    } catch (e) {
+      console.error('saveUser exception:', e);
+      return false;
+    }
+  };
+
+  const toggleUserStatus = async (id_user: number): Promise<boolean> => {
+    try {
+      const user = users.find((u) => u.id_user === id_user);
+      if (!user) return false;
+      const newStatus = user.statut === 'ACTIF' ? 'INACTIF' : 'ACTIF';
+
+      const { error } = await supabase
+        .from('users')
+        .update({ statut: newStatus, updated_at: new Date().toISOString() })
+        .eq('id_user', id_user);
+
+      if (error) {
+        console.error('Toggle status error:', error);
+        return false;
+      }
+
+      setUsers((prev) =>
+        prev.map((u) => (u.id_user === id_user ? { ...u, statut: newStatus, is_active: newStatus === 'ACTIF' } : u))
+      );
+      return true;
+    } catch (e) {
+      console.error('toggleUserStatus exception:', e);
+      return false;
+    }
+  };
+
+  const deleteUser = async (id_user: number): Promise<boolean> => {
+    try {
+      const { error } = await supabase.from('users').delete().eq('id_user', id_user);
+      if (error) {
+        console.error('Delete user error:', error);
+        return false;
+      }
+      setUsers((prev) => prev.filter((u) => u.id_user !== id_user));
+      return true;
+    } catch (e) {
+      console.error('deleteUser exception:', e);
+      return false;
+    }
+  };
+
+  // QUESTIONNAIRE, QUESTION & OPTION ACTIONS IN SUPABASE
+  const parseQuestionnaireId = (id: number | string): number => {
+    if (typeof id === 'number') return id;
+    const match = String(id).match(/\d+/);
+    return match ? parseInt(match[0], 10) : NaN;
+  };
+
+  const parseQuestionId = (id: number | string): number => {
+    if (typeof id === 'number') return id;
+    const match = String(id).match(/\d+/);
+    return match ? parseInt(match[0], 10) : NaN;
+  };
+
+  const addQuestionnaire = async (q: {
+    titre: string;
+    description?: string;
+    version?: string;
+    statut?: QuestionnaireStatus;
+    created_by?: number;
+    questions?: Partial<Question>[];
+  }): Promise<Questionnaire | null> => {
+    try {
+      const creatorId = q.created_by || currentUser?.id_user || users[0]?.id_user || 2;
+      const normalizedStatut = normalizeQuestionnaireStatus(q.statut);
+
+      const { data: insertedQ, error: insertQErr } = await supabase
+        .from('questionnaires')
+        .insert({
+          titre: q.titre.trim(),
+          description: q.description ? q.description.trim() : '',
+          version: q.version ? q.version.trim() : 'v1.0',
+          statut: normalizedStatut,
+          created_by: creatorId,
+        })
+        .select()
+        .single();
+
+      if (insertQErr || !insertedQ) {
+        console.error('Insert questionnaire error:', insertQErr);
+        return null;
+      }
+
+      // If questions provided, insert them sequentially
+      if (q.questions && q.questions.length > 0) {
+        for (let idx = 0; idx < q.questions.length; idx++) {
+          const quest = q.questions[idx];
+          const normType = normalizeQuestionType(quest.type);
+          const { data: insQuestion, error: insQuestionErr } = await supabase
+            .from('questions')
+            .insert({
+              id_questionnaire: insertedQ.id_questionnaire,
+              libelle: (quest.libelle || `Question ${idx + 1}`).trim(),
+              type: normType,
+              obligatoire: quest.obligatoire ?? false,
+              ordre: quest.ordre || idx + 1,
+            })
+            .select()
+            .single();
+
+          if (insQuestionErr) {
+            console.error('Error inserting question:', insQuestionErr);
+            continue;
+          }
+
+          if (
+            insQuestion &&
+            (normType === 'CHOIX_UNIQUE' || normType === 'CHOIX_MULTIPLE') &&
+            quest.options &&
+            quest.options.length > 0
+          ) {
+            const optsToInsert = quest.options.map((opt: any, oIdx: number) => ({
+              id_question: insQuestion.id_question,
+              libelle: (typeof opt === 'string' ? opt : opt.libelle || `Option ${oIdx + 1}`).trim(),
+              ordre: oIdx + 1,
+            }));
+            await supabase.from('options').insert(optsToInsert);
+          }
+        }
+      }
+
+      await refreshAllData();
+      return insertedQ as Questionnaire;
+    } catch (e) {
+      console.error('addQuestionnaire exception:', e);
+      return null;
+    }
+  };
+
+  const updateQuestionnaire = async (
+    id_questionnaire: number | string,
+    updates: Partial<Questionnaire>
+  ): Promise<boolean> => {
+    try {
+      const qId = parseQuestionnaireId(id_questionnaire);
+      if (isNaN(qId)) return false;
+
+      const payload: Record<string, any> = {
         updated_at: new Date().toISOString(),
-        enquetes_count: 0,
-        avatar_color: colors[users.length % colors.length],
       };
-      setUsers(prev => [...prev, newUser]);
+      if (updates.titre !== undefined || updates.title !== undefined) {
+        payload.titre = (updates.titre || updates.title || '').trim();
+      }
+      if (updates.description !== undefined) {
+        payload.description = updates.description ? updates.description.trim() : '';
+      }
+      if (updates.version !== undefined) {
+        payload.version = (updates.version || 'v1.0').trim();
+      }
+      if (updates.statut !== undefined || updates.status !== undefined) {
+        payload.statut = normalizeQuestionnaireStatus(updates.statut || updates.status);
+      }
+
+      const { error } = await supabase
+        .from('questionnaires')
+        .update(payload)
+        .eq('id_questionnaire', qId);
+
+      if (error) {
+        console.error('Update questionnaire error:', error);
+        return false;
+      }
+
+      await refreshAllData();
+      return true;
+    } catch (e) {
+      console.error('updateQuestionnaire exception:', e);
+      return false;
     }
   };
 
-  const toggleUserStatus = (id: string) => {
-    setUsers(prev =>
-      prev.map(u => (u.id === id ? { ...u, is_active: !u.is_active, updated_at: new Date().toISOString() } : u))
-    );
-  };
+  const toggleQuestionnaireStatus = async (id_questionnaire: number | string): Promise<boolean> => {
+    try {
+      const qId = parseQuestionnaireId(id_questionnaire);
+      if (isNaN(qId)) return false;
 
-  const deleteUser = (id: string) => {
-    setUsers(prev => prev.filter(u => u.id !== id));
-  };
+      const q = questionnaires.find((item) => item.id_questionnaire === qId);
+      if (!q) return false;
+      const currentStat = normalizeQuestionnaireStatus(q.statut);
+      const nextStatut = currentStat === 'PUBLIE' ? 'ARCHIVE' : currentStat === 'ARCHIVE' ? 'BROUILLON' : 'PUBLIE';
 
-  // Device actions
-  const pingDevice = (id: string) => {
-    setDevices(prev =>
-      prev.map(d => (d.id === id ? { ...d, status: 'SYNCING' } : d))
-    );
-    setTimeout(() => {
-      setDevices(prev =>
-        prev.map(d =>
-          d.id === id
-            ? {
-                ...d,
-                status: 'ONLINE',
-                last_sync: 'À l’instant',
-              }
-            : d
-        )
-      );
-    }, 900);
-  };
+      const { error } = await supabase
+        .from('questionnaires')
+        .update({ statut: nextStatut, updated_at: new Date().toISOString() })
+        .eq('id_questionnaire', qId);
 
-  const detachDevice = (id: string) => {
-    setDevices(prev => prev.filter(d => d.id !== id));
-  };
+      if (error) {
+        console.error('Toggle questionnaire status error:', error);
+        return false;
+      }
 
-  // Notification actions
-  const markNotificationAsRead = (id: string) => {
-    setNotifications(prev =>
-      prev.map(n => (n.id === id ? { ...n, read: true } : n))
-    );
-  };
-
-  const markAllNotificationsAsRead = () => {
-    setNotifications(prev => prev.map(n => ({ ...n, read: true })));
-  };
-
-  // Auth Credentials Actions
-  const updateAuthEmail = (newEmail: string, currentPasswordConfirm: string): { success: boolean; error?: string } => {
-    if (currentPasswordConfirm !== authCredentials.password) {
-      return {
-        success: false,
-        error: 'Mot de passe actuel incorrect. Veuillez saisir votre mot de passe valide pour confirmer cette modification.',
-      };
+      await refreshAllData();
+      return true;
+    } catch (e) {
+      console.error('toggleQuestionnaireStatus exception:', e);
+      return false;
     }
-    const cleanEmail = newEmail.trim().toLowerCase();
-    if (!cleanEmail || !cleanEmail.includes('@') || !cleanEmail.includes('.')) {
-      return {
-        success: false,
-        error: 'Veuillez saisir une adresse e-mail valide.',
-      };
+  };
+
+  const deleteQuestionnaire = async (id_questionnaire: number | string): Promise<boolean> => {
+    try {
+      const qId = parseQuestionnaireId(id_questionnaire);
+      if (isNaN(qId)) return false;
+
+      // 1. Delete dependent enquetes and their responses to avoid foreign key violation
+      const { data: enqs } = await supabase
+        .from('enquetes')
+        .select('id_enquete')
+        .eq('id_questionnaire', qId);
+
+      if (enqs && enqs.length > 0) {
+        const enqIds = enqs.map((e) => e.id_enquete);
+        await supabase.from('reponses').delete().in('id_enquete', enqIds);
+        await supabase.from('enquetes').delete().in('id_enquete', enqIds);
+      }
+
+      // 2. Delete questions, their options, and responses for this questionnaire
+      const { data: questions } = await supabase
+        .from('questions')
+        .select('id_question')
+        .eq('id_questionnaire', qId);
+
+      if (questions && questions.length > 0) {
+        const qIds = questions.map((q) => q.id_question);
+        await supabase.from('reponses').delete().in('id_question', qIds);
+        await supabase.from('options').delete().in('id_question', qIds);
+        await supabase.from('questions').delete().in('id_question', qIds);
+      }
+
+      // 3. Delete questionnaire
+      const { error } = await supabase
+        .from('questionnaires')
+        .delete()
+        .eq('id_questionnaire', qId);
+
+      if (error) {
+        console.error('Delete questionnaire error:', error);
+        return false;
+      }
+
+      await refreshAllData();
+      return true;
+    } catch (e) {
+      console.error('deleteQuestionnaire exception:', e);
+      return false;
     }
-    const updated: AuthCredentials = {
-      ...authCredentials,
-      email: cleanEmail,
+  };
+
+  const deleteMultipleQuestionnaires = async (ids: (number | string)[]): Promise<boolean> => {
+    for (const id of ids) {
+      await deleteQuestionnaire(id);
+    }
+    return true;
+  };
+
+  const duplicateQuestionnaire = async (
+    id_questionnaire: number | string
+  ): Promise<Questionnaire | null> => {
+    try {
+      const qId = parseQuestionnaireId(id_questionnaire);
+      const original = questionnaires.find((q) => q.id_questionnaire === qId);
+      if (!original) return null;
+
+      const newTitle = `${original.titre || original.title} (Copie)`;
+      const creatorId = currentUser?.id_user || original.created_by || 2;
+
+      // 1. Insert duplicate questionnaire
+      const { data: newQ, error: newQErr } = await supabase
+        .from('questionnaires')
+        .insert({
+          titre: newTitle,
+          description: original.description || '',
+          version: original.version || 'v1.0',
+          statut: 'BROUILLON',
+          created_by: creatorId,
+        })
+        .select()
+        .single();
+
+      if (newQErr || !newQ) {
+        console.error('Duplicate questionnaire error:', newQErr);
+        return null;
+      }
+
+      // 2. Fetch original questions & options
+      const { data: origQuestions } = await supabase
+        .from('questions')
+        .select('*, options(*)')
+        .eq('id_questionnaire', qId)
+        .order('ordre', { ascending: true });
+
+      if (origQuestions && origQuestions.length > 0) {
+        for (const oq of origQuestions) {
+          const { data: insQ } = await supabase
+            .from('questions')
+            .insert({
+              id_questionnaire: newQ.id_questionnaire,
+              libelle: oq.libelle,
+              type: oq.type,
+              obligatoire: oq.obligatoire,
+              ordre: oq.ordre,
+            })
+            .select()
+            .single();
+
+          if (insQ && oq.options && oq.options.length > 0) {
+            const copyOpts = oq.options.map((opt: any, idx: number) => ({
+              id_question: insQ.id_question,
+              libelle: opt.libelle,
+              ordre: opt.ordre || idx + 1,
+            }));
+            await supabase.from('options').insert(copyOpts);
+          }
+        }
+      }
+
+      await refreshAllData();
+      return newQ as Questionnaire;
+    } catch (e) {
+      console.error('duplicateQuestionnaire exception:', e);
+      return null;
+    }
+  };
+
+  // QUESTION CRUD METHODS (Direct Supabase)
+  const addQuestionToQuestionnaire = async (
+    id_questionnaire: number | string,
+    question: {
+      libelle: string;
+      type: QuestionType;
+      obligatoire?: boolean;
+      ordre?: number;
+      options?: (string | Option | { libelle: string; ordre?: number })[];
+    }
+  ): Promise<Question | null> => {
+    try {
+      const qId = parseQuestionnaireId(id_questionnaire);
+      if (isNaN(qId)) return null;
+
+      const normType = normalizeQuestionType(question.type);
+
+      // Determine order
+      let order = question.ordre;
+      if (!order) {
+        const { data: existing } = await supabase
+          .from('questions')
+          .select('ordre')
+          .eq('id_questionnaire', qId)
+          .order('ordre', { ascending: false })
+          .limit(1);
+        order = existing && existing.length > 0 ? (existing[0].ordre || 0) + 1 : 1;
+      }
+
+      const { data: insQuestion, error: insErr } = await supabase
+        .from('questions')
+        .insert({
+          id_questionnaire: qId,
+          libelle: question.libelle.trim(),
+          type: normType,
+          obligatoire: question.obligatoire ?? false,
+          ordre: order,
+        })
+        .select()
+        .single();
+
+      if (insErr || !insQuestion) {
+        console.error('Add question error:', insErr);
+        return null;
+      }
+
+      // Add options if choice question
+      if (
+        (normType === 'CHOIX_UNIQUE' || normType === 'CHOIX_MULTIPLE') &&
+        question.options &&
+        question.options.length > 0
+      ) {
+        const optsToInsert = question.options.map((opt: any, idx: number) => ({
+          id_question: insQuestion.id_question,
+          libelle: (typeof opt === 'string' ? opt : opt.libelle || `Option ${idx + 1}`).trim(),
+          ordre: typeof opt === 'object' && opt.ordre ? opt.ordre : idx + 1,
+        }));
+        await supabase.from('options').insert(optsToInsert);
+      }
+
+      await refreshAllData();
+      return insQuestion as Question;
+    } catch (e) {
+      console.error('addQuestionToQuestionnaire exception:', e);
+      return null;
+    }
+  };
+
+  const updateQuestionInQuestionnaire = async (
+    id_question: number | string,
+    updates: {
+      libelle?: string;
+      type?: QuestionType;
+      obligatoire?: boolean;
+      ordre?: number;
+      options?: (string | Option | { id_option?: number; libelle: string; ordre?: number })[];
+    }
+  ): Promise<boolean> => {
+    try {
+      const qId = parseQuestionId(id_question);
+      if (isNaN(qId)) return false;
+
+      const payload: Record<string, any> = {
+        updated_at: new Date().toISOString(),
+      };
+      if (updates.libelle !== undefined) {
+        payload.libelle = updates.libelle.trim();
+      }
+      if (updates.type !== undefined) {
+        payload.type = normalizeQuestionType(updates.type);
+      }
+      if (updates.obligatoire !== undefined) {
+        payload.obligatoire = Boolean(updates.obligatoire);
+      }
+      if (updates.ordre !== undefined) {
+        payload.ordre = Number(updates.ordre);
+      }
+
+      const { error: updErr } = await supabase
+        .from('questions')
+        .update(payload)
+        .eq('id_question', qId);
+
+      if (updErr) {
+        console.error('Update question error:', updErr);
+        return false;
+      }
+
+      // If options were provided: synchronize options
+      if (updates.options !== undefined) {
+        // Set id_option to null in reponses to avoid foreign key violation
+        await supabase.from('reponses').update({ id_option: null }).eq('id_question', qId);
+        // Delete previous options
+        await supabase.from('options').delete().eq('id_question', qId);
+
+        // Re-insert options if provided and question is choice type
+        const normType = payload.type || 'CHOIX_UNIQUE';
+        if (
+          (normType === 'CHOIX_UNIQUE' || normType === 'CHOIX_MULTIPLE') &&
+          updates.options.length > 0
+        ) {
+          const optsToInsert = updates.options.map((opt: any, idx: number) => ({
+            id_question: qId,
+            libelle: (typeof opt === 'string' ? opt : opt.libelle || `Option ${idx + 1}`).trim(),
+            ordre: typeof opt === 'object' && opt.ordre ? opt.ordre : idx + 1,
+          }));
+          await supabase.from('options').insert(optsToInsert);
+        }
+      }
+
+      await refreshAllData();
+      return true;
+    } catch (e) {
+      console.error('updateQuestionInQuestionnaire exception:', e);
+      return false;
+    }
+  };
+
+  const deleteQuestionFromQuestionnaire = async (
+    id_question: number | string
+  ): Promise<boolean> => {
+    try {
+      const qId = parseQuestionId(id_question);
+      if (isNaN(qId)) return false;
+
+      // 1. Delete related reponses to prevent FK constraint failure
+      await supabase.from('reponses').delete().eq('id_question', qId);
+
+      // 2. Delete related options
+      await supabase.from('options').delete().eq('id_question', qId);
+
+      // 3. Delete question
+      const { error } = await supabase
+        .from('questions')
+        .delete()
+        .eq('id_question', qId);
+
+      if (error) {
+        console.error('Delete question error:', error);
+        return false;
+      }
+
+      await refreshAllData();
+      return true;
+    } catch (e) {
+      console.error('deleteQuestionFromQuestionnaire exception:', e);
+      return false;
+    }
+  };
+
+  const reorderQuestionsInQuestionnaire = async (
+    orderedList: { id_question: number; ordre: number }[]
+  ): Promise<boolean> => {
+    try {
+      for (const item of orderedList) {
+        await supabase
+          .from('questions')
+          .update({ ordre: item.ordre, updated_at: new Date().toISOString() })
+          .eq('id_question', item.id_question);
+      }
+      await refreshAllData();
+      return true;
+    } catch (e) {
+      console.error('reorderQuestionsInQuestionnaire exception:', e);
+      return false;
+    }
+  };
+
+  // OPTION CRUD METHODS (Direct Supabase)
+  const addOptionToQuestion = async (
+    id_question: number | string,
+    libelle: string,
+    ordre?: number
+  ): Promise<Option | null> => {
+    try {
+      const qId = parseQuestionId(id_question);
+      if (isNaN(qId) || !libelle.trim()) return null;
+
+      let ord = ordre;
+      if (!ord) {
+        const { data: existing } = await supabase
+          .from('options')
+          .select('ordre')
+          .eq('id_question', qId)
+          .order('ordre', { ascending: false })
+          .limit(1);
+        ord = existing && existing.length > 0 ? (existing[0].ordre || 0) + 1 : 1;
+      }
+
+      const { data: insOpt, error } = await supabase
+        .from('options')
+        .insert({
+          id_question: qId,
+          libelle: libelle.trim(),
+          ordre: ord,
+        })
+        .select()
+        .single();
+
+      if (error || !insOpt) {
+        console.error('Add option error:', error);
+        return null;
+      }
+
+      await refreshAllData();
+      return insOpt as Option;
+    } catch (e) {
+      console.error('addOptionToQuestion exception:', e);
+      return null;
+    }
+  };
+
+  const updateOptionInQuestion = async (
+    id_option: number,
+    libelle: string,
+    ordre?: number
+  ): Promise<boolean> => {
+    try {
+      const payload: Record<string, any> = { libelle: libelle.trim() };
+      if (ordre !== undefined) payload.ordre = ordre;
+
+      const { error } = await supabase
+        .from('options')
+        .update(payload)
+        .eq('id_option', id_option);
+
+      if (error) {
+        console.error('Update option error:', error);
+        return false;
+      }
+
+      await refreshAllData();
+      return true;
+    } catch (e) {
+      console.error('updateOptionInQuestion exception:', e);
+      return false;
+    }
+  };
+
+  const deleteOptionFromQuestion = async (id_option: number): Promise<boolean> => {
+    try {
+      // Clear fk references in reponses
+      await supabase.from('reponses').update({ id_option: null }).eq('id_option', id_option);
+
+      const { error } = await supabase
+        .from('options')
+        .delete()
+        .eq('id_option', id_option);
+
+      if (error) {
+        console.error('Delete option error:', error);
+        return false;
+      }
+
+      await refreshAllData();
+      return true;
+    } catch (e) {
+      console.error('deleteOptionFromQuestion exception:', e);
+      return false;
+    }
+  };
+
+  // Auth Credentials Updating
+  const updateAuthEmail = async (newEmail: string) => {
+    setAuthCredentials((prev) => ({
+      ...prev,
+      email: newEmail,
       lastUpdated: new Date().toISOString(),
       hasCustomCredentials: true,
-    };
-    setAuthCredentials(updated);
-    setUsers(prev => prev.map(u => (u.id === 'usr-001' ? { ...u, email: cleanEmail } : u)));
+    }));
     return { success: true };
   };
 
-  const updateAuthPassword = (newPassword: string, currentPasswordConfirm: string): { success: boolean; error?: string } => {
-    if (currentPasswordConfirm !== authCredentials.password) {
-      return {
-        success: false,
-        error: 'Mot de passe actuel incorrect. La modification sensible de votre mot de passe exige votre mot de passe actuel.',
-      };
-    }
-    if (!newPassword || newPassword.length < 6) {
-      return {
-        success: false,
-        error: 'Le nouveau mot de passe doit comporter au moins 6 caractères.',
-      };
-    }
-    if (newPassword === authCredentials.password) {
-      return {
-        success: false,
-        error: 'Le nouveau mot de passe doit être différent de votre mot de passe actuel.',
-      };
-    }
-    const updated: AuthCredentials = {
-      ...authCredentials,
+  const updateAuthPassword = async (newPassword: string) => {
+    setAuthCredentials((prev) => ({
+      ...prev,
       password: newPassword,
       lastUpdated: new Date().toISOString(),
       hasCustomCredentials: true,
-    };
-    setAuthCredentials(updated);
+    }));
     return { success: true };
   };
 
-  const deleteAuthCredentials = (): void => {
-    localStorage.removeItem('auth_credentials');
-    setAuthCredentials({
-      email: '',
-      password: '',
-      lastUpdated: new Date().toISOString(),
-      hasCustomCredentials: false,
-    });
-    setIsAuthenticated(false);
-    setIsCredentialsModalOpen(false);
-  };
-
-  const resetAuthCredentialsToDefault = (): void => {
+  const resetAuthCredentialsToDefault = () => {
     setAuthCredentials(DEFAULT_AUTH_CREDENTIALS);
-    localStorage.setItem('auth_credentials', JSON.stringify(DEFAULT_AUTH_CREDENTIALS));
   };
 
-  // Settings
+  // Notifications & Settings
+  const markNotificationAsRead = (id: string) => {
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+  };
+
+  const markAllNotificationsAsRead = () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  };
+
   const updateSettings = (newSettings: Partial<AppSettings>) => {
-    setSettings(prev => ({ ...prev, ...newSettings }));
-  };
-
-  const resetToDefaultData = () => {
-    localStorage.clear();
-    setEnquetes(initialEnquetes);
-    setUsers(initialUsers);
-    setDevices(initialDevices);
-    setSyncLogs(initialSyncLogs);
-    setDuplicates(initialDuplicates);
-    setNotifications(initialNotifications);
-    setSettings(initialSettings);
-    setQuestionnaires(initialQuestionnaires);
-    localStorage.removeItem('questionnaires_data_v2');
-    localStorage.removeItem('questionnaires_data');
-    setAuthCredentials(DEFAULT_AUTH_CREDENTIALS);
+    setSettings((prev) => ({ ...prev, ...newSettings }));
   };
 
   return (
@@ -679,21 +1289,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         toggleSidebar,
         isAuthenticated,
         setIsAuthenticated,
+        currentUser,
+        setCurrentUser,
+
+        isSupabaseConnected,
+        isLoading,
+        refreshAllData,
+
         authCredentials,
         isCredentialsModalOpen,
         setIsCredentialsModalOpen,
         updateAuthEmail,
         updateAuthPassword,
-        deleteAuthCredentials,
         resetAuthCredentialsToDefault,
+
         enquetes,
         questionnaires,
         users,
-        devices,
-        syncLogs,
-        duplicates,
         notifications,
         settings,
+
         searchQuery,
         setSearchQuery,
         selectedQuestionnaireFilter,
@@ -706,95 +1321,46 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setIsFormOpen,
         enqueteToEdit,
         setEnqueteToEdit,
-        selectedDuplicate,
-        setSelectedDuplicate,
-        isMergeModalOpen,
-        setIsMergeModalOpen,
+
         viewEnqueteDetail,
         openCreateEnquete,
         openEditEnquete,
         saveEnquete,
         deleteEnquete,
-        retrySync,
-        retryAllSync,
+        deleteMultipleEnquetes,
         forceSyncEnquete,
-        markDuplicateValid,
-        deleteDuplicateReport,
-        mergeDuplicateRecords,
+        retryAllSync,
+
         saveUser,
         toggleUserStatus,
         deleteUser,
-        addQuestionnaire: (q) => {
-          const newId = `QST-2025-${String(questionnaires.length + 1).padStart(2, '0')}`;
-          const now = new Date().toISOString();
-          const newQ: Questionnaire = {
-            ...q,
-            id: newId,
-            reponsesCount: 0,
-            createdAt: now,
-            updatedAt: now,
-          };
-          setQuestionnaires(prev => [newQ, ...prev]);
-        },
-        updateQuestionnaire: (id, updates) => {
-          setQuestionnaires(prev =>
-            prev.map(q => (q.id === id ? { ...q, ...updates, updatedAt: new Date().toISOString() } : q))
-          );
-        },
-        deleteQuestionnaire: (id) => {
-          setQuestionnaires(prev =>
-            prev.filter(q => q.id !== id && String(q.id_questionnaire) !== String(id))
-          );
-        },
-        deleteMultipleQuestionnaires: (ids) => {
-          const idsSet = new Set(ids.map(String));
-          setQuestionnaires(prev =>
-            prev.filter(
-              q => !idsSet.has(String(q.id)) && (!q.id_questionnaire || !idsSet.has(String(q.id_questionnaire)))
-            )
-          );
-        },
-        duplicateQuestionnaire: (id) => {
-          const target = questionnaires.find(q => q.id === id);
-          if (!target) return;
-          const newId = `QST-2025-${String(questionnaires.length + 1).padStart(2, '0')}`;
-          const now = new Date().toISOString();
-          const copy: Questionnaire = {
-            ...target,
-            id: newId,
-            code: `${target.code}-CPY`,
-            title: `${target.title} (Copie)`,
-            version: 'v1.0',
-            status: 'BROUILLON',
-            reponsesCount: 0,
-            createdAt: now,
-            updatedAt: now,
-          };
-          setQuestionnaires(prev => [copy, ...prev]);
-        },
-        toggleQuestionnaireStatus: (id) => {
-          setQuestionnaires(prev =>
-            prev.map(q => {
-              if (q.id === id) {
-                const nextStatus = q.status === 'ACTIF' ? 'ARCHIVE' : 'ACTIF';
-                return { ...q, status: nextStatus, updatedAt: new Date().toISOString() };
-              }
-              return q;
-            })
-          );
-        },
-        pingDevice,
-        detachDevice,
+
+        addQuestionnaire,
+        updateQuestionnaire,
+        deleteQuestionnaire,
+        deleteMultipleQuestionnaires,
+        toggleQuestionnaireStatus,
+        duplicateQuestionnaire,
+
+        addQuestionToQuestionnaire,
+        updateQuestionInQuestionnaire,
+        deleteQuestionFromQuestionnaire,
+        reorderQuestionsInQuestionnaire,
+
+        addOptionToQuestion,
+        updateOptionInQuestion,
+        deleteOptionFromQuestion,
+
         markNotificationAsRead,
         markAllNotificationsAsRead,
         updateSettings,
-        resetToDefaultData,
+
         stats: {
           totalEnquetes,
           totalQuestionnaires,
           enquetesToday,
           nonSynchronisees,
-          doublonsDetectes,
+          totalUsers,
         },
       }}
     >

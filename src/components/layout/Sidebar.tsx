@@ -4,7 +4,6 @@ import {
   ClipboardList,
   ClipboardCheck,
   RefreshCw,
-  Copy,
   Users,
   FileBarChart,
   ShieldCheck,
@@ -28,6 +27,7 @@ export const Sidebar: React.FC = () => {
     sidebarOpen,
     setSidebarOpen,
     stats,
+    isSupabaseConnected,
   } = useApp();
 
   const menuItems: MenuItem[] = [
@@ -55,25 +55,15 @@ export const Sidebar: React.FC = () => {
       badge: stats.nonSynchronisees > 0 ? stats.nonSynchronisees : undefined,
     },
     {
-      id: 'doublons',
-      label: 'Détection des doublons',
-      icon: Copy,
-      badge: stats.doublonsDetectes > 0 ? stats.doublonsDetectes : undefined,
-    },
-    {
       id: 'utilisateurs',
       label: 'Utilisateurs',
       icon: Users,
+      badge: stats.totalUsers,
     },
     {
       id: 'rapports',
       label: 'Rapports & Stats',
       icon: FileBarChart,
-    },
-    {
-      id: 'schema',
-      label: 'Schéma BD (Supabase)',
-      icon: Database,
     },
   ];
 
@@ -169,6 +159,46 @@ export const Sidebar: React.FC = () => {
             );
           })}
         </nav>
+
+        {/* Live Supabase Connection Badge at Footer */}
+        {sidebarOpen ? (
+          <div className="mt-auto pt-3 border-t border-slate-800/80">
+            <div className="px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center gap-2.5">
+              <div className="relative flex items-center justify-center">
+                <span
+                  className={`w-2.5 h-2.5 rounded-full ${
+                    isSupabaseConnected ? 'bg-emerald-400' : 'bg-amber-400'
+                  }`}
+                />
+                {isSupabaseConnected && (
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping absolute inset-0 opacity-75" />
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold text-slate-200 truncate">
+                    Supabase Cloud
+                  </span>
+                  <span className="text-[10px] font-mono text-emerald-400 font-bold">
+                    {isSupabaseConnected ? 'LIVE' : 'SYNC'}
+                  </span>
+                </div>
+                <p className="text-[10px] text-slate-400 truncate">
+                  PostgreSQL v15
+                </p>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-auto pt-3 border-t border-slate-800/80 flex justify-center">
+            <div
+              className={`w-3 h-3 rounded-full ${
+                isSupabaseConnected ? 'bg-emerald-400' : 'bg-amber-400'
+              }`}
+              title="Supabase PostgreSQL"
+            />
+          </div>
+        )}
       </aside>
     </>
   );

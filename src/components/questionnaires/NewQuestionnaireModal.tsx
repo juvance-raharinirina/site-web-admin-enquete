@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { X, ClipboardCheck, Plus, Sparkles } from 'lucide-react';
+import { X, ClipboardCheck, Plus, Sparkles, Loader2 } from 'lucide-react';
 import { Questionnaire, QuestionnaireStatus } from '../../types';
 import { initialStandardQuestions } from '../../data/initialData';
+import { useApp } from '../../context/AppContext';
 
 interface NewQuestionnaireModalProps {
   isOpen: boolean;
@@ -14,58 +15,63 @@ export const NewQuestionnaireModal: React.FC<NewQuestionnaireModalProps> = ({
   onClose,
   onCreated,
 }) => {
+  const { addQuestionnaire } = useApp();
   const [titre, setTitre] = useState('Enquête Terrain');
   const [description, setDescription] = useState('Collecte des informations sur les personnes');
-  const [version, setVersion] = useState('1.0');
-  const [statut, setStatut] = useState<QuestionnaireStatus>('Brouillon');
+  const [version, setVersion] = useState('v1.0');
+  const [statut, setStatut] = useState<QuestionnaireStatus>('BROUILLON');
   const [preloadStandardQuestions, setPreloadStandardQuestions] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!titre.trim()) {
-      setError('Le titre du questionnaire est obligatoire');
+      setError('Ilaina ny lohatenin\'ny questionnaire (Le titre est obligatoire)');
       return;
     }
 
-    const timestamp = Date.now();
-    const newId = `QST-${new Date().getFullYear()}-${String(timestamp).slice(-4)}`;
+    setIsSubmitting(true);
+    setError('');
 
-    // Prepare questions if preloading
-    const questionsToInclude = preloadStandardQuestions
-      ? initialStandardQuestions.map((q, idx) => ({
-          ...q,
-          id_question: idx + 1,
-          id_questionnaire: 1,
-        }))
-      : [];
+    try {
+      // Prepare questions if preloading
+      const questionsToInclude = preloadStandardQuestions
+        ? initialStandardQuestions.map((q, idx) => ({
+            libelle: q.libelle,
+            type: q.type,
+            obligatoire: q.obligatoire,
+            ordre: idx + 1,
+            options: q.options?.map((o) => ({
+              libelle: o.libelle,
+              ordre: o.ordre,
+            })),
+          }))
+        : [];
 
-    const newQuestionnaire: Questionnaire = {
-      id: newId,
-      id_questionnaire: timestamp,
-      titre: titre.trim(),
-      title: titre.trim(),
-      description: description.trim(),
-      version: version.trim() || '1.0',
-      statut: statut,
-      status: statut === 'Publié' ? 'ACTIF' : (statut === 'Archivé' ? 'ARCHIVE' : 'BROUILLON'),
-      created_by: 1,
-      code: `ENQ-${titre.trim().slice(0, 8).toUpperCase().replace(/[^A-Z0-9]/g, '') || 'MOD'}`,
-      category: 'Enquête Terrain & Ménages',
-      targetRegions: ['Analamanga', 'Atsinanana', 'Bongolava', 'Vakinankaratra'],
-      sectionsCount: 1,
-      questionsCount: questionsToInclude.length,
-      reponsesCount: 0,
-      offlineEnabled: true,
-      author: 'Admin Système',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      questions: questionsToInclude,
-    };
+      const created = await addQuestionnaire({
+        titre: titre.trim(),
+        description: description.trim(),
+        version: version.trim() || 'v1.0',
+        statut,
+        questions: questionsToInclude,
+      });
 
-    onCreated(newQuestionnaire);
+      if (!created) {
+        setError('Nisy olana teo am-pampidirana ao amin\'ny Supabase. Andramo indray.');
+        setIsSubmitting(false);
+        return;
+      }
+
+      onCreated(created);
+    } catch (err: any) {
+      console.error('Error creating questionnaire in Supabase:', err);
+      setError(err?.message || 'Tsy afaka nampiditra questionnaire ao amin\'ny Supabase.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -157,9 +163,9 @@ export const NewQuestionnaireModal: React.FC<NewQuestionnaireModalProps> = ({
                 onChange={(e) => setStatut(e.target.value as QuestionnaireStatus)}
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 cursor-pointer font-medium"
               >
-                <option value="Brouillon">🟠 Brouillon</option>
-                <option value="Publié">🟢 Publié</option>
-                <option value="Archivé">⚪ Archivé</option>
+                <option value="BROUILLON">🟠 Brouillon (Tsy mbola mivoaka)</option>
+                <option value="PUBLIE">🟢 Publié (Miasa eny an-kianja)</option>
+                <option value="ARCHIVE">⚪ Archivé (Tehirizina)</option>
               </select>
             </div>
           </div>
@@ -176,10 +182,10 @@ export const NewQuestionnaireModal: React.FC<NewQuestionnaireModalProps> = ({
               <div>
                 <span className="font-semibold block text-xs flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-                  Initialiser avec les questions standard terrain (avec Photo & Voix)
+                  Initialiser avec les questions standard terrain (Supabase)
                 </span>
                 <span className="text-[11px] text-emerald-800 font-normal leading-tight block mt-0.5">
-                  Nom, Prénom, Sexe (M/F), Âge, Date de naissance, Téléphone, Adresse, Région, District, Commune, Village, Observations, Statut, Photo terrain (Maka sary), et Enregistrement vocal (Maka feo).
+                  Nom, Prénom, Sexe (Masculin/Féminin), Âge, Date de naissance, Téléphone, Région, District, Commune, Village (ampidirina avy hatrany ao amin'ny Supabase).
                 </span>
               </div>
             </label>
@@ -190,16 +196,27 @@ export const NewQuestionnaireModal: React.FC<NewQuestionnaireModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 border border-slate-300 text-slate-700 hover:bg-slate-100 rounded-xl font-medium transition-colors cursor-pointer"
+              disabled={isSubmitting}
+              className="px-4 py-2 border border-slate-300 text-slate-700 hover:bg-slate-100 rounded-xl font-medium transition-colors cursor-pointer disabled:opacity-50"
             >
               Annuler
             </button>
             <button
               type="submit"
-              className="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
+              disabled={isSubmitting}
+              className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer disabled:opacity-50"
             >
-              <Plus className="w-4 h-4 text-emerald-400" />
-              <span>Créer le questionnaire</span>
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Mampiditra ao amin'ny Supabase...</span>
+                </>
+              ) : (
+                <>
+                  <Plus className="w-4 h-4 text-emerald-200" />
+                  <span>Ampidiro ao amin'ny Supabase</span>
+                </>
+              )}
             </button>
           </div>
         </form>

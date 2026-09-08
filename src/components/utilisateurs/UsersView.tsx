@@ -32,7 +32,7 @@ export const UsersView: React.FC = () => {
     telephone: '',
     mot_de_passe: '',
     role: 'ENQUETEUR',
-    statut: 'Actif',
+    statut: 'ACTIF',
   });
 
   const [error, setError] = useState('');
@@ -46,7 +46,7 @@ export const UsersView: React.FC = () => {
       telephone: '034 ',
       mot_de_passe: `Enq@${Math.floor(1000 + Math.random() * 9000)}!`,
       role: 'ENQUETEUR',
-      statut: 'Actif',
+      statut: 'ACTIF',
     });
     setShowPassword(false);
     setError('');
@@ -424,15 +424,15 @@ export const UsersView: React.FC = () => {
                 <div>
                   <label className="block font-serif font-bold text-stone-800 mb-1">Statut du compte</label>
                   <select
-                    value={formData.statut || (formData.is_active !== false ? 'Actif' : 'Inactif')}
+                    value={formData.statut || (formData.is_active !== false ? 'ACTIF' : 'INACTIF')}
                     onChange={e => {
-                      const val = e.target.value;
-                      setFormData({ ...formData, statut: val as any, is_active: val === 'Actif' });
+                      const val = e.target.value as 'ACTIF' | 'INACTIF';
+                      setFormData({ ...formData, statut: val, is_active: val === 'ACTIF' });
                     }}
                     className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs bg-stone-50 focus:outline-hidden cursor-pointer"
                   >
-                    <option value="Actif">Actif</option>
-                    <option value="Inactif">Inactif</option>
+                    <option value="ACTIF">Actif</option>
+                    <option value="INACTIF">Inactif</option>
                   </select>
                 </div>
               </div>
