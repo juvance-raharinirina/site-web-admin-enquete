@@ -44,17 +44,23 @@ export function normalizeQuestionnaireStatus(
 
 export function cleanQuestionLibelle(libelle?: string | null): string {
   if (!libelle) return '';
-  return libelle.replace(/\s*\[PHOTO\]/gi, '').replace(/\s*\[AUDIO\]/gi, '').trim();
+  return libelle
+    .replace(/\s*\[PHOTO\]/gi, '')
+    .replace(/\s*\[AUDIO\]/gi, '')
+    .replace(/\s*\[VIDEO\]/gi, '')
+    .replace(/\s*\[VIDÉO\]/gi, '')
+    .trim();
 }
 
 export function normalizeQuestionType(
   t?: string | null,
   libelle?: string | null
-): 'TEXTE' | 'NOMBRE' | 'DATE' | 'CHOIX_UNIQUE' | 'CHOIX_MULTIPLE' | 'PHOTO' | 'AUDIO' {
+): 'TEXTE' | 'NOMBRE' | 'DATE' | 'CHOIX_UNIQUE' | 'CHOIX_MULTIPLE' | 'PHOTO' | 'AUDIO' | 'VIDEO' {
   if (libelle) {
     const lbl = libelle.toLowerCase();
     if (lbl.includes('[photo]') || lbl.includes('📸') || lbl.includes('(photo)') || lbl.includes('maka sary')) return 'PHOTO';
     if (lbl.includes('[audio]') || lbl.includes('🎙️') || lbl.includes('(audio)') || lbl.includes('(voix)') || lbl.includes('maka feo')) return 'AUDIO';
+    if (lbl.includes('[video]') || lbl.includes('🎥') || lbl.includes('(video)') || lbl.includes('horonan-tsary')) return 'VIDEO';
   }
   if (!t) return 'TEXTE';
   const upper = t.toUpperCase().trim();
@@ -64,10 +70,12 @@ export function normalizeQuestionType(
   if (upper === 'DATE') return 'DATE';
   if (upper === 'PHOTO' || upper.includes('SARY') || upper.includes('PHOTO') || upper.includes('IMAGE')) return 'PHOTO';
   if (upper === 'AUDIO' || upper.includes('FEO') || upper.includes('VOIX') || upper.includes('AUDIO') || upper.includes('VOICE')) return 'AUDIO';
+  if (upper === 'VIDEO' || upper.includes('VIDEO') || upper.includes('VIDÉO')) return 'VIDEO';
   if (libelle) {
     const lbl = libelle.toLowerCase();
     if (lbl.includes('photo') || lbl.includes('sary')) return 'PHOTO';
     if (lbl.includes('audio') || lbl.includes('voix') || lbl.includes('feo')) return 'AUDIO';
+    if (lbl.includes('video') || lbl.includes('vidéo')) return 'VIDEO';
   }
   return 'TEXTE';
 }
@@ -109,6 +117,7 @@ export type QuestionType =
   | 'CHOIX_MULTIPLE'
   | 'PHOTO'
   | 'AUDIO'
+  | 'VIDEO'
   | 'Texte'
   | 'Nombre'
   | 'Date'
@@ -116,7 +125,9 @@ export type QuestionType =
   | 'Choix multiple'
   | 'Texte long'
   | 'Photo'
-  | 'Audio';
+  | 'Audio'
+  | 'Vidéo'
+  | 'Video';
 
 export interface Question {
   id_question: number;
@@ -197,6 +208,7 @@ export interface Enquete {
   photo_url?: string;
   audio_url?: string;
   audio_duration?: number;
+  video_url?: string;
 }
 
 // Table public.reponses
@@ -244,6 +256,13 @@ export interface AuthCredentials {
   password: string;
   lastUpdated: string;
   hasCustomCredentials?: boolean;
+  id_user?: number;
+  nom?: string;
+  prenom?: string;
+  telephone?: string | null;
+  role?: string;
+  statut?: string;
+  dbSynced?: boolean;
 }
 
 export interface AppNotification {

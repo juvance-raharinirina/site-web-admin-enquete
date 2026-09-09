@@ -17,8 +17,12 @@ import {
   User,
   Image as ImageIcon,
   Mic,
+  AlertCircle,
+  Loader2,
+  CheckCircle2,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { Enquete } from '../../types';
 import { ActionMenu } from '../common/ActionMenu';
 
 export const EnquetesView: React.FC = () => {
@@ -28,11 +32,25 @@ export const EnquetesView: React.FC = () => {
     viewEnqueteDetail,
     openEditEnquete,
     deleteEnquete,
+    deleteMultipleEnquetes,
     openCreateEnquete,
     forceSyncEnquete,
     selectedQuestionnaireFilter,
     setSelectedQuestionnaireFilter,
   } = useApp();
+
+  // Modals & feedback states (reliable replacement for window.confirm)
+  const [enqueteToDelete, setEnqueteToDelete] = useState<Enquete | null>(null);
+  const [showBatchDeleteModal, setShowBatchDeleteModal] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => {
+      setToastMsg(null);
+    }, 4000);
+  };
 
   // Filters state
   const [localSearch, setLocalSearch] = useState('');
@@ -175,9 +193,38 @@ export const EnquetesView: React.FC = () => {
   };
 
   const handleBatchDelete = () => {
-    if (window.confirm(`Supprimer définitivement ${selectedIds.length} enquête(s) ?`)) {
-      selectedIds.forEach(id => deleteEnquete(id));
+    setShowBatchDeleteModal(true);
+  };
+
+  const confirmBatchDelete = async () => {
+    setIsDeleting(true);
+    try {
+      await deleteMultipleEnquetes(selectedIds);
+      showToast(`✓ ${selectedIds.length} enquête(s) supprimée(s) définitivement de Supabase`);
       setSelectedIds([]);
+      setShowBatchDeleteModal(false);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const confirmSingleDelete = async () => {
+    if (!enqueteToDelete) return;
+    setIsDeleting(true);
+    try {
+      const ok = await deleteEnquete(enqueteToDelete.id_enquete || enqueteToDelete.id);
+      if (ok) {
+        showToast(`✓ Enquête ${enqueteToDelete.id} supprimée avec succès`);
+        setEnqueteToDelete(null);
+      } else {
+        alert("Erreur lors de la suppression de l'enquête");
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -243,6 +290,22 @@ export const EnquetesView: React.FC = () => {
 
   return (
     <div className="space-y-6 pb-12 animate-in fade-in duration-200">
+      {/* Toast Alert Banner */}
+      {toastMsg && (
+        <div className="p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-xl text-xs font-serif font-semibold flex items-center justify-between shadow-xs animate-in fade-in duration-150">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>{toastMsg}</span>
+          </div>
+          <button
+            onClick={() => setToastMsg(null)}
+            className="text-emerald-700 hover:text-emerald-900 cursor-pointer p-0.5"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -605,15 +668,27 @@ export const EnquetesView: React.FC = () => {
               {paginatedList.length > 0 ? (
                 paginatedList.map(item => {
                   const isChecked = selectedIds.includes(item.id);
-                  const responsesCount = item.reponses?.length || 15;
-                  const hasPhoto = Boolean(
-                    item.photo_url ||
-                    item.reponses?.some(r => r.type === 'Photo' || r.type === 'PHOTO' || (r.valeur && (r.valeur.startsWith('data:image') || (r.valeur.startsWith('http') && (r.valeur.includes('photo') || r.valeur.includes('image'))))))
-                  );
-                  const hasAudio = Boolean(
-                    item.audio_url ||
-                    item.reponses?.some(r => r.type === 'Audio' || r.type === 'AUDIO' || (r.valeur && (r.valeur.startsWith('data:audio') || (r.valeur.startsWith('http') && (r.valeur.includes('audio') || r.valeur.includes('voice'))))))
-                  );
+                  const responsesCount = item.reponses?.length || 0;
+
+                  // Clean display name, avoiding URL or media links
+                  const isLink = (s?: string) => {
+                    if (!s) return false;
+                    const str = s.trim().toLowerCase();
+                    return (
+                      str.startsWith('http://') ||
+                      str.startsWith('https://') ||
+                      str.startsWith('data:') ||
+                      str.startsWith('blob:') ||
+                      str.includes('supabase.co') ||
+                      /\.(mp4|webm|mkv|avi|mov|mp3|wav|ogg|m4a|aac|flac|jpg|jpeg|png|gif|webp)/i.test(str)
+                    );
+                  };
+                  const safeNom = isLink(item.nom) ? '' : (item.nom || '').trim();
+                  const safePrenom = isLink(item.prenom) ? '' : (item.prenom || '').trim();
+                  const respondentDisplayName =
+                    safeNom || safePrenom
+                      ? `${safeNom} ${safePrenom}`.trim()
+                      : item.code_unique || `Enquêté #${item.id_enquete || item.id}`;
 
                   return (
                     <tr
@@ -678,60 +753,38 @@ export const EnquetesView: React.FC = () => {
                       {/* Répondant */}
                       <td className="py-3.5 px-4">
                         <span className="font-serif font-bold text-stone-900 block hover:text-emerald-700 transition-colors">
-                          {item.nom} {item.prenom}
+                          {respondentDisplayName}
                         </span>
                         <span className="text-xs text-stone-500 font-serif italic">
-                          {item.commune}, {item.district}
+                          {isLink(item.commune) ? 'Commune non précisée' : (item.commune || 'Commune non précisée')}, {isLink(item.district) ? '' : (item.district || item.region || '')}
                         </span>
                       </td>
 
                       {/* Âge / Sexe */}
                       <td className="py-3.5 px-3 text-xs">
                         <div className="flex items-center gap-1.5 font-mono">
-                          <span className="font-semibold text-stone-700">{item.age}a</span>
+                          <span className="font-semibold text-stone-700">{isLink(String(item.age)) ? '—' : `${item.age || '—'}a`}</span>
                           <span
                             className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
                               item.sexe === 'M' ? 'bg-slate-100 text-slate-800' : 'bg-rose-50 text-rose-800'
                             }`}
                           >
-                            {item.sexe}
+                            {item.sexe || '—'}
                           </span>
                         </div>
                       </td>
 
-                      {/* Réponses Count & Media Pills */}
+                      {/* Réponses Count (clean, no media badges/links on the list) */}
                       <td className="py-3.5 px-4">
-                        <div className="flex flex-col gap-1">
-                          <span className="text-xs font-serif font-semibold text-emerald-800 hover:underline inline-flex items-center gap-1">
-                            <span>{responsesCount} réponses</span>
-                          </span>
-                          <div className="flex items-center gap-1">
-                            {hasPhoto && (
-                              <span
-                                className="inline-flex items-center gap-0.5 text-[10px] font-mono bg-stone-100 text-stone-600 px-1.5 py-0.5 rounded-md"
-                                title="Cliché photo attaché"
-                              >
-                                <ImageIcon className="w-3 h-3 text-stone-500" />
-                                <span>Photo</span>
-                              </span>
-                            )}
-                            {hasAudio && (
-                              <span
-                                className="inline-flex items-center gap-0.5 text-[10px] font-mono bg-stone-100 text-stone-600 px-1.5 py-0.5 rounded-md"
-                                title="Enregistrement audio attaché"
-                              >
-                                <Mic className="w-3 h-3 text-stone-500" />
-                                <span>Audio</span>
-                              </span>
-                            )}
-                          </div>
-                        </div>
+                        <span className="text-xs font-serif font-semibold text-emerald-800 inline-flex items-center gap-1">
+                          <span>{responsesCount} réponses</span>
+                        </span>
                       </td>
 
                       {/* Région */}
                       <td className="py-3.5 px-4">
                         <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-stone-100 text-stone-800 text-xs font-serif font-medium">
-                          {item.region}
+                          {isLink(item.region) ? 'Non précisée' : (item.region || 'Non précisée')}
                         </span>
                       </td>
 
@@ -792,15 +845,7 @@ export const EnquetesView: React.FC = () => {
                               {
                                 label: 'Supprimer',
                                 icon: <Trash2 className="w-4 h-4" />,
-                                onClick: () => {
-                                  if (
-                                    window.confirm(
-                                      `Confirmer la suppression de l'enquête ${item.id} (${item.nom} ${item.prenom}) ?`
-                                    )
-                                  ) {
-                                    deleteEnquete(item.id);
-                                  }
-                                },
+                                onClick: () => setEnqueteToDelete(item),
                                 variant: 'danger' as const,
                                 dividerBefore: true,
                               },
@@ -882,6 +927,116 @@ export const EnquetesView: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Confirmation Modal for Single Enquête Deletion */}
+      {enqueteToDelete && (
+        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-xs animate-in fade-in duration-150">
+          <div className="bg-white rounded-2xl shadow-2xl border border-stone-300 w-full max-w-md overflow-hidden p-6 space-y-5">
+            <div className="flex items-start gap-3.5">
+              <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-700 flex items-center justify-center shrink-0 border border-rose-200">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-serif font-bold text-stone-900">
+                  Supprimer définitivement l'enquête ?
+                </h3>
+                <p className="text-xs text-stone-500 mt-1 leading-relaxed">
+                  Fiche <strong className="text-stone-900 font-semibold">{enqueteToDelete.id}</strong> • Répondant:{' '}
+                  <strong className="text-stone-900 font-semibold">
+                    {enqueteToDelete.nom} {enqueteToDelete.prenom}
+                  </strong>
+                </p>
+              </div>
+            </div>
+
+            <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-900 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-amber-700 shrink-0" />
+              <span>
+                Toutes les réponses de terrain et fichiers multimédias liés à cette enquête seront définitivement effacés de Supabase.
+              </span>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setEnqueteToDelete(null)}
+                className="px-4 py-2 border border-stone-300 text-stone-800 hover:bg-stone-100 rounded-xl text-xs font-serif font-semibold transition-colors cursor-pointer disabled:opacity-50"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={confirmSingleDelete}
+                className="px-4 py-2 bg-rose-700 hover:bg-rose-800 text-white rounded-xl text-xs font-serif font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+              >
+                {isDeleting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Suppression en cours...</span>
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="w-4 h-4" />
+                    <span>Supprimer définitivement</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirmation Modal for Batch Deletion */}
+      {showBatchDeleteModal && (
+        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-xs animate-in fade-in duration-150">
+          <div className="bg-white rounded-2xl shadow-2xl border border-stone-300 w-full max-w-md overflow-hidden p-6 space-y-5">
+            <div className="flex items-start gap-3.5">
+              <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-700 flex items-center justify-center shrink-0 border border-rose-200">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-serif font-bold text-stone-900">
+                  Supprimer {selectedIds.length} enquête(s) sélectionnée(s) ?
+                </h3>
+                <p className="text-xs text-stone-500 mt-1 leading-relaxed">
+                  Cette action est irréversible et supprimera en lot l'ensemble des enquêtes sélectionnées et leurs réponses associées de Supabase.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setShowBatchDeleteModal(false)}
+                className="px-4 py-2 border border-stone-300 text-stone-800 hover:bg-stone-100 rounded-xl text-xs font-serif font-semibold transition-colors cursor-pointer disabled:opacity-50"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={confirmBatchDelete}
+                className="px-4 py-2 bg-rose-700 hover:bg-rose-800 text-white rounded-xl text-xs font-serif font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+              >
+                {isDeleting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Suppression du lot en cours...</span>
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="w-4 h-4" />
+                    <span>Supprimer les {selectedIds.length} enquêtes</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

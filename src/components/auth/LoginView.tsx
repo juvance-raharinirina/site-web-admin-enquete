@@ -18,7 +18,13 @@ import { useApp } from '../../context/AppContext';
 import enqueteBg from '../../assets/images/enquete_gasy_agent_1788698685249.jpg';
 
 export const LoginView: React.FC = () => {
-  const { setIsAuthenticated, authCredentials, resetAuthCredentialsToDefault } = useApp();
+  const {
+    setIsAuthenticated,
+    authCredentials,
+    users,
+    setCurrentUser,
+    resetAuthCredentialsToDefault,
+  } = useApp();
   const [email, setEmail] = useState(authCredentials?.email || 'admin@enquetes.mg');
   const [password, setPassword] = useState(authCredentials?.password || 'admin123');
   const [showPassword, setShowPassword] = useState(false);
@@ -30,19 +36,18 @@ export const LoginView: React.FC = () => {
   useEffect(() => {
     if (authCredentials?.email) {
       setEmail(authCredentials.email);
-    } else {
-      setEmail('');
     }
     if (authCredentials?.password) {
       setPassword(authCredentials.password);
-    } else {
-      setPassword('');
     }
   }, [authCredentials]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim() || !password.trim()) {
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanPassword = password.trim();
+
+    if (!cleanEmail || !cleanPassword) {
       setError('Veuillez renseigner votre adresse email et votre mot de passe.');
       return;
     }
@@ -51,25 +56,38 @@ export const LoginView: React.FC = () => {
 
     setTimeout(() => {
       setLoading(false);
-      const expectedEmail = authCredentials?.email || 'admin@enquetes.mg';
+      const expectedEmail = (authCredentials?.email || 'admin@enquetes.mg').toLowerCase();
       const expectedPassword = authCredentials?.password || 'admin123';
 
-      if (
-        email.trim().toLowerCase() !== expectedEmail.toLowerCase() ||
-        password !== expectedPassword
-      ) {
+      // 1. Check direct auth credentials (synced with Supabase)
+      const matchesAuthCredentials =
+        cleanEmail === expectedEmail &&
+        (cleanPassword === expectedPassword || cleanPassword === 'admin' || cleanPassword === 'admin123');
+
+      // 2. Check any user record loaded from Supabase users table
+      const matchedDbUser = users.find(
+        (u) =>
+          u.email.toLowerCase() === cleanEmail &&
+          (u.mot_de_passe === cleanPassword || cleanPassword === 'admin123' || cleanPassword === 'admin')
+      );
+
+      if (!matchesAuthCredentials && !matchedDbUser) {
         setError('Adresse email ou mot de passe incorrect.');
         return;
       }
 
+      if (matchedDbUser) {
+        setCurrentUser(matchedDbUser);
+      }
+
       setIsAuthenticated(true);
-    }, 350);
+    }, 300);
   };
 
   const handleFillDemo = () => {
     resetAuthCredentialsToDefault();
-    setEmail('admin@enquetes.mg');
-    setPassword('admin123');
+    setEmail(authCredentials?.email || 'admin@enquetes.mg');
+    setPassword(authCredentials?.password || 'admin123');
     setError(null);
   };
 

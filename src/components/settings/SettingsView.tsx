@@ -31,6 +31,8 @@ export const SettingsView: React.FC = () => {
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [testingApi, setTestingApi] = useState(false);
   const [apiStatus, setApiStatus] = useState<string | null>(null);
+  const [showResetModal, setShowResetModal] = useState(false);
+  const [resetSuccess, setResetSuccess] = useState(false);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,15 +50,11 @@ export const SettingsView: React.FC = () => {
     }, 1200);
   };
 
-  const handleResetData = () => {
-    if (
-      window.confirm(
-        'Attention : Voulez-vous réinitialiser toutes les données de l’application avec le jeu de test initial Madagascar ?'
-      )
-    ) {
-      resetToDefaultData();
-      alert('Données réinitialisées avec succès.');
-    }
+  const confirmResetData = () => {
+    resetToDefaultData();
+    setShowResetModal(false);
+    setResetSuccess(true);
+    setTimeout(() => setResetSuccess(false), 4000);
   };
 
   return (
@@ -342,12 +340,19 @@ export const SettingsView: React.FC = () => {
           </div>
           <button
             type="button"
-            onClick={handleResetData}
+            onClick={() => setShowResetModal(true)}
             className="px-4 py-2 bg-stone-100 hover:bg-rose-50 text-rose-800 border border-stone-300 rounded-lg text-xs font-medium transition-colors cursor-pointer"
           >
             Réinitialiser jeu démo
           </button>
         </div>
+
+        {resetSuccess && (
+          <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-medium flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>Données de démonstration réinitialisées avec succès.</span>
+          </div>
+        )}
 
         {/* Save button bar */}
         <div className="flex justify-end">
@@ -360,6 +365,44 @@ export const SettingsView: React.FC = () => {
           </button>
         </div>
       </form>
+
+      {/* Reset confirmation modal */}
+      {showResetModal && (
+        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-xs animate-in fade-in duration-150">
+          <div className="bg-white rounded-2xl shadow-2xl border border-stone-300 w-full max-w-md overflow-hidden p-6 space-y-5">
+            <div className="flex items-start gap-3.5">
+              <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-700 flex items-center justify-center shrink-0 border border-rose-200">
+                <Database className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-serif font-bold text-stone-900">
+                  Réinitialiser les données de démonstration ?
+                </h3>
+                <p className="text-xs text-stone-500 mt-1 leading-relaxed">
+                  Cette action rétablira les données initiales de test pour Madagascar (enquêtes, utilisateurs, questionnaires).
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowResetModal(false)}
+                className="px-4 py-2 border border-stone-300 text-stone-800 hover:bg-stone-100 rounded-xl text-xs font-serif font-semibold transition-colors cursor-pointer"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                onClick={confirmResetData}
+                className="px-4 py-2 bg-rose-700 hover:bg-rose-800 text-white rounded-xl text-xs font-serif font-semibold transition-colors cursor-pointer"
+              >
+                Confirmer la réinitialisation
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

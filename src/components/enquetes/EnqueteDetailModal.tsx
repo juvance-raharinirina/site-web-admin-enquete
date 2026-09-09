@@ -23,17 +23,18 @@ import {
   Volume2,
   Image as ImageIcon,
   Mic,
-  Search,
+  Video,
   CheckCircle2,
   ZoomIn,
   Download,
   Clock,
   Sparkles,
   HelpCircle,
+  Tag,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../../context/AppContext';
-import { Reponse } from '../../types';
+import { Reponse, cleanQuestionLibelle } from '../../types';
 
 export const EnqueteDetailModal: React.FC = () => {
   const {
@@ -52,8 +53,6 @@ export const EnqueteDetailModal: React.FC = () => {
   const [copiedId, setCopiedId] = useState(false);
   const [copiedAnswerIdx, setCopiedAnswerIdx] = useState<number | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
-  const [questionSearch, setQuestionSearch] = useState('');
-  const [filterMediaType, setFilterMediaType] = useState<'ALL' | 'MEDIA' | 'TEXT'>('ALL');
 
   // Interactive audio player state
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
@@ -65,9 +64,14 @@ export const EnqueteDetailModal: React.FC = () => {
   // Image lightbox preview
   const [previewPhotoUrl, setPreviewPhotoUrl] = useState<string | null>(null);
 
+  // In-modal deletion confirmation (replaces window.confirm)
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
   // Lock background body scroll when drawer is open
   useEffect(() => {
     if (isDetailOpen) {
+      setShowDeleteConfirm(false);
       const originalOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
       return () => {
@@ -84,8 +88,6 @@ export const EnqueteDetailModal: React.FC = () => {
     setIsPlayingAudio(false);
     setActiveAudioUrl(null);
     setAudioCurrentTime(0);
-    setQuestionSearch('');
-    setFilterMediaType('ALL');
   }, [selectedEnquete?.id]);
 
   // Clean up audio on unmount
@@ -212,9 +214,23 @@ export const EnqueteDetailModal: React.FC = () => {
     }
   };
 
+  // Dynamic unique code (e.g. ENQ-2026-001)
+  const displayCodeUnique = useMemo(() => {
+    if (!selectedEnquete) return '';
+    if (selectedEnquete.code_unique && selectedEnquete.code_unique.trim() !== '') {
+      return selectedEnquete.code_unique.trim();
+    }
+    if (selectedEnquete.id && String(selectedEnquete.id).startsWith('ENQ-')) {
+      return String(selectedEnquete.id);
+    }
+    const rawId = selectedEnquete.id_enquete || selectedEnquete.id || 1;
+    const num = typeof rawId === 'number' ? rawId : parseInt(String(rawId).replace(/\D/g, ''), 10) || 1;
+    return `ENQ-2026-${String(num).padStart(3, '0')}`;
+  }, [selectedEnquete]);
+
   const handleCopyId = () => {
-    if (!selectedEnquete) return;
-    navigator.clipboard.writeText(selectedEnquete.id);
+    if (!displayCodeUnique) return;
+    navigator.clipboard.writeText(displayCodeUnique);
     setCopiedId(true);
     setTimeout(() => setCopiedId(false), 2000);
   };
@@ -247,74 +263,91 @@ export const EnqueteDetailModal: React.FC = () => {
     );
   }, [selectedEnquete, questionnaires]);
 
-  // Compute all survey responses to display
+  // Compute all survey responses to display with clear, dynamic question labels
   const allResponses = useMemo(() => {
     if (!selectedEnquete) return [];
 
-    // If enquete already has explicit responses recorded
-    if (selectedEnquete.reponses && selectedEnquete.reponses.length > 0) {
-      return selectedEnquete.reponses;
-    }
+    const existingReponses = selectedEnquete.reponses || [];
+    const questionsList = matchedQuestionnaire?.questions || [];
 
-    // Fallback: construct synthesized responses from matched questionnaire questions
-    if (matchedQuestionnaire && matchedQuestionnaire.questions) {
-      return matchedQuestionnaire.questions.map((q, idx) => {
-        let val = '';
+    // If questionnaire defines questions, map each question in exact order
+    if (questionsList.length > 0) {
+      return questionsList.map((q, idx) => {
+        const foundRep = existingReponses.find(
+          (r: any) =>
+            r.id_question === q.id_question ||
+            r.id_question === q.id ||
+            Number(r.id_question) === Number(q.id_question)
+        );
+
+        let val = foundRep?.valeur || foundRep?.options?.libelle || '';
         const qTitle = (q.texte || q.libelle || '').toLowerCase();
 
-        if (qTitle.includes('nom') && !qTitle.includes('prénom')) val = selectedEnquete.nom;
-        else if (qTitle.includes('prénom')) val = selectedEnquete.prenom;
-        else if (qTitle.includes('sexe')) val = selectedEnquete.sexe === 'M' ? 'Masculin (M)' : 'Féminin (F)';
-        else if (qTitle.includes('âge') || qTitle.includes('age')) val = `${selectedEnquete.age} ans`;
-        else if (qTitle.includes('date') && qTitle.includes('naissance')) val = selectedEnquete.date_naissance;
-        else if (qTitle.includes('téléphone')) val = selectedEnquete.telephone;
-        else if (qTitle.includes('région')) val = selectedEnquete.region;
-        else if (qTitle.includes('district')) val = selectedEnquete.district;
-        else if (qTitle.includes('commune')) val = selectedEnquete.commune;
-        else if (qTitle.includes('village') || qTitle.includes('fokontany')) val = selectedEnquete.village;
-        else if (qTitle.includes('observation')) val = selectedEnquete.observations;
-        else if (q.type === 'Photo' && selectedEnquete.photo_url) val = selectedEnquete.photo_url;
-        else if (q.type === 'Audio' && selectedEnquete.audio_url) val = selectedEnquete.audio_url;
-        else val = 'Donnée enregistrée par l’enquêteur';
+        // If no explicit value, fallback to respondent fields
+        if (!val || val.trim() === '') {
+          if (qTitle.includes('nom') && !qTitle.includes('prénom')) val = selectedEnquete.nom || '';
+          else if (qTitle.includes('prénom')) val = selectedEnquete.prenom || '';
+          else if (qTitle.includes('sexe')) val = selectedEnquete.sexe === 'M' ? 'Masculin (M)' : selectedEnquete.sexe === 'F' ? 'Féminin (F)' : (selectedEnquete.sexe || '');
+          else if (qTitle.includes('âge') || qTitle.includes('age')) val = selectedEnquete.age ? `${selectedEnquete.age} ans` : '';
+          else if (qTitle.includes('date') && qTitle.includes('naissance')) val = selectedEnquete.date_naissance || '';
+          else if (qTitle.includes('téléphone') || qTitle.includes('telephone')) val = selectedEnquete.telephone || '';
+          else if (qTitle.includes('région') || qTitle.includes('region')) val = selectedEnquete.region || '';
+          else if (qTitle.includes('district')) val = selectedEnquete.district || '';
+          else if (qTitle.includes('commune')) val = selectedEnquete.commune || '';
+          else if (qTitle.includes('village') || qTitle.includes('fokontany')) val = selectedEnquete.village || '';
+          else if (qTitle.includes('observation')) val = selectedEnquete.observations || '';
+          else if (q.type === 'Photo' && selectedEnquete.photo_url) val = selectedEnquete.photo_url;
+          else if (q.type === 'Audio' && selectedEnquete.audio_url) val = selectedEnquete.audio_url;
+          else if (q.type === 'Video' && selectedEnquete.video_url) val = selectedEnquete.video_url;
+        }
+
+        const repType = q.type || foundRep?.questions?.type || foundRep?.type || 'Texte';
+        const mediaUrl =
+          repType === 'Photo' ? (selectedEnquete.photo_url || val) :
+          repType === 'Audio' ? (selectedEnquete.audio_url || val) :
+          repType === 'Video' ? (selectedEnquete.video_url || val) : undefined;
+
+        const rawLibelle = q.libelle || q.texte || foundRep?.questions?.libelle || `Question ${idx + 1}`;
+        const cleanLib = cleanQuestionLibelle(rawLibelle);
 
         const rep: Reponse = {
-          id_reponse: idx + 1,
-          id_enquete: selectedEnquete.id,
-          id_question: q.id || idx + 1,
-          question_libelle: q.texte || q.libelle || `Question ${idx + 1}`,
+          id_reponse: foundRep?.id_reponse || idx + 1,
+          id_enquete: selectedEnquete.id_enquete || selectedEnquete.id,
+          id_question: q.id_question || q.id || idx + 1,
+          question_libelle: cleanLib,
           valeur: val,
-          type: q.type || 'Texte',
-          media_url: q.type === 'Photo' ? selectedEnquete.photo_url : q.type === 'Audio' ? selectedEnquete.audio_url : undefined,
-          created_at: selectedEnquete.date_enquete,
+          type: repType,
+          media_url: mediaUrl,
+          created_at: foundRep?.created_at || selectedEnquete.date_enquete,
         };
         return rep;
       });
     }
 
-    return [];
+    // If no questionsList from questionnaire, map from existing recorded responses
+    if (existingReponses.length > 0) {
+      return existingReponses.map((r, idx) => {
+        const rawLibelle = r.question_libelle || r.questions?.libelle || `Question ${idx + 1}`;
+        return {
+          ...r,
+          id_question: r.id_question || idx + 1,
+          question_libelle: cleanQuestionLibelle(rawLibelle),
+          type: r.type || r.questions?.type || 'Texte',
+          valeur: r.valeur || r.options?.libelle || '',
+        };
+      });
+    }
+
+    // Default demographic questions
+    return [
+      { id_reponse: 1, id_enquete: selectedEnquete.id, id_question: 1, question_libelle: 'Nom de famille', valeur: selectedEnquete.nom || '', type: 'Texte' },
+      { id_reponse: 2, id_enquete: selectedEnquete.id, id_question: 2, question_libelle: 'Prénom', valeur: selectedEnquete.prenom || '', type: 'Texte' },
+      { id_reponse: 3, id_enquete: selectedEnquete.id, id_question: 3, question_libelle: 'Sexe', valeur: selectedEnquete.sexe === 'M' ? 'Masculin (M)' : selectedEnquete.sexe === 'F' ? 'Féminin (F)' : (selectedEnquete.sexe || 'Féminin'), type: 'Choix unique' },
+      { id_reponse: 4, id_enquete: selectedEnquete.id, id_question: 4, question_libelle: 'Âge', valeur: selectedEnquete.age ? `${selectedEnquete.age} ans` : '', type: 'Nombre' },
+      { id_reponse: 5, id_enquete: selectedEnquete.id, id_question: 5, question_libelle: 'Région', valeur: selectedEnquete.region || '', type: 'Texte' },
+      { id_reponse: 6, id_enquete: selectedEnquete.id, id_question: 6, question_libelle: 'Commune', valeur: selectedEnquete.commune || '', type: 'Texte' },
+    ];
   }, [selectedEnquete, matchedQuestionnaire]);
-
-  // Filtered responses based on search & media pills
-  const filteredResponses = useMemo(() => {
-    return allResponses.filter((item) => {
-      const textMatch =
-        questionSearch.trim() === '' ||
-        (item.question_libelle && item.question_libelle.toLowerCase().includes(questionSearch.toLowerCase())) ||
-        item.valeur.toLowerCase().includes(questionSearch.toLowerCase());
-
-      const isMedia = item.type === 'Photo' || item.type === 'Audio' || item.media_url || item.valeur.includes('http');
-      if (filterMediaType === 'MEDIA' && !isMedia) return false;
-      if (filterMediaType === 'TEXT' && isMedia) return false;
-
-      return textMatch;
-    });
-  }, [allResponses, questionSearch, filterMediaType]);
-
-  const mediaCount = useMemo(() => {
-    return allResponses.filter(
-      (r) => r.type === 'Photo' || r.type === 'Audio' || r.media_url || r.valeur.includes('http')
-    ).length;
-  }, [allResponses]);
 
   const formatSeconds = (sec: number) => {
     const mins = Math.floor(sec / 60);
@@ -353,42 +386,56 @@ export const EnqueteDetailModal: React.FC = () => {
             className="fixed inset-y-0 right-0 w-full sm:w-[620px] md:w-[720px] lg:w-[840px] bg-white shadow-2xl z-50 flex flex-col"
           >
             {/* Drawer Header */}
-            <div className="p-5 sm:p-6 pb-3 flex items-center justify-between gap-3 shrink-0">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono font-bold text-stone-900 text-lg sm:text-xl tracking-tight">
-                      {selectedEnquete.id}
-                    </span>
-                    <button
-                      onClick={handleCopyId}
-                      className="p-1 text-stone-400 hover:text-stone-700 rounded-md transition-colors cursor-pointer"
-                      title="Copier l'identifiant"
-                    >
-                      {copiedId ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                    </button>
+            <div className="p-4 sm:p-5 pb-3 border-b border-stone-100 flex items-center justify-between gap-3 shrink-0">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <span className="font-mono font-bold text-stone-900 text-lg sm:text-xl tracking-tight">
+                    {displayCodeUnique}
+                  </span>
+                  <button
+                    onClick={handleCopyId}
+                    className="p-1 text-stone-400 hover:text-stone-700 rounded-md transition-colors cursor-pointer"
+                    title="Copier le code unique"
+                  >
+                    {copiedId ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                  </button>
 
-                    <span
-                      className={`text-xs px-2 py-0.5 rounded-full font-serif font-semibold ${
-                        selectedEnquete.sync_status === 'SYNCHRONISEE'
-                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                          : selectedEnquete.sync_status === 'EN_ATTENTE'
-                          ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                          : 'bg-rose-50 text-rose-700 border border-rose-200'
-                      }`}
-                    >
-                      {selectedEnquete.sync_status === 'SYNCHRONISEE'
-                        ? 'Synchronisée'
+                  <span
+                    className={`text-[11px] px-2.5 py-0.5 rounded-full font-serif font-semibold inline-flex items-center gap-1.5 ${
+                      selectedEnquete.sync_status === 'SYNCHRONISEE'
+                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                         : selectedEnquete.sync_status === 'EN_ATTENTE'
-                        ? 'En attente'
-                        : 'Échec'}
-                    </span>
-                  </div>
-
-                  <p className="text-xs text-stone-500 truncate mt-0.5 font-serif">
-                    {selectedEnquete.nom} {selectedEnquete.prenom} • {selectedEnquete.commune}, {selectedEnquete.region}
-                  </p>
+                        ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                        : 'bg-rose-50 text-rose-700 border border-rose-200'
+                    }`}
+                  >
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        selectedEnquete.sync_status === 'SYNCHRONISEE'
+                          ? 'bg-emerald-500'
+                          : selectedEnquete.sync_status === 'EN_ATTENTE'
+                          ? 'bg-amber-500'
+                          : 'bg-rose-500'
+                      }`}
+                    />
+                    {selectedEnquete.sync_status === 'SYNCHRONISEE'
+                      ? 'Synchronisée'
+                      : selectedEnquete.sync_status === 'EN_ATTENTE'
+                      ? 'En attente'
+                      : 'Échec'}
+                  </span>
                 </div>
+
+                <p className="text-xs text-stone-500 truncate mt-0.5 font-serif">
+                  <span className="font-bold text-stone-800">
+                    {selectedEnquete.nom || 'Enquêté'} {selectedEnquete.prenom || ''}
+                  </span>
+                  {selectedEnquete.sexe ? ` • ${selectedEnquete.sexe === 'M' ? 'Homme' : 'Femme'}` : ''}
+                  {selectedEnquete.age ? ` • ${selectedEnquete.age} ans` : ''}
+                  {(selectedEnquete.commune || selectedEnquete.region)
+                    ? ` • ${[selectedEnquete.commune, selectedEnquete.region].filter(Boolean).join(', ')}`
+                    : ''}
+                </p>
               </div>
 
               {/* Navigation controls & close */}
@@ -480,15 +527,15 @@ export const EnqueteDetailModal: React.FC = () => {
                 {/* TAB 1: RÉPONSES DU QUESTIONNAIRE */}
                 {activeTab === 'reponses' && (
                   <div className="space-y-6">
-                    {/* Questionnaire & Surveyor Context (Direct layout without background card or border) */}
-                    <div className="space-y-4">
+                    {/* Questionnaire & Context (Clean & Borderless) */}
+                    <div className="space-y-3">
                       <div className="flex items-center justify-between">
                         <h4 className="text-xs font-bold text-stone-400 uppercase tracking-wider flex items-center gap-2 font-serif">
                           <FileText className="w-4 h-4 text-emerald-600" />
                           <span>Contexte du Questionnaire</span>
                         </h4>
-                        <span className="font-mono text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
-                          {allResponses.length} / {allResponses.length} réponses (100%)
+                        <span className="font-mono text-xs font-semibold text-emerald-700">
+                          {allResponses.length} questions enregistrées
                         </span>
                       </div>
 
@@ -500,23 +547,18 @@ export const EnqueteDetailModal: React.FC = () => {
                           <p className="text-base font-serif font-bold text-stone-900 mt-1">
                             {selectedEnquete.questionnaire_titre || matchedQuestionnaire?.title || matchedQuestionnaire?.titre || 'Enquête Terrain'}
                           </p>
-                          <span className="font-mono text-[11px] text-stone-500 mt-0.5 block">
-                            Code : {selectedEnquete.questionnaire_id || matchedQuestionnaire?.id || 'QST-2026-01'}
-                          </span>
                         </div>
 
                         <div>
                           <span className="text-[11px] font-serif font-medium text-stone-400 uppercase tracking-wider block">
-                            Enquêteur de terrain
+                            Agent enquêteur & Date
                           </span>
                           <p className="text-base font-serif font-bold text-stone-900 mt-1 flex items-center gap-1.5">
-                            <User className="w-3.5 h-3.5 text-stone-500" />
+                            <User className="w-3.5 h-3.5 text-stone-500 shrink-0" />
                             <span>{selectedEnquete.enqueteur_nom}</span>
-                          </p>
-                          <p className="text-xs font-serif text-stone-500 mt-0.5 flex items-center gap-2">
-                            <span>{selectedEnquete.device_name || 'Terminal Mobile'}</span>
-                            <span>•</span>
-                            <span>Enquêté le {selectedEnquete.date_enquete}</span>
+                            <span className="text-xs font-normal text-stone-400 font-mono">
+                              • {selectedEnquete.date_enquete}
+                            </span>
                           </p>
                         </div>
                       </div>
@@ -524,120 +566,89 @@ export const EnqueteDetailModal: React.FC = () => {
 
                     <div className="h-px bg-stone-100" />
 
-                    {/* Filter & Search Toolbar */}
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-                      {/* Search in questions */}
-                      <div className="relative flex-1">
-                        <input
-                          type="text"
-                          value={questionSearch}
-                          onChange={(e) => setQuestionSearch(e.target.value)}
-                          placeholder="Rechercher une question ou une réponse..."
-                          className="w-full pl-9 pr-8 py-2 bg-stone-50 hover:bg-stone-100/70 focus:bg-white border border-stone-300 rounded-lg text-xs sm:text-sm text-stone-900 placeholder:text-stone-400 focus:outline-hidden focus:ring-1 focus:ring-stone-500 focus:border-stone-500 transition-colors"
-                        />
-                        <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                        {questionSearch && (
-                          <button
-                            type="button"
-                            onClick={() => setQuestionSearch('')}
-                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 p-0.5 rounded cursor-pointer"
-                          >
-                            <X className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                      </div>
-
-                      {/* Filter pills */}
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => setFilterMediaType('ALL')}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-serif font-medium transition-colors cursor-pointer ${
-                            filterMediaType === 'ALL'
-                              ? 'bg-stone-900 text-stone-50 font-semibold shadow-xs'
-                              : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-300'
-                          }`}
-                        >
-                          Toutes ({allResponses.length})
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setFilterMediaType('MEDIA')}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-serif font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
-                            filterMediaType === 'MEDIA'
-                              ? 'bg-stone-900 text-stone-50 font-semibold shadow-xs'
-                              : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-300'
-                          }`}
-                        >
-                          <ImageIcon className="w-3.5 h-3.5" />
-                          <span>Photos & Audios ({mediaCount})</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setFilterMediaType('TEXT')}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-serif font-medium transition-colors cursor-pointer ${
-                            filterMediaType === 'TEXT'
-                              ? 'bg-stone-900 text-stone-50 font-semibold shadow-xs'
-                              : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-300'
-                          }`}
-                        >
-                          Textes
-                        </button>
-                      </div>
-                    </div>
-
                     {/* Section Title */}
                     <div className="flex items-center justify-between pt-1">
                       <h4 className="text-xs font-bold text-stone-400 uppercase tracking-wider flex items-center gap-2 font-serif">
                         <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                        <span>Questions & Réponses Enregistrées ({filteredResponses.length})</span>
+                        <span>Questions & Réponses Enregistrées ({allResponses.length})</span>
                       </h4>
                     </div>
 
-                    {/* Question Answers List - Clean direct layout, no card background/border */}
+                    {/* Clean & Distinct Questions & Answers List (Without background card or border) */}
                     <div className="divide-y divide-stone-100">
-                      {filteredResponses.length === 0 ? (
+                      {allResponses.length === 0 ? (
                         <div className="py-12 text-center text-stone-400 font-serif italic">
-                          Aucune question ne correspond à votre filtre.
+                          Aucune donnée enregistrée pour cette enquête.
                         </div>
                       ) : (
-                        filteredResponses.map((item, index) => {
-                          const isPhoto =
-                            item.type === 'Photo' ||
-                            (item.question_libelle && item.question_libelle.toLowerCase().includes('photo')) ||
-                            (item.valeur && item.valeur.startsWith('http'));
+                        allResponses.map((item, index) => {
+                          const val = (item.valeur || '').trim();
+                          const qLib = (item.question_libelle || '').toLowerCase();
+                          const typeUpper = (item.type || '').toUpperCase();
 
                           const isAudio =
-                            item.type === 'Audio' ||
-                            (item.question_libelle && item.question_libelle.toLowerCase().includes('audio')) ||
-                            (item.question_libelle && item.question_libelle.toLowerCase().includes('feo')) ||
-                            (item.valeur && item.valeur.toLowerCase().includes('audio'));
+                            typeUpper === 'AUDIO' ||
+                            qLib.includes('audio') ||
+                            qLib.includes('feo') ||
+                            qLib.includes('voix') ||
+                            val.startsWith('data:audio') ||
+                            /\.(mp3|wav|ogg|m4a|aac|webm)(\?.*)?$/i.test(val) ||
+                            (val.startsWith('http') && (val.includes('audio') || val.includes('voice')));
+
+                          const isVideo =
+                            typeUpper === 'VIDEO' ||
+                            qLib.includes('video') ||
+                            qLib.includes('vidéo') ||
+                            qLib.includes('horonan-tsary') ||
+                            val.startsWith('data:video') ||
+                            /\.(mp4|webm|mov|mkv|avi)(\?.*)?$/i.test(val) ||
+                            (val.startsWith('http') && val.includes('video'));
+
+                          const isPhoto =
+                            !isAudio &&
+                            !isVideo &&
+                            (typeUpper === 'PHOTO' ||
+                              qLib.includes('photo') ||
+                              qLib.includes('sary') ||
+                              qLib.includes('image') ||
+                              val.startsWith('data:image') ||
+                              /\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(val) ||
+                              (val.startsWith('http') && (val.includes('photo') || val.includes('image'))));
+
+                          const isWebLink =
+                            !isAudio &&
+                            !isVideo &&
+                            !isPhoto &&
+                            (val.startsWith('http://') || val.startsWith('https://'));
 
                           const isSelect =
+                            typeUpper === 'CHOIX_UNIQUE' ||
+                            typeUpper === 'CHOIX_MULTIPLE' ||
                             item.type === 'Choix unique' ||
                             item.type === 'Choix multiple' ||
-                            item.question_libelle?.toLowerCase().includes('sexe') ||
-                            item.question_libelle?.toLowerCase().includes('statut');
+                            qLib.includes('sexe') ||
+                            qLib.includes('statut');
 
                           return (
                             <div
                               key={`${item.id_question}-${index}`}
-                              className="py-4.5 first:pt-1 last:pb-2 space-y-2.5 group"
+                              className="py-3.5 first:pt-1 last:pb-2 space-y-1 group"
                             >
-                              {/* Question Header: Q1, Q2 etc. + Dynamic Question Title */}
+                              {/* Header: Q1 • Question Label in bold + Type & Copy */}
                               <div className="flex items-center justify-between gap-3">
-                                <div className="flex items-center gap-2 flex-wrap">
-                                  <span className="font-mono text-xs font-bold text-stone-700 bg-stone-100 px-2 py-0.5 rounded-md border border-stone-200">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <span className="font-mono text-xs font-bold text-emerald-700 shrink-0">
                                     Q{index + 1}
                                   </span>
-                                  <h4 className="text-[11px] font-serif font-medium text-stone-400 uppercase tracking-wider">
+                                  <span className="text-stone-300">•</span>
+                                  <h4 className="text-xs font-mono font-bold text-stone-500 uppercase tracking-wider truncate">
                                     {item.question_libelle}
                                   </h4>
                                 </div>
 
                                 <div className="flex items-center gap-1.5 shrink-0">
                                   {item.type && (
-                                    <span className="text-[10px] font-mono uppercase tracking-wider text-stone-500 bg-stone-100 px-2 py-0.5 rounded-md">
+                                    <span className="text-[10px] font-mono uppercase tracking-wider text-stone-400">
                                       {item.type}
                                     </span>
                                   )}
@@ -645,7 +656,7 @@ export const EnqueteDetailModal: React.FC = () => {
                                     type="button"
                                     onClick={() => handleCopyText(item.valeur, index)}
                                     className="p-1 text-stone-400 hover:text-stone-700 rounded-md transition-colors cursor-pointer"
-                                    title="Copier la réponse"
+                                    title="Copier la valeur"
                                   >
                                     {copiedAnswerIdx === index ? (
                                       <Check className="w-3.5 h-3.5 text-emerald-600" />
@@ -656,11 +667,11 @@ export const EnqueteDetailModal: React.FC = () => {
                                 </div>
                               </div>
 
-                              {/* Answer Value - Directly placed underneath without 'Réponse de l’enquêté' */}
+                              {/* Answer / Response Value: Highly distinct display typography */}
                               <div className="pt-0.5">
                                 {isPhoto ? (
-                                  /* Photo View without card wrapper */
-                                  <div className="space-y-1.5 pt-0.5">
+                                  /* Photo View */
+                                  <div className="space-y-1.5 pt-1">
                                     <div className="relative group rounded-lg overflow-hidden bg-stone-100 max-w-sm">
                                       <img
                                         src={item.media_url || item.valeur}
@@ -690,11 +701,11 @@ export const EnqueteDetailModal: React.FC = () => {
                                       </div>
                                     </div>
                                     <p className="text-[11px] text-stone-500 font-serif italic">
-                                      Cliché capturé sur le terrain via le terminal mobile.
+                                      Cliché photo capturé sur le terrain.
                                     </p>
                                   </div>
                                 ) : isAudio ? (
-                                  /* Audio Player without heavy card wrapper */
+                                  /* Audio Player */
                                   <div className="p-3 bg-stone-50 rounded-lg space-y-2 max-w-md mt-1">
                                     <div className="flex items-center justify-between gap-3">
                                       <div className="flex items-center gap-2.5">
@@ -711,15 +722,15 @@ export const EnqueteDetailModal: React.FC = () => {
                                           )}
                                         </button>
                                         <div>
-                                          <p className="text-xs font-serif font-bold text-stone-900 truncate max-w-[200px]" title={item.valeur.startsWith('data:') ? 'Enregistrement vocal Supabase' : item.valeur}>
+                                          <p className="text-xs font-serif font-bold text-stone-900 truncate max-w-[200px]" title={item.valeur.startsWith('data:') ? 'Enregistrement vocal' : item.valeur}>
                                             {item.valeur.startsWith('data:audio')
                                               ? '🎙️ Enregistrement vocal (Supabase)'
                                               : item.valeur.startsWith('http')
                                               ? '🎙️ Note vocale (Cloud Storage)'
-                                              : item.valeur}
+                                              : '🎙️ Enregistrement audio'}
                                           </p>
                                           <p className="text-[10px] font-mono text-stone-500">
-                                            {formatSeconds(audioCurrentTime)} / {formatSeconds(totalAudioDuration)} • Audio AAC / WebM
+                                            {formatSeconds(audioCurrentTime)} / {formatSeconds(totalAudioDuration)} • Audio
                                           </p>
                                         </div>
                                       </div>
@@ -756,18 +767,54 @@ export const EnqueteDetailModal: React.FC = () => {
                                       />
                                     </div>
                                   </div>
+                                ) : isVideo ? (
+                                  /* Video Player */
+                                  <div className="p-3 bg-stone-50 rounded-lg space-y-2 max-w-md mt-1">
+                                    <video
+                                      controls
+                                      src={item.media_url || item.valeur}
+                                      className="w-full h-48 bg-stone-950 rounded-lg object-contain"
+                                      preload="metadata"
+                                    />
+                                    <div className="flex items-center justify-between text-xs text-stone-500">
+                                      <span className="font-serif italic text-[11px]">Enregistrement vidéo de terrain</span>
+                                      <a
+                                        href={item.media_url || item.valeur}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        download="video_enquete.mp4"
+                                        className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-stone-700 hover:text-stone-900 hover:underline"
+                                      >
+                                        <Download className="w-3.5 h-3.5" />
+                                        <span>Télécharger</span>
+                                      </a>
+                                    </div>
+                                  </div>
+                                ) : isWebLink ? (
+                                  /* Web link button */
+                                  <div>
+                                    <a
+                                      href={item.valeur}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-mono transition-colors"
+                                    >
+                                      <ExternalLink className="w-3.5 h-3.5 text-stone-500 shrink-0" />
+                                      <span className="truncate max-w-xs">{item.valeur}</span>
+                                    </a>
+                                  </div>
                                 ) : isSelect ? (
                                   /* Choice Badge */
-                                  <div className="flex items-center gap-2 mt-0.5">
-                                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-serif font-bold">
-                                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                                      <span>{item.valeur}</span>
+                                  <div className="flex items-center gap-2 pt-0.5">
+                                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                                    <span className="text-base font-serif font-bold text-stone-900">
+                                      {item.valeur || 'Non renseigné'}
                                     </span>
                                   </div>
                                 ) : (
-                                  /* Standard text answer */
-                                  <p className="text-base font-serif font-bold text-stone-900 leading-relaxed mt-0.5">
-                                    {item.valeur}
+                                  /* Standard text answer: Clear, prominent display typography */
+                                  <p className="text-base sm:text-lg font-serif font-bold text-stone-900 leading-snug">
+                                    {item.valeur || <span className="text-stone-400 font-normal italic text-xs">Non renseigné</span>}
                                   </p>
                                 )}
                               </div>
@@ -1021,7 +1068,7 @@ export const EnqueteDetailModal: React.FC = () => {
                         )}
                       </div>
 
-                      <div className="p-3.5 rounded-xl border border-stone-200 bg-stone-50 space-y-1.5 text-xs">
+                      <div className="space-y-2 text-xs pt-1">
                         <div className="flex items-center justify-between">
                           <span className="font-serif font-medium text-stone-600">Statut du buffer local :</span>
                           <span className="font-mono font-bold text-stone-900">
@@ -1045,19 +1092,47 @@ export const EnqueteDetailModal: React.FC = () => {
 
             {/* Bottom Footer Actions */}
             <div className="p-4 sm:p-5 border-t border-stone-100 flex items-center justify-between gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  if (window.confirm(`Confirmer la suppression définitive de la fiche ${selectedEnquete.id} ?`)) {
-                    deleteEnquete(selectedEnquete.id);
-                    setIsDetailOpen(false);
-                  }
-                }}
-                className="px-3 py-2 text-rose-700 hover:text-rose-900 hover:bg-rose-50 text-xs font-serif font-semibold rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer active:scale-95"
-              >
-                <Trash2 className="w-4 h-4" />
-                <span className="hidden sm:inline">Supprimer</span>
-              </button>
+              {showDeleteConfirm ? (
+                <div className="flex items-center gap-2 bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-xl text-xs animate-in fade-in">
+                  <span className="text-rose-900 font-serif font-semibold">
+                    Confirmer la suppression ?
+                  </span>
+                  <button
+                    type="button"
+                    disabled={isDeleting}
+                    onClick={() => setShowDeleteConfirm(false)}
+                    className="px-2 py-1 text-stone-600 hover:text-stone-900 font-medium cursor-pointer"
+                  >
+                    Annuler
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isDeleting}
+                    onClick={async () => {
+                      setIsDeleting(true);
+                      try {
+                        await deleteEnquete(selectedEnquete.id_enquete || selectedEnquete.id);
+                        setShowDeleteConfirm(false);
+                        setIsDetailOpen(false);
+                      } finally {
+                        setIsDeleting(false);
+                      }
+                    }}
+                    className="px-3 py-1 bg-rose-700 hover:bg-rose-800 text-white rounded-lg font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    {isDeleting ? 'Suppression...' : 'Oui, supprimer'}
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowDeleteConfirm(true)}
+                  className="px-3 py-2 text-rose-700 hover:text-rose-900 hover:bg-rose-50 text-xs font-serif font-semibold rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer active:scale-95"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  <span className="hidden sm:inline">Supprimer</span>
+                </button>
+              )}
 
               <div className="flex items-center gap-2">
                 <button

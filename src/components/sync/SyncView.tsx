@@ -135,8 +135,8 @@ export const SyncView: React.FC = () => {
         </div>
       </div>
 
-      {/* Filter Tabs */}
-      <div className="flex items-center justify-between gap-3 bg-white p-3 rounded-xl border border-stone-200 shadow-xs">
+      {/* Filter Tabs - Clean Toolbar Placement */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
         <div className="flex items-center gap-2 overflow-x-auto">
           <button
             onClick={() => setFilterStatus('TOUS')}
@@ -186,26 +186,26 @@ export const SyncView: React.FC = () => {
         </div>
       </div>
 
-      {/* Data Table */}
-      <div className="bg-white rounded-xl border border-stone-200 shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-stone-50 text-stone-600 font-mono uppercase tracking-wider text-[11px] border-b border-stone-200">
-              <tr>
+      {/* Table - Placed Directly Without Background Border (Tahaka ny sasany) */}
+      <div className="w-full">
+        <div className="overflow-x-auto min-h-[360px] pb-16">
+          <table className="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr className="border-b border-stone-200 text-stone-500 text-[11px] font-serif uppercase tracking-wider font-semibold">
                 <th className="py-3 px-4">Code Unique</th>
                 <th className="py-3 px-4">Questionnaire</th>
                 <th className="py-3 px-4">Enquêteur</th>
                 <th className="py-3 px-4">Date Enquête</th>
                 <th className="py-3 px-4">Statut Métier</th>
                 <th className="py-3 px-4">Sync Status</th>
-                <th className="py-3 px-4 text-right">Action</th>
+                <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-stone-200/70 text-stone-800">
+            <tbody className="divide-y divide-stone-200/60 text-stone-800">
               {filteredEnquetes.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-stone-400 italic">
-                    Aucune enquête ne correspond à ce filtre.
+                  <td colSpan={7} className="py-12 text-center text-sm text-stone-400 font-serif italic">
+                    Aucune enquête ne correspond à ce filtre de synchronisation.
                   </td>
                 </tr>
               ) : (
@@ -218,27 +218,27 @@ export const SyncView: React.FC = () => {
                   return (
                     <tr
                       key={item.id_enquete}
-                      className="hover:bg-stone-50/70 transition-colors cursor-pointer"
+                      className="hover:bg-stone-50/80 transition-colors cursor-pointer"
                       onClick={() => viewEnqueteDetail(item)}
                     >
                       {/* Code Unique */}
-                      <td className="py-3.5 px-4 font-mono font-bold text-stone-900">
+                      <td className="py-3.5 px-4 font-mono font-bold text-stone-900 text-xs">
                         {item.code_unique}
                       </td>
 
                       {/* Questionnaire */}
                       <td className="py-3.5 px-4">
-                        <span className="font-serif font-medium text-stone-900 block">
+                        <span className="font-serif font-medium text-stone-900 block text-xs sm:text-sm">
                           {item.questionnaire_titre || 'Enquête Terrain'}
                         </span>
                         <span className="text-[10px] text-stone-400 font-mono">
-                          ID {item.id_questionnaire}
+                          ID #{item.id_questionnaire}
                         </span>
                       </td>
 
                       {/* Enquêteur */}
                       <td className="py-3.5 px-4">
-                        <span className="font-medium text-stone-800 block">
+                        <span className="font-medium text-stone-800 block text-xs">
                           {item.enqueteur_nom}
                         </span>
                         {item.enqueteur_telephone && (
@@ -249,7 +249,7 @@ export const SyncView: React.FC = () => {
                       </td>
 
                       {/* Date */}
-                      <td className="py-3.5 px-4 font-mono text-stone-600">
+                      <td className="py-3.5 px-4 font-mono text-xs text-stone-600">
                         {item.date_enquete}
                       </td>
 

@@ -13,6 +13,8 @@ import {
   Save,
   CheckCircle2,
   Copy,
+  Loader2,
+  AlertCircle,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { User, UserRole } from '../../types';
@@ -23,7 +25,18 @@ export const UsersView: React.FC = () => {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [userToEdit, setUserToEdit] = useState<User | null>(null);
+  const [userToDelete, setUserToDelete] = useState<User | null>(null);
   const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [successToast, setSuccessToast] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setSuccessToast(msg);
+    setTimeout(() => {
+      setSuccessToast(null);
+    }, 4000);
+  };
 
   const [formData, setFormData] = useState<Partial<User>>({
     nom: '',
@@ -73,27 +86,86 @@ export const UsersView: React.FC = () => {
     setFormData(prev => ({ ...prev, mot_de_passe: pass }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.nom?.trim() || !formData.prenom?.trim()) {
       setError('Nom et prénom obligatoires');
       return;
     }
     if (!formData.email?.includes('@')) {
-      setError('Adresse email invalide');
+      setError('Adresse email valide obligatoire');
       return;
     }
 
-    saveUser(formData);
-    setIsModalOpen(false);
+    setIsSubmitting(true);
+    setError('');
+
+    try {
+      const ok = await saveUser(formData);
+      if (ok) {
+        showToast(
+          userToEdit
+            ? `✓ Utilisateur ${formData.prenom} ${formData.nom} mis à jour avec succès`
+            : `✓ Nouvel utilisateur ${formData.prenom} ${formData.nom} créé avec succès`
+        );
+        setIsModalOpen(false);
+      } else {
+        setError("Échec de l'enregistrement dans la base de données Supabase. Veuillez vérifier vos données.");
+      }
+    } catch (err: any) {
+      setError(err?.message || "Erreur réseau lors de l'enregistrement.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleToggleStatus = async (item: User) => {
+    const targetId = item.id_user || item.id;
+    const ok = await toggleUserStatus(targetId);
+    if (ok) {
+      showToast(`✓ Statut de ${item.prenom} ${item.nom} mis à jour avec succès`);
+    }
+  };
+
+  const confirmDeleteUser = async () => {
+    if (!userToDelete) return;
+    setIsDeleting(true);
+    try {
+      const targetId = userToDelete.id_user || userToDelete.id;
+      const ok = await deleteUser(targetId);
+      if (ok) {
+        showToast(`✓ Utilisateur ${userToDelete.prenom} ${userToDelete.nom} supprimé définitivement`);
+        setUserToDelete(null);
+      } else {
+        alert("Impossible de supprimer cet utilisateur de la base de données Supabase.");
+      }
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   const adminsCount = users.filter(u => u.role === 'ADMIN').length;
   const enqueteursCount = users.filter(u => u.role === 'ENQUETEUR').length;
-  const activeCount = users.filter(u => u.is_active).length;
+  const activeCount = users.filter(u => u.is_active || u.statut === 'ACTIF').length;
 
   return (
     <div className="space-y-6 pb-12 animate-in fade-in duration-200">
+      {/* Toast Alert Banner */}
+      {successToast && (
+        <div className="p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-xl text-xs font-serif font-semibold flex items-center justify-between shadow-xs animate-in fade-in duration-150">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>{successToast}</span>
+          </div>
+          <button
+            onClick={() => setSuccessToast(null)}
+            className="text-emerald-700 hover:text-emerald-900 cursor-pointer p-0.5"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -240,16 +312,16 @@ export const UsersView: React.FC = () => {
                           ...(item.id !== 'usr-001'
                             ? [
                                 {
-                                  label: item.is_active
+                                  label: item.is_active || item.statut === 'ACTIF'
                                     ? 'Désactiver le compte'
                                     : 'Activer le compte',
-                                  icon: item.is_active ? (
+                                  icon: (item.is_active || item.statut === 'ACTIF') ? (
                                     <UserX className="w-4 h-4" />
                                   ) : (
                                     <UserCheck className="w-4 h-4" />
                                   ),
-                                  onClick: () => toggleUserStatus(item.id),
-                                  variant: item.is_active
+                                  onClick: () => handleToggleStatus(item),
+                                  variant: (item.is_active || item.statut === 'ACTIF')
                                     ? ('warning' as const)
                                     : ('success' as const),
                                 },
@@ -269,22 +341,14 @@ export const UsersView: React.FC = () => {
                           {
                             label: 'Copier l’identifiant',
                             icon: <Copy className="w-4 h-4" />,
-                            onClick: () => navigator.clipboard.writeText(item.id),
+                            onClick: () => navigator.clipboard.writeText(String(item.id_user || item.id)),
                           },
-                          ...(item.id !== 'usr-001'
+                          ...(item.id !== 'usr-001' && item.id_user !== 1
                             ? [
                                 {
                                   label: 'Supprimer cet utilisateur',
                                   icon: <Trash2 className="w-4 h-4" />,
-                                  onClick: () => {
-                                    if (
-                                      window.confirm(
-                                        `Supprimer définitivement l'utilisateur ${item.prenom} ${item.nom} ?`
-                                      )
-                                    ) {
-                                      deleteUser(item.id);
-                                    }
-                                  },
+                                  onClick: () => setUserToDelete(item),
                                   variant: 'danger' as const,
                                   dividerBefore: true,
                                 },
@@ -440,20 +504,92 @@ export const UsersView: React.FC = () => {
               <div className="pt-4 border-t border-stone-200 flex items-center justify-end gap-2">
                 <button
                   type="button"
+                  disabled={isSubmitting}
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 border border-stone-300 text-stone-800 hover:bg-stone-100 rounded-lg font-medium transition-colors cursor-pointer"
+                  className="px-4 py-2 border border-stone-300 text-stone-800 hover:bg-stone-100 rounded-lg font-medium transition-colors cursor-pointer disabled:opacity-50"
                 >
                   Annuler
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-stone-900 hover:bg-stone-800 text-stone-50 rounded-lg font-medium flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+                  disabled={isSubmitting}
+                  className="px-5 py-2 bg-stone-900 hover:bg-stone-800 text-stone-50 rounded-lg font-medium flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer disabled:opacity-50"
                 >
-                  <Save className="w-4 h-4 text-stone-300" />
-                  <span>Enregistrer</span>
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin text-emerald-400" />
+                      <span>Enregistrement...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Save className="w-4 h-4 text-stone-300" />
+                      <span>Enregistrer</span>
+                    </>
+                  )}
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Confirmation Modal for User Deletion (replaces window.confirm) */}
+      {userToDelete && (
+        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-xs animate-in fade-in duration-150">
+          <div className="bg-white rounded-2xl shadow-2xl border border-stone-300 w-full max-w-md overflow-hidden p-6 space-y-5">
+            <div className="flex items-start gap-3.5">
+              <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-700 flex items-center justify-center shrink-0 border border-rose-200">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-serif font-bold text-stone-900">
+                  Supprimer définitivement l'utilisateur ?
+                </h3>
+                <p className="text-xs text-stone-500 mt-1 leading-relaxed">
+                  Cette action supprimera le compte de{' '}
+                  <strong className="text-stone-900 font-semibold">
+                    {userToDelete.prenom} {userToDelete.nom}
+                  </strong>{' '}
+                  ({userToDelete.email}) de la base de données Supabase.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-900 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-amber-700 shrink-0" />
+              <span>
+                Ses enquêtes associées seront conservées et réassignées pour préserver l'intégrité des données de terrain.
+              </span>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setUserToDelete(null)}
+                className="px-4 py-2 border border-stone-300 text-stone-800 hover:bg-stone-100 rounded-xl text-xs font-serif font-semibold transition-colors cursor-pointer disabled:opacity-50"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={confirmDeleteUser}
+                className="px-4 py-2 bg-rose-700 hover:bg-rose-800 text-white rounded-xl text-xs font-serif font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+              >
+                {isDeleting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Suppression en cours...</span>
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="w-4 h-4" />
+                    <span>Supprimer définitivement</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </div>
       )}

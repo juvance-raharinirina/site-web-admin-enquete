@@ -22,6 +22,13 @@ export const DEFAULT_AUTH_CREDENTIALS: AuthCredentials = {
   password: 'admin',
   lastUpdated: new Date().toISOString(),
   hasCustomCredentials: false,
+  id_user: 2,
+  nom: 'RAHARINIRINA',
+  prenom: 'Tahintsoa Juvance',
+  telephone: '0345812888',
+  role: 'ADMIN',
+  statut: 'ACTIF',
+  dbSynced: true,
 };
 
 interface AppContextType {
@@ -40,12 +47,15 @@ interface AppContextType {
   isLoading: boolean;
   refreshAllData: () => Promise<void>;
 
-  // Auth & Credentials
+  // Auth & Credentials (Synchronized with Supabase users table)
   authCredentials: AuthCredentials;
+  setAuthCredentials: React.Dispatch<React.SetStateAction<AuthCredentials>>;
   isCredentialsModalOpen: boolean;
   setIsCredentialsModalOpen: (open: boolean) => void;
   updateAuthEmail: (newEmail: string) => Promise<{ success: boolean; error?: string }>;
   updateAuthPassword: (newPassword: string) => Promise<{ success: boolean; error?: string }>;
+  updateAuthProfile?: (profile: { nom?: string; prenom?: string; telephone?: string }) => Promise<{ success: boolean; error?: string }>;
+  deleteAuthCredentials: () => void;
   resetAuthCredentialsToDefault: () => void;
 
   // Data from Supabase
@@ -81,8 +91,8 @@ interface AppContextType {
 
   // Actions on Users
   saveUser: (userData: Partial<User>) => Promise<boolean>;
-  toggleUserStatus: (id_user: number) => Promise<boolean>;
-  deleteUser: (id_user: number) => Promise<boolean>;
+  toggleUserStatus: (id_user: number | string) => Promise<boolean>;
+  deleteUser: (id_user: number | string) => Promise<boolean>;
 
   // Actions on Questionnaires
   addQuestionnaire: (q: {
@@ -157,11 +167,33 @@ interface AppContextType {
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
+// Helper to detect if a value is a media link or data URI
+function isMediaUrlOrData(str?: string | null): boolean {
+  if (!str) return false;
+  const s = str.trim().toLowerCase();
+  return (
+    s.startsWith('http://') ||
+    s.startsWith('https://') ||
+    s.startsWith('data:') ||
+    s.startsWith('blob:') ||
+    s.includes('supabase.co/storage') ||
+    /\.(mp4|webm|mkv|avi|mov|mp3|wav|ogg|m4a|aac|flac|jpg|jpeg|png|gif|webp)(\?.*)?$/i.test(s)
+  );
+}
+
 // Helper to format an Enquete item with extracted respondent fields
 function formatEnquete(raw: any): Enquete {
+  const codeUnique =
+    raw.code_unique && String(raw.code_unique).trim() !== ''
+      ? String(raw.code_unique).trim()
+      : raw.id_enquete
+      ? `ENQ-2026-${String(raw.id_enquete).padStart(3, '0')}`
+      : 'ENQ-2026-001';
+
   const item: Enquete = {
     ...raw,
-    id: String(raw.id_enquete),
+    id: codeUnique,
+    code_unique: codeUnique,
     questionnaire_titre: raw.questionnaires?.titre || 'Enquête Terrain',
     questionnaire_id: raw.questionnaires?.id_questionnaire ? `QST-${raw.questionnaires.id_questionnaire}` : undefined,
     enqueteur_nom: raw.users ? `${raw.users.nom} ${raw.users.prenom}`.trim() : 'Enquêteur',
@@ -174,56 +206,75 @@ function formatEnquete(raw: any): Enquete {
     for (const rep of raw.reponses) {
       const qLib = (rep.questions?.libelle || rep.question_libelle || '').toLowerCase();
       const val = rep.valeur || '';
+      const repType = rep.questions?.type || rep.type || '';
 
-      if (qLib.includes('nom') && !qLib.includes('prénom')) {
-        item.nom = val;
-      } else if (qLib.includes('prénom')) {
-        item.prenom = val;
-      } else if (qLib.includes('sexe')) {
-        item.sexe = val.includes('M') ? 'M' : val.includes('F') ? 'F' : val;
-      } else if (qLib.includes('âge') || qLib.includes('age')) {
-        item.age = val;
-      } else if (qLib.includes('naissance')) {
-        item.date_naissance = val;
-      } else if (qLib.includes('téléphone') || qLib.includes('telephone')) {
-        item.telephone = val;
-      } else if (qLib.includes('région') || qLib.includes('region')) {
-        item.region = val;
-      } else if (qLib.includes('district')) {
-        item.district = val;
-      } else if (qLib.includes('commune')) {
-        item.commune = val;
-      } else if (qLib.includes('village')) {
-        item.village = val;
-      } else if (qLib.includes('observation')) {
-        item.observations = val;
+      if (
+        qLib.includes('video') ||
+        qLib.includes('vidéo') ||
+        qLib.includes('horonan-tsary') ||
+        repType === 'VIDEO' ||
+        val.startsWith('data:video') ||
+        /\.(mp4|webm|mkv|avi|mov)(\?.*)?$/i.test(val)
+      ) {
+        item.video_url = val;
       } else if (
         qLib.includes('photo') ||
         qLib.includes('sary') ||
-        rep.questions?.type === 'PHOTO' ||
+        repType === 'PHOTO' ||
         val.startsWith('data:image') ||
-        (val.startsWith('http') && (val.includes('photo') || val.includes('image') || /\.(jpg|jpeg|png|webp|gif)/i.test(val)))
+        /\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(val) ||
+        (val.startsWith('http') && (val.includes('photo') || val.includes('image')))
       ) {
         item.photo_url = val;
       } else if (
         qLib.includes('audio') ||
         qLib.includes('voix') ||
         qLib.includes('feo') ||
-        rep.questions?.type === 'AUDIO' ||
+        repType === 'AUDIO' ||
         val.startsWith('data:audio') ||
-        (val.startsWith('http') && (val.includes('audio') || val.includes('voice') || /\.(webm|mp3|wav|ogg|m4a)/i.test(val)))
+        /\.(webm|mp3|wav|ogg|m4a|aac|flac)(\?.*)?$/i.test(val) ||
+        (val.startsWith('http') && (val.includes('audio') || val.includes('voice')))
       ) {
         item.audio_url = val;
+      } else if (qLib.includes('nom') && !qLib.includes('prénom')) {
+        if (!isMediaUrlOrData(val)) item.nom = val;
+      } else if (qLib.includes('prénom')) {
+        if (!isMediaUrlOrData(val)) item.prenom = val;
+      } else if (qLib.includes('sexe')) {
+        item.sexe = val.includes('M') ? 'M' : val.includes('F') ? 'F' : val;
+      } else if (qLib.includes('âge') || qLib.includes('age')) {
+        if (!isMediaUrlOrData(val)) item.age = val;
+      } else if (qLib.includes('naissance')) {
+        if (!isMediaUrlOrData(val)) item.date_naissance = val;
+      } else if (qLib.includes('téléphone') || qLib.includes('telephone')) {
+        if (!isMediaUrlOrData(val)) item.telephone = val;
+      } else if (qLib.includes('région') || qLib.includes('region')) {
+        if (!isMediaUrlOrData(val)) item.region = val;
+      } else if (qLib.includes('district')) {
+        if (!isMediaUrlOrData(val)) item.district = val;
+      } else if (qLib.includes('commune')) {
+        if (!isMediaUrlOrData(val)) item.commune = val;
+      } else if (qLib.includes('village')) {
+        if (!isMediaUrlOrData(val)) item.village = val;
+      } else if (qLib.includes('observation')) {
+        item.observations = val;
       }
     }
   }
 
-  // Sensible fallbacks if reponse question names differ
-  if (!item.nom && raw.reponses?.[0]?.valeur) {
-    item.nom = raw.reponses[0].valeur;
+  // Sensible fallbacks if reponse question names differ: only pick genuine text values (never audio/video/media URLs)
+  const textAnswers = (raw.reponses || [])
+    .filter((r: any) => r.valeur && !isMediaUrlOrData(r.valeur))
+    .map((r: any) => r.valeur.trim());
+
+  if (!item.nom && textAnswers.length > 0) {
+    item.nom = textAnswers[0];
   }
-  if (!item.prenom && raw.reponses?.[1]?.valeur) {
-    item.prenom = raw.reponses[1].valeur;
+  if (!item.prenom && textAnswers.length > 1) {
+    item.prenom = textAnswers[1];
+  }
+  if (!item.nom) {
+    item.nom = raw.code_unique || `Enquêté #${raw.id_enquete || item.id}`;
   }
 
   return item;
@@ -290,7 +341,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       if (usersErr) {
         console.error('Error fetching users:', usersErr);
-      } else if (usersData) {
+      } else if (usersData && usersData.length > 0) {
         setUsers(
           usersData.map((u) => ({
             ...u,
@@ -298,9 +349,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             is_active: u.statut === 'ACTIF',
           }))
         );
-        if (!currentUser && usersData.length > 0) {
-          const adminUser = usersData.find((u) => u.role === 'ADMIN') || usersData[0];
-          setCurrentUser(adminUser);
+        const adminUser = usersData.find((u) => u.role === 'ADMIN') || usersData[0];
+        if (adminUser) {
+          if (!currentUser) {
+            setCurrentUser(adminUser);
+          }
+          setAuthCredentials((prev) => ({
+            ...prev,
+            email: prev.hasCustomCredentials ? prev.email : (adminUser.email || prev.email),
+            password: prev.hasCustomCredentials ? prev.password : (adminUser.mot_de_passe || prev.password),
+            id_user: adminUser.id_user,
+            nom: adminUser.nom,
+            prenom: adminUser.prenom,
+            telephone: adminUser.telephone,
+            role: adminUser.role,
+            statut: adminUser.statut,
+            lastUpdated: adminUser.updated_at || prev.lastUpdated,
+            dbSynced: true,
+          }));
         }
       }
 
@@ -448,14 +514,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       if (enqueteToEdit) {
         // UPDATE existing enquete
+        const updatePayload: Record<string, any> = {
+          statut: enqueteData.statut || enqueteToEdit.statut,
+          sync_status: enqueteData.sync_status || enqueteToEdit.sync_status,
+          date_enquete: enqueteData.date_enquete || enqueteToEdit.date_enquete,
+          updated_at: new Date().toISOString(),
+        };
+
+        if (enqueteData.id_questionnaire) {
+          updatePayload.id_questionnaire = enqueteData.id_questionnaire;
+        }
+        if (enqueteData.id_enqueteur) {
+          updatePayload.id_enqueteur = enqueteData.id_enqueteur;
+        }
+
         const { error: updateErr } = await supabase
           .from('enquetes')
-          .update({
-            statut: enqueteData.statut || enqueteToEdit.statut,
-            sync_status: enqueteData.sync_status || enqueteToEdit.sync_status,
-            date_enquete: enqueteData.date_enquete || enqueteToEdit.date_enquete,
-            updated_at: new Date().toISOString(),
-          })
+          .update(updatePayload)
           .eq('id_enquete', enqueteToEdit.id_enquete);
 
         if (updateErr) {
@@ -574,23 +649,92 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  // DELETE ENQUÊTE (Deletes from reponses then enquetes in Supabase)
+  // Helper to resolve numeric id_enquete from various forms (number, string id, or code_unique)
+  const resolveEnqueteNumericId = (id: string | number): number | null => {
+    if (typeof id === 'number' && !isNaN(id)) return id;
+    const str = String(id).trim();
+    const directNum = Number(str);
+    if (!isNaN(directNum) && directNum > 0) return directNum;
+
+    // Search in current state
+    const found = enquetes.find(
+      (e) => String(e.id) === str || String(e.id_enquete) === str || e.code_unique === str
+    );
+    if (found && found.id_enquete) return Number(found.id_enquete);
+
+    // Extract any sequence of digits
+    const match = str.match(/\d+/);
+    if (match) {
+      const parsed = parseInt(match[0], 10);
+      if (!isNaN(parsed) && parsed > 0) return parsed;
+    }
+    return null;
+  };
+
+  // DELETE ENQUÊTE (Deletes from reponses then enquetes in Supabase with foreign key protection)
   const deleteEnquete = async (id: string | number): Promise<boolean> => {
     try {
-      const numId = Number(id);
-      // 1. Delete associated reponses
-      await supabase.from('reponses').delete().eq('id_enquete', numId);
-      // 2. Delete the enquete
-      const { error } = await supabase.from('enquetes').delete().eq('id_enquete', numId);
-      if (error) {
-        console.error('Delete enquete error:', error);
-        return false;
+      const numId = resolveEnqueteNumericId(id);
+      const strId = String(id).trim();
+
+      // Find record in state for fallback code_unique matching
+      const target = enquetes.find(
+        (e) => (numId && e.id_enquete === numId) || String(e.id) === strId || e.code_unique === strId
+      );
+
+      // 1. Delete associated reponses first if we have a numeric ID
+      if (numId) {
+        const { error: repErr } = await supabase.from('reponses').delete().eq('id_enquete', numId);
+        if (repErr) console.warn('Supabase reponses delete warning:', repErr);
+
+        // 2. Delete the enquete row
+        const { error: enqErr } = await supabase.from('enquetes').delete().eq('id_enquete', numId);
+        if (enqErr) {
+          console.error('Delete enquete by id_enquete error:', enqErr);
+          // Try deleting by code_unique as secondary fallback
+          if (target?.code_unique) {
+            await supabase.from('enquetes').delete().eq('code_unique', target.code_unique);
+          }
+        }
+      } else if (target?.code_unique || strId) {
+        // Fallback delete by code_unique
+        const codeToDelete = target?.code_unique || strId;
+        // First find id_enquete from DB if possible
+        const { data: foundRow } = await supabase
+          .from('enquetes')
+          .select('id_enquete')
+          .eq('code_unique', codeToDelete)
+          .maybeSingle();
+
+        if (foundRow?.id_enquete) {
+          await supabase.from('reponses').delete().eq('id_enquete', foundRow.id_enquete);
+          await supabase.from('enquetes').delete().eq('id_enquete', foundRow.id_enquete);
+        } else {
+          await supabase.from('enquetes').delete().eq('code_unique', codeToDelete);
+        }
       }
-      setEnquetes((prev) => prev.filter((e) => e.id_enquete !== numId && e.id !== String(numId)));
-      if (selectedEnquete?.id_enquete === numId) {
+
+      // 3. Update local state immediately for instant UI feedback
+      setEnquetes((prev) =>
+        prev.filter((e) => {
+          if (numId && e.id_enquete === numId) return false;
+          if (e.id === strId || e.code_unique === strId) return false;
+          if (target && (e.id_enquete === target.id_enquete || e.code_unique === target.code_unique)) return false;
+          return true;
+        })
+      );
+
+      if (
+        (numId && selectedEnquete?.id_enquete === numId) ||
+        selectedEnquete?.id === strId ||
+        (target && selectedEnquete?.id_enquete === target.id_enquete)
+      ) {
         setSelectedEnquete(null);
         setIsDetailOpen(false);
       }
+
+      // 4. Refresh all state from Supabase to guarantee complete consistency
+      await refreshAllData();
       return true;
     } catch (e) {
       console.error('deleteEnquete exception:', e);
@@ -600,13 +744,41 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteMultipleEnquetes = async (ids: (string | number)[]): Promise<boolean> => {
     try {
-      const numIds = ids.map(Number);
-      await supabase.from('reponses').delete().in('id_enquete', numIds);
-      const { error } = await supabase.from('enquetes').delete().in('id_enquete', numIds);
-      if (error) {
-        console.error('Batch delete error:', error);
-        return false;
+      const validNumIds: number[] = [];
+      const codeUniques: string[] = [];
+
+      for (const rawId of ids) {
+        const num = resolveEnqueteNumericId(rawId);
+        if (num) {
+          validNumIds.push(num);
+        } else {
+          codeUniques.push(String(rawId));
+        }
       }
+
+      // 1. Delete associated reponses in batch
+      if (validNumIds.length > 0) {
+        await supabase.from('reponses').delete().in('id_enquete', validNumIds);
+        const { error: enqErr } = await supabase.from('enquetes').delete().in('id_enquete', validNumIds);
+        if (enqErr) console.error('Batch delete enquetes by id error:', enqErr);
+      }
+
+      // 2. Delete by code_unique if any remained
+      if (codeUniques.length > 0) {
+        await supabase.from('enquetes').delete().in('code_unique', codeUniques);
+      }
+
+      // 3. Clear from local state
+      setEnquetes((prev) =>
+        prev.filter((e) => {
+          if (e.id_enquete && validNumIds.includes(e.id_enquete)) return false;
+          const sId = String(e.id);
+          const cId = String(e.code_unique);
+          if (ids.some((i) => String(i) === sId || String(i) === cId)) return false;
+          return true;
+        })
+      );
+
       await refreshAllData();
       return true;
     } catch (e) {
@@ -655,42 +827,64 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // USER CRUD ACTIONS IN SUPABASE
+  const parseUserId = (id: number | string): number => {
+    if (typeof id === 'number' && !isNaN(id)) return id;
+    const directNum = Number(id);
+    if (!isNaN(directNum) && directNum > 0) return directNum;
+    const match = String(id).match(/\d+/);
+    return match ? parseInt(match[0], 10) : NaN;
+  };
+
   const saveUser = async (userData: Partial<User>): Promise<boolean> => {
     try {
-      if (userData.id_user) {
+      const numUserId = userData.id_user || (userData.id ? parseUserId(userData.id) : undefined);
+      if (numUserId && !isNaN(numUserId) && numUserId > 0) {
         // Update user
+        const updatePayload: Record<string, any> = {
+          nom: (userData.nom || '').trim(),
+          prenom: (userData.prenom || '').trim(),
+          email: (userData.email || '').trim().toLowerCase(),
+          telephone: userData.telephone ? userData.telephone.trim() : null,
+          role: userData.role || 'ENQUETEUR',
+          statut: userData.statut || 'ACTIF',
+          updated_at: new Date().toISOString(),
+        };
+
+        // Only update password if a new one was provided
+        if (
+          userData.mot_de_passe &&
+          userData.mot_de_passe !== '••••••••' &&
+          userData.mot_de_passe.trim() !== ''
+        ) {
+          updatePayload.mot_de_passe = userData.mot_de_passe.trim();
+        }
+
         const { error } = await supabase
           .from('users')
-          .update({
-            nom: userData.nom,
-            prenom: userData.prenom,
-            email: userData.email,
-            telephone: userData.telephone || null,
-            mot_de_passe: userData.mot_de_passe,
-            role: userData.role || 'ENQUETEUR',
-            statut: userData.statut || 'ACTIF',
-            updated_at: new Date().toISOString(),
-          })
-          .eq('id_user', userData.id_user);
+          .update(updatePayload)
+          .eq('id_user', numUserId);
 
         if (error) {
-          console.error('Update user error:', error);
+          console.error('Update user error in Supabase:', error);
           return false;
         }
       } else {
         // Insert user
         const { error } = await supabase.from('users').insert({
-          nom: userData.nom || 'NOM',
-          prenom: userData.prenom || 'Prénom',
-          email: userData.email,
-          telephone: userData.telephone || null,
-          mot_de_passe: userData.mot_de_passe || '123456',
+          nom: (userData.nom || '').trim() || 'NOM',
+          prenom: (userData.prenom || '').trim() || 'Prénom',
+          email: (userData.email || '').trim().toLowerCase(),
+          telephone: userData.telephone ? userData.telephone.trim() : null,
+          mot_de_passe:
+            userData.mot_de_passe && userData.mot_de_passe !== '••••••••'
+              ? userData.mot_de_passe.trim()
+              : '123456',
           role: userData.role || 'ENQUETEUR',
           statut: userData.statut || 'ACTIF',
         });
 
         if (error) {
-          console.error('Insert user error:', error);
+          console.error('Insert user error in Supabase:', error);
           return false;
         }
       }
@@ -703,25 +897,35 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  const toggleUserStatus = async (id_user: number): Promise<boolean> => {
+  const toggleUserStatus = async (id_user: number | string): Promise<boolean> => {
     try {
-      const user = users.find((u) => u.id_user === id_user);
+      const numId = parseUserId(id_user);
+      if (isNaN(numId)) return false;
+
+      const user = users.find(
+        (u) => u.id_user === numId || String(u.id_user) === String(id_user) || u.id === String(id_user)
+      );
       if (!user) return false;
       const newStatus = user.statut === 'ACTIF' ? 'INACTIF' : 'ACTIF';
 
       const { error } = await supabase
         .from('users')
         .update({ statut: newStatus, updated_at: new Date().toISOString() })
-        .eq('id_user', id_user);
+        .eq('id_user', numId);
 
       if (error) {
-        console.error('Toggle status error:', error);
+        console.error('Toggle user status error in Supabase:', error);
         return false;
       }
 
       setUsers((prev) =>
-        prev.map((u) => (u.id_user === id_user ? { ...u, statut: newStatus, is_active: newStatus === 'ACTIF' } : u))
+        prev.map((u) =>
+          u.id_user === numId
+            ? { ...u, statut: newStatus, is_active: newStatus === 'ACTIF' }
+            : u
+        )
       );
+      await refreshAllData();
       return true;
     } catch (e) {
       console.error('toggleUserStatus exception:', e);
@@ -729,14 +933,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  const deleteUser = async (id_user: number): Promise<boolean> => {
+  const deleteUser = async (id_user: number | string): Promise<boolean> => {
     try {
-      const { error } = await supabase.from('users').delete().eq('id_user', id_user);
+      const numId = parseUserId(id_user);
+      if (isNaN(numId)) return false;
+
+      // Check if user is referenced in questionnaires or enquetes
+      // To satisfy foreign key constraints (Postgres 23503), reassign them to another valid user
+      const fallbackUser = users.find((u) => u.id_user !== numId);
+      const fallbackId = fallbackUser?.id_user || 2;
+
+      await supabase.from('enquetes').update({ id_enqueteur: fallbackId }).eq('id_enqueteur', numId);
+      await supabase.from('questionnaires').update({ created_by: fallbackId }).eq('created_by', numId);
+
+      const { error } = await supabase.from('users').delete().eq('id_user', numId);
       if (error) {
-        console.error('Delete user error:', error);
+        console.error('Delete user error in Supabase:', error);
         return false;
       }
-      setUsers((prev) => prev.filter((u) => u.id_user !== id_user));
+
+      setUsers((prev) => prev.filter((u) => u.id_user !== numId && u.id !== String(id_user)));
+      await refreshAllData();
       return true;
     } catch (e) {
       console.error('deleteUser exception:', e);
@@ -1371,25 +1588,164 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  // Auth Credentials Updating
+  // Auth Credentials Updating - Directly synchronized with Supabase database (table users)
   const updateAuthEmail = async (newEmail: string) => {
-    setAuthCredentials((prev) => ({
-      ...prev,
-      email: newEmail,
-      lastUpdated: new Date().toISOString(),
-      hasCustomCredentials: true,
-    }));
-    return { success: true };
+    try {
+      const cleanEmail = newEmail.trim().toLowerCase();
+      const targetUserId = authCredentials.id_user || currentUser?.id_user || 2;
+
+      // Persist to Supabase users table
+      const { error: dbError } = await supabase
+        .from('users')
+        .update({
+          email: cleanEmail,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id_user', targetUserId);
+
+      if (dbError) {
+        console.error('Erreur Supabase update email:', dbError);
+        return {
+          success: false,
+          error: dbError.message || "Erreur lors de la mise à jour de l'email dans Supabase."
+        };
+      }
+
+      setAuthCredentials((prev) => ({
+        ...prev,
+        email: cleanEmail,
+        lastUpdated: new Date().toISOString(),
+        hasCustomCredentials: true,
+        dbSynced: true,
+      }));
+
+      if (currentUser && currentUser.id_user === targetUserId) {
+        setCurrentUser({
+          ...currentUser,
+          email: cleanEmail,
+          updated_at: new Date().toISOString(),
+        });
+      }
+
+      // Refresh users list
+      const { data: updatedUsers } = await supabase
+        .from('users')
+        .select('*')
+        .order('id_user', { ascending: true });
+      if (updatedUsers) {
+        setUsers(
+          updatedUsers.map((u) => ({
+            ...u,
+            id: String(u.id_user),
+            is_active: u.statut === 'ACTIF',
+          }))
+        );
+      }
+
+      return { success: true };
+    } catch (err: any) {
+      console.error('Exception updateAuthEmail:', err);
+      return { success: false, error: err.message || "Une erreur inattendue est survenue." };
+    }
   };
 
   const updateAuthPassword = async (newPassword: string) => {
-    setAuthCredentials((prev) => ({
-      ...prev,
-      password: newPassword,
-      lastUpdated: new Date().toISOString(),
-      hasCustomCredentials: true,
-    }));
-    return { success: true };
+    try {
+      const targetUserId = authCredentials.id_user || currentUser?.id_user || 2;
+
+      // Persist to Supabase users table
+      const { error: dbError } = await supabase
+        .from('users')
+        .update({
+          mot_de_passe: newPassword,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id_user', targetUserId);
+
+      if (dbError) {
+        console.error('Erreur Supabase update password:', dbError);
+        return {
+          success: false,
+          error: dbError.message || "Erreur lors de la mise à jour du mot de passe dans Supabase."
+        };
+      }
+
+      setAuthCredentials((prev) => ({
+        ...prev,
+        password: newPassword,
+        lastUpdated: new Date().toISOString(),
+        hasCustomCredentials: true,
+        dbSynced: true,
+      }));
+
+      if (currentUser && currentUser.id_user === targetUserId) {
+        setCurrentUser({
+          ...currentUser,
+          mot_de_passe: newPassword,
+          updated_at: new Date().toISOString(),
+        });
+      }
+
+      return { success: true };
+    } catch (err: any) {
+      console.error('Exception updateAuthPassword:', err);
+      return { success: false, error: err.message || "Une erreur inattendue est survenue." };
+    }
+  };
+
+  const updateAuthProfile = async (profile: { nom?: string; prenom?: string; telephone?: string }) => {
+    try {
+      const targetUserId = authCredentials.id_user || currentUser?.id_user || 2;
+      const updatePayload: Record<string, any> = {
+        updated_at: new Date().toISOString(),
+      };
+      if (profile.nom !== undefined) updatePayload.nom = profile.nom.trim();
+      if (profile.prenom !== undefined) updatePayload.prenom = profile.prenom.trim();
+      if (profile.telephone !== undefined) updatePayload.telephone = profile.telephone.trim();
+
+      const { error: dbError } = await supabase
+        .from('users')
+        .update(updatePayload)
+        .eq('id_user', targetUserId);
+
+      if (dbError) {
+        console.error('Erreur Supabase update profile:', dbError);
+        return {
+          success: false,
+          error: dbError.message || "Erreur lors de la mise à jour du profil dans Supabase."
+        };
+      }
+
+      setAuthCredentials((prev) => ({
+        ...prev,
+        nom: profile.nom !== undefined ? profile.nom.trim() : prev.nom,
+        prenom: profile.prenom !== undefined ? profile.prenom.trim() : prev.prenom,
+        telephone: profile.telephone !== undefined ? profile.telephone.trim() : prev.telephone,
+        lastUpdated: new Date().toISOString(),
+        dbSynced: true,
+      }));
+
+      if (currentUser && currentUser.id_user === targetUserId) {
+        setCurrentUser({
+          ...currentUser,
+          nom: profile.nom !== undefined ? profile.nom.trim() : currentUser.nom,
+          prenom: profile.prenom !== undefined ? profile.prenom.trim() : currentUser.prenom,
+          telephone: profile.telephone !== undefined ? profile.telephone.trim() : currentUser.telephone,
+          updated_at: new Date().toISOString(),
+        });
+      }
+
+      return { success: true };
+    } catch (err: any) {
+      console.error('Exception updateAuthProfile:', err);
+      return { success: false, error: err.message || "Une erreur inattendue est survenue." };
+    }
+  };
+
+  const deleteAuthCredentials = () => {
+    resetAuthCredentialsToDefault();
+    setIsAuthenticated(false);
+    setIsCredentialsModalOpen(false);
   };
 
   const resetAuthCredentialsToDefault = () => {
@@ -1427,10 +1783,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         refreshAllData,
 
         authCredentials,
+        setAuthCredentials,
         isCredentialsModalOpen,
         setIsCredentialsModalOpen,
         updateAuthEmail,
         updateAuthPassword,
+        updateAuthProfile,
+        deleteAuthCredentials,
         resetAuthCredentialsToDefault,
 
         enquetes,

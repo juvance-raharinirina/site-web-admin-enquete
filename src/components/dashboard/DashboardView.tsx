@@ -14,6 +14,8 @@ import {
   TrendingUp,
   ShieldCheck,
   Copy,
+  Loader2,
+  AlertCircle,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Sparkline, RegionDonutChart, EvolutionLineChart } from './Charts';
@@ -32,6 +34,19 @@ export const DashboardView: React.FC = () => {
 
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 5;
+  const [enqueteToDelete, setEnqueteToDelete] = useState<Enquete | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const confirmDelete = async () => {
+    if (!enqueteToDelete) return;
+    setIsDeleting(true);
+    try {
+      await deleteEnquete(enqueteToDelete.id_enquete || enqueteToDelete.id);
+      setEnqueteToDelete(null);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   // Pagination for recent surveys
   const totalPages = Math.ceil(enquetes.length / itemsPerPage) || 1;
@@ -303,11 +318,7 @@ export const DashboardView: React.FC = () => {
                           {
                             label: 'Supprimer',
                             icon: <Trash2 className="w-4 h-4" />,
-                            onClick: () => {
-                              if (window.confirm(`Confirmer la suppression de l'enquête ${item.id} ?`)) {
-                                deleteEnquete(item.id);
-                              }
-                            },
+                            onClick: () => setEnqueteToDelete(item),
                             variant: 'danger' as const,
                             dividerBefore: true,
                           },
@@ -346,6 +357,66 @@ export const DashboardView: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Confirmation Modal for Enquête Deletion */}
+      {enqueteToDelete && (
+        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-xs animate-in fade-in duration-150">
+          <div className="bg-white rounded-2xl shadow-2xl border border-stone-300 w-full max-w-md overflow-hidden p-6 space-y-5">
+            <div className="flex items-start gap-3.5">
+              <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-700 flex items-center justify-center shrink-0 border border-rose-200">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-serif font-bold text-stone-900">
+                  Supprimer cette enquête de Supabase ?
+                </h3>
+                <p className="text-xs text-stone-500 mt-1 leading-relaxed">
+                  Fiche <strong className="text-stone-900 font-semibold">{enqueteToDelete.id}</strong> • Répondant:{' '}
+                  <strong className="text-stone-900 font-semibold">
+                    {enqueteToDelete.nom} {enqueteToDelete.prenom}
+                  </strong>
+                </p>
+              </div>
+            </div>
+
+            <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-900 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-amber-700 shrink-0" />
+              <span>
+                Cette action supprimera également les réponses associées dans la table REPONSE de Supabase.
+              </span>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setEnqueteToDelete(null)}
+                className="px-4 py-2 border border-stone-300 text-stone-800 hover:bg-stone-100 rounded-xl text-xs font-serif font-semibold transition-colors cursor-pointer disabled:opacity-50"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={confirmDelete}
+                className="px-4 py-2 bg-rose-700 hover:bg-rose-800 text-white rounded-xl text-xs font-serif font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+              >
+                {isDeleting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Suppression en cours...</span>
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="w-4 h-4" />
+                    <span>Supprimer définitivement</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
