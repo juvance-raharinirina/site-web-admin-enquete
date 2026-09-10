@@ -13,16 +13,22 @@ import { SettingsView } from './components/settings/SettingsView';
 import { EnqueteDetailModal } from './components/enquetes/EnqueteDetailModal';
 import { EnqueteFormModal } from './components/enquetes/EnqueteFormModal';
 import { AccountCredentialsModal } from './components/auth/AccountCredentialsModal';
+import { ToastContainer } from './components/common/ToastContainer';
 
 const AppContent: React.FC = () => {
-  const { activeTab, sidebarOpen, isAuthenticated } = useApp();
+  const { activeTab, sidebarOpen, isAuthenticated, toasts, dismissToast, isEnqueteur } = useApp();
 
   if (!isAuthenticated) {
-    return <LoginView />;
+    return (
+      <>
+        <LoginView />
+        <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+      </>
+    );
   }
 
   return (
-    <div className="min-h-screen bg-[#f5f7fa] flex text-[#0f172a] font-sans antialiased">
+    <div className="min-h-screen bg-[#F8FAFC] flex text-[#0F172A] font-sans antialiased">
       {/* Fixed Left Sidebar */}
       <Sidebar />
 
@@ -41,16 +47,19 @@ const AppContent: React.FC = () => {
           {activeTab === 'enquetes' && <EnquetesView />}
           {activeTab === 'questionnaires' && <QuestionnairesView />}
           {activeTab === 'synchronisation' && <SyncView />}
-          {activeTab === 'utilisateurs' && <UsersView />}
+          {activeTab === 'utilisateurs' && (!isEnqueteur ? <UsersView /> : <EnquetesView />)}
           {activeTab === 'rapports' && <RapportsView />}
           {activeTab === 'parametres' && <SettingsView />}
         </main>
       </div>
 
-      {/* Global Modals */}
+      {/* Global Modals & Drawers */}
       <EnqueteDetailModal />
       <EnqueteFormModal />
       <AccountCredentialsModal />
+
+      {/* Global Toasts */}
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
 };

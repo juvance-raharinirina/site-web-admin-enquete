@@ -6,9 +6,12 @@ import {
   RefreshCw,
   Users,
   FileBarChart,
-  ShieldCheck,
-  Database,
   X,
+  Shield,
+  UserCheck,
+  LogOut,
+  ChevronRight,
+  Database,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { NavTab } from '../../types';
@@ -18,6 +21,7 @@ interface MenuItem {
   label: string;
   icon: React.FC<{ className?: string }>;
   badge?: number;
+  adminOnly?: boolean;
 }
 
 export const Sidebar: React.FC = () => {
@@ -27,10 +31,14 @@ export const Sidebar: React.FC = () => {
     sidebarOpen,
     setSidebarOpen,
     stats,
-    isSupabaseConnected,
+    currentRole,
+    setCurrentRole,
+    isAdmin,
+    setIsAuthenticated,
+    showToast,
   } = useApp();
 
-  const menuItems: MenuItem[] = [
+  const allMenuItems: MenuItem[] = [
     {
       id: 'dashboard',
       label: 'Tableau de bord',
@@ -50,7 +58,7 @@ export const Sidebar: React.FC = () => {
     },
     {
       id: 'synchronisation',
-      label: 'Synchronisations',
+      label: 'Synchronisation',
       icon: RefreshCw,
       badge: stats.nonSynchronisees > 0 ? stats.nonSynchronisees : undefined,
     },
@@ -59,6 +67,7 @@ export const Sidebar: React.FC = () => {
       label: 'Utilisateurs',
       icon: Users,
       badge: stats.totalUsers,
+      adminOnly: true,
     },
     {
       id: 'rapports',
@@ -67,13 +76,16 @@ export const Sidebar: React.FC = () => {
     },
   ];
 
+  // Filter based on active role
+  const menuItems = allMenuItems.filter((item) => !item.adminOnly || isAdmin);
+
   return (
     <>
       {/* Mobile Backdrop */}
       {sidebarOpen && (
         <div
           id="sidebar-mobile-backdrop"
-          className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 lg:hidden"
+          className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-40 lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
@@ -81,51 +93,43 @@ export const Sidebar: React.FC = () => {
       {/* Main Sidebar */}
       <aside
         id="app-sidebar"
-        className={`sidebar-custom fixed top-0 bottom-0 left-0 z-50 h-screen transition-all duration-300 flex flex-col p-4 border-r border-slate-800 ${
-          sidebarOpen
-            ? 'w-[260px] translate-x-0'
-            : '-translate-x-full lg:translate-x-0 lg:w-20'
+        className={`fixed top-0 bottom-0 left-0 z-50 h-screen transition-all duration-300 flex flex-col bg-[#0F172A] text-slate-100 border-r border-slate-800 shadow-xl select-none ${
+          sidebarOpen ? 'w-[260px] p-4' : '-translate-x-full lg:translate-x-0 lg:w-20 p-3'
         }`}
       >
         {/* Brand Header */}
-        <div className="flex items-center justify-between shrink-0 pb-4 border-b border-slate-800/80">
-          <div className="sidebar-brand p-0">
-            <div className="brand-mark shrink-0">
-              <ShieldCheck className="w-5 h-5 text-white" />
+        <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-800/80 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-[#1F4E79] border border-blue-400/30 flex items-center justify-center text-white font-bold tracking-tight shadow-xs shrink-0">
+              EM
             </div>
             {sidebarOpen && (
               <div className="min-w-0">
-                <strong className="block text-sm font-bold leading-tight truncate text-white">
-                  Enquêtes Terrain
-                </strong>
-                <p className="eyebrow text-[10px] text-emerald-400 font-semibold tracking-wider">
-                  COLLECTE & SYNC
-                </p>
+                <div className="flex items-center gap-1.5">
+                  <h1 className="font-bold text-sm text-white tracking-tight truncate">Enquêtes MG</h1>
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                </div>
+                <p className="text-[11px] text-slate-400 truncate">Système National Terrain</p>
               </div>
             )}
           </div>
-
-          {/* Close button on mobile */}
-          <button
-            id="sidebar-close-mobile-btn"
-            onClick={() => setSidebarOpen(false)}
-            className="p-1 rounded-md text-slate-400 hover:text-white lg:hidden cursor-pointer"
-            aria-label="Fermer le menu"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          {sidebarOpen && (
+            <button
+              id="sidebar-close-btn"
+              onClick={() => setSidebarOpen(false)}
+              className="p-1 rounded-lg text-slate-400 hover:text-white lg:hidden cursor-pointer"
+              aria-label="Fermer le menu"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          )}
         </div>
 
         {/* Navigation Menu */}
-        <nav
-          id="sidebar-nav"
-          className="nav-menu mt-6 flex-1 overflow-y-auto overflow-x-hidden space-y-1.5"
-          aria-label="Navigation principale"
-        >
+        <nav id="sidebar-nav" className="flex-1 overflow-y-auto space-y-1.5 pr-0.5">
           {menuItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
-
             return (
               <button
                 key={item.id}
@@ -134,22 +138,29 @@ export const Sidebar: React.FC = () => {
                   setActiveTab(item.id);
                   if (window.innerWidth < 1024) setSidebarOpen(false);
                 }}
-                className={`nav-item-custom w-full flex items-center ${
-                  sidebarOpen ? 'justify-between' : 'justify-center'
-                } ${isActive ? 'active' : ''}`}
+                className={`w-full flex items-center rounded-xl transition-all duration-150 cursor-pointer ${
+                  sidebarOpen ? 'px-3.5 py-2.5 justify-between' : 'p-2.5 justify-center'
+                } ${
+                  isActive
+                    ? 'bg-[#1F4E79] text-white font-semibold shadow-xs'
+                    : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
+                }`}
                 title={!sidebarOpen ? item.label : undefined}
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <Icon className="w-5 h-5 shrink-0" />
-                  {sidebarOpen && <span className="truncate">{item.label}</span>}
+                  <Icon
+                    className={`w-4 h-4 shrink-0 ${
+                      isActive ? 'text-white' : 'text-slate-400'
+                    }`}
+                  />
+                  {sidebarOpen && <span className="text-xs truncate">{item.label}</span>}
                 </div>
-
                 {sidebarOpen && item.badge !== undefined && (
                   <span
-                    className={`text-xs px-2 py-0.5 rounded-full font-mono font-bold shrink-0 ml-2 ${
+                    className={`px-2 py-0.5 text-[11px] rounded-full font-mono font-medium ${
                       isActive
-                        ? 'bg-emerald-500 text-white'
-                        : 'bg-slate-800 text-slate-300'
+                        ? 'bg-white/20 text-white'
+                        : 'bg-slate-800 text-slate-400'
                     }`}
                   >
                     {item.badge}
@@ -160,45 +171,39 @@ export const Sidebar: React.FC = () => {
           })}
         </nav>
 
-        {/* Live Supabase Connection Badge at Footer */}
-        {sidebarOpen ? (
-          <div className="mt-auto pt-3 border-t border-slate-800/80">
-            <div className="px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center gap-2.5">
-              <div className="relative flex items-center justify-center">
-                <span
-                  className={`w-2.5 h-2.5 rounded-full ${
-                    isSupabaseConnected ? 'bg-emerald-400' : 'bg-amber-400'
-                  }`}
-                />
-                {isSupabaseConnected && (
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping absolute inset-0 opacity-75" />
-                )}
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold text-slate-200 truncate">
-                    Supabase Cloud
-                  </span>
-                  <span className="text-[10px] font-mono text-emerald-400 font-bold">
-                    {isSupabaseConnected ? 'LIVE' : 'SYNC'}
-                  </span>
-                </div>
-                <p className="text-[10px] text-slate-400 truncate">
-                  PostgreSQL v15
+        {/* Sidebar Footer */}
+        <div className="pt-3 mt-2 border-t border-slate-800/80 shrink-0">
+          {sidebarOpen ? (
+            <div className="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-900/60 border border-slate-800 text-xs">
+              <div className="min-w-0">
+                <p className="font-semibold text-white text-xs truncate">
+                  {isAdmin ? 'Admin Central' : 'Enquêteur Terrain'}
                 </p>
+                <div className="flex items-center gap-1 text-[10px] text-slate-400">
+                  <Database className="w-3 h-3 text-emerald-400" />
+                  <span>Supabase Live</span>
+                </div>
               </div>
+              <button
+                type="button"
+                onClick={() => setIsAuthenticated(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition-colors cursor-pointer"
+                title="Se déconnecter"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
             </div>
-          </div>
-        ) : (
-          <div className="mt-auto pt-3 border-t border-slate-800/80 flex justify-center">
-            <div
-              className={`w-3 h-3 rounded-full ${
-                isSupabaseConnected ? 'bg-emerald-400' : 'bg-amber-400'
-              }`}
-              title="Supabase PostgreSQL"
-            />
-          </div>
-        )}
+          ) : (
+            <button
+              type="button"
+              onClick={() => setIsAuthenticated(false)}
+              className="w-full py-2 flex justify-center text-slate-400 hover:text-rose-400 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
+              title="Se déconnecter"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          )}
+        </div>
       </aside>
     </>
   );

@@ -13,6 +13,8 @@ import {
   AuthCredentials,
   AppNotification,
   AppSettings,
+  ToastItem,
+  UserRole,
   normalizeQuestionnaireStatus,
   normalizeQuestionType,
 } from '../types';
@@ -41,6 +43,20 @@ interface AppContextType {
   setIsAuthenticated: (val: boolean) => void;
   currentUser: User | null;
   setCurrentUser: (user: User | null) => void;
+  currentRole: UserRole;
+  setCurrentRole: (role: UserRole) => void;
+  isAdmin: boolean;
+  isEnqueteur: boolean;
+
+  // Toast Notifications System
+  toasts: ToastItem[];
+  showToast: (toast: {
+    type?: 'success' | 'error' | 'info' | 'warning';
+    title?: string;
+    message: string;
+    duration?: number;
+  }) => void;
+  dismissToast: (id: string) => void;
 
   // Supabase Connection Status
   isSupabaseConnected: boolean;
@@ -160,8 +176,10 @@ interface AppContextType {
     totalEnquetes: number;
     totalQuestionnaires: number;
     enquetesToday: number;
+    enquetesYesterday: number;
     nonSynchronisees: number;
     totalUsers: number;
+    doublonsDetectes: number;
   };
 }
 
@@ -180,6 +198,24 @@ function isMediaUrlOrData(str?: string | null): boolean {
     /\.(mp4|webm|mkv|avi|mov|mp3|wav|ogg|m4a|aac|flac|jpg|jpeg|png|gif|webp)(\?.*)?$/i.test(s)
   );
 }
+
+const isGenderVal = (v: string): boolean => {
+  if (!v) return false;
+  const s = v.trim().toLowerCase();
+  return (
+    s === 'féminin' ||
+    s === 'feminin' ||
+    s === 'masculin' ||
+    s === 'femme' ||
+    s === 'homme' ||
+    s === 'f' ||
+    s === 'm' ||
+    s.startsWith('f ') ||
+    s.startsWith('m ') ||
+    s.includes('féminin') ||
+    s.includes('masculin')
+  );
+};
 
 // Helper to format an Enquete item with extracted respondent fields
 function formatEnquete(raw: any): Enquete {
@@ -205,7 +241,7 @@ function formatEnquete(raw: any): Enquete {
   if (Array.isArray(raw.reponses)) {
     for (const rep of raw.reponses) {
       const qLib = (rep.questions?.libelle || rep.question_libelle || '').toLowerCase();
-      const val = rep.valeur || '';
+      const val = (rep.valeur || '').trim();
       const repType = rep.questions?.type || rep.type || '';
 
       if (
@@ -236,12 +272,23 @@ function formatEnquete(raw: any): Enquete {
         (val.startsWith('http') && (val.includes('audio') || val.includes('voice')))
       ) {
         item.audio_url = val;
+      } else if (qLib.includes('nom') && qLib.includes('prénom')) {
+        if (!isMediaUrlOrData(val) && !isGenderVal(val)) {
+          const parts = val.split(/\s+/);
+          if (parts.length > 1) {
+            item.nom = parts[0];
+            item.prenom = parts.slice(1).join(' ');
+          } else {
+            item.nom = val;
+          }
+        }
       } else if (qLib.includes('nom') && !qLib.includes('prénom')) {
-        if (!isMediaUrlOrData(val)) item.nom = val;
+        if (!isMediaUrlOrData(val) && !isGenderVal(val)) item.nom = val;
       } else if (qLib.includes('prénom')) {
-        if (!isMediaUrlOrData(val)) item.prenom = val;
-      } else if (qLib.includes('sexe')) {
-        item.sexe = val.includes('M') ? 'M' : val.includes('F') ? 'F' : val;
+        if (!isMediaUrlOrData(val) && !isGenderVal(val)) item.prenom = val;
+      } else if (qLib.includes('sexe') || qLib.includes('genre')) {
+        const sLower = val.toLowerCase();
+        item.sexe = sLower.includes('m') && !sLower.includes('f') ? 'M' : sLower.includes('f') ? 'F' : val;
       } else if (qLib.includes('âge') || qLib.includes('age')) {
         if (!isMediaUrlOrData(val)) item.age = val;
       } else if (qLib.includes('naissance')) {
@@ -254,7 +301,7 @@ function formatEnquete(raw: any): Enquete {
         if (!isMediaUrlOrData(val)) item.district = val;
       } else if (qLib.includes('commune')) {
         if (!isMediaUrlOrData(val)) item.commune = val;
-      } else if (qLib.includes('village')) {
+      } else if (qLib.includes('village') || qLib.includes('fokontany')) {
         if (!isMediaUrlOrData(val)) item.village = val;
       } else if (qLib.includes('observation')) {
         item.observations = val;
@@ -262,9 +309,20 @@ function formatEnquete(raw: any): Enquete {
     }
   }
 
-  // Sensible fallbacks if reponse question names differ: only pick genuine text values (never audio/video/media URLs)
+  // If sexe was not captured from questions, check if any response has gender value
+  if (!item.sexe && Array.isArray(raw.reponses)) {
+    for (const rep of raw.reponses) {
+      const v = (rep.valeur || '').trim();
+      if (isGenderVal(v)) {
+        item.sexe = v.toLowerCase().includes('f') ? 'F' : 'M';
+        break;
+      }
+    }
+  }
+
+  // Sensible fallbacks if reponse question names differ: only pick genuine text values (never audio/video/media URLs or gender words)
   const textAnswers = (raw.reponses || [])
-    .filter((r: any) => r.valeur && !isMediaUrlOrData(r.valeur))
+    .filter((r: any) => r.valeur && !isMediaUrlOrData(r.valeur) && !isGenderVal(r.valeur))
     .map((r: any) => r.valeur.trim());
 
   if (!item.nom && textAnswers.length > 0) {
@@ -277,6 +335,16 @@ function formatEnquete(raw: any): Enquete {
     item.nom = raw.code_unique || `Enquêté #${raw.id_enquete || item.id}`;
   }
 
+  // Double check: if item.prenom is accidentally a gender word, move it to item.sexe and clear prenom
+  if (item.prenom && isGenderVal(item.prenom)) {
+    if (!item.sexe) item.sexe = item.prenom.toLowerCase().includes('f') ? 'F' : 'M';
+    item.prenom = '';
+  }
+  if (item.nom && isGenderVal(item.nom)) {
+    if (!item.sexe) item.sexe = item.nom.toLowerCase().includes('f') ? 'F' : 'M';
+    item.nom = raw.code_unique || `Enquêté #${raw.id_enquete || item.id}`;
+  }
+
   return item;
 }
 
@@ -285,6 +353,52 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(true);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [activeRoleOverride, setActiveRoleOverride] = useState<UserRole | null>(null);
+  const [authCredentials, setAuthCredentials] = useState<AuthCredentials>(DEFAULT_AUTH_CREDENTIALS);
+  const [isCredentialsModalOpen, setIsCredentialsModalOpen] = useState(false);
+
+  // Role resolution
+  const currentRole: UserRole =
+    activeRoleOverride || currentUser?.role || (authCredentials?.role as UserRole) || 'ADMIN';
+  const isAdmin = currentRole === 'ADMIN';
+  const isEnqueteur = currentRole === 'ENQUETEUR';
+
+  const setCurrentRole = useCallback((role: UserRole) => {
+    setActiveRoleOverride(role);
+    if (currentUser) {
+      setCurrentUser({ ...currentUser, role });
+    }
+  }, [currentUser]);
+
+  // Toast Notifications
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const showToast = useCallback(
+    (toast: {
+      type?: 'success' | 'error' | 'info' | 'warning';
+      title?: string;
+      message: string;
+      duration?: number;
+    }) => {
+      const id = 'toast-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7);
+      const newToast: ToastItem = {
+        id,
+        type: toast.type || 'success',
+        title: toast.title,
+        message: toast.message,
+        duration: toast.duration,
+      };
+      setToasts((prev) => [...prev, newToast]);
+      setTimeout(() => {
+        setToasts((prev) => prev.filter((t) => t.id !== id));
+      }, toast.duration || 4000);
+    },
+    []
+  );
 
   const [isSupabaseConnected, setIsSupabaseConnected] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -317,9 +431,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     allowOfflineEdits: true,
     encryptionEnabled: true,
   });
-
-  const [authCredentials, setAuthCredentials] = useState<AuthCredentials>(DEFAULT_AUTH_CREDENTIALS);
-  const [isCredentialsModalOpen, setIsCredentialsModalOpen] = useState(false);
 
   // Search and Modal Selection States
   const [searchQuery, setSearchQuery] = useState('');
@@ -462,12 +573,49 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const toggleSidebar = () => setSidebarOpen((prev) => !prev);
 
   // Computed stats from real Supabase data
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const todayStr = now.toISOString().slice(0, 10);
+  const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  const yesterdayStr = yesterday.toISOString().slice(0, 10);
+
   const totalEnquetes = enquetes.length;
   const totalQuestionnaires = questionnaires.length;
-  const enquetesToday = enquetes.filter((e) => e.date_enquete?.startsWith(todayStr)).length;
+  const enquetesToday = enquetes.filter(
+    (e) => e.date_enquete?.startsWith(todayStr) || e.created_at?.startsWith(todayStr)
+  ).length;
+  const enquetesYesterday = enquetes.filter(
+    (e) => e.date_enquete?.startsWith(yesterdayStr) || e.created_at?.startsWith(yesterdayStr)
+  ).length;
   const nonSynchronisees = enquetes.filter((e) => e.sync_status !== 'SYNCHRONISEE').length;
   const totalUsers = users.length;
+
+  // Real duplicate detection algorithm matching data structure
+  let doublonsDetectes = 0;
+  const seenPhones = new Set<string>();
+  const seenNamesAndRegions = new Set<string>();
+  for (const e of enquetes) {
+    let isDuplicate = false;
+    const cleanPhone = (e.telephone || '').replace(/[^0-9]/g, '');
+    if (cleanPhone.length >= 8) {
+      if (seenPhones.has(cleanPhone)) {
+        isDuplicate = true;
+      } else {
+        seenPhones.add(cleanPhone);
+      }
+    }
+    const cleanName = `${(e.nom || '').trim().toLowerCase()} ${(e.prenom || '').trim().toLowerCase()}`;
+    if (cleanName.length > 3 && (e.nom || '').trim() && (e.prenom || '').trim()) {
+      const regKey = `${cleanName}_${(e.region || '').trim().toLowerCase()}`;
+      if (seenNamesAndRegions.has(regKey)) {
+        isDuplicate = true;
+      } else {
+        seenNamesAndRegions.add(regKey);
+      }
+    }
+    if (isDuplicate) {
+      doublonsDetectes++;
+    }
+  }
 
   // View Enquête details
   const viewEnqueteDetail = (enquete: Enquete) => {
@@ -735,9 +883,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       // 4. Refresh all state from Supabase to guarantee complete consistency
       await refreshAllData();
+      showToast({
+        type: 'success',
+        title: 'Enquête supprimée',
+        message: 'L’enquête a été retirée avec succès de la base de données.',
+      });
       return true;
     } catch (e) {
       console.error('deleteEnquete exception:', e);
+      showToast({
+        type: 'error',
+        title: 'Erreur de suppression',
+        message: 'Impossible de supprimer l’enquête. Veuillez réessayer.',
+      });
       return false;
     }
   };
@@ -780,9 +938,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       );
 
       await refreshAllData();
+      showToast({
+        type: 'success',
+        title: 'Suppression groupée effectuée',
+        message: `${ids.length} enquête(s) supprimée(s) avec succès.`,
+      });
       return true;
     } catch (e) {
-      console.error('Batch delete exception:', e);
+      console.error('deleteMultipleEnquetes exception:', e);
+      showToast({
+        type: 'error',
+        title: 'Erreur',
+        message: 'Échec de la suppression groupée.',
+      });
       return false;
     }
   };
@@ -807,9 +975,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (selectedEnquete?.id_enquete === numId) {
         setSelectedEnquete((prev) => (prev ? { ...prev, sync_status: 'SYNCHRONISEE' } : null));
       }
+      showToast({
+        type: 'success',
+        title: 'Synchronisation réussie',
+        message: 'L’enquête est désormais marquée synchronisée.',
+      });
       return true;
     } catch (e) {
       console.error('forceSyncEnquete exception:', e);
+      showToast({
+        type: 'error',
+        title: 'Échec de synchronisation',
+        message: 'Impossible de synchroniser avec le serveur.',
+      });
       return false;
     }
   };
@@ -821,8 +999,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         .update({ sync_status: 'SYNCHRONISEE', updated_at: new Date().toISOString() })
         .neq('sync_status', 'SYNCHRONISEE');
       await refreshAllData();
+      showToast({
+        type: 'success',
+        title: 'Synchronisation globale terminée',
+        message: 'Toutes les enquêtes en attente ont été synchronisées.',
+      });
     } catch (e) {
       console.error('retryAllSync exception:', e);
+      showToast({
+        type: 'error',
+        title: 'Erreur',
+        message: 'Échec de la synchronisation globale.',
+      });
     }
   };
 
@@ -1777,6 +1965,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setIsAuthenticated,
         currentUser,
         setCurrentUser,
+        currentRole,
+        setCurrentRole,
+        isAdmin,
+        isEnqueteur,
+        toasts,
+        showToast,
+        dismissToast,
 
         isSupabaseConnected,
         isLoading,
@@ -1848,8 +2043,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           totalEnquetes,
           totalQuestionnaires,
           enquetesToday,
+          enquetesYesterday,
           nonSynchronisees,
           totalUsers,
+          doublonsDetectes,
         },
       }}
     >

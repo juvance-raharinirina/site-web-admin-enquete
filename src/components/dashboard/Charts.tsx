@@ -33,19 +33,65 @@ export const Sparkline: React.FC<{ data: number[]; color: string }> = ({ data, c
 };
 
 export const RegionDonutChart: React.FC = () => {
-  const { setActiveTab, stats } = useApp();
+  const { setActiveTab, stats, enquetes } = useApp();
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
-  const total = stats.totalEnquetes || 2458;
+  const total = stats.totalEnquetes;
   const radius = 68;
   const strokeWidth = 24;
   const circumference = 2 * Math.PI * radius;
 
+  // Real region aggregation based on actual enquetes data structure
+  const regionStats = React.useMemo(() => {
+    const regionColors: Record<string, string> = {
+      'Analamanga': '#10b981',
+      'Atsimo-Andrefana': '#0ea5e9',
+      'Atsinanana': '#6366f1',
+      'Vakinankaratra': '#f59e0b',
+      'Boeny': '#ec4899',
+      'Menabe': '#8b5cf6',
+      'Diana': '#14b8a6',
+      'Sava': '#f43f5e',
+      'Itasy': '#84cc16',
+      'Haute Matsiatra': '#06b6d4',
+      'Non spécifié': '#94a3b8',
+    };
+    const defaultColors = ['#10b981', '#0ea5e9', '#6366f1', '#f59e0b', '#ec4899', '#8b5cf6', '#14b8a6', '#f43f5e', '#84cc16', '#06b6d4'];
+
+    if (enquetes.length === 0) {
+      return regionStatsData.map((item) => ({
+        ...item,
+        count: 0,
+        percentage: 0,
+      }));
+    }
+
+    const counts: Record<string, number> = {};
+    enquetes.forEach((e) => {
+      const reg = (e.region || '').trim() || 'Non spécifié';
+      counts[reg] = (counts[reg] || 0) + 1;
+    });
+
+    const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+    return entries.map(([name, count], index) => {
+      const percentage = total > 0 ? Math.round((count / total) * 100) : 0;
+      const color = regionColors[name] || defaultColors[index % defaultColors.length];
+      return {
+        region: name,
+        name,
+        count,
+        total: count,
+        percentage,
+        color,
+      };
+    });
+  }, [enquetes, total]);
+
   let cumulativeAngle = -90; // Start at top
 
-  // Precompute segments
-  const segments = regionStatsData.map((item, idx) => {
-    const fraction = item.count / 2458; // original baseline ratio
+  // Precompute segments dynamically
+  const segments = regionStats.map((item, idx) => {
+    const fraction = total > 0 ? item.count / total : 0;
     const strokeDasharray = `${circumference * fraction} ${circumference * (1 - fraction)}`;
     const rotation = cumulativeAngle;
     cumulativeAngle += fraction * 360;
@@ -61,7 +107,12 @@ export const RegionDonutChart: React.FC = () => {
   return (
     <div className="bg-white rounded-xl p-6 border border-stone-200 shadow-xs flex flex-col justify-between h-full">
       <div>
-        <h3 className="font-serif font-bold text-stone-900 text-lg mb-6 tracking-tight">Enquêtes par région</h3>
+        <div className="flex items-center justify-between mb-6">
+          <h3 className="font-serif font-bold text-stone-900 text-lg tracking-tight">Enquêtes par région</h3>
+          <span className="text-[11px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-semibold">
+            {regionStats.length} zone{regionStats.length > 1 ? 's' : ''}
+          </span>
+        </div>
 
         <div className="flex flex-col sm:flex-row items-center gap-6">
           {/* Donut SVG */}
@@ -75,7 +126,7 @@ export const RegionDonutChart: React.FC = () => {
                 stroke="#F4F4F1"
                 strokeWidth={strokeWidth}
               />
-              {segments.map(seg => (
+              {total > 0 && segments.map((seg) => (
                 <circle
                   key={seg.name}
                   cx="90"
@@ -97,17 +148,17 @@ export const RegionDonutChart: React.FC = () => {
             {/* Center text */}
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
               <span className="text-2xl font-serif font-bold text-stone-900 tracking-tight">
-                {hoveredIdx !== null ? regionStatsData[hoveredIdx].count.toLocaleString('fr-FR') : total.toLocaleString('fr-FR')}
+                {hoveredIdx !== null ? regionStats[hoveredIdx]?.count.toLocaleString('fr-FR') : total.toLocaleString('fr-FR')}
               </span>
-              <span className="text-[11px] font-mono text-stone-400 uppercase tracking-wider">
-                {hoveredIdx !== null ? regionStatsData[hoveredIdx].name : 'Total'}
+              <span className="text-[11px] font-mono text-stone-400 uppercase tracking-wider truncate max-w-[120px] text-center px-1">
+                {hoveredIdx !== null ? regionStats[hoveredIdx]?.name : 'Total'}
               </span>
             </div>
           </div>
 
           {/* Right Legend */}
-          <div className="flex-1 space-y-2.5 w-full">
-            {regionStatsData.map((item, idx) => (
+          <div className="flex-1 space-y-2.5 w-full max-h-52 overflow-y-auto pr-1">
+            {regionStats.map((item, idx) => (
               <div
                 key={item.name}
                 onMouseEnter={() => setHoveredIdx(idx)}
@@ -116,14 +167,14 @@ export const RegionDonutChart: React.FC = () => {
                   hoveredIdx === idx ? 'bg-stone-50 font-semibold' : ''
                 }`}
               >
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 min-w-0">
                   <span
                     className="w-2.5 h-2.5 rounded-full shrink-0"
                     style={{ backgroundColor: item.color }}
                   />
-                  <span className="text-stone-700">{item.name}</span>
+                  <span className="text-stone-700 truncate">{item.name}</span>
                 </div>
-                <div className="flex items-center gap-1.5 font-mono">
+                <div className="flex items-center gap-1.5 font-mono shrink-0 ml-2">
                   <span className="font-bold text-stone-900">{item.count}</span>
                   <span className="text-stone-400 text-xs">({item.percentage}%)</span>
                 </div>
@@ -147,18 +198,57 @@ export const RegionDonutChart: React.FC = () => {
 };
 
 export const EvolutionLineChart: React.FC = () => {
+  const { enquetes } = useApp();
   const [timeframe, setTimeframe] = useState<'7j' | '30j' | '90j'>('7j');
-  const [hoveredPoint, setHoveredPoint] = useState<{ day: string; count: number; x: number; y: number } | null>(
-    { day: '10/05', count: 320, x: 235, y: 55 }
-  );
+  const [hoveredPoint, setHoveredPoint] = useState<{ day: string; count: number; x: number; y: number } | null>(null);
 
-  const data = evolutionDaysData;
+  // Compute real evolution data from actual enquetes according to selected timeframe
+  const data = React.useMemo(() => {
+    const numPoints = 7;
+    const now = new Date();
+    const daysBack = timeframe === '7j' ? 7 : timeframe === '30j' ? 30 : 90;
+    const pointsList: { day: string; count: number; dateIso: string }[] = [];
+
+    for (let i = numPoints - 1; i >= 0; i--) {
+      const stepDays = Math.round((i * (daysBack - 1)) / (numPoints - 1));
+      const targetDate = new Date(now.getTime() - stepDays * 24 * 60 * 60 * 1000);
+      const dayStr = String(targetDate.getDate()).padStart(2, '0');
+      const monthStr = String(targetDate.getMonth() + 1).padStart(2, '0');
+      const isoStr = targetDate.toISOString().slice(0, 10);
+      const label = `${dayStr}/${monthStr}`;
+
+      // In a multi-day range (for 30j and 90j), calculate surveys within the window
+      let count = 0;
+      if (timeframe === '7j') {
+        count = enquetes.filter(
+          (e) => e.date_enquete?.startsWith(isoStr) || e.created_at?.startsWith(isoStr)
+        ).length;
+      } else {
+        const windowSizeDays = Math.max(1, Math.round(daysBack / numPoints));
+        const windowStart = new Date(targetDate.getTime() - (windowSizeDays - 1) * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+        count = enquetes.filter((e) => {
+          const d = e.date_enquete || e.created_at?.slice(0, 10) || '';
+          return d >= windowStart && d <= isoStr;
+        }).length;
+      }
+
+      pointsList.push({
+        day: label,
+        count,
+        dateIso: isoStr,
+      });
+    }
+
+    return pointsList;
+  }, [enquetes, timeframe]);
+
   const width = 480;
   const height = 180;
   const paddingX = 35;
   const paddingY = 25;
 
-  const maxVal = 400;
+  const maxCount = Math.max(...data.map((d) => d.count), 0);
+  const maxVal = Math.max(Math.ceil((maxCount * 1.3) / 5) * 5, 5);
 
   const points = data.map((d, i) => {
     const x = paddingX + (i / (data.length - 1)) * (width - paddingX * 2);
@@ -179,14 +269,25 @@ export const EvolutionLineChart: React.FC = () => {
 
   const areaD = `${pathD} L ${points[points.length - 1].x} ${height - paddingY} L ${points[0].x} ${height - paddingY} Z`;
 
+  const gridSteps = [
+    0,
+    Math.round(maxVal * 0.25),
+    Math.round(maxVal * 0.5),
+    Math.round(maxVal * 0.75),
+    maxVal,
+  ];
+
   return (
     <div className="bg-white rounded-xl p-6 border border-stone-200 shadow-xs flex flex-col justify-between h-full relative">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="font-serif font-bold text-stone-900 text-lg tracking-tight">Évolution des enquêtes</h3>
+        <div>
+          <h3 className="font-serif font-bold text-stone-900 text-lg tracking-tight">Évolution des enquêtes</h3>
+          <p className="text-[11px] text-stone-500 font-mono">Volume réel collecté par date</p>
+        </div>
         <div className="relative">
           <select
             value={timeframe}
-            onChange={e => setTimeframe(e.target.value as any)}
+            onChange={(e) => setTimeframe(e.target.value as any)}
             className="text-xs bg-stone-50 border border-stone-300 hover:border-stone-400 text-stone-800 py-1.5 pl-3 pr-7 rounded-md appearance-none font-medium focus:outline-hidden cursor-pointer"
           >
             <option value="7j">7 derniers jours</option>
@@ -210,7 +311,7 @@ export const EvolutionLineChart: React.FC = () => {
           </defs>
 
           {/* Grid lines */}
-          {[0, 100, 200, 300, 400].map(val => {
+          {gridSteps.map((val) => {
             const y = height - paddingY - (val / maxVal) * (height - paddingY * 2);
             return (
               <g key={val}>
@@ -253,12 +354,13 @@ export const EvolutionLineChart: React.FC = () => {
               <circle
                 cx={p.x}
                 cy={p.y}
-                r="4"
+                r="4.5"
                 fill="#1C1917"
                 stroke="#FFFFFF"
                 strokeWidth="2"
                 className="cursor-pointer transition-transform hover:scale-150"
                 onMouseEnter={() => setHoveredPoint(p)}
+                onMouseLeave={() => setHoveredPoint(null)}
               />
               {/* X Axis Label */}
               <text
@@ -276,7 +378,7 @@ export const EvolutionLineChart: React.FC = () => {
         {/* Floating Tooltip Card */}
         {hoveredPoint && (
           <div
-            className="absolute -top-1 bg-stone-900 text-stone-100 border border-stone-800 px-3 py-1.5 rounded-md shadow-lg pointer-events-none text-xs flex items-center gap-1.5 transform -translate-x-1/2 transition-all duration-150 font-mono"
+            className="absolute -top-1 bg-stone-900 text-stone-100 border border-stone-800 px-3 py-1.5 rounded-md shadow-lg pointer-events-none text-xs flex items-center gap-1.5 transform -translate-x-1/2 transition-all duration-150 font-mono z-10"
             style={{
               left: `${(hoveredPoint.x / width) * 100}%`,
               top: `${(hoveredPoint.y / height) * 75}%`,
@@ -284,13 +386,14 @@ export const EvolutionLineChart: React.FC = () => {
           >
             <span className="font-semibold">{hoveredPoint.day}</span>
             <span className="text-stone-500">•</span>
-            <span className="text-amber-300 font-bold">{hoveredPoint.count} enquêtes</span>
+            <span className="text-emerald-400 font-bold">{hoveredPoint.count} enquête{hoveredPoint.count > 1 ? 's' : ''}</span>
           </div>
         )}
       </div>
 
-      <div className="mt-2 text-right">
-        <span className="text-[11px] text-stone-400 font-serif italic">Mise à jour en direct</span>
+      <div className="mt-2 flex items-center justify-between text-[11px] text-stone-400">
+        <span className="font-mono">Total période : {data.reduce((s, d) => s + d.count, 0)} fiches</span>
+        <span className="font-serif italic">Synchronisation continue</span>
       </div>
     </div>
   );

@@ -332,10 +332,10 @@ export const SettingsView: React.FC = () => {
           <div>
             <div className="flex items-center gap-2">
               <Database className="w-5 h-5 text-stone-700" />
-              <h3 className="font-serif font-bold text-stone-900 text-sm">Réinitialisation des données</h3>
+              <h3 className="font-serif font-bold text-stone-900 text-sm">Réinitialisation des données locales</h3>
             </div>
             <p className="text-xs text-stone-500 font-serif italic mt-1">
-              Rétablit les 10 enquêtes, 5 enquêteurs, logs et doublons initiaux de démonstration Madagascar.
+              Rétablit les fiches d'enquêtes, enquêteurs et questionnaires de référence pour Madagascar.
             </p>
           </div>
           <button
@@ -343,14 +343,14 @@ export const SettingsView: React.FC = () => {
             onClick={() => setShowResetModal(true)}
             className="px-4 py-2 bg-stone-100 hover:bg-rose-50 text-rose-800 border border-stone-300 rounded-lg text-xs font-medium transition-colors cursor-pointer"
           >
-            Réinitialiser jeu démo
+            Réinitialiser les données
           </button>
         </div>
 
         {resetSuccess && (
           <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-medium flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>Données de démonstration réinitialisées avec succès.</span>
+            <span>Données de référence réinitialisées avec succès.</span>
           </div>
         )}
 
@@ -376,10 +376,10 @@ export const SettingsView: React.FC = () => {
               </div>
               <div>
                 <h3 className="text-base font-serif font-bold text-stone-900">
-                  Réinitialiser les données de démonstration ?
+                  Réinitialiser les données locales ?
                 </h3>
                 <p className="text-xs text-stone-500 mt-1 leading-relaxed">
-                  Cette action rétablira les données initiales de test pour Madagascar (enquêtes, utilisateurs, questionnaires).
+                  Cette action rétablira les données de référence pour Madagascar (enquêtes, utilisateurs, questionnaires).
                 </p>
               </div>
             </div>

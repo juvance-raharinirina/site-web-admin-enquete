@@ -275,6 +275,14 @@ export interface AppNotification {
   linkTab?: NavTab;
 }
 
+export interface ToastItem {
+  id: string;
+  type: 'success' | 'error' | 'info' | 'warning';
+  title?: string;
+  message: string;
+  duration?: number;
+}
+
 export interface AppSettings {
   autoSyncIntervalMinutes: number;
   requireGps: boolean;

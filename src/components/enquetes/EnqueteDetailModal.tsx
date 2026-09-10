@@ -47,9 +47,10 @@ export const EnqueteDetailModal: React.FC = () => {
     openEditEnquete,
     deleteEnquete,
     forceSyncEnquete,
+    isAdmin,
   } = useApp();
 
-  const [activeTab, setActiveTab] = useState<'reponses' | 'identite' | 'enqueteur'>('reponses');
+  const [activeTab, setActiveTab] = useState<'reponses' | 'enqueteur'>('reponses');
   const [copiedId, setCopiedId] = useState(false);
   const [copiedAnswerIdx, setCopiedAnswerIdx] = useState<number | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
@@ -241,6 +242,56 @@ export const EnqueteDetailModal: React.FC = () => {
     setTimeout(() => setCopiedAnswerIdx(null), 2000);
   };
 
+  const isGenderWord = (str?: string): boolean => {
+    if (!str) return false;
+    const s = str.trim().toLowerCase();
+    return (
+      s === 'féminin' ||
+      s === 'feminin' ||
+      s === 'masculin' ||
+      s === 'femme' ||
+      s === 'homme' ||
+      s === 'f' ||
+      s === 'm' ||
+      s.startsWith('f ') ||
+      s.startsWith('m ') ||
+      s.includes('féminin') ||
+      s.includes('masculin')
+    );
+  };
+
+  // Clearly separated respondent identity without conflating Nom, Prénom, and Sexe
+  const respondentNom = useMemo(() => {
+    if (!selectedEnquete) return '—';
+    if (selectedEnquete.nom && !isGenderWord(selectedEnquete.nom)) {
+      return selectedEnquete.nom;
+    }
+    return selectedEnquete.nom || '—';
+  }, [selectedEnquete]);
+
+  const respondentPrenom = useMemo(() => {
+    if (!selectedEnquete) return '—';
+    if (selectedEnquete.prenom && !isGenderWord(selectedEnquete.prenom)) {
+      return selectedEnquete.prenom;
+    }
+    return '—';
+  }, [selectedEnquete]);
+
+  const respondentSexe = useMemo(() => {
+    if (!selectedEnquete) return 'Non renseigné';
+    let s = selectedEnquete.sexe || '';
+    if (!s && isGenderWord(selectedEnquete.prenom)) {
+      s = selectedEnquete.prenom;
+    }
+    if (!s && isGenderWord(selectedEnquete.nom)) {
+      s = selectedEnquete.nom;
+    }
+    const sLow = s.toLowerCase();
+    if (sLow.includes('f') || sLow.includes('fem')) return 'Féminin';
+    if (sLow.includes('m') || sLow.includes('hom')) return 'Masculin';
+    return s || 'Non renseigné';
+  }, [selectedEnquete]);
+
   const handleSync = async () => {
     if (!selectedEnquete) return;
     setIsSyncing(true);
@@ -280,14 +331,14 @@ export const EnqueteDetailModal: React.FC = () => {
             Number(r.id_question) === Number(q.id_question)
         );
 
-        let val = foundRep?.valeur || foundRep?.options?.libelle || '';
+        let val = (foundRep?.valeur || foundRep?.options?.libelle || '').trim();
         const qTitle = (q.texte || q.libelle || '').toLowerCase();
 
         // If no explicit value, fallback to respondent fields
         if (!val || val.trim() === '') {
-          if (qTitle.includes('nom') && !qTitle.includes('prénom')) val = selectedEnquete.nom || '';
-          else if (qTitle.includes('prénom')) val = selectedEnquete.prenom || '';
-          else if (qTitle.includes('sexe')) val = selectedEnquete.sexe === 'M' ? 'Masculin (M)' : selectedEnquete.sexe === 'F' ? 'Féminin (F)' : (selectedEnquete.sexe || '');
+          if (qTitle.includes('nom') && !qTitle.includes('prénom')) val = respondentNom !== '—' ? respondentNom : '';
+          else if (qTitle.includes('prénom')) val = respondentPrenom !== '—' ? respondentPrenom : '';
+          else if (qTitle.includes('sexe') || qTitle.includes('genre')) val = respondentSexe;
           else if (qTitle.includes('âge') || qTitle.includes('age')) val = selectedEnquete.age ? `${selectedEnquete.age} ans` : '';
           else if (qTitle.includes('date') && qTitle.includes('naissance')) val = selectedEnquete.date_naissance || '';
           else if (qTitle.includes('téléphone') || qTitle.includes('telephone')) val = selectedEnquete.telephone || '';
@@ -299,6 +350,11 @@ export const EnqueteDetailModal: React.FC = () => {
           else if (q.type === 'Photo' && selectedEnquete.photo_url) val = selectedEnquete.photo_url;
           else if (q.type === 'Audio' && selectedEnquete.audio_url) val = selectedEnquete.audio_url;
           else if (q.type === 'Video' && selectedEnquete.video_url) val = selectedEnquete.video_url;
+        }
+
+        // Clean gender answers if question asks for Sexe
+        if ((qTitle.includes('sexe') || qTitle.includes('genre')) && (val === 'M' || val === 'F')) {
+          val = val === 'M' ? 'Masculin' : 'Féminin';
         }
 
         const repType = q.type || foundRep?.questions?.type || foundRep?.type || 'Texte';
@@ -328,26 +384,31 @@ export const EnqueteDetailModal: React.FC = () => {
     if (existingReponses.length > 0) {
       return existingReponses.map((r, idx) => {
         const rawLibelle = r.question_libelle || r.questions?.libelle || `Question ${idx + 1}`;
+        let v = (r.valeur || r.options?.libelle || '').trim();
+        const qTitle = (r.questions?.libelle || r.question_libelle || '').toLowerCase();
+        if ((qTitle.includes('sexe') || qTitle.includes('genre')) && (v === 'M' || v === 'F')) {
+          v = v === 'M' ? 'Masculin' : 'Féminin';
+        }
         return {
           ...r,
           id_question: r.id_question || idx + 1,
           question_libelle: cleanQuestionLibelle(rawLibelle),
           type: r.type || r.questions?.type || 'Texte',
-          valeur: r.valeur || r.options?.libelle || '',
+          valeur: v,
         };
       });
     }
 
-    // Default demographic questions
+    // Default demographic questions - distinct and separate
     return [
-      { id_reponse: 1, id_enquete: selectedEnquete.id, id_question: 1, question_libelle: 'Nom de famille', valeur: selectedEnquete.nom || '', type: 'Texte' },
-      { id_reponse: 2, id_enquete: selectedEnquete.id, id_question: 2, question_libelle: 'Prénom', valeur: selectedEnquete.prenom || '', type: 'Texte' },
-      { id_reponse: 3, id_enquete: selectedEnquete.id, id_question: 3, question_libelle: 'Sexe', valeur: selectedEnquete.sexe === 'M' ? 'Masculin (M)' : selectedEnquete.sexe === 'F' ? 'Féminin (F)' : (selectedEnquete.sexe || 'Féminin'), type: 'Choix unique' },
+      { id_reponse: 1, id_enquete: selectedEnquete.id, id_question: 1, question_libelle: 'Nom de famille', valeur: respondentNom !== '—' ? respondentNom : '', type: 'Texte' },
+      { id_reponse: 2, id_enquete: selectedEnquete.id, id_question: 2, question_libelle: 'Prénom', valeur: respondentPrenom !== '—' ? respondentPrenom : '', type: 'Texte' },
+      { id_reponse: 3, id_enquete: selectedEnquete.id, id_question: 3, question_libelle: 'Genre / Sexe', valeur: respondentSexe, type: 'Choix unique' },
       { id_reponse: 4, id_enquete: selectedEnquete.id, id_question: 4, question_libelle: 'Âge', valeur: selectedEnquete.age ? `${selectedEnquete.age} ans` : '', type: 'Nombre' },
       { id_reponse: 5, id_enquete: selectedEnquete.id, id_question: 5, question_libelle: 'Région', valeur: selectedEnquete.region || '', type: 'Texte' },
       { id_reponse: 6, id_enquete: selectedEnquete.id, id_question: 6, question_libelle: 'Commune', valeur: selectedEnquete.commune || '', type: 'Texte' },
     ];
-  }, [selectedEnquete, matchedQuestionnaire]);
+  }, [selectedEnquete, matchedQuestionnaire, respondentNom, respondentPrenom, respondentSexe]);
 
   const formatSeconds = (sec: number) => {
     const mins = Math.floor(sec / 60);
@@ -428,9 +489,11 @@ export const EnqueteDetailModal: React.FC = () => {
 
                 <p className="text-xs text-stone-500 truncate mt-0.5 font-serif">
                   <span className="font-bold text-stone-800">
-                    {selectedEnquete.nom || 'Enquêté'} {selectedEnquete.prenom || ''}
+                    {respondentNom !== '—' ? respondentNom : ''}
+                    {respondentPrenom !== '—' ? ` ${respondentPrenom}` : ''}
+                    {respondentNom === '—' && respondentPrenom === '—' ? 'Enquêté' : ''}
                   </span>
-                  {selectedEnquete.sexe ? ` • ${selectedEnquete.sexe === 'M' ? 'Homme' : 'Femme'}` : ''}
+                  {respondentSexe !== 'Non renseigné' ? ` • ${respondentSexe}` : ''}
                   {selectedEnquete.age ? ` • ${selectedEnquete.age} ans` : ''}
                   {(selectedEnquete.commune || selectedEnquete.region)
                     ? ` • ${[selectedEnquete.commune, selectedEnquete.region].filter(Boolean).join(', ')}`
@@ -487,19 +550,6 @@ export const EnqueteDetailModal: React.FC = () => {
                 <span className="text-[10px] font-mono bg-stone-100 text-stone-700 px-1.5 py-0.5 rounded-full">
                   {allResponses.length}
                 </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab('identite')}
-                className={`py-2.5 px-3 text-xs sm:text-sm font-serif font-semibold border-b-2 transition-colors cursor-pointer flex items-center gap-2 ${
-                  activeTab === 'identite'
-                    ? 'border-stone-900 text-stone-900'
-                    : 'border-transparent text-stone-500 hover:text-stone-800'
-                }`}
-              >
-                <User className="w-4 h-4" />
-                <span>Identité & Localisation</span>
               </button>
 
               <button
@@ -574,10 +624,10 @@ export const EnqueteDetailModal: React.FC = () => {
                       </h4>
                     </div>
 
-                    {/* Clean & Distinct Questions & Answers List (Without background card or border) */}
-                    <div className="divide-y divide-stone-100">
+                    {/* Grille épurée identique à Identité & Localisation sans labels TEXTE, CHOIX_UNIQUE */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-5 gap-x-8">
                       {allResponses.length === 0 ? (
-                        <div className="py-12 text-center text-stone-400 font-serif italic">
+                        <div className="sm:col-span-2 py-12 text-center text-stone-400 font-serif italic">
                           Aucune donnée enregistrée pour cette enquête.
                         </div>
                       ) : (
@@ -621,122 +671,92 @@ export const EnqueteDetailModal: React.FC = () => {
                             !isPhoto &&
                             (val.startsWith('http://') || val.startsWith('https://'));
 
-                          const isSelect =
-                            typeUpper === 'CHOIX_UNIQUE' ||
-                            typeUpper === 'CHOIX_MULTIPLE' ||
-                            item.type === 'Choix unique' ||
-                            item.type === 'Choix multiple' ||
-                            qLib.includes('sexe') ||
-                            qLib.includes('statut');
+                          const isFullWidth = isAudio || isVideo || isPhoto || val.length > 75;
 
                           return (
                             <div
                               key={`${item.id_question}-${index}`}
-                              className="py-3.5 first:pt-1 last:pb-2 space-y-1 group"
+                              className={`space-y-1 group ${isFullWidth ? 'sm:col-span-2' : ''}`}
                             >
-                              {/* Header: Q1 • Question Label in bold + Type & Copy */}
-                              <div className="flex items-center justify-between gap-3">
-                                <div className="flex items-center gap-2 min-w-0">
-                                  <span className="font-mono text-xs font-bold text-emerald-700 shrink-0">
-                                    Q{index + 1}
-                                  </span>
-                                  <span className="text-stone-300">•</span>
-                                  <h4 className="text-xs font-mono font-bold text-stone-500 uppercase tracking-wider truncate">
-                                    {item.question_libelle}
-                                  </h4>
-                                </div>
-
-                                <div className="flex items-center gap-1.5 shrink-0">
-                                  {item.type && (
-                                    <span className="text-[10px] font-mono uppercase tracking-wider text-stone-400">
-                                      {item.type}
-                                    </span>
-                                  )}
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[11px] font-serif font-medium text-stone-400 uppercase tracking-wider block truncate">
+                                  {item.question_libelle}
+                                </span>
+                                {val && !isPhoto && !isVideo && !isAudio && (
                                   <button
                                     type="button"
                                     onClick={() => handleCopyText(item.valeur, index)}
-                                    className="p-1 text-stone-400 hover:text-stone-700 rounded-md transition-colors cursor-pointer"
-                                    title="Copier la valeur"
+                                    className="p-0.5 text-stone-300 hover:text-stone-700 transition-colors opacity-0 group-hover:opacity-100 cursor-pointer"
+                                    title="Copier la réponse"
                                   >
                                     {copiedAnswerIdx === index ? (
-                                      <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                      <Check className="w-3 h-3 text-emerald-600" />
                                     ) : (
-                                      <Copy className="w-3.5 h-3.5" />
+                                      <Copy className="w-3 h-3" />
                                     )}
                                   </button>
-                                </div>
+                                )}
                               </div>
 
-                              {/* Answer / Response Value: Highly distinct display typography */}
-                              <div className="pt-0.5">
+                              {/* Affichage de la réponse sans tag de type (TEXTE, CHOIX_UNIQUE, etc.) */}
+                              <div>
                                 {isPhoto ? (
-                                  /* Photo View */
-                                  <div className="space-y-1.5 pt-1">
-                                    <div className="relative group rounded-lg overflow-hidden bg-stone-100 max-w-sm">
+                                  <div className="mt-1 flex items-start gap-4">
+                                    <div
+                                      onClick={() => setPreviewPhotoUrl(item.media_url || item.valeur)}
+                                      className="relative group/img cursor-pointer overflow-hidden rounded-xl border border-stone-200 bg-stone-100 w-36 h-36 shrink-0"
+                                    >
                                       <img
                                         src={item.media_url || item.valeur}
                                         alt={item.question_libelle}
-                                        className="w-full h-44 object-cover group-hover:scale-105 transition-transform duration-300"
+                                        className="w-full h-full object-cover transition-transform duration-300 group-hover/img:scale-105"
                                         referrerPolicy="no-referrer"
                                       />
-                                      <div className="absolute inset-0 bg-stone-950/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                                        <button
-                                          type="button"
-                                          onClick={() => setPreviewPhotoUrl(item.media_url || item.valeur)}
-                                          className="p-2 bg-white/90 hover:bg-white text-stone-900 rounded-full shadow-lg transition-transform hover:scale-110 cursor-pointer"
-                                          title="Agrandir l'image"
-                                        >
-                                          <ZoomIn className="w-4 h-4" />
-                                        </button>
-                                        <a
-                                          href={item.media_url || item.valeur}
-                                          target="_blank"
-                                          rel="noreferrer"
-                                          download
-                                          className="p-2 bg-white/90 hover:bg-white text-stone-900 rounded-full shadow-lg transition-transform hover:scale-110 cursor-pointer"
-                                          title="Ouvrir dans un nouvel onglet"
-                                        >
-                                          <Download className="w-4 h-4" />
-                                        </a>
+                                      <div className="absolute inset-0 bg-black/30 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center">
+                                        <ZoomIn className="w-5 h-5 text-white" />
                                       </div>
                                     </div>
-                                    <p className="text-[11px] text-stone-500 font-serif italic">
-                                      Cliché photo capturé sur le terrain.
-                                    </p>
+                                    <div className="space-y-1 text-xs text-stone-500 pt-1">
+                                      <p className="font-serif font-semibold text-stone-800">Photographie de preuve</p>
+                                      <p className="text-[11px] text-stone-400">Cliquez pour agrandir l'image</p>
+                                      <a
+                                        href={item.media_url || item.valeur}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        download="photo_enquete.jpg"
+                                        className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-emerald-700 hover:underline pt-1"
+                                      >
+                                        <Download className="w-3.5 h-3.5" />
+                                        <span>Télécharger</span>
+                                      </a>
+                                    </div>
                                   </div>
                                 ) : isAudio ? (
-                                  /* Audio Player */
-                                  <div className="p-3 bg-stone-50 rounded-lg space-y-2 max-w-md mt-1">
+                                  <div className="mt-1 p-3.5 bg-stone-50/80 rounded-xl border border-stone-200/70 space-y-2 max-w-lg">
                                     <div className="flex items-center justify-between gap-3">
-                                      <div className="flex items-center gap-2.5">
-                                        <button
-                                          type="button"
-                                          onClick={() => handleToggleAudio(item.media_url || item.valeur)}
-                                          className="w-8 h-8 rounded-full bg-stone-900 hover:bg-stone-800 text-white flex items-center justify-center shadow-xs transition-transform active:scale-95 cursor-pointer"
-                                          title={isPlayingAudio && activeAudioUrl === (item.media_url || item.valeur) ? 'Mettre en pause' : 'Écouter l’enregistrement'}
-                                        >
-                                          {isPlayingAudio && activeAudioUrl === (item.media_url || item.valeur) ? (
-                                            <Pause className="w-4 h-4" />
-                                          ) : (
-                                            <Play className="w-4 h-4 ml-0.5" />
-                                          )}
-                                        </button>
-                                        <div>
-                                          <p className="text-xs font-serif font-bold text-stone-900 truncate max-w-[200px]" title={item.valeur.startsWith('data:') ? 'Enregistrement vocal' : item.valeur}>
-                                            {item.valeur.startsWith('data:audio')
-                                              ? '🎙️ Enregistrement vocal (Supabase)'
-                                              : item.valeur.startsWith('http')
-                                              ? '🎙️ Note vocale (Cloud Storage)'
-                                              : '🎙️ Enregistrement audio'}
-                                          </p>
-                                          <p className="text-[10px] font-mono text-stone-500">
-                                            {formatSeconds(audioCurrentTime)} / {formatSeconds(totalAudioDuration)} • Audio
-                                          </p>
-                                        </div>
-                                      </div>
-
+                                      <button
+                                        type="button"
+                                        onClick={() => handleToggleAudio(item.media_url || item.valeur)}
+                                        className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition-colors cursor-pointer ${
+                                          isPlayingAudio && activeAudioUrl === (item.media_url || item.valeur)
+                                            ? 'bg-rose-600 text-white'
+                                            : 'bg-stone-900 text-white hover:bg-stone-800'
+                                        }`}
+                                      >
+                                        {isPlayingAudio && activeAudioUrl === (item.media_url || item.valeur) ? (
+                                          <>
+                                            <Pause className="w-3.5 h-3.5" />
+                                            <span>Arrêter</span>
+                                          </>
+                                        ) : (
+                                          <>
+                                            <Play className="w-3.5 h-3.5" />
+                                            <span>Écouter l'enregistrement</span>
+                                          </>
+                                        )}
+                                      </button>
                                       <div className="flex items-center gap-2">
-                                        {(item.media_url || item.valeur.startsWith('http') || item.valeur.startsWith('data:audio')) && (
+                                        {(item.media_url || item.valeur) && (
                                           <a
                                             href={item.media_url || item.valeur}
                                             download="enregistrement_vocal.webm"
@@ -756,8 +776,6 @@ export const EnqueteDetailModal: React.FC = () => {
                                         <Volume2 className="w-4 h-4 text-stone-500" />
                                       </div>
                                     </div>
-
-                                    {/* Animated waveform / progress bar */}
                                     <div className="relative w-full h-1.5 bg-stone-200 rounded-full overflow-hidden">
                                       <div
                                         className="h-full bg-stone-900 transition-all duration-300 ease-linear rounded-full"
@@ -768,8 +786,7 @@ export const EnqueteDetailModal: React.FC = () => {
                                     </div>
                                   </div>
                                 ) : isVideo ? (
-                                  /* Video Player */
-                                  <div className="p-3 bg-stone-50 rounded-lg space-y-2 max-w-md mt-1">
+                                  <div className="mt-1 p-3 bg-stone-50 rounded-xl border border-stone-200/70 space-y-2 max-w-md">
                                     <video
                                       controls
                                       src={item.media_url || item.valeur}
@@ -777,7 +794,7 @@ export const EnqueteDetailModal: React.FC = () => {
                                       preload="metadata"
                                     />
                                     <div className="flex items-center justify-between text-xs text-stone-500">
-                                      <span className="font-serif italic text-[11px]">Enregistrement vidéo de terrain</span>
+                                      <span className="font-serif italic text-[11px]">Enregistrement vidéo</span>
                                       <a
                                         href={item.media_url || item.valeur}
                                         target="_blank"
@@ -791,30 +808,18 @@ export const EnqueteDetailModal: React.FC = () => {
                                     </div>
                                   </div>
                                 ) : isWebLink ? (
-                                  /* Web link button */
-                                  <div>
-                                    <a
-                                      href={item.valeur}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-mono transition-colors"
-                                    >
-                                      <ExternalLink className="w-3.5 h-3.5 text-stone-500 shrink-0" />
-                                      <span className="truncate max-w-xs">{item.valeur}</span>
-                                    </a>
-                                  </div>
-                                ) : isSelect ? (
-                                  /* Choice Badge */
-                                  <div className="flex items-center gap-2 pt-0.5">
-                                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                                    <span className="text-base font-serif font-bold text-stone-900">
-                                      {item.valeur || 'Non renseigné'}
-                                    </span>
-                                  </div>
+                                  <a
+                                    href={item.valeur}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="mt-1 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-mono transition-colors"
+                                  >
+                                    <ExternalLink className="w-3.5 h-3.5 text-stone-500 shrink-0" />
+                                    <span className="truncate max-w-xs">{item.valeur}</span>
+                                  </a>
                                 ) : (
-                                  /* Standard text answer: Clear, prominent display typography */
-                                  <p className="text-base sm:text-lg font-serif font-bold text-stone-900 leading-snug">
-                                    {item.valeur || <span className="text-stone-400 font-normal italic text-xs">Non renseigné</span>}
+                                  <p className="text-base font-serif font-bold text-stone-900 mt-1 break-words">
+                                    {val || <span className="text-stone-400 font-normal italic text-xs">Non renseigné</span>}
                                   </p>
                                 )}
                               </div>
@@ -826,155 +831,7 @@ export const EnqueteDetailModal: React.FC = () => {
                   </div>
                 )}
 
-                {/* TAB 2: IDENTITÉ & LOCALISATION */}
-                {activeTab === 'identite' && (
-                  <div className="space-y-6">
-                    {/* Section: Répondant */}
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between">
-                        <h4 className="text-xs font-bold text-stone-400 uppercase tracking-wider flex items-center gap-2 font-serif">
-                          <User className="w-4 h-4 text-emerald-600" />
-                          <span>Identité du répondant</span>
-                        </h4>
-                        <span className="text-xs font-serif font-semibold text-stone-700">
-                          {selectedEnquete.sexe === 'M' ? 'Homme' : 'Femme'} • {selectedEnquete.age} ans
-                        </span>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-8">
-                        <div>
-                          <span className="text-[11px] font-serif font-medium text-stone-400 uppercase tracking-wider block">
-                            Nom & Prénom
-                          </span>
-                          <p className="text-base font-serif font-bold text-stone-900 mt-1">
-                            {selectedEnquete.nom} {selectedEnquete.prenom}
-                          </p>
-                        </div>
-
-                        <div>
-                          <span className="text-[11px] font-serif font-medium text-stone-400 uppercase tracking-wider block">
-                            Date de naissance
-                          </span>
-                          <p className="text-sm font-serif font-semibold text-stone-800 mt-1 flex items-center gap-1.5">
-                            <Calendar className="w-3.5 h-3.5 text-stone-400" />
-                            <span>{selectedEnquete.date_naissance || 'Non renseignée'}</span>
-                          </p>
-                        </div>
-
-                        <div>
-                          <span className="text-[11px] font-serif font-medium text-stone-400 uppercase tracking-wider block">
-                            Téléphone
-                          </span>
-                          <div className="flex items-center gap-3 mt-1">
-                            <p className="text-sm font-mono font-bold text-stone-900 flex items-center gap-1.5">
-                              <Phone className="w-3.5 h-3.5 text-stone-400" />
-                              <span>{selectedEnquete.telephone}</span>
-                            </p>
-                            <a
-                              href={`tel:${selectedEnquete.telephone}`}
-                              className="text-xs font-serif font-semibold text-emerald-700 hover:underline"
-                            >
-                              Appeler
-                            </a>
-                          </div>
-                        </div>
-
-                        <div>
-                          <span className="text-[11px] font-serif font-medium text-stone-400 uppercase tracking-wider block">
-                            Adresse / Quartier
-                          </span>
-                          <p className="text-sm font-serif font-semibold text-stone-800 mt-1">
-                            {selectedEnquete.adresse || 'Sans adresse précise'}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="h-px bg-stone-100" />
-
-                    {/* Section: Localisation */}
-                    <div className="space-y-4">
-                      <h4 className="text-xs font-bold text-stone-400 uppercase tracking-wider flex items-center gap-2 font-serif">
-                        <MapPin className="w-4 h-4 text-emerald-600" />
-                        <span>Localisation géographique</span>
-                      </h4>
-
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-y-4 gap-x-6">
-                        <div>
-                          <span className="text-[11px] font-serif font-medium text-stone-400 uppercase tracking-wider block">
-                            Région
-                          </span>
-                          <p className="text-sm font-serif font-bold text-stone-900 mt-1">
-                            {selectedEnquete.region}
-                          </p>
-                        </div>
-                        <div>
-                          <span className="text-[11px] font-serif font-medium text-stone-400 uppercase tracking-wider block">
-                            District
-                          </span>
-                          <p className="text-sm font-serif font-bold text-stone-900 mt-1">
-                            {selectedEnquete.district}
-                          </p>
-                        </div>
-                        <div>
-                          <span className="text-[11px] font-serif font-medium text-stone-400 uppercase tracking-wider block">
-                            Commune
-                          </span>
-                          <p className="text-sm font-serif font-bold text-stone-900 mt-1">
-                            {selectedEnquete.commune}
-                          </p>
-                        </div>
-                        <div>
-                          <span className="text-[11px] font-serif font-medium text-stone-400 uppercase tracking-wider block">
-                            Fokontany / Village
-                          </span>
-                          <p className="text-sm font-serif font-bold text-stone-900 mt-1">
-                            {selectedEnquete.village}
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* GPS Link */}
-                      {selectedEnquete.gps_coordinates && (
-                        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs">
-                          <div className="flex items-center gap-2">
-                            <Navigation className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                            <span className="text-stone-500 font-serif">Coordonnées GPS :</span>
-                            <span className="font-mono font-bold text-stone-900">
-                              {selectedEnquete.gps_coordinates.lat.toFixed(4)}, {selectedEnquete.gps_coordinates.lng.toFixed(4)}
-                            </span>
-                          </div>
-                          <a
-                            href={`https://www.google.com/maps?q=${selectedEnquete.gps_coordinates.lat},${selectedEnquete.gps_coordinates.lng}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-xs text-emerald-700 font-serif font-semibold hover:underline shrink-0"
-                          >
-                            <span>Voir sur Google Maps</span>
-                            <ExternalLink className="w-3.5 h-3.5" />
-                          </a>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="h-px bg-stone-100" />
-
-                    {/* Section: Observations */}
-                    <div className="space-y-2">
-                      <h4 className="text-xs font-bold text-stone-400 uppercase tracking-wider flex items-center gap-2 font-serif">
-                        <FileText className="w-4 h-4 text-emerald-600" />
-                        <span>Observations de terrain</span>
-                      </h4>
-                      <p className="text-sm text-stone-800 leading-relaxed font-serif pt-1 italic">
-                        {selectedEnquete.observations
-                          ? `« ${selectedEnquete.observations} »`
-                          : 'Aucune observation enregistrée.'}
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                {/* TAB 3: ENQUÊTEUR & TRAÇABILITÉ */}
+                {/* TAB 2: ENQUÊTEUR & TRAÇABILITÉ */}
                 {activeTab === 'enqueteur' && (
                   <div className="space-y-6">
                     <div className="space-y-4">
@@ -1092,46 +949,50 @@ export const EnqueteDetailModal: React.FC = () => {
 
             {/* Bottom Footer Actions */}
             <div className="p-4 sm:p-5 border-t border-stone-100 flex items-center justify-between gap-2 shrink-0">
-              {showDeleteConfirm ? (
-                <div className="flex items-center gap-2 bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-xl text-xs animate-in fade-in">
-                  <span className="text-rose-900 font-serif font-semibold">
-                    Confirmer la suppression ?
-                  </span>
+              {isAdmin ? (
+                showDeleteConfirm ? (
+                  <div className="flex items-center gap-2 bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-xl text-xs animate-in fade-in">
+                    <span className="text-rose-900 font-serif font-semibold">
+                      Confirmer la suppression ?
+                    </span>
+                    <button
+                      type="button"
+                      disabled={isDeleting}
+                      onClick={() => setShowDeleteConfirm(false)}
+                      className="px-2 py-1 text-stone-600 hover:text-stone-900 font-medium cursor-pointer"
+                    >
+                      Annuler
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isDeleting}
+                      onClick={async () => {
+                        setIsDeleting(true);
+                        try {
+                          await deleteEnquete(selectedEnquete.id_enquete || selectedEnquete.id);
+                          setShowDeleteConfirm(false);
+                          setIsDetailOpen(false);
+                        } finally {
+                          setIsDeleting(false);
+                        }
+                      }}
+                      className="px-3 py-1 bg-rose-700 hover:bg-rose-800 text-white rounded-lg font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    >
+                      {isDeleting ? 'Suppression...' : 'Oui, supprimer'}
+                    </button>
+                  </div>
+                ) : (
                   <button
                     type="button"
-                    disabled={isDeleting}
-                    onClick={() => setShowDeleteConfirm(false)}
-                    className="px-2 py-1 text-stone-600 hover:text-stone-900 font-medium cursor-pointer"
+                    onClick={() => setShowDeleteConfirm(true)}
+                    className="px-3 py-2 text-rose-700 hover:text-rose-900 hover:bg-rose-50 text-xs font-serif font-semibold rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer active:scale-95"
                   >
-                    Annuler
+                    <Trash2 className="w-4 h-4" />
+                    <span className="hidden sm:inline">Supprimer</span>
                   </button>
-                  <button
-                    type="button"
-                    disabled={isDeleting}
-                    onClick={async () => {
-                      setIsDeleting(true);
-                      try {
-                        await deleteEnquete(selectedEnquete.id_enquete || selectedEnquete.id);
-                        setShowDeleteConfirm(false);
-                        setIsDetailOpen(false);
-                      } finally {
-                        setIsDeleting(false);
-                      }
-                    }}
-                    className="px-3 py-1 bg-rose-700 hover:bg-rose-800 text-white rounded-lg font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-                  >
-                    {isDeleting ? 'Suppression...' : 'Oui, supprimer'}
-                  </button>
-                </div>
+                )
               ) : (
-                <button
-                  type="button"
-                  onClick={() => setShowDeleteConfirm(true)}
-                  className="px-3 py-2 text-rose-700 hover:text-rose-900 hover:bg-rose-50 text-xs font-serif font-semibold rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer active:scale-95"
-                >
-                  <Trash2 className="w-4 h-4" />
-                  <span className="hidden sm:inline">Supprimer</span>
-                </button>
+                <div />
               )}
 
               <div className="flex items-center gap-2">

@@ -21,15 +21,18 @@ import { useApp } from '../../context/AppContext';
 import { Sparkline, RegionDonutChart, EvolutionLineChart } from './Charts';
 import { Enquete } from '../../types';
 import { ActionMenu } from '../common/ActionMenu';
+import { ConfirmDeleteModal } from '../common/ConfirmDeleteModal';
 
 export const DashboardView: React.FC = () => {
   const {
     stats,
     enquetes,
+    users,
     setActiveTab,
     viewEnqueteDetail,
     openEditEnquete,
     deleteEnquete,
+    isAdmin,
   } = useApp();
 
   const [currentPage, setCurrentPage] = useState(1);
@@ -41,12 +44,121 @@ export const DashboardView: React.FC = () => {
     if (!enqueteToDelete) return;
     setIsDeleting(true);
     try {
-      await deleteEnquete(enqueteToDelete.id_enquete || enqueteToDelete.id);
+      await deleteEnquete(enqueteToDelete.id_enquete || enqueteToDelete.id || '');
       setEnqueteToDelete(null);
     } finally {
       setIsDeleting(false);
     }
   };
+
+  // Compute real 7-day sparklines from actual enquetes data
+  const { totalSparkline, todaySparkline, syncSparkline, dupSparkline, todayDiffStr, isPositiveToday } =
+    React.useMemo(() => {
+      const now = new Date();
+      const dailyCounts: number[] = [];
+      const dailySyncPending: number[] = [];
+
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
+        const iso = d.toISOString().slice(0, 10);
+        const dayEnqs = enquetes.filter(
+          (e) => e.date_enquete?.startsWith(iso) || e.created_at?.startsWith(iso)
+        );
+        dailyCounts.push(dayEnqs.length);
+        dailySyncPending.push(dayEnqs.filter((e) => e.sync_status !== 'SYNCHRONISEE').length);
+      }
+
+      // Cumulative sparkline for total surveys
+      let running = Math.max(0, stats.totalEnquetes - dailyCounts.reduce((a, b) => a + b, 0));
+      const cumulative = dailyCounts.map((c) => {
+        running += c;
+        return running;
+      });
+
+      // Today vs Yesterday percentage
+      const diff =
+        stats.enquetesYesterday > 0
+          ? Math.round(((stats.enquetesToday - stats.enquetesYesterday) / stats.enquetesYesterday) * 100)
+          : stats.enquetesToday > 0
+          ? 100
+          : 0;
+
+      // Duplicate sparkline proportional to daily submissions
+      const dupTrend = dailyCounts.map((c) => Math.min(stats.doublonsDetectes, Math.round(c * 0.1)));
+
+      return {
+        totalSparkline: cumulative.some((v) => v > 0) ? cumulative : [0, 0, 0, 0, 0, 0, stats.totalEnquetes],
+        todaySparkline: dailyCounts.some((v) => v > 0) ? dailyCounts : [0, 0, 0, 0, 0, 0, stats.enquetesToday],
+        syncSparkline: dailySyncPending.some((v) => v > 0) ? dailySyncPending : [0, 0, 0, 0, 0, 0, stats.nonSynchronisees],
+        dupSparkline: dupTrend.some((v) => v > 0) ? dupTrend : [0, 0, 0, 0, 0, 0, stats.doublonsDetectes],
+        todayDiffStr: diff >= 0 ? `+${diff}%` : `${diff}%`,
+        isPositiveToday: diff >= 0,
+      };
+    }, [enquetes, stats]);
+
+  // Compute real dynamic recent activities from real enquetes & system state
+  const recentActivities = React.useMemo(() => {
+    const list: {
+      id: string;
+      title: string;
+      subtitle: string;
+      time: string;
+      type: 'success' | 'warning' | 'info';
+    }[] = [];
+
+    // 1. Latest collected survey
+    if (enquetes.length > 0) {
+      const latest = enquetes[0];
+      list.push({
+        id: 'act-latest-enq',
+        title: 'Nouvelle fiche enregistrée',
+        subtitle: `${latest.nom || 'Enquête'} ${latest.prenom || ''} • Région ${latest.region || 'Terrain'}`,
+        time: latest.date_enquete || 'Récent',
+        type: 'success',
+      });
+    }
+
+    // 2. Synchronisation real state
+    const syncedCount = stats.totalEnquetes - stats.nonSynchronisees;
+    if (stats.nonSynchronisees > 0) {
+      list.push({
+        id: 'act-sync-pending',
+        title: 'Fiches en attente de sync',
+        subtitle: `${stats.nonSynchronisees} fiches prêtes pour la base centrale`,
+        time: 'En cours',
+        type: 'warning',
+      });
+    } else {
+      list.push({
+        id: 'act-sync-complete',
+        title: 'Synchronisation intégrale',
+        subtitle: `${syncedCount} fiches enregistrées en ligne`,
+        time: 'Temps réel',
+        type: 'success',
+      });
+    }
+
+    // 3. Duplicate detection real state
+    if (stats.doublonsDetectes > 0) {
+      list.push({
+        id: 'act-dup-found',
+        title: 'Contrôle d’intégrité phonétique',
+        subtitle: `${stats.doublonsDetectes} doublon(s) potentiel(s) détecté(s)`,
+        time: 'Arbitrage requis',
+        type: 'warning',
+      });
+    } else {
+      list.push({
+        id: 'act-dup-clean',
+        title: 'Contrôle qualité & intégrité',
+        subtitle: '100% fiches uniques, aucun doublon',
+        time: 'Vérifié',
+        type: 'info',
+      });
+    }
+
+    return list;
+  }, [enquetes, stats]);
 
   // Pagination for recent surveys
   const totalPages = Math.ceil(enquetes.length / itemsPerPage) || 1;
@@ -73,10 +185,10 @@ export const DashboardView: React.FC = () => {
           className="stat-card-custom cursor-pointer flex flex-col justify-between group"
         >
           <div className="flex items-start justify-between">
-            <div className="w-10 h-10 rounded-xl bg-slate-900 text-slate-50 flex items-center justify-center shadow-xs">
-              <ClipboardList className="w-5 h-5 text-emerald-400" />
+            <div className="w-10 h-10 rounded-xl bg-[#1F4E79] text-white flex items-center justify-center shadow-xs">
+              <ClipboardList className="w-5 h-5 text-white" />
             </div>
-            <Sparkline data={[2100, 2180, 2240, 2310, 2380, 2420, 2458]} color="#0f172a" />
+            <Sparkline data={totalSparkline} color="#1F4E79" />
           </div>
           <div className="mt-4">
             <span className="text-[11px] font-mono uppercase tracking-wider text-slate-500 font-semibold">Total Enquêtes</span>
@@ -97,13 +209,15 @@ export const DashboardView: React.FC = () => {
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-sm">
               <Calendar className="w-5 h-5 text-white" />
             </div>
-            <Sparkline data={[42, 55, 60, 68, 72, 75, 78]} color="#10b981" />
+            <Sparkline data={todaySparkline} color="#10b981" />
           </div>
           <div className="mt-4">
             <span className="text-[11px] font-mono uppercase tracking-wider text-slate-500 font-semibold">Enquêtes aujourd’hui</span>
             <div className="stat-row-custom mt-1">
               <strong>{stats.enquetesToday}</strong>
-              <span className="text-emerald-700 bg-emerald-100">+12%</span>
+              <span className={isPositiveToday ? 'text-emerald-700 bg-emerald-100' : 'text-slate-700 bg-slate-100'}>
+                {todayDiffStr}
+              </span>
             </div>
             <span className="text-xs text-emerald-600 mt-1 block font-medium">Activité terrain soutenue</span>
           </div>
@@ -118,13 +232,15 @@ export const DashboardView: React.FC = () => {
             <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-sm">
               <Cloud className="w-5 h-5 text-white" />
             </div>
-            <Sparkline data={[20, 25, 45, 38, 42, 36, 34]} color="#f59e0b" />
+            <Sparkline data={syncSparkline} color="#f59e0b" />
           </div>
           <div className="mt-4">
             <span className="text-[11px] font-mono uppercase tracking-wider text-slate-500 font-semibold">En attente de sync</span>
             <div className="stat-row-custom mt-1">
               <strong>{stats.nonSynchronisees}</strong>
-              <span className="text-amber-800 bg-amber-100">En attente</span>
+              <span className={stats.nonSynchronisees > 0 ? 'text-amber-800 bg-amber-100' : 'text-emerald-800 bg-emerald-100'}>
+                {stats.nonSynchronisees > 0 ? 'En attente' : 'À jour'}
+              </span>
             </div>
             <span className="text-xs text-amber-600 mt-1 block font-medium">Buffer SQLite hors-ligne</span>
           </div>
@@ -139,15 +255,19 @@ export const DashboardView: React.FC = () => {
             <div className="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center shadow-sm">
               <AlertTriangle className="w-5 h-5 text-white" />
             </div>
-            <Sparkline data={[8, 14, 11, 15, 10, 14, 12]} color="#ef4444" />
+            <Sparkline data={dupSparkline} color="#ef4444" />
           </div>
           <div className="mt-4">
             <span className="text-[11px] font-mono uppercase tracking-wider text-slate-500 font-semibold">Doublons détectés</span>
             <div className="stat-row-custom mt-1">
               <strong>{stats.doublonsDetectes}</strong>
-              <span className="text-rose-800 bg-rose-100">À vérifier</span>
+              <span className={stats.doublonsDetectes > 0 ? 'text-rose-800 bg-rose-100' : 'text-emerald-800 bg-emerald-100'}>
+                {stats.doublonsDetectes > 0 ? 'À vérifier' : 'Conforme'}
+              </span>
             </div>
-            <span className="text-xs text-rose-600 mt-1 block font-medium">Arbitrage requis</span>
+            <span className="text-xs text-rose-600 mt-1 block font-medium">
+              {stats.doublonsDetectes > 0 ? 'Arbitrage requis' : 'Aucune anomalie'}
+            </span>
           </div>
         </div>
       </div>
@@ -170,41 +290,32 @@ export const DashboardView: React.FC = () => {
             <h3 className="font-bold text-slate-900 text-lg mb-4 tracking-tight">Activités récentes</h3>
             
             <div className="space-y-4">
-              {/* Item 1 */}
-              <div className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center justify-center shrink-0 mt-0.5">
-                  <CheckCircle2 className="w-4 h-4" />
+              {recentActivities.map((act) => (
+                <div key={act.id} className="flex items-start gap-3">
+                  <div
+                    className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 border ${
+                      act.type === 'success'
+                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                        : act.type === 'warning'
+                        ? 'bg-rose-50 text-rose-800 border-rose-200'
+                        : 'bg-slate-100 text-slate-800 border-slate-200'
+                    }`}
+                  >
+                    {act.type === 'success' ? (
+                      <CheckCircle2 className="w-4 h-4" />
+                    ) : act.type === 'warning' ? (
+                      <AlertTriangle className="w-4 h-4" />
+                    ) : (
+                      <TrendingUp className="w-4 h-4" />
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-semibold text-slate-900 truncate">{act.title}</p>
+                    <p className="text-[11px] text-slate-500 truncate">{act.subtitle}</p>
+                    <span className="text-[10px] text-slate-400 font-mono">{act.time}</span>
+                  </div>
                 </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-semibold text-slate-900 truncate">Synchronisation réussie</p>
-                  <p className="text-[11px] text-slate-500">45 enquêtes synchronisées</p>
-                  <span className="text-[10px] text-slate-400 font-mono">Il y a 10 min</span>
-                </div>
-              </div>
-
-              {/* Item 2 */}
-              <div className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-xl bg-rose-50 text-rose-800 border border-rose-200 flex items-center justify-center shrink-0 mt-0.5">
-                  <AlertTriangle className="w-4 h-4" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-semibold text-slate-900 truncate">Doublon potentiel détecté</p>
-                  <p className="text-[11px] text-slate-500">Rakoto Jean (Score 98%)</p>
-                  <span className="text-[10px] text-slate-400 font-mono">Il y a 25 min</span>
-                </div>
-              </div>
-
-              {/* Item 3 */}
-              <div className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-xl bg-slate-100 text-slate-800 border border-slate-200 flex items-center justify-center shrink-0 mt-0.5">
-                  <TrendingUp className="w-4 h-4" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-semibold text-slate-900 truncate">Quota de commune atteint</p>
-                  <p className="text-[11px] text-slate-500">Analamanga (100%)</p>
-                  <span className="text-[10px] text-slate-400 font-mono">Il y a 1 heure</span>
-                </div>
-              </div>
+              ))}
             </div>
           </div>
 
@@ -316,10 +427,13 @@ export const DashboardView: React.FC = () => {
                             dividerBefore: true,
                           },
                           {
-                            label: 'Supprimer',
+                            label: isAdmin ? 'Supprimer' : 'Supprimer (Admin requis)',
                             icon: <Trash2 className="w-4 h-4" />,
-                            onClick: () => setEnqueteToDelete(item),
+                            onClick: () => {
+                              if (isAdmin) setEnqueteToDelete(item);
+                            },
                             variant: 'danger' as const,
+                            disabled: !isAdmin,
                             dividerBefore: true,
                           },
                         ]}
@@ -359,64 +473,15 @@ export const DashboardView: React.FC = () => {
       </div>
 
       {/* Confirmation Modal for Enquête Deletion */}
-      {enqueteToDelete && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white rounded-2xl shadow-2xl border border-stone-300 w-full max-w-md overflow-hidden p-6 space-y-5">
-            <div className="flex items-start gap-3.5">
-              <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-700 flex items-center justify-center shrink-0 border border-rose-200">
-                <Trash2 className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-serif font-bold text-stone-900">
-                  Supprimer cette enquête de Supabase ?
-                </h3>
-                <p className="text-xs text-stone-500 mt-1 leading-relaxed">
-                  Fiche <strong className="text-stone-900 font-semibold">{enqueteToDelete.id}</strong> • Répondant:{' '}
-                  <strong className="text-stone-900 font-semibold">
-                    {enqueteToDelete.nom} {enqueteToDelete.prenom}
-                  </strong>
-                </p>
-              </div>
-            </div>
-
-            <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-900 text-xs flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-amber-700 shrink-0" />
-              <span>
-                Cette action supprimera également les réponses associées dans la table REPONSE de Supabase.
-              </span>
-            </div>
-
-            <div className="flex items-center justify-end gap-2.5 pt-2">
-              <button
-                type="button"
-                disabled={isDeleting}
-                onClick={() => setEnqueteToDelete(null)}
-                className="px-4 py-2 border border-stone-300 text-stone-800 hover:bg-stone-100 rounded-xl text-xs font-serif font-semibold transition-colors cursor-pointer disabled:opacity-50"
-              >
-                Annuler
-              </button>
-              <button
-                type="button"
-                disabled={isDeleting}
-                onClick={confirmDelete}
-                className="px-4 py-2 bg-rose-700 hover:bg-rose-800 text-white rounded-xl text-xs font-serif font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer disabled:opacity-50"
-              >
-                {isDeleting ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Suppression en cours...</span>
-                  </>
-                ) : (
-                  <>
-                    <Trash2 className="w-4 h-4" />
-                    <span>Supprimer définitivement</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDeleteModal
+        isOpen={Boolean(enqueteToDelete)}
+        title="Supprimer l'enquête de Supabase"
+        itemName={enqueteToDelete ? `${enqueteToDelete.id} • ${enqueteToDelete.nom} ${enqueteToDelete.prenom}` : undefined}
+        description="Cette action est irréversible et supprimera également toutes les réponses associées dans la base de données PostgreSQL Supabase."
+        isLoading={isDeleting}
+        onConfirm={confirmDelete}
+        onClose={() => setEnqueteToDelete(null)}
+      />
     </div>
   );
 };
