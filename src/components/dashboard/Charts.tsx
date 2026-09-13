@@ -44,19 +44,19 @@ export const RegionDonutChart: React.FC = () => {
   // Real region aggregation based on actual enquetes data structure
   const regionStats = React.useMemo(() => {
     const regionColors: Record<string, string> = {
-      'Analamanga': '#10b981',
-      'Atsimo-Andrefana': '#0ea5e9',
-      'Atsinanana': '#6366f1',
-      'Vakinankaratra': '#f59e0b',
-      'Boeny': '#ec4899',
-      'Menabe': '#8b5cf6',
-      'Diana': '#14b8a6',
-      'Sava': '#f43f5e',
-      'Itasy': '#84cc16',
-      'Haute Matsiatra': '#06b6d4',
-      'Non spécifié': '#94a3b8',
+      'Analamanga': '#1F4E79',
+      'Atsimo-Andrefana': '#0284C7',
+      'Atsinanana': '#0D9488',
+      'Vakinankaratra': '#F59E0B',
+      'Boeny': '#EC4899',
+      'Menabe': '#8B5CF6',
+      'Diana': '#10B981',
+      'Sava': '#F43F5E',
+      'Itasy': '#84CC16',
+      'Haute Matsiatra': '#06B6D4',
+      'Non spécifié': '#94A3B8',
     };
-    const defaultColors = ['#10b981', '#0ea5e9', '#6366f1', '#f59e0b', '#ec4899', '#8b5cf6', '#14b8a6', '#f43f5e', '#84cc16', '#06b6d4'];
+    const defaultColors = ['#1F4E79', '#0284C7', '#0D9488', '#F59E0B', '#8B5CF6', '#10B981', '#EC4899', '#F43F5E', '#84CC16', '#06B6D4'];
 
     if (enquetes.length === 0) {
       return regionStatsData.map((item) => ({
@@ -105,25 +105,25 @@ export const RegionDonutChart: React.FC = () => {
   });
 
   return (
-    <div className="bg-white rounded-xl p-6 border border-stone-200 shadow-xs flex flex-col justify-between h-full">
+    <div className="bg-white rounded-xl p-5 border border-slate-200 shadow-2xs flex flex-col justify-between h-full">
       <div>
-        <div className="flex items-center justify-between mb-6">
-          <h3 className="font-serif font-bold text-stone-900 text-lg tracking-tight">Enquêtes par région</h3>
-          <span className="text-[11px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-semibold">
+        <div className="flex items-center justify-between mb-5">
+          <h3 className="font-bold text-slate-900 text-base tracking-tight">Enquêtes par région</h3>
+          <span className="text-[11px] font-mono text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200 font-semibold">
             {regionStats.length} zone{regionStats.length > 1 ? 's' : ''}
           </span>
         </div>
 
         <div className="flex flex-col sm:flex-row items-center gap-6">
           {/* Donut SVG */}
-          <div className="relative w-44 h-44 shrink-0 flex items-center justify-center">
+          <div className="relative w-40 h-40 shrink-0 flex items-center justify-center">
             <svg viewBox="0 0 180 180" className="w-full h-full transform -rotate-90">
               <circle
                 cx="90"
                 cy="90"
                 r={radius}
                 fill="none"
-                stroke="#F4F4F1"
+                stroke="#F1F5F9"
                 strokeWidth={strokeWidth}
               />
               {total > 0 && segments.map((seg) => (
@@ -134,11 +134,11 @@ export const RegionDonutChart: React.FC = () => {
                   r={radius}
                   fill="none"
                   stroke={seg.color}
-                  strokeWidth={hoveredIdx === seg.idx ? strokeWidth + 4 : strokeWidth}
+                  strokeWidth={hoveredIdx === seg.idx ? strokeWidth + 3 : strokeWidth}
                   strokeDasharray={seg.strokeDasharray}
                   strokeDashoffset={0}
                   transform={`rotate(${seg.rotation} 90 90)`}
-                  className="transition-all duration-300 cursor-pointer"
+                  className="transition-all duration-200 cursor-pointer"
                   onMouseEnter={() => setHoveredIdx(seg.idx)}
                   onMouseLeave={() => setHoveredIdx(null)}
                 />
@@ -147,24 +147,24 @@ export const RegionDonutChart: React.FC = () => {
 
             {/* Center text */}
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-              <span className="text-2xl font-serif font-bold text-stone-900 tracking-tight">
+              <span className="text-xl font-bold text-slate-900 tracking-tight font-mono">
                 {hoveredIdx !== null ? regionStats[hoveredIdx]?.count.toLocaleString('fr-FR') : total.toLocaleString('fr-FR')}
               </span>
-              <span className="text-[11px] font-mono text-stone-400 uppercase tracking-wider truncate max-w-[120px] text-center px-1">
+              <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider truncate max-w-[110px] text-center px-1">
                 {hoveredIdx !== null ? regionStats[hoveredIdx]?.name : 'Total'}
               </span>
             </div>
           </div>
 
           {/* Right Legend */}
-          <div className="flex-1 space-y-2.5 w-full max-h-52 overflow-y-auto pr-1">
+          <div className="flex-1 space-y-1.5 w-full max-h-48 overflow-y-auto pr-1">
             {regionStats.map((item, idx) => (
               <div
                 key={item.name}
                 onMouseEnter={() => setHoveredIdx(idx)}
                 onMouseLeave={() => setHoveredIdx(null)}
-                className={`flex items-center justify-between text-xs sm:text-sm py-1 px-1.5 rounded-md cursor-pointer transition-colors ${
-                  hoveredIdx === idx ? 'bg-stone-50 font-semibold' : ''
+                className={`flex items-center justify-between text-xs py-1 px-2 rounded-lg cursor-pointer transition-colors ${
+                  hoveredIdx === idx ? 'bg-slate-50 font-semibold' : 'hover:bg-slate-50/60'
                 }`}
               >
                 <div className="flex items-center gap-2 min-w-0">
@@ -172,11 +172,11 @@ export const RegionDonutChart: React.FC = () => {
                     className="w-2.5 h-2.5 rounded-full shrink-0"
                     style={{ backgroundColor: item.color }}
                   />
-                  <span className="text-stone-700 truncate">{item.name}</span>
+                  <span className="text-slate-700 truncate">{item.name}</span>
                 </div>
                 <div className="flex items-center gap-1.5 font-mono shrink-0 ml-2">
-                  <span className="font-bold text-stone-900">{item.count}</span>
-                  <span className="text-stone-400 text-xs">({item.percentage}%)</span>
+                  <span className="font-semibold text-slate-900">{item.count}</span>
+                  <span className="text-slate-400 text-[11px]">({item.percentage}%)</span>
                 </div>
               </div>
             ))}
@@ -184,10 +184,10 @@ export const RegionDonutChart: React.FC = () => {
         </div>
       </div>
 
-      <div className="mt-6 pt-4 border-t border-stone-200">
+      <div className="mt-5 pt-3.5 border-t border-slate-100 flex justify-end">
         <button
           onClick={() => setActiveTab('rapports')}
-          className="text-xs font-medium text-stone-900 hover:text-stone-700 flex items-center gap-1.5 transition-colors underline underline-offset-4 decoration-stone-300 cursor-pointer"
+          className="text-xs font-semibold text-[#1F4E79] hover:text-[#173d60] flex items-center gap-1.5 transition-colors cursor-pointer"
         >
           <span>Voir le rapport complet</span>
           <ArrowRight className="w-3.5 h-3.5" />
@@ -278,23 +278,23 @@ export const EvolutionLineChart: React.FC = () => {
   ];
 
   return (
-    <div className="bg-white rounded-xl p-6 border border-stone-200 shadow-xs flex flex-col justify-between h-full relative">
+    <div className="bg-white rounded-xl p-5 border border-slate-200 shadow-2xs flex flex-col justify-between h-full relative">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h3 className="font-serif font-bold text-stone-900 text-lg tracking-tight">Évolution des enquêtes</h3>
-          <p className="text-[11px] text-stone-500 font-mono">Volume réel collecté par date</p>
+          <h3 className="font-bold text-slate-900 text-base tracking-tight">Évolution des enquêtes</h3>
+          <p className="text-[11px] text-slate-500">Volume réel collecté par date</p>
         </div>
         <div className="relative">
           <select
             value={timeframe}
             onChange={(e) => setTimeframe(e.target.value as any)}
-            className="text-xs bg-stone-50 border border-stone-300 hover:border-stone-400 text-stone-800 py-1.5 pl-3 pr-7 rounded-md appearance-none font-medium focus:outline-hidden cursor-pointer"
+            className="text-xs bg-slate-50 border border-slate-200 hover:border-slate-300 text-slate-700 py-1.5 pl-2.5 pr-7 rounded-lg appearance-none font-medium focus:outline-hidden cursor-pointer"
           >
             <option value="7j">7 derniers jours</option>
             <option value="30j">30 derniers jours</option>
             <option value="90j">3 derniers mois</option>
           </select>
-          <ChevronDown className="w-3.5 h-3.5 text-stone-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
         </div>
       </div>
 
@@ -304,9 +304,9 @@ export const EvolutionLineChart: React.FC = () => {
           className="w-full h-auto overflow-visible select-none"
         >
           <defs>
-            <linearGradient id="editorialInkGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#1C1917" stopOpacity="0.12" />
-              <stop offset="100%" stopColor="#1C1917" stopOpacity="0.0" />
+            <linearGradient id="saasBlueGradient" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#1F4E79" stopOpacity="0.14" />
+              <stop offset="100%" stopColor="#1F4E79" stopOpacity="0.0" />
             </linearGradient>
           </defs>
 
@@ -320,15 +320,15 @@ export const EvolutionLineChart: React.FC = () => {
                   y1={y}
                   x2={width - paddingX}
                   y2={y}
-                  stroke="#E7E5E4"
+                  stroke="#F1F5F9"
                   strokeWidth="1"
-                  strokeDasharray="2 2"
+                  strokeDasharray="3 3"
                 />
                 <text
-                  x={paddingX - 10}
+                  x={paddingX - 8}
                   y={y + 3.5}
                   textAnchor="end"
-                  className="text-[10px] fill-stone-400 font-mono"
+                  className="text-[10px] fill-slate-400 font-mono"
                 >
                   {val}
                 </text>
@@ -337,13 +337,13 @@ export const EvolutionLineChart: React.FC = () => {
           })}
 
           {/* Area Fill */}
-          <path d={areaD} fill="url(#editorialInkGradient)" />
+          <path d={areaD} fill="url(#saasBlueGradient)" />
 
           {/* Curve */}
           <path
             d={pathD}
             fill="none"
-            stroke="#1C1917"
+            stroke="#1F4E79"
             strokeWidth="2.5"
             strokeLinecap="round"
           />
@@ -354,11 +354,11 @@ export const EvolutionLineChart: React.FC = () => {
               <circle
                 cx={p.x}
                 cy={p.y}
-                r="4.5"
-                fill="#1C1917"
+                r="4"
+                fill="#1F4E79"
                 stroke="#FFFFFF"
                 strokeWidth="2"
-                className="cursor-pointer transition-transform hover:scale-150"
+                className="cursor-pointer transition-transform hover:scale-125"
                 onMouseEnter={() => setHoveredPoint(p)}
                 onMouseLeave={() => setHoveredPoint(null)}
               />
@@ -367,7 +367,7 @@ export const EvolutionLineChart: React.FC = () => {
                 x={p.x}
                 y={height + 15}
                 textAnchor="middle"
-                className="text-[10px] fill-stone-400 font-mono"
+                className="text-[10px] fill-slate-400 font-mono"
               >
                 {p.day}
               </text>
@@ -378,22 +378,22 @@ export const EvolutionLineChart: React.FC = () => {
         {/* Floating Tooltip Card */}
         {hoveredPoint && (
           <div
-            className="absolute -top-1 bg-stone-900 text-stone-100 border border-stone-800 px-3 py-1.5 rounded-md shadow-lg pointer-events-none text-xs flex items-center gap-1.5 transform -translate-x-1/2 transition-all duration-150 font-mono z-10"
+            className="absolute -top-1 bg-slate-900 text-white border border-slate-800 px-2.5 py-1 rounded-lg shadow-md pointer-events-none text-xs flex items-center gap-1.5 transform -translate-x-1/2 transition-all duration-150 font-mono z-10"
             style={{
               left: `${(hoveredPoint.x / width) * 100}%`,
               top: `${(hoveredPoint.y / height) * 75}%`,
             }}
           >
             <span className="font-semibold">{hoveredPoint.day}</span>
-            <span className="text-stone-500">•</span>
-            <span className="text-emerald-400 font-bold">{hoveredPoint.count} enquête{hoveredPoint.count > 1 ? 's' : ''}</span>
+            <span className="text-slate-500">•</span>
+            <span className="text-cyan-400 font-bold">{hoveredPoint.count} enquête{hoveredPoint.count > 1 ? 's' : ''}</span>
           </div>
         )}
       </div>
 
-      <div className="mt-2 flex items-center justify-between text-[11px] text-stone-400">
+      <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400">
         <span className="font-mono">Total période : {data.reduce((s, d) => s + d.count, 0)} fiches</span>
-        <span className="font-serif italic">Synchronisation continue</span>
+        <span className="text-slate-500 font-medium">Synchronisation continue</span>
       </div>
     </div>
   );

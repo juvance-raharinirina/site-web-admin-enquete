@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   Plus,
   Search,
@@ -21,6 +22,8 @@ import { NewQuestionnaireModal } from './NewQuestionnaireModal';
 import { QuestionnaireDetailView } from './QuestionnaireDetailView';
 import { DeleteQuestionnaireModal } from './DeleteQuestionnaireModal';
 import { ActionMenu } from '../common/ActionMenu';
+import { AnimatedTablePagination } from '../common/AnimatedTablePagination';
+import { staggeredContainer, staggeredRowItem, pageVariants } from '../../utils/motionVariants';
 
 export const QuestionnairesView: React.FC = () => {
   const {
@@ -59,6 +62,10 @@ export const QuestionnairesView: React.FC = () => {
     }, 4000);
   };
 
+  // Pagination state (automatic threshold at 10)
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+
   // Filter questionnaires
   const filteredQuestionnaires = useMemo(() => {
     return questionnaires.filter((q) => {
@@ -80,6 +87,17 @@ export const QuestionnairesView: React.FC = () => {
       return matchSearch && matchStatus;
     });
   }, [questionnaires, searchQuery, selectedStatusFilter]);
+
+  // Paginated list (if > 10 items)
+  const paginatedQuestionnaires = useMemo(() => {
+    if (filteredQuestionnaires.length <= 10) return filteredQuestionnaires;
+    return filteredQuestionnaires.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+  }, [filteredQuestionnaires, currentPage, itemsPerPage]);
+
+  // Reset page when search or status filter changes
+  React.useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, selectedStatusFilter]);
 
   // Selection handlers
   const handleToggleSelectAll = () => {
@@ -248,19 +266,19 @@ export const QuestionnairesView: React.FC = () => {
           {/* Page Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h1 className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 tracking-tight">
+              <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
                 Modèles de Questionnaires
               </h1>
-              <p className="text-xs sm:text-sm text-stone-500 font-serif italic mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5">
                 Formulaires configurés pour la collecte hors-ligne des enquêteurs sur mobile
               </p>
             </div>
 
             <button
               onClick={() => setIsNewModalOpen(true)}
-              className="px-4 py-2 bg-stone-900 hover:bg-stone-800 text-stone-50 rounded-lg text-xs font-medium flex items-center gap-2 shadow-xs transition-colors cursor-pointer self-start sm:self-auto"
+              className="px-4 py-2 bg-gradient-to-r from-[#4F2EBD] to-[#3B1F99] hover:from-[#4323A5] hover:to-[#341883] text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-[0_4px_14px_rgba(79,46,189,0.25)] hover:shadow-[0_6px_20px_rgba(79,46,189,0.35)] transition-all cursor-pointer active:scale-95 self-start sm:self-auto"
             >
-              <Plus className="w-4 h-4 text-stone-300" />
+              <Plus className="w-4 h-4 text-purple-200" />
               <span>Nouveau questionnaire</span>
             </button>
           </div>
@@ -275,13 +293,13 @@ export const QuestionnairesView: React.FC = () => {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Rechercher par titre ou description..."
-                  className="w-full pl-9 pr-8 py-2 bg-stone-50 hover:bg-stone-100/80 focus:bg-white border border-stone-300 rounded-lg text-xs sm:text-sm text-stone-900 placeholder:text-stone-400 focus:outline-hidden focus:ring-1 focus:ring-stone-500 focus:border-stone-500 transition-colors"
+                  className="w-full pl-9 pr-8 py-2 bg-white hover:bg-slate-50 focus:bg-white border border-slate-200 focus:border-[#4F2EBD] rounded-xl text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-[#4F2EBD]/20 transition-all shadow-xs"
                 />
-                <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 {searchQuery && (
                   <button
                     onClick={() => setSearchQuery('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 p-0.5 rounded cursor-pointer"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded cursor-pointer"
                     title="Effacer"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -291,16 +309,16 @@ export const QuestionnairesView: React.FC = () => {
 
               {/* Status pills filter */}
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs text-stone-500 font-serif">Statut :</span>
+                <span className="text-xs text-slate-500 font-medium">Statut :</span>
                 <div className="flex items-center gap-1.5 flex-wrap">
                   {(['TOUS', 'Publié', 'Brouillon', 'Archivé'] as const).map((filter) => (
                     <button
                       key={filter}
                       onClick={() => setSelectedStatusFilter(filter)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                         selectedStatusFilter === filter
-                          ? 'bg-stone-900 text-stone-50 font-semibold shadow-xs'
-                          : 'bg-stone-50 hover:bg-stone-100/80 text-stone-700 border border-stone-300'
+                          ? 'bg-[#4F2EBD] text-white shadow-[0_2px_8px_rgba(79,46,189,0.3)]'
+                          : 'bg-white hover:bg-purple-50/60 hover:text-[#4F2EBD] hover:border-purple-200 text-slate-700 border border-slate-200'
                       }`}
                     >
                       {filter === 'TOUS' ? 'Tous' : filter}
@@ -312,26 +330,27 @@ export const QuestionnairesView: React.FC = () => {
 
             {/* Batch Action Bar if items selected */}
             {selectedIds.size > 0 && (
-              <div className="p-2.5 bg-stone-100 rounded-lg border border-stone-300 flex items-center justify-between text-xs text-stone-900 animate-in fade-in duration-100">
-                <span className="font-serif font-semibold">
-                  {selectedIds.size} questionnaire{selectedIds.size > 1 ? 's' : ''} sélectionné{selectedIds.size > 1 ? 's' : ''}
+              <div className="p-3 bg-[#241355] rounded-2xl border border-purple-900/40 shadow-lg shadow-purple-950/20 flex items-center justify-between text-xs text-white animate-in fade-in duration-100">
+                <span className="font-semibold text-purple-100 flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-[#4F2EBD] animate-pulse" />
+                  <span>{selectedIds.size} questionnaire{selectedIds.size > 1 ? 's' : ''} sélectionné{selectedIds.size > 1 ? 's' : ''}</span>
                 </span>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setSelectedIds(new Set())}
-                    className="px-3 py-1 bg-white hover:bg-stone-50 border border-stone-300 text-stone-800 font-medium rounded-md shadow-xs transition-colors cursor-pointer"
+                    className="px-3 py-1.5 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-medium rounded-xl transition-all cursor-pointer active:scale-95"
                   >
-                    Hanafoana (Désélectionner tout)
+                    Désélectionner tout
                   </button>
                   <button
                     type="button"
                     id="bulk-delete-questionnaires-btn"
                     onClick={() => setIsBulkDeleteModalOpen(true)}
-                    className="px-3 py-1 bg-rose-800 hover:bg-rose-900 text-white font-medium rounded-md shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-medium rounded-xl shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer active:scale-95"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                    <span>Fafao ireo voafidy ({selectedIds.size})</span>
+                    <span>Supprimer ({selectedIds.size})</span>
                   </button>
                 </div>
               </div>
@@ -343,49 +362,55 @@ export const QuestionnairesView: React.FC = () => {
             <div className="overflow-x-auto min-h-[360px] pb-16">
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
-                  <tr className="border-b border-stone-200 text-stone-500 text-[11px] font-serif uppercase tracking-wider font-semibold">
+                  <tr className="border-b-2 border-purple-100 bg-slate-50/70 text-slate-600 text-[11px] uppercase tracking-wider font-bold">
                     <th className="py-3 px-4 w-10 text-center">
                       <button
                         type="button"
                         onClick={handleToggleSelectAll}
-                        className="cursor-pointer text-stone-400 hover:text-stone-700"
+                        className="cursor-pointer text-slate-400 hover:text-[#4F2EBD] transition-colors"
                         title="Tout sélectionner / Désélectionner"
                       >
                         {filteredQuestionnaires.length > 0 &&
                         filteredQuestionnaires.every((q) => selectedIds.has(q.id)) ? (
-                          <CheckSquare className="w-4 h-4 text-stone-900" />
+                          <CheckSquare className="w-4 h-4 text-[#4F2EBD]" />
                         ) : (
-                          <Square className="w-4 h-4" />
+                          <Square className="w-4 h-4 hover:text-[#4F2EBD]" />
                         )}
                       </button>
                     </th>
-                    <th className="py-3 px-4 font-serif">Titre du Questionnaire</th>
-                    <th className="py-3 px-4 font-serif w-24">Version</th>
-                    <th className="py-3 px-4 font-serif w-32">Statut</th>
-                    <th className="py-3 px-4 font-serif w-32">Questions</th>
-                    <th className="py-3 px-4 font-serif w-32">Réponses</th>
-                    <th className="py-3 px-4 font-serif text-right w-24">Actions</th>
+                    <th className="py-3 px-4">Titre du Questionnaire</th>
+                    <th className="py-3 px-4 w-24">Version</th>
+                    <th className="py-3 px-4 w-32">Statut</th>
+                    <th className="py-3 px-4 w-32">Questions</th>
+                    <th className="py-3 px-4 w-32">Réponses</th>
+                    <th className="py-3 px-4 text-right w-24">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-stone-200/60 text-stone-800">
+                <motion.tbody
+                  variants={staggeredContainer}
+                  initial="hidden"
+                  animate="show"
+                  className="divide-y divide-slate-100 text-slate-800"
+                >
                   {filteredQuestionnaires.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-12 text-center text-sm text-stone-400 font-serif italic">
+                      <td colSpan={7} className="py-12 text-center text-sm text-slate-400 italic">
                         Aucun questionnaire ne correspond aux critères de recherche.
                       </td>
                     </tr>
                   ) : (
-                    filteredQuestionnaires.map((q) => {
+                    paginatedQuestionnaires.map((q) => {
                       const title = q.titre || q.title || 'Sans titre';
                       const version = q.version || '1.0';
                       const questionsCount = q.questions?.length ?? q.questionsCount ?? 0;
                       const isSelected = selectedIds.has(q.id);
 
                       return (
-                        <tr
+                        <motion.tr
                           key={q.id}
-                          className={`hover:bg-stone-50/80 transition-colors cursor-pointer ${
-                            isSelected ? 'bg-stone-50' : ''
+                          variants={staggeredRowItem}
+                          className={`hover:bg-purple-50/40 transition-all duration-150 cursor-pointer group ${
+                            isSelected ? 'bg-purple-50/70 border-l-4 border-l-[#4F2EBD]' : ''
                           }`}
                           onClick={() => handleOpenDetail(q)}
                         >
@@ -397,12 +422,12 @@ export const QuestionnairesView: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleToggleSelectOne(q.id)}
-                              className="cursor-pointer text-stone-400 hover:text-stone-700"
+                              className="cursor-pointer text-slate-400 hover:text-[#4F2EBD] transition-colors"
                             >
                               {isSelected ? (
-                                <CheckSquare className="w-4 h-4 text-stone-900" />
+                                <CheckSquare className="w-4 h-4 text-[#4F2EBD]" />
                               ) : (
-                                <Square className="w-4 h-4" />
+                                <Square className="w-4 h-4 hover:text-[#4F2EBD]" />
                               )}
                             </button>
                           </td>
@@ -410,15 +435,15 @@ export const QuestionnairesView: React.FC = () => {
                           {/* Titre */}
                           <td className="py-3.5 px-4">
                             <div className="flex items-start gap-3">
-                              <div className="w-8 h-8 rounded-lg bg-stone-100 text-stone-700 flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
-                                <FileText className="w-4 h-4 text-stone-600" />
+                              <div className="w-8 h-8 rounded-lg bg-purple-50 text-[#4F2EBD] border border-purple-100/80 flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
+                                <FileText className="w-4 h-4 text-[#4F2EBD]" />
                               </div>
                               <div>
-                                <span className="font-serif font-semibold text-stone-900 block text-xs sm:text-sm hover:text-stone-700 transition-colors">
+                                <span className="font-semibold text-slate-900 block text-xs sm:text-sm group-hover:text-[#4F2EBD] transition-colors">
                                   {title}
                                 </span>
                                 {q.description && (
-                                  <p className="text-[11px] text-stone-500 font-serif italic line-clamp-1 mt-0.5 max-w-lg">
+                                  <p className="text-[11px] text-slate-500 line-clamp-1 mt-0.5 max-w-lg">
                                     {q.description}
                                   </p>
                                 )}
@@ -529,13 +554,26 @@ export const QuestionnairesView: React.FC = () => {
                               />
                             </div>
                           </td>
-                        </tr>
+                        </motion.tr>
                       );
                     })
                   )}
-                </tbody>
+                </motion.tbody>
               </table>
             </div>
+
+            {/* Animated Pagination (Automatically displays if > 10 rows) */}
+            <AnimatedTablePagination
+              currentPage={currentPage}
+              totalItems={filteredQuestionnaires.length}
+              itemsPerPage={itemsPerPage}
+              onPageChange={setCurrentPage}
+              onItemsPerPageChange={setItemsPerPage}
+              itemsPerPageOptions={[10, 20, 50]}
+              label="questionnaires"
+              threshold={10}
+              className="mt-2"
+            />
           </div>
         </div>
       )}

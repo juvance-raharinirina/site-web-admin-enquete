@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion } from 'motion/react';
 import {
   ClipboardList,
   Calendar,
@@ -20,8 +21,12 @@ import {
 import { useApp } from '../../context/AppContext';
 import { Sparkline, RegionDonutChart, EvolutionLineChart } from './Charts';
 import { Enquete } from '../../types';
+import { formatRespondentName } from '../../utils/formatters';
 import { ActionMenu } from '../common/ActionMenu';
 import { ConfirmDeleteModal } from '../common/ConfirmDeleteModal';
+import { AnimatedTablePagination } from '../common/AnimatedTablePagination';
+import { AnimatedCounter } from '../common/AnimatedCounter';
+import { staggeredContainer, staggeredRowItem, staggeredCardItem } from '../../utils/motionVariants';
 
 export const DashboardView: React.FC = () => {
   const {
@@ -36,7 +41,7 @@ export const DashboardView: React.FC = () => {
   } = useApp();
 
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 5;
+  const [itemsPerPage, setItemsPerPage] = useState(10);
   const [enqueteToDelete, setEnqueteToDelete] = useState<Enquete | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -160,12 +165,14 @@ export const DashboardView: React.FC = () => {
     return list;
   }, [enquetes, stats]);
 
-  // Pagination for recent surveys
-  const totalPages = Math.ceil(enquetes.length / itemsPerPage) || 1;
-  const paginatedEnquetes = enquetes.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
-  );
+  // Pagination for recent surveys (automatic threshold at 10)
+  const paginatedEnquetes = React.useMemo(() => {
+    if (enquetes.length <= 10) return enquetes;
+    return enquetes.slice(
+      (currentPage - 1) * itemsPerPage,
+      currentPage * itemsPerPage
+    );
+  }, [enquetes, currentPage, itemsPerPage]);
 
   return (
     <div className="space-y-6 pb-12 animate-in fade-in duration-200">
@@ -178,90 +185,121 @@ export const DashboardView: React.FC = () => {
       </div>
 
       {/* 4 KPI Stat Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <motion.div
+        variants={staggeredContainer}
+        initial="hidden"
+        animate="show"
+        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
+      >
         {/* Card 1: Total Enquêtes */}
-        <div
+        <motion.div
+          variants={staggeredCardItem}
+          whileHover={{ y: -2 }}
+          whileTap={{ scale: 0.99 }}
           onClick={() => setActiveTab('enquetes')}
-          className="stat-card-custom cursor-pointer flex flex-col justify-between group"
+          className="bg-white p-5 rounded-2xl border border-slate-200/80 hover:border-purple-200 shadow-[0_4px_20px_-4px_rgba(40,16,110,0.05)] transition-all duration-150 cursor-pointer flex flex-col justify-between group"
         >
           <div className="flex items-start justify-between">
-            <div className="w-10 h-10 rounded-xl bg-[#1F4E79] text-white flex items-center justify-center shadow-xs">
+            <div className="w-11 h-11 rounded-xl bg-[#4F2EBD] text-white flex items-center justify-center shadow-[0_4px_12px_rgba(79,46,189,0.3)]">
               <ClipboardList className="w-5 h-5 text-white" />
             </div>
-            <Sparkline data={totalSparkline} color="#1F4E79" />
+            <Sparkline data={totalSparkline} color="#4F2EBD" />
           </div>
           <div className="mt-4">
             <span className="text-[11px] font-mono uppercase tracking-wider text-slate-500 font-semibold">Total Enquêtes</span>
-            <div className="stat-row-custom mt-1">
-              <strong>{stats.totalEnquetes.toLocaleString('fr-FR')}</strong>
-              <span>Global</span>
+            <div className="flex items-baseline justify-between gap-2 mt-1">
+              <span className="text-2xl font-bold text-slate-900 tracking-tight">
+                <AnimatedCounter value={stats.totalEnquetes} />
+              </span>
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-purple-50 text-[#4F2EBD] border border-purple-100 font-mono">Global</span>
             </div>
             <span className="text-xs text-slate-500 mt-1 block">Toutes périodes confondues</span>
           </div>
-        </div>
+        </motion.div>
 
         {/* Card 2: Enquêtes aujourd'hui */}
-        <div
+        <motion.div
+          variants={staggeredCardItem}
+          whileHover={{ y: -2 }}
+          whileTap={{ scale: 0.99 }}
           onClick={() => setActiveTab('enquetes')}
-          className="stat-card-custom cursor-pointer flex flex-col justify-between group"
+          className="bg-white p-5 rounded-2xl border border-slate-200/80 hover:border-purple-200 shadow-[0_4px_20px_-4px_rgba(40,16,110,0.05)] transition-all duration-150 cursor-pointer flex flex-col justify-between group"
         >
           <div className="flex items-start justify-between">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-sm">
+            <div className="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-[0_4px_12px_rgba(5,150,105,0.3)]">
               <Calendar className="w-5 h-5 text-white" />
             </div>
             <Sparkline data={todaySparkline} color="#10b981" />
           </div>
           <div className="mt-4">
             <span className="text-[11px] font-mono uppercase tracking-wider text-slate-500 font-semibold">Enquêtes aujourd’hui</span>
-            <div className="stat-row-custom mt-1">
-              <strong>{stats.enquetesToday}</strong>
-              <span className={isPositiveToday ? 'text-emerald-700 bg-emerald-100' : 'text-slate-700 bg-slate-100'}>
+            <div className="flex items-baseline justify-between gap-2 mt-1">
+              <span className="text-2xl font-bold text-slate-900 tracking-tight">
+                <AnimatedCounter value={stats.enquetesToday} />
+              </span>
+              <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold font-mono ${
+                isPositiveToday ? 'text-emerald-700 bg-emerald-50 border border-emerald-200' : 'text-slate-700 bg-slate-100'
+              }`}>
                 {todayDiffStr}
               </span>
             </div>
             <span className="text-xs text-emerald-600 mt-1 block font-medium">Activité terrain soutenue</span>
           </div>
-        </div>
+        </motion.div>
 
         {/* Card 3: Non synchronisées */}
-        <div
+        <motion.div
+          variants={staggeredCardItem}
+          whileHover={{ y: -2 }}
+          whileTap={{ scale: 0.99 }}
           onClick={() => setActiveTab('synchronisation')}
-          className="stat-card-custom cursor-pointer flex flex-col justify-between group"
+          className="bg-white p-5 rounded-2xl border border-slate-200/80 hover:border-purple-200 shadow-[0_4px_20px_-4px_rgba(40,16,110,0.05)] transition-all duration-150 cursor-pointer flex flex-col justify-between group"
         >
           <div className="flex items-start justify-between">
-            <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-sm">
+            <div className="w-11 h-11 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-[0_4px_12px_rgba(245,158,11,0.3)]">
               <Cloud className="w-5 h-5 text-white" />
             </div>
             <Sparkline data={syncSparkline} color="#f59e0b" />
           </div>
           <div className="mt-4">
             <span className="text-[11px] font-mono uppercase tracking-wider text-slate-500 font-semibold">En attente de sync</span>
-            <div className="stat-row-custom mt-1">
-              <strong>{stats.nonSynchronisees}</strong>
-              <span className={stats.nonSynchronisees > 0 ? 'text-amber-800 bg-amber-100' : 'text-emerald-800 bg-emerald-100'}>
+            <div className="flex items-baseline justify-between gap-2 mt-1">
+              <span className="text-2xl font-bold text-slate-900 tracking-tight">
+                <AnimatedCounter value={stats.nonSynchronisees} />
+              </span>
+              <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold font-mono ${
+                stats.nonSynchronisees > 0 ? 'text-amber-800 bg-amber-50 border border-amber-200' : 'text-emerald-800 bg-emerald-50 border border-emerald-200'
+              }`}>
                 {stats.nonSynchronisees > 0 ? 'En attente' : 'À jour'}
               </span>
             </div>
-            <span className="text-xs text-amber-600 mt-1 block font-medium">Buffer SQLite hors-ligne</span>
+            <span className="text-xs text-amber-600 mt-1 block font-medium">Buffer local SQLite</span>
           </div>
-        </div>
+        </motion.div>
 
         {/* Card 4: Doublons détectés */}
-        <div
+        <motion.div
+          variants={staggeredCardItem}
+          whileHover={{ y: -2 }}
+          whileTap={{ scale: 0.99 }}
           onClick={() => setActiveTab('doublons')}
-          className="stat-card-custom cursor-pointer flex flex-col justify-between group"
+          className="bg-white p-5 rounded-2xl border border-slate-200/80 hover:border-purple-200 shadow-[0_4px_20px_-4px_rgba(40,16,110,0.05)] transition-all duration-150 cursor-pointer flex flex-col justify-between group"
         >
           <div className="flex items-start justify-between">
-            <div className="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center shadow-sm">
+            <div className="w-11 h-11 rounded-xl bg-rose-600 text-white flex items-center justify-center shadow-[0_4px_12px_rgba(225,29,72,0.3)]">
               <AlertTriangle className="w-5 h-5 text-white" />
             </div>
             <Sparkline data={dupSparkline} color="#ef4444" />
           </div>
           <div className="mt-4">
             <span className="text-[11px] font-mono uppercase tracking-wider text-slate-500 font-semibold">Doublons détectés</span>
-            <div className="stat-row-custom mt-1">
-              <strong>{stats.doublonsDetectes}</strong>
-              <span className={stats.doublonsDetectes > 0 ? 'text-rose-800 bg-rose-100' : 'text-emerald-800 bg-emerald-100'}>
+            <div className="flex items-baseline justify-between gap-2 mt-1">
+              <span className="text-2xl font-bold text-slate-900 tracking-tight">
+                <AnimatedCounter value={stats.doublonsDetectes} />
+              </span>
+              <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold font-mono ${
+                stats.doublonsDetectes > 0 ? 'text-rose-700 bg-rose-50 border border-rose-200' : 'text-emerald-700 bg-emerald-50 border border-emerald-200'
+              }`}>
                 {stats.doublonsDetectes > 0 ? 'À vérifier' : 'Conforme'}
               </span>
             </div>
@@ -269,8 +307,8 @@ export const DashboardView: React.FC = () => {
               {stats.doublonsDetectes > 0 ? 'Arbitrage requis' : 'Aucune anomalie'}
             </span>
           </div>
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
 
       {/* Middle Row: Donut Chart, Line Chart, Recent Activities */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -322,7 +360,7 @@ export const DashboardView: React.FC = () => {
           <div className="mt-6 pt-4 border-t border-slate-200">
             <button
               onClick={() => setActiveTab('synchronisation')}
-              className="text-xs font-semibold text-slate-900 hover:text-emerald-700 flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="text-xs font-semibold text-[#4F2EBD] hover:text-[#3B1F99] flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <span>Voir le journal de synchronisation</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -340,7 +378,7 @@ export const DashboardView: React.FC = () => {
           </div>
           <button
             onClick={() => setActiveTab('enquetes')}
-            className="text-xs font-semibold text-slate-900 hover:text-emerald-700 flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="text-xs font-semibold text-[#4F2EBD] hover:text-[#3B1F99] flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <span>Voir toutes les enquêtes ({enquetes.length})</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -351,7 +389,7 @@ export const DashboardView: React.FC = () => {
         <div className="overflow-x-auto min-h-[300px] pb-12 table-hover-custom">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr className="border-b border-slate-200 text-slate-500 text-[11px] uppercase tracking-wider font-semibold">
+              <tr className="border-b-2 border-purple-100 bg-slate-50/70 text-slate-600 text-[11px] uppercase tracking-wider font-bold">
                 <th className="py-3 px-4">ID</th>
                 <th className="py-3 px-4">Nom & Prénom</th>
                 <th className="py-3 px-4">Téléphone</th>
@@ -362,18 +400,24 @@ export const DashboardView: React.FC = () => {
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-slate-800">
+            <motion.tbody
+              variants={staggeredContainer}
+              initial="hidden"
+              animate="show"
+              className="divide-y divide-slate-100 text-slate-800"
+            >
               {paginatedEnquetes.map(item => (
-                <tr
+                <motion.tr
                   key={item.id}
+                  variants={staggeredRowItem}
                   onClick={() => viewEnqueteDetail(item)}
-                  className="cursor-pointer hover:bg-slate-50 transition-colors"
+                  className="cursor-pointer hover:bg-purple-50/40 transition-all duration-150 group"
                 >
-                  <td className="py-3.5 px-4 font-mono text-xs font-semibold text-slate-600">
+                  <td className="py-3.5 px-4 font-mono text-xs font-semibold text-slate-600 group-hover:text-[#4F2EBD] transition-colors">
                     {item.id}
                   </td>
                   <td className="py-3.5 px-4 font-bold text-slate-900">
-                    {item.nom} {item.prenom}
+                    {formatRespondentName(item.nom, item.prenom)}
                   </td>
                   <td className="py-3.5 px-4 text-slate-600 font-mono text-xs">
                     {item.telephone}
@@ -391,12 +435,12 @@ export const DashboardView: React.FC = () => {
                   </td>
                   <td className="py-3.5 px-4">
                     <span
-                      className={`badge-status ${
+                      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
                         item.sync_status === 'SYNCHRONISEE'
-                          ? 'success'
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
                           : item.sync_status === 'EN_ATTENTE'
-                          ? 'pending'
-                          : 'failed'
+                          ? 'bg-amber-50 text-amber-700 border-amber-200/80'
+                          : 'bg-rose-50 text-rose-700 border-rose-200/80'
                       }`}
                     >
                       {item.sync_status === 'SYNCHRONISEE' ? 'Synchronisée' : item.sync_status === 'EN_ATTENTE' ? 'En attente' : 'Échec'}
@@ -442,34 +486,24 @@ export const DashboardView: React.FC = () => {
                       />
                     </div>
                   </td>
-                </tr>
+                </motion.tr>
               ))}
-            </tbody>
+            </motion.tbody>
           </table>
         </div>
 
-        {/* Pagination Bar */}
-        <div className="pt-4 flex items-center justify-between text-xs text-slate-500">
-          <div>
-            Page <span className="font-semibold text-slate-900">{currentPage}</span> sur <span className="font-semibold text-slate-900">{totalPages}</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-              disabled={currentPage === 1}
-              className="p-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-              disabled={currentPage === totalPages}
-              className="p-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
+        {/* Animated Pagination (Automatically displayed when > 10 rows) */}
+        <AnimatedTablePagination
+          currentPage={currentPage}
+          totalItems={enquetes.length}
+          itemsPerPage={itemsPerPage}
+          onPageChange={setCurrentPage}
+          onItemsPerPageChange={setItemsPerPage}
+          itemsPerPageOptions={[10, 20, 50]}
+          label="enquêtes récentes"
+          threshold={10}
+          className="mt-2"
+        />
       </div>
 
       {/* Confirmation Modal for Enquête Deletion */}

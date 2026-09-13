@@ -116,16 +116,49 @@ export async function uploadMediaToSupabase(
 }
 
 /**
- * Checks if a response value represents a photo/image
+ * Detects if a string is a local device path (e.g. Android internal files storage path)
  */
-export function isPhotoValue(value?: string | null, questionLibelle?: string): boolean {
+export function isLocalDevicePath(value?: string | null): boolean {
   if (!value) return false;
   const val = value.trim();
+  return (
+    val.startsWith('/data/user/') ||
+    val.startsWith('/storage/emulated/') ||
+    val.startsWith('file:///') ||
+    val.startsWith('/data/data/')
+  );
+}
+
+/**
+ * Extracts a clean filename from a URL or path
+ */
+export function extractFileName(pathOrUrl?: string | null, defaultName = 'fichier'): string {
+  if (!pathOrUrl) return defaultName;
+  if (pathOrUrl.startsWith('data:')) {
+    if (pathOrUrl.startsWith('data:image/')) return 'photo_enquete.jpg';
+    if (pathOrUrl.startsWith('data:audio/')) return 'enregistrement_vocal.wav';
+    return defaultName;
+  }
+  const clean = pathOrUrl.split('?')[0];
+  const parts = clean.split('/');
+  return parts[parts.length - 1] || defaultName;
+}
+
+/**
+ * Checks if a response value represents a photo/image
+ */
+export function isPhotoValue(value?: string | null, questionLibelle?: string, questionType?: string): boolean {
+  if (!value && !questionLibelle && !questionType) return false;
+  const val = (value || '').trim();
+  const qUpper = (questionType || '').toUpperCase();
+  const qLib = (questionLibelle || '').toLowerCase();
+
+  if (qUpper === 'PHOTO' || qLib.includes('[photo]') || qLib.includes('maka sary')) return true;
   if (val.startsWith('data:image/')) return true;
-  if (val.startsWith('http') && (val.includes('photo') || val.includes('image') || /\.(jpg|jpeg|png|webp|gif)/i.test(val))) return true;
-  if (questionLibelle) {
-    const q = questionLibelle.toLowerCase();
-    if ((q.includes('photo') || q.includes('sary') || q.includes('cliché')) && (val.startsWith('http') || val.startsWith('data:'))) return true;
+  if (/\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(val)) return true;
+  if (val.startsWith('http') && (val.includes('photo') || val.includes('image') || val.includes('supabase.co/storage/v1/object/public/photos') || val.includes('supabase.co/storage/v1/object/public/media'))) return true;
+  if (qLib.includes('photo') || qLib.includes('sary') || qLib.includes('cliché')) {
+    return Boolean(val);
   }
   return false;
 }
@@ -133,14 +166,68 @@ export function isPhotoValue(value?: string | null, questionLibelle?: string): b
 /**
  * Checks if a response value represents a voice/audio note
  */
-export function isAudioValue(value?: string | null, questionLibelle?: string): boolean {
-  if (!value) return false;
-  const val = value.trim();
+export function isAudioValue(value?: string | null, questionLibelle?: string, questionType?: string): boolean {
+  if (!value && !questionLibelle && !questionType) return false;
+  const val = (value || '').trim();
+  const qUpper = (questionType || '').toUpperCase();
+  const qLib = (questionLibelle || '').toLowerCase();
+
+  if (qUpper === 'AUDIO' || qLib.includes('[audio]') || qLib.includes('maka feo')) return true;
   if (val.startsWith('data:audio/')) return true;
-  if (val.startsWith('http') && (val.includes('audio') || val.includes('voice') || /\.(webm|mp3|wav|ogg|m4a)/i.test(val))) return true;
-  if (questionLibelle) {
-    const q = questionLibelle.toLowerCase();
-    if ((q.includes('audio') || q.includes('voix') || q.includes('feo')) && (val.startsWith('http') || val.startsWith('data:'))) return true;
+  if (/\.(webm|mp3|wav|ogg|m4a|aac|flac|3gp|opus)(\?.*)?$/i.test(val)) return true;
+  if (val.startsWith('http') && (val.includes('audio') || val.includes('voice') || val.includes('supabase.co/storage/v1/object/public/audios'))) return true;
+  if (qLib.includes('audio') || qLib.includes('voix') || qLib.includes('feo') || qLib.includes('vocal')) {
+    return Boolean(val);
   }
   return false;
 }
+
+/**
+ * Updates or inserts a media response directly into Supabase public.reponses table
+ */
+export async function updateReponseMediaInSupabase(
+  idEnquete: number,
+  idQuestion: number,
+  mediaDataUrlOrUrl: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    // Check if reponse exists
+    const { data: existing, error: searchErr } = await supabase
+      .from('reponses')
+      .select('id_reponse')
+      .eq('id_enquete', idEnquete)
+      .eq('id_question', idQuestion)
+      .maybeSingle();
+
+    if (searchErr) {
+      console.warn('Search reponse warning:', searchErr);
+    }
+
+    if (existing?.id_reponse) {
+      const { error: updErr } = await supabase
+        .from('reponses')
+        .update({
+          valeur: mediaDataUrlOrUrl,
+        })
+        .eq('id_reponse', existing.id_reponse);
+
+      if (updErr) throw updErr;
+    } else {
+      const { error: insErr } = await supabase
+        .from('reponses')
+        .insert({
+          id_enquete: idEnquete,
+          id_question: idQuestion,
+          valeur: mediaDataUrlOrUrl,
+        });
+
+      if (insErr) throw insErr;
+    }
+
+    return { success: true };
+  } catch (err: any) {
+    console.error('updateReponseMediaInSupabase error:', err);
+    return { success: false, error: err?.message || 'Erreur d’enregistrement dans Supabase' };
+  }
+}
+

@@ -64,9 +64,9 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
         onClick={handleToggle}
         title={label}
         aria-label={label}
-        className={`p-1.5 rounded-lg transition-all cursor-pointer flex items-center justify-center ${
+        className={`p-1.5 rounded-lg transition-all duration-200 ease-out active:scale-95 cursor-pointer flex items-center justify-center ${
           isOpen
-            ? 'bg-stone-200/90 text-stone-900 ring-2 ring-stone-400/30'
+            ? 'bg-stone-200/90 text-stone-900 ring-2 ring-stone-400/30 scale-105'
             : 'text-stone-500 hover:text-stone-900 hover:bg-stone-100/90'
         }`}
       >
@@ -79,7 +79,7 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
             initial={{ opacity: 0, scale: 0.95, y: -2 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: -2 }}
-            transition={{ duration: 0.12, ease: 'easeOut' }}
+            transition={{ duration: 0.15, ease: 'easeOut' }}
             className={`absolute z-50 mt-1 w-48 rounded-xl bg-white shadow-xl border border-stone-200/90 py-1.5 text-xs font-medium focus:outline-hidden ${
               align === 'right' ? 'right-0' : 'left-0'
             }`}
@@ -100,7 +100,7 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
                       setIsOpen(false);
                       item.onClick(e);
                     }}
-                    className={`w-full px-3.5 py-2 text-left flex items-center gap-2.5 transition-colors cursor-pointer text-xs ${
+                    className={`w-full px-3.5 py-2 text-left flex items-center gap-2.5 transition-all duration-150 ease-out cursor-pointer text-xs active:scale-[0.98] ${
                       item.variant === 'danger'
                         ? 'text-rose-600 hover:bg-rose-50 hover:text-rose-700'
                         : item.variant === 'success'

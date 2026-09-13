@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '../utils/supabase';
+import { detectDuplicates, DuplicateGroup } from '../utils/duplicateDetector';
 import {
   Enquete,
   Questionnaire,
@@ -38,7 +39,13 @@ interface AppContextType {
   setActiveTab: (tab: NavTab) => void;
   sidebarOpen: boolean;
   setSidebarOpen: (open: boolean) => void;
+  sidebarCollapsed: boolean;
+  setSidebarCollapsed: React.Dispatch<React.SetStateAction<boolean>>;
+  toggleSidebarCollapsed: () => void;
   toggleSidebar: () => void;
+  purpleBgMode: boolean;
+  setPurpleBgMode: React.Dispatch<React.SetStateAction<boolean>>;
+  togglePurpleBgMode: () => void;
   isAuthenticated: boolean;
   setIsAuthenticated: (val: boolean) => void;
   currentUser: User | null;
@@ -104,6 +111,10 @@ interface AppContextType {
   deleteMultipleEnquetes: (ids: (string | number)[]) => Promise<boolean>;
   forceSyncEnquete: (id: string | number) => Promise<boolean>;
   retryAllSync: () => Promise<void>;
+  updateEnqueteMedia: (
+    id: string | number,
+    media: { photo_url?: string; audio_url?: string }
+  ) => void;
 
   // Actions on Users
   saveUser: (userData: Partial<User>) => Promise<boolean>;
@@ -170,6 +181,18 @@ interface AppContextType {
   markNotificationAsRead: (id: string) => void;
   markAllNotificationsAsRead: () => void;
   updateSettings: (newSettings: Partial<AppSettings>) => void;
+
+  // Real Duplicate Detection & Arbitration Engine
+  duplicateGroups: DuplicateGroup[];
+  isDuplicateEnquete: (id: string | number) => boolean;
+  ignoreDuplicateGroup: (groupId: string) => void;
+  unignoreDuplicateGroup: (groupId: string) => void;
+  ignoredDuplicateGroupIds: Set<string>;
+  mergeAndResolveDuplicates: (
+    primaryEnquete: Enquete,
+    duplicateIds: (string | number)[],
+    mergedFields?: Partial<Enquete>
+  ) => Promise<boolean>;
 
   // Stats computed from real Supabase records
   stats: {
@@ -259,19 +282,25 @@ function formatEnquete(raw: any): Enquete {
         repType === 'PHOTO' ||
         val.startsWith('data:image') ||
         /\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(val) ||
-        (val.startsWith('http') && (val.includes('photo') || val.includes('image')))
+        (val.startsWith('http') && (val.includes('photo') || val.includes('image'))) ||
+        val.startsWith('/data/user/') ||
+        val.startsWith('/storage/emulated/') ||
+        val.startsWith('file:///')
       ) {
         item.photo_url = val;
+        item.has_photo = true;
       } else if (
         qLib.includes('audio') ||
         qLib.includes('voix') ||
         qLib.includes('feo') ||
         repType === 'AUDIO' ||
         val.startsWith('data:audio') ||
-        /\.(webm|mp3|wav|ogg|m4a|aac|flac)(\?.*)?$/i.test(val) ||
-        (val.startsWith('http') && (val.includes('audio') || val.includes('voice')))
+        /\.(webm|mp3|wav|ogg|m4a|aac|flac|3gp)(\?.*)?$/i.test(val) ||
+        (val.startsWith('http') && (val.includes('audio') || val.includes('voice'))) ||
+        (val.startsWith('/data/user/') && (val.includes('audio') || val.includes('voice') || val.includes('feo')))
       ) {
         item.audio_url = val;
+        item.has_audio = true;
       } else if (qLib.includes('nom') && qLib.includes('prénom')) {
         if (!isMediaUrlOrData(val) && !isGenderVal(val)) {
           const parts = val.split(/\s+/);
@@ -345,12 +374,74 @@ function formatEnquete(raw: any): Enquete {
     item.nom = raw.code_unique || `Enquêté #${raw.id_enquete || item.id}`;
   }
 
+  // Deduplicate and clean up words between nom and prenom so prenom is never repeated twice
+  if (item.nom && item.prenom) {
+    const nomWords = item.nom.trim().split(/\s+/);
+    const prenomWords = item.prenom.trim().split(/\s+/);
+    const prenomWordSet = new Set(prenomWords.map((w) => w.toLowerCase()));
+
+    const filteredNomWords = nomWords.filter((w) => !prenomWordSet.has(w.toLowerCase()));
+    if (filteredNomWords.length > 0 && filteredNomWords.length < nomWords.length) {
+      item.nom = filteredNomWords.join(' ');
+    } else if (filteredNomWords.length === 0 && nomWords.length > 0) {
+      item.nom = item.prenom;
+      item.prenom = '';
+    }
+  }
+
+  // Ensure media presence boolean flags are strictly accurate
+  item.has_photo = Boolean(item.photo_url && item.photo_url.trim().length > 0);
+  item.has_audio = Boolean(item.audio_url && item.audio_url.trim().length > 0);
+
   return item;
 }
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
-  const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('sidebar_collapsed') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleSidebarCollapsed = useCallback(() => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('sidebar_collapsed', String(next));
+      } catch {}
+      return next;
+    });
+  }, []);
+
+  const toggleSidebar = useCallback(() => {
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      setSidebarOpen((prev) => !prev);
+    } else {
+      toggleSidebarCollapsed();
+    }
+  }, [toggleSidebarCollapsed]);
+
+  const [purpleBgMode, setPurpleBgMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('purple_bg_mode') !== 'false';
+    } catch {
+      return true;
+    }
+  });
+
+  const togglePurpleBgMode = useCallback(() => {
+    setPurpleBgMode((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('purple_bg_mode', String(next));
+      } catch {}
+      return next;
+    });
+  }, []);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(true);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [activeRoleOverride, setActiveRoleOverride] = useState<UserRole | null>(null);
@@ -439,6 +530,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [enqueteToEdit, setEnqueteToEdit] = useState<Enquete | null>(null);
+  const [ignoredDuplicateGroupIds, setIgnoredDuplicateGroupIds] = useState<Set<string>>(new Set());
 
   // Fetch all data from Supabase
   const refreshAllData = useCallback(async () => {
@@ -570,8 +662,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, [refreshAllData]);
 
-  const toggleSidebar = () => setSidebarOpen((prev) => !prev);
-
   // Computed stats from real Supabase data
   const now = new Date();
   const todayStr = now.toISOString().slice(0, 10);
@@ -589,33 +679,63 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const nonSynchronisees = enquetes.filter((e) => e.sync_status !== 'SYNCHRONISEE').length;
   const totalUsers = users.length;
 
-  // Real duplicate detection algorithm matching data structure
-  let doublonsDetectes = 0;
-  const seenPhones = new Set<string>();
-  const seenNamesAndRegions = new Set<string>();
-  for (const e of enquetes) {
-    let isDuplicate = false;
-    const cleanPhone = (e.telephone || '').replace(/[^0-9]/g, '');
-    if (cleanPhone.length >= 8) {
-      if (seenPhones.has(cleanPhone)) {
-        isDuplicate = true;
-      } else {
-        seenPhones.add(cleanPhone);
-      }
-    }
-    const cleanName = `${(e.nom || '').trim().toLowerCase()} ${(e.prenom || '').trim().toLowerCase()}`;
-    if (cleanName.length > 3 && (e.nom || '').trim() && (e.prenom || '').trim()) {
-      const regKey = `${cleanName}_${(e.region || '').trim().toLowerCase()}`;
-      if (seenNamesAndRegions.has(regKey)) {
-        isDuplicate = true;
-      } else {
-        seenNamesAndRegions.add(regKey);
-      }
-    }
-    if (isDuplicate) {
-      doublonsDetectes++;
-    }
-  }
+  // Ignore or validate a duplicate group
+  const ignoreDuplicateGroup = useCallback((groupId: string) => {
+    setIgnoredDuplicateGroupIds((prev) => new Set([...prev, groupId]));
+    showToast({
+      type: 'info',
+      title: 'Alerte ignorée',
+      message: 'Ce groupe de doublons a été marqué comme vérifié et conforme.',
+    });
+  }, [showToast]);
+
+  // Unignore a previously ignored duplicate group
+  const unignoreDuplicateGroup = useCallback((groupId: string) => {
+    setIgnoredDuplicateGroupIds((prev) => {
+      const next = new Set(prev);
+      next.delete(groupId);
+      return next;
+    });
+    showToast({
+      type: 'info',
+      title: 'Alerte rétablie',
+      message: 'Le groupe a été réintégré dans le suivi des doublons.',
+    });
+  }, [showToast]);
+
+  // Real Duplicate Detection Engine running over the live database
+  const duplicateDetectionResult = useMemo(() => {
+    return detectDuplicates(enquetes, ignoredDuplicateGroupIds);
+  }, [enquetes, ignoredDuplicateGroupIds]);
+
+  const duplicateGroups = duplicateDetectionResult.groups;
+  const doublonsDetectes = duplicateDetectionResult.totalDuplicateRecords;
+
+  const isDuplicateEnquete = useCallback(
+    (id: string | number) => {
+      return duplicateDetectionResult.duplicateIdsSet.has(String(id));
+    },
+    [duplicateDetectionResult]
+  );
+
+  // Annotate all enquetes with real-time duplicate status
+  const enquetesWithDuplicateFlags = useMemo(() => {
+    return enquetes.map((e) => {
+      const rawKey = String(e.id_enquete || e.id || e.code_unique);
+      const dupInfo =
+        duplicateDetectionResult.duplicateMap.get(rawKey) ||
+        (e.id_enquete ? duplicateDetectionResult.duplicateMap.get(String(e.id_enquete)) : undefined) ||
+        (e.code_unique ? duplicateDetectionResult.duplicateMap.get(String(e.code_unique)) : undefined);
+
+      return {
+        ...e,
+        is_duplicate: !!dupInfo,
+        duplicate_reason: dupInfo?.reason,
+        duplicate_group_id: dupInfo?.groupId,
+        duplicate_match_type: dupInfo?.matchType,
+      };
+    });
+  }, [enquetes, duplicateDetectionResult]);
 
   // View Enquête details
   const viewEnqueteDetail = (enquete: Enquete) => {
@@ -819,8 +939,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return null;
   };
 
-  // DELETE ENQUÊTE (Deletes from reponses then enquetes in Supabase with foreign key protection)
+  // DELETE ENQUÊTE (Strictly restricted to ADMIN, preserves data integrity)
   const deleteEnquete = async (id: string | number): Promise<boolean> => {
+    // Only Admin can delete from Registre des Enquêtes
+    if (!isAdmin) {
+      showToast({
+        type: 'error',
+        title: 'Action non autorisée',
+        message: 'Seul un Administrateur est autorisé à supprimer des données du Registre des Enquêtes.',
+      });
+      return false;
+    }
+
     try {
       const numId = resolveEnqueteNumericId(id);
       const strId = String(id).trim();
@@ -901,6 +1031,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deleteMultipleEnquetes = async (ids: (string | number)[]): Promise<boolean> => {
+    // Only Admin can delete from Registre des Enquêtes
+    if (!isAdmin) {
+      showToast({
+        type: 'error',
+        title: 'Action non autorisée',
+        message: 'Seul un Administrateur est autorisé à supprimer des données du Registre des Enquêtes.',
+      });
+      return false;
+    }
+
     try {
       const validNumIds: number[] = [];
       const codeUniques: string[] = [];
@@ -950,6 +1090,59 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         type: 'error',
         title: 'Erreur',
         message: 'Échec de la suppression groupée.',
+      });
+      return false;
+    }
+  };
+
+  // MERGE & RESOLVE DUPLICATES (Arbitrage en temps réel)
+  const mergeAndResolveDuplicates = async (
+    primaryEnquete: Enquete,
+    duplicateIds: (string | number)[],
+    mergedFields?: Partial<Enquete>
+  ): Promise<boolean> => {
+    if (!isAdmin) {
+      showToast({
+        type: 'error',
+        title: 'Action restreinte',
+        message: 'Seul un Administrateur peut arbitrer des doublons.',
+      });
+      return false;
+    }
+
+    try {
+      // 1. If merged demographic fields provided, update the primary record in Supabase
+      if (mergedFields && Object.keys(mergedFields).length > 0) {
+        const pNumId = resolveEnqueteNumericId(primaryEnquete.id_enquete || primaryEnquete.id);
+        if (pNumId) {
+          await supabase
+            .from('enquetes')
+            .update({
+              ...mergedFields,
+              updated_at: new Date().toISOString(),
+            })
+            .eq('id_enquete', pNumId);
+        }
+      }
+
+      // 2. Delete the redundant duplicate records from database
+      if (duplicateIds.length > 0) {
+        await deleteMultipleEnquetes(duplicateIds);
+      }
+
+      await refreshAllData();
+      showToast({
+        type: 'success',
+        title: 'Arbitrage validé avec succès',
+        message: `Fiche ${primaryEnquete.code_unique || primaryEnquete.id} consolidée. ${duplicateIds.length} doublon(s) supprimé(s).`,
+      });
+      return true;
+    } catch (e: any) {
+      console.error('mergeAndResolveDuplicates error:', e);
+      showToast({
+        type: 'error',
+        title: 'Erreur d’arbitrage',
+        message: e?.message || 'Impossible d’effectuer l’arbitrage.',
       });
       return false;
     }
@@ -1012,6 +1205,50 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         message: 'Échec de la synchronisation globale.',
       });
     }
+  };
+
+  const updateEnqueteMedia = (
+    idEnquete: string | number,
+    media: { photo_url?: string; audio_url?: string }
+  ) => {
+    setEnquetes((prev) =>
+      prev.map((e) => {
+        const match =
+          String(e.id_enquete || e.id) === String(idEnquete) ||
+          (typeof idEnquete === 'number' && e.id_enquete === idEnquete);
+        if (match) {
+          const nextPhoto = media.photo_url !== undefined ? media.photo_url : e.photo_url;
+          const nextAudio = media.audio_url !== undefined ? media.audio_url : e.audio_url;
+          return {
+            ...e,
+            photo_url: nextPhoto,
+            has_photo: Boolean(nextPhoto && nextPhoto.trim().length > 0),
+            audio_url: nextAudio,
+            has_audio: Boolean(nextAudio && nextAudio.trim().length > 0),
+          };
+        }
+        return e;
+      })
+    );
+
+    setSelectedEnquete((prev) => {
+      if (!prev) return null;
+      const match =
+        String(prev.id_enquete || prev.id) === String(idEnquete) ||
+        (typeof idEnquete === 'number' && prev.id_enquete === idEnquete);
+      if (match) {
+        const nextPhoto = media.photo_url !== undefined ? media.photo_url : prev.photo_url;
+        const nextAudio = media.audio_url !== undefined ? media.audio_url : prev.audio_url;
+        return {
+          ...prev,
+          photo_url: nextPhoto,
+          has_photo: Boolean(nextPhoto && nextPhoto.trim().length > 0),
+          audio_url: nextAudio,
+          has_audio: Boolean(nextAudio && nextAudio.trim().length > 0),
+        };
+      }
+      return prev;
+    });
   };
 
   // USER CRUD ACTIONS IN SUPABASE
@@ -1312,19 +1549,36 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const qId = parseQuestionnaireId(id_questionnaire);
       if (isNaN(qId)) return false;
 
-      // 1. Delete dependent enquetes and their responses to avoid foreign key violation
+      // Check if surveys (enquetes) exist for this questionnaire
       const { data: enqs } = await supabase
         .from('enquetes')
         .select('id_enquete')
         .eq('id_questionnaire', qId);
 
       if (enqs && enqs.length > 0) {
-        const enqIds = enqs.map((e) => e.id_enquete);
-        await supabase.from('reponses').delete().in('id_enquete', enqIds);
-        await supabase.from('enquetes').delete().in('id_enquete', enqIds);
+        // IMPORTANT: NEVER delete existing enquetes or their responses in Registre des Enquêtes!
+        // Instead, archive the questionnaire so it is retired from active questionnaire lists,
+        // while all recorded survey data remains fully preserved in the database.
+        const { error: archiveError } = await supabase
+          .from('questionnaires')
+          .update({ statut: 'ARCHIVE', updated_at: new Date().toISOString() })
+          .eq('id_questionnaire', qId);
+
+        if (archiveError) {
+          console.error('Archive questionnaire error on delete request:', archiveError);
+          return false;
+        }
+
+        await refreshAllData();
+        showToast({
+          type: 'info',
+          title: 'Questionnaire retiré & archivé',
+          message: `Le questionnaire a été archivé. Les ${enqs.length} enquête(s) déjà enregistrées dans le Registre des Enquêtes restent 100% préservées.`,
+        });
+        return true;
       }
 
-      // 2. Delete questions, their options, and responses for this questionnaire
+      // If no enquetes exist for this questionnaire, safely delete questions, options, and questionnaire
       const { data: questions } = await supabase
         .from('questions')
         .select('id_question')
@@ -1332,23 +1586,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       if (questions && questions.length > 0) {
         const qIds = questions.map((q) => q.id_question);
-        await supabase.from('reponses').delete().in('id_question', qIds);
         await supabase.from('options').delete().in('id_question', qIds);
         await supabase.from('questions').delete().in('id_question', qIds);
       }
 
-      // 3. Delete questionnaire
+      // Delete questionnaire
       const { error } = await supabase
         .from('questionnaires')
         .delete()
         .eq('id_questionnaire', qId);
 
       if (error) {
-        console.error('Delete questionnaire error:', error);
-        return false;
+        console.warn('Direct delete questionnaire error, archiving as safe fallback:', error);
+        await supabase
+          .from('questionnaires')
+          .update({ statut: 'ARCHIVE', updated_at: new Date().toISOString() })
+          .eq('id_questionnaire', qId);
       }
 
       await refreshAllData();
+      showToast({
+        type: 'success',
+        title: 'Questionnaire supprimé',
+        message: 'Le questionnaire a été supprimé avec succès.',
+      });
       return true;
     } catch (e) {
       console.error('deleteQuestionnaire exception:', e);
@@ -1633,21 +1894,35 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const qId = param2 !== undefined ? parseQuestionId(param2) : parseQuestionId(param1);
       if (isNaN(qId)) return false;
 
-      // 1. Delete related reponses to prevent FK constraint failure
-      await supabase.from('reponses').delete().eq('id_question', qId);
+      // Check if responses already exist for this question
+      const { data: existingReps } = await supabase
+        .from('reponses')
+        .select('id_reponse')
+        .eq('id_question', qId)
+        .limit(1);
 
-      // 2. Delete related options
-      await supabase.from('options').delete().eq('id_question', qId);
+      if (existingReps && existingReps.length > 0) {
+        // Responses exist in the Registre des Enquêtes!
+        // DO NOT delete the reponses rows. We decouple or keep question archived so survey answers remain intact.
+        showToast({
+          type: 'info',
+          title: 'Données protégées',
+          message: 'Les réponses déjà collectées pour cette question restent préservées dans le Registre.',
+        });
+        // We set ordre to -1 so it is hidden from future forms but historical answers remain
+        await supabase.from('questions').update({ ordre: -1 }).eq('id_question', qId);
+      } else {
+        // No survey response depends on this question: safe to delete
+        await supabase.from('options').delete().eq('id_question', qId);
+        const { error } = await supabase
+          .from('questions')
+          .delete()
+          .eq('id_question', qId);
 
-      // 3. Delete question
-      const { error } = await supabase
-        .from('questions')
-        .delete()
-        .eq('id_question', qId);
-
-      if (error) {
-        console.error('Delete question error:', error);
-        return false;
+        if (error) {
+          console.error('Delete question error:', error);
+          return false;
+        }
       }
 
       await refreshAllData();
@@ -1960,7 +2235,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setActiveTab,
         sidebarOpen,
         setSidebarOpen,
+        sidebarCollapsed,
+        setSidebarCollapsed,
+        toggleSidebarCollapsed,
         toggleSidebar,
+        purpleBgMode,
+        setPurpleBgMode,
+        togglePurpleBgMode,
         isAuthenticated,
         setIsAuthenticated,
         currentUser,
@@ -1987,11 +2268,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         deleteAuthCredentials,
         resetAuthCredentialsToDefault,
 
-        enquetes,
+        enquetes: enquetesWithDuplicateFlags,
         questionnaires,
         users,
         notifications,
         settings,
+
+        duplicateGroups,
+        isDuplicateEnquete,
+        ignoreDuplicateGroup,
+        unignoreDuplicateGroup,
+        ignoredDuplicateGroupIds,
+        mergeAndResolveDuplicates,
 
         searchQuery,
         setSearchQuery,
@@ -2014,6 +2302,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         deleteMultipleEnquetes,
         forceSyncEnquete,
         retryAllSync,
+        updateEnqueteMedia,
 
         saveUser,
         toggleUserStatus,

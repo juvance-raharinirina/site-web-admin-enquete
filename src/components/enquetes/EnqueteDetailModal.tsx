@@ -35,6 +35,9 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../../context/AppContext';
 import { Reponse, cleanQuestionLibelle } from '../../types';
+import { formatRespondentName } from '../../utils/formatters';
+import { SupabasePhotoViewer } from './SupabasePhotoViewer';
+import { SupabaseAudioPlayer } from './SupabaseAudioPlayer';
 
 export const EnqueteDetailModal: React.FC = () => {
   const {
@@ -48,6 +51,7 @@ export const EnqueteDetailModal: React.FC = () => {
     deleteEnquete,
     forceSyncEnquete,
     isAdmin,
+    updateEnqueteMedia,
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<'reponses' | 'enqueteur'>('reponses');
@@ -486,19 +490,6 @@ export const EnqueteDetailModal: React.FC = () => {
                       : 'Échec'}
                   </span>
                 </div>
-
-                <p className="text-xs text-stone-500 truncate mt-0.5 font-serif">
-                  <span className="font-bold text-stone-800">
-                    {respondentNom !== '—' ? respondentNom : ''}
-                    {respondentPrenom !== '—' ? ` ${respondentPrenom}` : ''}
-                    {respondentNom === '—' && respondentPrenom === '—' ? 'Enquêté' : ''}
-                  </span>
-                  {respondentSexe !== 'Non renseigné' ? ` • ${respondentSexe}` : ''}
-                  {selectedEnquete.age ? ` • ${selectedEnquete.age} ans` : ''}
-                  {(selectedEnquete.commune || selectedEnquete.region)
-                    ? ` • ${[selectedEnquete.commune, selectedEnquete.region].filter(Boolean).join(', ')}`
-                    : ''}
-                </p>
               </div>
 
               {/* Navigation controls & close */}
@@ -701,90 +692,25 @@ export const EnqueteDetailModal: React.FC = () => {
                               {/* Affichage de la réponse sans tag de type (TEXTE, CHOIX_UNIQUE, etc.) */}
                               <div>
                                 {isPhoto ? (
-                                  <div className="mt-1 flex items-start gap-4">
-                                    <div
-                                      onClick={() => setPreviewPhotoUrl(item.media_url || item.valeur)}
-                                      className="relative group/img cursor-pointer overflow-hidden rounded-xl border border-stone-200 bg-stone-100 w-36 h-36 shrink-0"
-                                    >
-                                      <img
-                                        src={item.media_url || item.valeur}
-                                        alt={item.question_libelle}
-                                        className="w-full h-full object-cover transition-transform duration-300 group-hover/img:scale-105"
-                                        referrerPolicy="no-referrer"
-                                      />
-                                      <div className="absolute inset-0 bg-black/30 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center">
-                                        <ZoomIn className="w-5 h-5 text-white" />
-                                      </div>
-                                    </div>
-                                    <div className="space-y-1 text-xs text-stone-500 pt-1">
-                                      <p className="font-serif font-semibold text-stone-800">Photographie de preuve</p>
-                                      <p className="text-[11px] text-stone-400">Cliquez pour agrandir l'image</p>
-                                      <a
-                                        href={item.media_url || item.valeur}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        download="photo_enquete.jpg"
-                                        className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-emerald-700 hover:underline pt-1"
-                                      >
-                                        <Download className="w-3.5 h-3.5" />
-                                        <span>Télécharger</span>
-                                      </a>
-                                    </div>
-                                  </div>
+                                  <SupabasePhotoViewer
+                                    photoUrl={item.media_url || item.valeur || selectedEnquete.photo_url}
+                                    idEnquete={selectedEnquete.id_enquete || selectedEnquete.id}
+                                    idQuestion={item.id_question}
+                                    questionLibelle={item.question_libelle}
+                                    onPhotoUpdated={(newUrl) => {
+                                      updateEnqueteMedia(selectedEnquete.id_enquete || selectedEnquete.id, { photo_url: newUrl });
+                                    }}
+                                  />
                                 ) : isAudio ? (
-                                  <div className="mt-1 p-3.5 bg-stone-50/80 rounded-xl border border-stone-200/70 space-y-2 max-w-lg">
-                                    <div className="flex items-center justify-between gap-3">
-                                      <button
-                                        type="button"
-                                        onClick={() => handleToggleAudio(item.media_url || item.valeur)}
-                                        className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition-colors cursor-pointer ${
-                                          isPlayingAudio && activeAudioUrl === (item.media_url || item.valeur)
-                                            ? 'bg-rose-600 text-white'
-                                            : 'bg-stone-900 text-white hover:bg-stone-800'
-                                        }`}
-                                      >
-                                        {isPlayingAudio && activeAudioUrl === (item.media_url || item.valeur) ? (
-                                          <>
-                                            <Pause className="w-3.5 h-3.5" />
-                                            <span>Arrêter</span>
-                                          </>
-                                        ) : (
-                                          <>
-                                            <Play className="w-3.5 h-3.5" />
-                                            <span>Écouter l'enregistrement</span>
-                                          </>
-                                        )}
-                                      </button>
-                                      <div className="flex items-center gap-2">
-                                        {(item.media_url || item.valeur) && (
-                                          <a
-                                            href={item.media_url || item.valeur}
-                                            download="enregistrement_vocal.webm"
-                                            className="p-1 text-stone-400 hover:text-stone-700 rounded-md transition-colors"
-                                            title="Télécharger l'audio"
-                                          >
-                                            <Download className="w-3.5 h-3.5" />
-                                          </a>
-                                        )}
-                                        <button
-                                          type="button"
-                                          onClick={() => setAudioPlaybackRate(audioPlaybackRate === 1 ? 1.5 : 1)}
-                                          className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-stone-200/80 hover:bg-stone-300 text-stone-800 transition-colors cursor-pointer"
-                                        >
-                                          {audioPlaybackRate}x
-                                        </button>
-                                        <Volume2 className="w-4 h-4 text-stone-500" />
-                                      </div>
-                                    </div>
-                                    <div className="relative w-full h-1.5 bg-stone-200 rounded-full overflow-hidden">
-                                      <div
-                                        className="h-full bg-stone-900 transition-all duration-300 ease-linear rounded-full"
-                                        style={{
-                                          width: `${Math.min(100, (audioCurrentTime / totalAudioDuration) * 100)}%`,
-                                        }}
-                                      />
-                                    </div>
-                                  </div>
+                                  <SupabaseAudioPlayer
+                                    audioUrl={item.media_url || item.valeur || selectedEnquete.audio_url}
+                                    idEnquete={selectedEnquete.id_enquete || selectedEnquete.id}
+                                    idQuestion={item.id_question}
+                                    questionLibelle={item.question_libelle}
+                                    onAudioUpdated={(newUrl) => {
+                                      updateEnqueteMedia(selectedEnquete.id_enquete || selectedEnquete.id, { audio_url: newUrl });
+                                    }}
+                                  />
                                 ) : isVideo ? (
                                   <div className="mt-1 p-3 bg-stone-50 rounded-xl border border-stone-200/70 space-y-2 max-w-md">
                                     <video

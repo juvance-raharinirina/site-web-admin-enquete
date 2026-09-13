@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   X,
   Plus,
@@ -18,6 +19,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { Question, QuestionType, Option, normalizeQuestionType } from '../../types';
+import { optionsContainer, optionItem } from '../../utils/motionVariants';
 
 interface QuestionEditModalProps {
   isOpen: boolean;
@@ -710,33 +712,41 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
               </div>
 
               {/* List of current options */}
-              <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+              <div className="max-h-48 overflow-y-auto pr-1">
                 {options.length === 0 ? (
                   <p className="text-[11px] text-slate-400 italic py-2 text-center bg-slate-50 rounded-lg border border-dashed border-slate-200">
                     Aucune option ajoutée pour le moment.
                   </p>
                 ) : (
-                  options.map((option, index) => (
-                    <div
-                      key={index}
-                      className="flex items-center justify-between px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs group hover:bg-slate-100/80 transition-colors"
-                    >
-                      <span className="flex items-center gap-2 font-medium text-slate-800">
-                        <span className="w-4 h-4 rounded-full bg-slate-200 text-slate-600 text-[10px] flex items-center justify-center font-mono">
-                          {index + 1}
-                        </span>
-                        {option}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveOption(index)}
-                        className="text-slate-400 hover:text-red-600 p-1 rounded-md hover:bg-red-50 transition-colors cursor-pointer"
-                        title="Supprimer cette option"
+                  <motion.div
+                    variants={optionsContainer}
+                    initial="hidden"
+                    animate="show"
+                    className="space-y-1.5"
+                  >
+                    {options.map((option, index) => (
+                      <motion.div
+                        key={`${option}-${index}`}
+                        variants={optionItem}
+                        className="flex items-center justify-between px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs group hover:bg-slate-100/80 transition-colors"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  ))
+                        <span className="flex items-center gap-2 font-medium text-slate-800">
+                          <span className="w-4 h-4 rounded-full bg-slate-200 text-slate-600 text-[10px] flex items-center justify-center font-mono">
+                            {index + 1}
+                          </span>
+                          {option}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveOption(index)}
+                          className="text-slate-400 hover:text-red-600 p-1 rounded-md hover:bg-red-50 transition-colors cursor-pointer"
+                          title="Supprimer cette option"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </motion.div>
+                    ))}
+                  </motion.div>
                 )}
               </div>
 

@@ -204,11 +204,21 @@ export interface Enquete {
   district?: string;
   commune?: string;
   village?: string;
+  latitude?: number | string;
+  longitude?: number | string;
   observations?: string;
   photo_url?: string;
+  has_photo?: boolean;
   audio_url?: string;
+  has_audio?: boolean;
   audio_duration?: number;
   video_url?: string;
+
+  // Real-time Duplicate detection metadata
+  is_duplicate?: boolean;
+  duplicate_reason?: string;
+  duplicate_group_id?: string;
+  duplicate_match_type?: string;
 }
 
 // Table public.reponses
@@ -238,7 +248,7 @@ export interface Reponse {
   media_url?: string;
 }
 
-// Navigation Tabs matching the SQL database system
+// Navigation Tabs matching the SQL database system and reference image tabs
 export type NavTab =
   | 'dashboard'
   | 'enquetes'
@@ -249,7 +259,13 @@ export type NavTab =
   | 'parametres'
   | 'doublons'
   | 'devices'
-  | 'schema';
+  | 'schema'
+  | 'microsoft'
+  | 'calls'
+  | 'messages'
+  | 'mails'
+  | 'documents'
+  | 'help';
 
 export interface AuthCredentials {
   email: string;

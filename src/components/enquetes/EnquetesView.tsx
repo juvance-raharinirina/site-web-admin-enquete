@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   Search,
   Plus,
@@ -20,16 +21,22 @@ import {
   AlertCircle,
   Loader2,
   CheckCircle2,
+  AlertTriangle,
   ShieldAlert,
   Smartphone,
   Calendar,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Enquete } from '../../types';
+import { formatRespondentName } from '../../utils/formatters';
 import { ActionMenu } from '../common/ActionMenu';
 import { ConfirmDeleteModal } from '../common/ConfirmDeleteModal';
 import { TableSkeleton } from '../common/SkeletonLoader';
 import { EmptyState } from '../common/EmptyState';
+import { AnimatedTablePagination } from '../common/AnimatedTablePagination';
+import { AnimatedCounter } from '../common/AnimatedCounter';
+import { staggeredContainer, staggeredRowItem, staggeredCardItem } from '../../utils/motionVariants';
 
 export const EnquetesView: React.FC = () => {
   const {
@@ -48,6 +55,8 @@ export const EnquetesView: React.FC = () => {
     isLoading,
     showToast,
     refreshAllData,
+    stats,
+    setActiveTab,
   } = useApp();
 
   // Deletion modals state
@@ -63,6 +72,27 @@ export const EnquetesView: React.FC = () => {
   const [selectedRegion, setSelectedRegion] = useState<string>('TOUS');
   const [selectedSync, setSelectedSync] = useState<string>('TOUS');
   const [selectedDateRange, setSelectedDateRange] = useState<string>('TOUS');
+  const [filterDuplicatesOnly, setFilterDuplicatesOnly] = useState<boolean>(false);
+  const [showFilters, setShowFilters] = useState<boolean>(false);
+
+  const activeFiltersCount = useMemo(() => {
+    let count = 0;
+    if (localSearch.trim()) count++;
+    if (selectedQuestionnaire !== 'TOUS') count++;
+    if (selectedEnqueteur !== 'TOUS') count++;
+    if (selectedRegion !== 'TOUS') count++;
+    if (selectedSync !== 'TOUS') count++;
+    if (selectedDateRange !== 'TOUS') count++;
+    if (filterDuplicatesOnly) count++;
+    return count;
+  }, [localSearch, selectedQuestionnaire, selectedEnqueteur, selectedRegion, selectedSync, selectedDateRange, filterDuplicatesOnly]);
+
+  // Auto-open filters if any filter is active
+  useEffect(() => {
+    if (activeFiltersCount > 0 || selectedQuestionnaireFilter) {
+      setShowFilters(true);
+    }
+  }, [activeFiltersCount, selectedQuestionnaireFilter]);
 
   // Sync with global filter if navigated from QuestionnairesView
   useEffect(() => {
@@ -112,24 +142,20 @@ export const EnquetesView: React.FC = () => {
     };
   }, [enquetes]);
 
-  const activeFiltersCount = useMemo(() => {
-    let count = 0;
-    if (localSearch.trim()) count++;
-    if (selectedQuestionnaire !== 'TOUS') count++;
-    if (selectedEnqueteur !== 'TOUS') count++;
-    if (selectedRegion !== 'TOUS') count++;
-    if (selectedSync !== 'TOUS') count++;
-    if (selectedDateRange !== 'TOUS') count++;
-    return count;
-  }, [localSearch, selectedQuestionnaire, selectedEnqueteur, selectedRegion, selectedSync, selectedDateRange]);
-
   // Filtered dataset
   const filteredEnquetes = useMemo(() => {
     return enquetes.filter((item) => {
+      // Duplicate match
+      if (filterDuplicatesOnly && !item.is_duplicate) {
+        return false;
+      }
+
       // Search match
       const query = localSearch.toLowerCase().trim();
+      const respondentFormatted = formatRespondentName(item.nom, item.prenom).toLowerCase();
       const matchSearch =
         query === '' ||
+        respondentFormatted.includes(query) ||
         `${item.nom || ''} ${item.prenom || ''}`.toLowerCase().includes(query) ||
         (item.telephone && item.telephone.includes(query)) ||
         (item.id && item.id.toLowerCase().includes(query)) ||
@@ -163,7 +189,7 @@ export const EnquetesView: React.FC = () => {
 
       return matchSearch && matchQuestionnaire && matchEnqueteur && matchRegion && matchSync && matchDate;
     });
-  }, [enquetes, localSearch, selectedQuestionnaire, selectedEnqueteur, selectedRegion, selectedSync, selectedDateRange]);
+  }, [enquetes, localSearch, selectedQuestionnaire, selectedEnqueteur, selectedRegion, selectedSync, selectedDateRange, filterDuplicatesOnly]);
 
   // Pagination calculation
   const totalPages = Math.ceil(filteredEnquetes.length / itemsPerPage) || 1;
@@ -234,6 +260,7 @@ export const EnquetesView: React.FC = () => {
     setSelectedQuestionnaire('TOUS');
     setSelectedEnqueteur('TOUS');
     setSelectedQuestionnaireFilter(null);
+    setFilterDuplicatesOnly(false);
     setLocalSearch('');
     setCurrentPage(1);
   };
@@ -312,7 +339,7 @@ export const EnquetesView: React.FC = () => {
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
               Registre des Enquêtes
             </h1>
-            <span className="px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-600 font-mono text-xs font-semibold">
+            <span className="px-2 py-0.5 rounded-full bg-purple-50 border border-purple-200/80 text-[#4F2EBD] font-mono text-xs font-semibold">
               {enquetes.length}
             </span>
           </div>
@@ -321,32 +348,32 @@ export const EnquetesView: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={handleManualRefresh}
             disabled={isRefreshing}
-            className="px-3 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-xl text-xs font-medium flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer disabled:opacity-50"
-            title="Rafraîchir les données depuis Supabase"
+            className="p-2 text-slate-500 hover:text-[#4F2EBD] hover:bg-purple-50 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+            title="Actualiser les données"
+            aria-label="Actualiser"
           >
-            <RotateCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-[#1F4E79]' : 'text-slate-500'}`} />
-            <span className="hidden sm:inline">Actualiser</span>
+            <RotateCw className={`w-5 h-5 ${isRefreshing ? 'animate-spin text-[#4F2EBD]' : 'text-slate-600'}`} />
           </button>
 
           <button
             type="button"
             onClick={handleExportCSV}
-            className="px-3 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-xl text-xs font-medium flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
-            title="Exporter la liste filtrée en format CSV"
+            className="p-2 text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer"
+            title="Exporter CSV"
+            aria-label="Exporter CSV"
           >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
-            <span className="hidden sm:inline">Exporter CSV</span>
+            <FileSpreadsheet className="w-5 h-5 text-emerald-600" />
           </button>
 
           <button
             type="button"
             onClick={openCreateEnquete}
-            className="px-4 py-2 bg-[#1F4E79] hover:bg-[#173d60] active:bg-[#13304c] text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+            className="px-4 py-2 bg-gradient-to-r from-[#4F2EBD] to-[#3B1F99] hover:from-[#4323A5] hover:to-[#341883] text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-[0_4px_14px_rgba(79,46,189,0.25)] hover:shadow-[0_6px_20px_rgba(79,46,189,0.35)] transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Nouvelle enquête</span>
@@ -354,11 +381,11 @@ export const EnquetesView: React.FC = () => {
         </div>
       </div>
 
-      {/* Filter & Search Bar - Clean SaaS Container */}
-      <div className="p-4 bg-white rounded-xl border border-slate-200 shadow-xs space-y-3">
-        <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-3">
+      {/* Filter & Search Bar - Placed Directly Without Background Card Border (Tahaka ny sasany) */}
+      <div className="w-full space-y-3">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
           {/* Search input with clean clear button */}
-          <div className="relative flex-1 min-w-0">
+          <div className="relative w-full sm:max-w-sm min-w-0">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
@@ -385,122 +412,173 @@ export const EnquetesView: React.FC = () => {
             )}
           </div>
 
-          {/* Filter Dropdowns */}
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Questionnaire */}
-            <select
-              value={selectedQuestionnaire}
-              onChange={(e) => {
-                setSelectedQuestionnaire(e.target.value);
-                setCurrentPage(1);
-              }}
-              className={`px-3 py-2 rounded-lg text-xs font-medium border transition-colors cursor-pointer focus:outline-hidden ${
-                selectedQuestionnaire !== 'TOUS'
-                  ? 'bg-[#1F4E79] text-white border-[#1F4E79] shadow-xs'
-                  : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
-              }`}
-            >
-              <option value="TOUS" className="bg-white text-slate-900">
-                Tous questionnaires ({dynamicQuestionnaires.length})
-              </option>
-              {dynamicQuestionnaires.map((q) => (
-                <option key={q.id} value={q.id} className="bg-white text-slate-900">
-                  {q.titre || q.title || q.id}
-                </option>
-              ))}
-            </select>
-
-            {/* Enqueteur */}
-            <select
-              value={selectedEnqueteur}
-              onChange={(e) => {
-                setSelectedEnqueteur(e.target.value);
-                setCurrentPage(1);
-              }}
-              className={`px-3 py-2 rounded-lg text-xs font-medium border transition-colors cursor-pointer focus:outline-hidden ${
-                selectedEnqueteur !== 'TOUS'
-                  ? 'bg-[#1F4E79] text-white border-[#1F4E79] shadow-xs'
-                  : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
-              }`}
-            >
-              <option value="TOUS" className="bg-white text-slate-900">
-                Tous enquêteurs ({dynamicEnqueteurs.length - 1})
-              </option>
-              {dynamicEnqueteurs
-                .filter((enq) => enq !== 'TOUS')
-                .map((enq) => (
-                  <option key={enq} value={enq} className="bg-white text-slate-900">
-                    {enq}
-                  </option>
-                ))}
-            </select>
-
-            {/* Region */}
-            <select
-              value={selectedRegion}
-              onChange={(e) => {
-                setSelectedRegion(e.target.value);
-                setCurrentPage(1);
-              }}
-              className={`px-3 py-2 rounded-lg text-xs font-medium border transition-colors cursor-pointer focus:outline-hidden ${
-                selectedRegion !== 'TOUS'
-                  ? 'bg-[#1F4E79] text-white border-[#1F4E79] shadow-xs'
-                  : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
-              }`}
-            >
-              <option value="TOUS" className="bg-white text-slate-900">
-                Toutes régions ({enquetes.length})
-              </option>
-              {dynamicRegions
-                .filter((r) => r !== 'TOUS')
-                .map((r) => (
-                  <option key={r} value={r} className="bg-white text-slate-900">
-                    {r} ({regionCounts[r] || 0})
-                  </option>
-                ))}
-            </select>
-
-            {/* Sync status */}
-            <select
-              value={selectedSync}
-              onChange={(e) => {
-                setSelectedSync(e.target.value);
-                setCurrentPage(1);
-              }}
-              className={`px-3 py-2 rounded-lg text-xs font-medium border transition-colors cursor-pointer focus:outline-hidden ${
-                selectedSync !== 'TOUS'
-                  ? 'bg-[#1F4E79] text-white border-[#1F4E79] shadow-xs'
-                  : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
-              }`}
-            >
-              <option value="TOUS" className="bg-white text-slate-900">
-                Tous statuts ({enquetes.length})
-              </option>
-              <option value="SYNCHRONISEE" className="bg-white text-slate-900">
-                Synchronisée ({syncCounts.SYNCHRONISEE})
-              </option>
-              <option value="EN_ATTENTE" className="bg-white text-slate-900">
-                En attente ({syncCounts.EN_ATTENTE})
-              </option>
-              <option value="ECHEC" className="bg-white text-slate-900">
-                Échec ({syncCounts.ECHEC})
-              </option>
-            </select>
-
-            {/* Reset button */}
+          {/* Toggle Filter Button */}
+          <button
+            type="button"
+            onClick={() => setShowFilters((prev) => !prev)}
+            className={`px-3 py-2 rounded-xl text-xs font-semibold border flex items-center gap-1.5 transition-all duration-200 cursor-pointer shrink-0 ${
+              showFilters || activeFiltersCount > 0
+                ? 'bg-[#4F2EBD] text-white border-[#4F2EBD] shadow-[0_2px_8px_rgba(79,46,189,0.3)]'
+                : 'bg-white hover:bg-purple-50/60 hover:text-[#4F2EBD] hover:border-purple-200 text-slate-700 border-slate-200'
+            }`}
+          >
+            <SlidersHorizontal className="w-4 h-4" />
+            <span>Filtres</span>
             {activeFiltersCount > 0 && (
-              <button
-                type="button"
-                onClick={handleResetFilters}
-                className="px-2.5 py-2 text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 border border-rose-200 rounded-lg transition-colors font-medium flex items-center gap-1 cursor-pointer"
-                title="Réinitialiser tous les filtres"
-              >
-                <X className="w-3.5 h-3.5" />
-                <span>Effacer ({activeFiltersCount})</span>
-              </button>
+              <span className="w-4 h-4 rounded-full bg-white text-[#4F2EBD] text-[10px] font-bold flex items-center justify-center shadow-xs">
+                {activeFiltersCount}
+              </span>
             )}
-          </div>
+          </button>
         </div>
+
+        {/* Animated Filters Dropdown Container */}
+        <AnimatePresence>
+          {showFilters && (
+            <motion.div
+              initial={{ opacity: 0, height: 0, y: -6 }}
+              animate={{ opacity: 1, height: 'auto', y: 0 }}
+              exit={{ opacity: 0, height: 0, y: -6 }}
+              transition={{ duration: 0.22, ease: 'easeInOut' }}
+              className="overflow-hidden"
+            >
+              <div className="flex flex-wrap items-center gap-2 p-3 bg-purple-50/30 backdrop-blur-xs border border-purple-100/90 rounded-2xl shadow-xs">
+                {/* Questionnaire */}
+                <select
+                  value={selectedQuestionnaire}
+                  onChange={(e) => {
+                    setSelectedQuestionnaire(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  className={`px-3 py-2 rounded-xl text-xs font-medium border transition-colors cursor-pointer focus:outline-hidden ${
+                    selectedQuestionnaire !== 'TOUS'
+                      ? 'bg-[#4F2EBD] text-white border-[#4F2EBD] shadow-xs'
+                      : 'bg-white hover:bg-purple-50/50 hover:border-purple-200 text-slate-700 border-slate-200'
+                  }`}
+                >
+                  <option value="TOUS" className="bg-white text-slate-900">
+                    Tous questionnaires ({dynamicQuestionnaires.length})
+                  </option>
+                  {dynamicQuestionnaires.map((q) => (
+                    <option key={q.id} value={q.id} className="bg-white text-slate-900">
+                      {q.titre || q.title || q.id}
+                    </option>
+                  ))}
+                </select>
+
+                {/* Enqueteur */}
+                <select
+                  value={selectedEnqueteur}
+                  onChange={(e) => {
+                    setSelectedEnqueteur(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  className={`px-3 py-2 rounded-xl text-xs font-medium border transition-colors cursor-pointer focus:outline-hidden ${
+                    selectedEnqueteur !== 'TOUS'
+                      ? 'bg-[#4F2EBD] text-white border-[#4F2EBD] shadow-xs'
+                      : 'bg-white hover:bg-purple-50/50 hover:border-purple-200 text-slate-700 border-slate-200'
+                  }`}
+                >
+                  <option value="TOUS" className="bg-white text-slate-900">
+                    Tous enquêteurs ({dynamicEnqueteurs.length - 1})
+                  </option>
+                  {dynamicEnqueteurs
+                    .filter((enq) => enq !== 'TOUS')
+                    .map((enq) => (
+                      <option key={enq} value={enq} className="bg-white text-slate-900">
+                        {enq}
+                      </option>
+                    ))}
+                </select>
+
+                {/* Region */}
+                <select
+                  value={selectedRegion}
+                  onChange={(e) => {
+                    setSelectedRegion(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  className={`px-3 py-2 rounded-xl text-xs font-medium border transition-colors cursor-pointer focus:outline-hidden ${
+                    selectedRegion !== 'TOUS'
+                      ? 'bg-[#4F2EBD] text-white border-[#4F2EBD] shadow-xs'
+                      : 'bg-white hover:bg-purple-50/50 hover:border-purple-200 text-slate-700 border-slate-200'
+                  }`}
+                >
+                  <option value="TOUS" className="bg-white text-slate-900">
+                    Toutes régions ({enquetes.length})
+                  </option>
+                  {dynamicRegions
+                    .filter((r) => r !== 'TOUS')
+                    .map((r) => (
+                      <option key={r} value={r} className="bg-white text-slate-900">
+                        {r} ({regionCounts[r] || 0})
+                      </option>
+                    ))}
+                </select>
+
+                {/* Sync status */}
+                <select
+                  value={selectedSync}
+                  onChange={(e) => {
+                    setSelectedSync(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  className={`px-3 py-2 rounded-xl text-xs font-medium border transition-colors cursor-pointer focus:outline-hidden ${
+                    selectedSync !== 'TOUS'
+                      ? 'bg-[#4F2EBD] text-white border-[#4F2EBD] shadow-xs'
+                      : 'bg-white hover:bg-purple-50/50 hover:border-purple-200 text-slate-700 border-slate-200'
+                  }`}
+                >
+                  <option value="TOUS" className="bg-white text-slate-900">
+                    Tous statuts ({enquetes.length})
+                  </option>
+                  <option value="SYNCHRONISEE" className="bg-white text-slate-900">
+                    Synchronisée ({syncCounts.SYNCHRONISEE})
+                  </option>
+                  <option value="EN_ATTENTE" className="bg-white text-slate-900">
+                    En attente ({syncCounts.EN_ATTENTE})
+                  </option>
+                  <option value="ECHEC" className="bg-white text-slate-900">
+                    Échec ({syncCounts.ECHEC})
+                  </option>
+                </select>
+
+                {/* Quick Doublons Filter Button */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFilterDuplicatesOnly((prev) => !prev);
+                    setCurrentPage(1);
+                  }}
+                  className={`px-3 py-2 rounded-lg text-xs font-semibold border flex items-center gap-1.5 transition-colors cursor-pointer ${
+                    filterDuplicatesOnly
+                      ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
+                      : stats.doublonsDetectes > 0
+                      ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200'
+                      : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
+                  }`}
+                  title="Filtrer uniquement les fiches détectées comme doublons"
+                >
+                  <AlertTriangle className={`w-3.5 h-3.5 ${filterDuplicatesOnly ? 'text-white' : 'text-rose-600'}`} />
+                  <span>Doublons ({stats.doublonsDetectes})</span>
+                </button>
+
+                {/* Reset button */}
+                {activeFiltersCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleResetFilters}
+                    className="px-2.5 py-2 text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 border border-rose-200 rounded-lg transition-colors font-medium flex items-center gap-1 cursor-pointer ml-auto"
+                    title="Réinitialiser tous les filtres"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                    <span>Effacer ({activeFiltersCount})</span>
+                  </button>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Active Filter Chips & Live Count */}
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 pt-1 border-t border-slate-100">
@@ -559,22 +637,39 @@ export const EnquetesView: React.FC = () => {
                 </button>
               </span>
             )}
+
+            {filterDuplicatesOnly && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-rose-100 text-rose-800 rounded-md font-semibold text-[11px]">
+                Doublons uniquement
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFilterDuplicatesOnly(false);
+                    setCurrentPage(1);
+                  }}
+                  className="hover:text-rose-950 cursor-pointer ml-0.5"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            )}
           </div>
         </div>
 
         {/* Batch action bar when items selected */}
         {selectedIds.length > 0 && (
-          <div className="p-3 bg-slate-900 text-white rounded-xl flex items-center justify-between text-xs animate-in fade-in duration-150">
-            <span className="font-semibold">
-              {selectedIds.length} enquête(s) sélectionnée(s)
+          <div className="p-3 bg-[#241355] text-white rounded-2xl border border-purple-900/40 shadow-lg shadow-purple-950/20 flex items-center justify-between text-xs animate-in fade-in duration-150">
+            <span className="font-semibold text-purple-100 flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-[#4F2EBD] animate-pulse" />
+              <span>{selectedIds.length} enquête(s) sélectionnée(s)</span>
             </span>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleBatchSync}
-                className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 font-medium rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="px-3 py-1.5 bg-[#4F2EBD] hover:bg-[#4323A5] text-white font-medium rounded-xl flex items-center gap-1.5 transition-all shadow-xs cursor-pointer active:scale-95"
               >
-                <RotateCw className="w-3.5 h-3.5 text-emerald-400" />
+                <RotateCw className="w-3.5 h-3.5 text-white" />
                 <span>Synchroniser ({selectedIds.length})</span>
               </button>
 
@@ -582,13 +677,13 @@ export const EnquetesView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowBatchDeleteModal(true)}
-                  className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-medium rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-medium rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer active:scale-95"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>Supprimer ({selectedIds.length})</span>
                 </button>
               ) : (
-                <span className="text-[11px] text-slate-400 flex items-center gap-1 italic">
+                <span className="text-[11px] text-purple-200 flex items-center gap-1 italic">
                   <ShieldAlert className="w-3.5 h-3.5 text-amber-400" />
                   Suppression réservée à l'administrateur
                 </span>
@@ -598,8 +693,8 @@ export const EnquetesView: React.FC = () => {
         )}
       </div>
 
-      {/* Main Surveys Table - Enterprise SaaS Design */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+      {/* Table - Placed Directly Without Background Border (Tahaka ny sasany) */}
+      <div className="w-full">
         {isLoading ? (
           <TableSkeleton rows={8} />
         ) : filteredEnquetes.length === 0 ? (
@@ -613,21 +708,21 @@ export const EnquetesView: React.FC = () => {
           />
         ) : (
           <>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs">
+            <div className="overflow-x-auto min-h-[360px] pb-6">
+              <table className="w-full text-left border-collapse text-xs sm:text-sm">
                 <thead>
-                  <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 text-[11px] font-semibold uppercase tracking-wider">
+                  <tr className="border-b-2 border-purple-100 bg-slate-50/70 text-slate-600 text-[11px] font-bold uppercase tracking-wider">
                     <th className="py-3 px-4 w-10 text-center">
                       <button
                         type="button"
                         onClick={toggleSelectAll}
-                        className="cursor-pointer text-slate-400 hover:text-slate-700"
+                        className="cursor-pointer text-slate-400 hover:text-[#4F2EBD] transition-colors"
                         title="Tout sélectionner"
                       >
                         {selectedIds.length === paginatedList.length && paginatedList.length > 0 ? (
-                          <CheckSquare className="w-4 h-4 text-[#1F4E79]" />
+                          <CheckSquare className="w-4 h-4 text-[#4F2EBD]" />
                         ) : (
-                          <Square className="w-4 h-4 text-slate-400" />
+                          <Square className="w-4 h-4 text-slate-400 hover:text-[#4F2EBD]" />
                         )}
                       </button>
                     </th>
@@ -641,18 +736,24 @@ export const EnquetesView: React.FC = () => {
                     <th className="py-3 px-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <motion.tbody
+                  variants={staggeredContainer}
+                  initial="hidden"
+                  animate="show"
+                  className="divide-y divide-slate-100 text-slate-800"
+                >
                   {paginatedList.map((item) => {
                     const isSelected = selectedIds.includes(item.id);
                     const isSync = item.sync_status === 'SYNCHRONISEE';
                     const isPending = item.sync_status === 'EN_ATTENTE';
 
                     return (
-                      <tr
+                      <motion.tr
                         key={item.id}
+                        variants={staggeredRowItem}
                         onClick={() => viewEnqueteDetail(item)}
-                        className={`hover:bg-slate-50/80 transition-colors cursor-pointer ${
-                          isSelected ? 'bg-blue-50/40' : ''
+                        className={`hover:bg-purple-50/40 transition-all duration-150 cursor-pointer group ${
+                          isSelected ? 'bg-purple-50/70 border-l-4 border-l-[#4F2EBD]' : ''
                         }`}
                       >
                         {/* Checkbox */}
@@ -665,31 +766,43 @@ export const EnquetesView: React.FC = () => {
                         >
                           <button
                             type="button"
-                            className="cursor-pointer text-slate-400 hover:text-slate-700"
+                            className="cursor-pointer text-slate-400 hover:text-[#4F2EBD] transition-colors"
                           >
                             {isSelected ? (
-                              <CheckSquare className="w-4 h-4 text-[#1F4E79]" />
+                              <CheckSquare className="w-4 h-4 text-[#4F2EBD]" />
                             ) : (
-                              <Square className="w-4 h-4 text-slate-400" />
+                              <Square className="w-4 h-4 text-slate-400 hover:text-[#4F2EBD]" />
                             )}
                           </button>
                         </td>
 
                         {/* Code Unique */}
                         <td className="py-3.5 px-3">
-                          <span className="font-mono font-bold text-slate-900 text-xs">
+                          <span className="font-mono font-bold text-slate-900 group-hover:text-[#4F2EBD] transition-colors text-xs">
                             {item.code_unique || item.id}
                           </span>
                         </td>
 
-                        {/* Respondent details */}
+                        {/* Respondent details - clean Nom & Prenom without repetition */}
                         <td className="py-3.5 px-3">
-                          <div className="font-semibold text-slate-900 text-xs">
-                            {item.nom || '—'} {item.prenom || ''}
-                          </div>
-                          <div className="text-[11px] text-slate-500 font-mono">
-                            {item.telephone || 'Sans téléphone'}
-                            {item.sexe ? ` • ${item.sexe === 'F' ? 'Féminin' : item.sexe === 'M' ? 'Masculin' : item.sexe}` : ''}
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-semibold text-slate-900 text-xs">
+                              {formatRespondentName(item.nom, item.prenom)}
+                            </span>
+                            {item.is_duplicate && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setActiveTab('doublons');
+                                }}
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition-colors cursor-pointer"
+                                title={item.duplicate_reason || 'Doublon détecté - Cliquer pour arbitrer'}
+                              >
+                                <AlertTriangle className="w-3 h-3 text-rose-600" />
+                                <span>Doublon</span>
+                              </button>
+                            )}
                           </div>
                         </td>
 
@@ -773,7 +886,7 @@ export const EnquetesView: React.FC = () => {
                             items={[
                               {
                                 label: 'Voir les détails',
-                                icon: <Eye className="w-3.5 h-3.5 text-[#1F4E79]" />,
+                                icon: <Eye className="w-3.5 h-3.5 text-[#4F2EBD]" />,
                                 onClick: () => viewEnqueteDetail(item),
                               },
                               {
@@ -803,82 +916,25 @@ export const EnquetesView: React.FC = () => {
                             label={`Actions pour ${item.code_unique || item.id}`}
                           />
                         </td>
-                      </tr>
+                      </motion.tr>
                     );
                   })}
-                </tbody>
+                </motion.tbody>
               </table>
             </div>
 
-            {/* Pagination Footer */}
-            <div className="p-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-600">
-              {/* Left: Prev / Next & Page numbers */}
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  disabled={currentPage === 1}
-                  className="p-1.5 rounded-lg border border-slate-200 text-slate-700 disabled:opacity-40 hover:bg-slate-50 cursor-pointer disabled:cursor-not-allowed transition-colors"
-                  aria-label="Page précédente"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-
-                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                  let pageNum = i + 1;
-                  if (totalPages > 5 && currentPage > 3) {
-                    pageNum = Math.min(totalPages - 4 + i, currentPage - 2 + i);
-                  }
-                  return (
-                    <button
-                      key={pageNum}
-                      type="button"
-                      onClick={() => setCurrentPage(pageNum)}
-                      className={`w-7 h-7 rounded-lg font-mono text-xs transition-colors cursor-pointer ${
-                        currentPage === pageNum
-                          ? 'bg-[#1F4E79] text-white font-bold shadow-2xs'
-                          : 'text-slate-700 hover:bg-slate-100'
-                      }`}
-                    >
-                      {pageNum}
-                    </button>
-                  );
-                })}
-
-                <button
-                  type="button"
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={currentPage === totalPages}
-                  className="p-1.5 rounded-lg border border-slate-200 text-slate-700 disabled:opacity-40 hover:bg-slate-50 cursor-pointer disabled:cursor-not-allowed transition-colors"
-                  aria-label="Page suivante"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-
-              {/* Right: Items per page & Total summary */}
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-slate-500">Lignes par page:</span>
-                  <select
-                    value={itemsPerPage}
-                    onChange={(e) => {
-                      setItemsPerPage(Number(e.target.value));
-                      setCurrentPage(1);
-                    }}
-                    className="border border-slate-200 rounded-lg px-2 py-1 bg-white text-slate-800 font-mono text-xs cursor-pointer focus:outline-hidden"
-                  >
-                    <option value={10}>10</option>
-                    <option value={20}>20</option>
-                    <option value={50}>50</option>
-                  </select>
-                </div>
-                <span className="text-slate-300">•</span>
-                <span className="font-mono text-slate-700">
-                  Page {currentPage} sur {totalPages} ({filteredEnquetes.length} résultats)
-                </span>
-              </div>
-            </div>
+            {/* Animated Pagination (Appears automatically when > 10 rows) */}
+            <AnimatedTablePagination
+              currentPage={currentPage}
+              totalItems={filteredEnquetes.length}
+              itemsPerPage={itemsPerPage}
+              onPageChange={setCurrentPage}
+              onItemsPerPageChange={setItemsPerPage}
+              itemsPerPageOptions={[10, 20, 50]}
+              label="enquêtes"
+              threshold={10}
+              className="mt-2"
+            />
           </>
         )}
       </div>

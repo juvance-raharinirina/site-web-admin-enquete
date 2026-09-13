@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   ArrowLeft,
   Plus,
@@ -32,6 +33,7 @@ import { DeleteQuestionnaireModal } from './DeleteQuestionnaireModal';
 import { initialStandardQuestions } from '../../data/initialData';
 import { useApp } from '../../context/AppContext';
 import { uploadMediaToSupabase } from '../../utils/mediaStorage';
+import { questionSlideItem, optionsContainer, optionItem, staggeredContainer } from '../../utils/motionVariants';
 
 interface QuestionnaireDetailViewProps {
   questionnaire: Questionnaire;
@@ -669,7 +671,12 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
                   </div>
                 </div>
               ) : (
-                <div className="space-y-3">
+                <motion.div
+                  variants={staggeredContainer}
+                  initial="hidden"
+                  animate="show"
+                  className="space-y-3"
+                >
                   {questions.map((q, index) => {
                     const isChoice = q.type === 'CHOIX_UNIQUE' || q.type === 'Choix unique' || q.type === 'CHOIX_MULTIPLE' || q.type === 'Choix multiple';
                     const hasOptions = isChoice && q.options && q.options.length > 0;
@@ -677,8 +684,9 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
                     const isAudio = q.type === 'AUDIO' || q.type === 'Audio';
 
                     return (
-                      <div
+                      <motion.div
                         key={q.id_question || index}
+                        variants={questionSlideItem}
                         className={`p-4 bg-white border rounded-xl hover:shadow-xs transition-all group relative ${
                           isPhoto
                             ? 'border-purple-200 hover:border-purple-300 bg-purple-50/20'
@@ -732,19 +740,25 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
 
                             {/* Options Preview for Choix unique / Choix multiple */}
                             {hasOptions && (
-                              <div className="pt-1.5 flex flex-wrap items-center gap-1.5">
+                              <motion.div
+                                variants={optionsContainer}
+                                initial="hidden"
+                                animate="show"
+                                className="pt-1.5 flex flex-wrap items-center gap-1.5"
+                              >
                                 <span className="text-[11px] text-slate-400 font-medium">
                                   Options ({q.options!.length}) :
                                 </span>
                                 {q.options!.map((opt, optIdx) => (
-                                  <span
+                                  <motion.span
                                     key={optIdx}
+                                    variants={optionItem}
                                     className="px-2 py-0.5 bg-slate-100 border border-slate-200 text-slate-700 rounded-md text-[11px] font-medium"
                                   >
                                     {opt.libelle}
-                                  </span>
+                                  </motion.span>
                                 ))}
-                              </div>
+                              </motion.div>
                             )}
                           </div>
 
@@ -792,10 +806,10 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
                             </button>
                           </div>
                         </div>
-                      </div>
+                      </motion.div>
                     );
                   })}
-                </div>
+                </motion.div>
               )}
             </div>
 

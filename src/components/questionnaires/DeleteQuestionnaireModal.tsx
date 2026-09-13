@@ -1,5 +1,5 @@
 import React from 'react';
-import { Trash2, AlertTriangle, X, FileText, AlertCircle } from 'lucide-react';
+import { Trash2, AlertTriangle, X, FileText, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { Questionnaire } from '../../types';
 
 interface DeleteQuestionnaireModalProps {
@@ -126,20 +126,27 @@ export const DeleteQuestionnaireModal: React.FC<DeleteQuestionnaireModalProps> =
             )}
           </div>
 
-          {/* Warning text */}
+          {/* Protection & Warning text */}
+          <div className="p-3 bg-emerald-50/90 border border-emerald-200 rounded-xl flex items-start gap-2.5 text-emerald-950">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+            <div className="space-y-1 text-[11px] leading-relaxed">
+              <p className="font-semibold text-emerald-900">
+                Fiarovana ny tahirin-kevitra (Protection des données) :
+              </p>
+              <p className="text-emerald-800">
+                Izay données sy valim-panontaniana efa voarakitra tao amin'ny <strong>Registre des Enquêtes</strong> dia <strong>TSY MIFAFA</strong> ary mijanona ho voatahiry soa aman-tsara.
+              </p>
+            </div>
+          </div>
+
           <div className="p-3 bg-amber-50/80 border border-amber-200 rounded-xl flex items-start gap-2.5 text-amber-900">
             <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
             <div className="space-y-1 text-[11px] leading-relaxed">
               <p className="font-semibold text-amber-900">
-                Tandremo : Tsy azo averina intsony ity hetsika ity !
+                Fanamarihana :
               </p>
               <p className="text-amber-800">
-                Rehefa voafafa ity questionnaire ity dia ho foana ihany koa ny fanontaniana rehetra voarakitra ao anatiny.
-                {reponsesCount > 0 && (
-                  <span className="block mt-1 font-semibold text-red-700">
-                    ⚠️ Misy valiny ({reponsesCount}) efa voatahiry mifandray amin'ity formulaire ity.
-                  </span>
-                )}
+                Rehefa fafana ity questionnaire ity dia hesorina amin'ny lisitra mavitrika izy ka tsy hiseho intsony amin'ny fampidirana fanadihadiana vaovao.
               </p>
             </div>
           </div>

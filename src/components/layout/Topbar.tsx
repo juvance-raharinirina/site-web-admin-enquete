@@ -22,6 +22,7 @@ export const Topbar: React.FC = () => {
   const {
     activeTab,
     toggleSidebar,
+    sidebarCollapsed,
     searchQuery,
     setSearchQuery,
     notifications,
@@ -106,28 +107,29 @@ export const Topbar: React.FC = () => {
     synchronisation: 'Synchronisation',
     utilisateurs: 'Gestion des utilisateurs',
     rapports: 'Rapports & Statistiques',
+    doublons: 'Contrôle & Arbitrage des Doublons',
     parametres: 'Paramètres du système',
   };
 
   return (
     <header
       id="app-topbar"
-      className="h-16 bg-white border-b border-slate-200/80 px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30 shadow-xs"
+      className="h-16 bg-white border-b border-slate-100 px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30 shadow-[0_4px_24px_-4px_rgba(40,16,110,0.06)] transition-colors"
     >
       {/* Left: Sidebar Toggle & Breadcrumb */}
       <div className="flex items-center gap-3 shrink-0">
         <button
           id="topbar-toggle-sidebar-btn"
           onClick={toggleSidebar}
-          className="p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
-          title="Basculer le menu"
-          aria-label="Basculer le menu"
+          className="p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer border border-transparent hover:border-slate-200/60"
+          title={sidebarCollapsed ? 'Déplier le menu (⌘B)' : 'Réduire le menu (⌘B)'}
+          aria-label={sidebarCollapsed ? 'Déplier le menu (⌘B)' : 'Réduire le menu (⌘B)'}
         >
           <Menu className="w-5 h-5" />
         </button>
 
         <div className="hidden sm:block">
-          <h2 className="text-sm font-semibold text-slate-900 tracking-tight">
+          <h2 className="text-sm font-bold text-slate-900 tracking-tight">
             {tabTitles[activeTab] || 'Tableau de bord'}
           </h2>
         </div>
@@ -145,7 +147,7 @@ export const Topbar: React.FC = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             onFocus={() => setSearchFocused(true)}
-            className="w-full pl-9 pr-8 py-1.5 bg-slate-50 hover:bg-slate-100/70 focus:bg-white border border-slate-200 focus:border-[#1F4E79] rounded-xl text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-[#1F4E79]/10 transition-all"
+            className="w-full pl-9 pr-8 py-1.5 bg-slate-50/80 hover:bg-slate-100/70 focus:bg-white border border-slate-200/80 focus:border-[#4F2EBD] rounded-xl text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-[#4F2EBD]/15 transition-all"
           />
           {searchQuery ? (
             <button
@@ -167,8 +169,8 @@ export const Topbar: React.FC = () => {
 
           {/* Quick Search Dropdown */}
           {searchFocused && searchQuery.trim() !== '' && (
-            <div className="absolute left-0 right-0 top-11 bg-white rounded-xl shadow-xl border border-slate-200 overflow-hidden z-50 animate-in fade-in duration-150">
-              <div className="p-2.5 bg-slate-50 border-b border-slate-100 flex justify-between items-center text-xs text-slate-500">
+            <div className="absolute left-0 right-0 top-11 bg-white rounded-xl shadow-[0_12px_36px_-4px_rgba(40,16,110,0.15)] border border-slate-100 overflow-hidden z-50 animate-in fade-in duration-150">
+              <div className="p-2.5 bg-slate-50/80 border-b border-slate-100 flex justify-between items-center text-xs text-slate-500">
                 <span className="font-medium text-slate-600">Résultats ({searchResults.length})</span>
                 <button
                   id="topbar-search-view-enquetes-btn"
@@ -176,7 +178,7 @@ export const Topbar: React.FC = () => {
                     setActiveTab('enquetes');
                     setSearchFocused(false);
                   }}
-                  className="text-[#1F4E79] font-semibold hover:underline cursor-pointer"
+                  className="text-[#4F2EBD] font-semibold hover:underline cursor-pointer"
                 >
                   Voir dans Enquêtes
                 </button>
@@ -191,7 +193,7 @@ export const Topbar: React.FC = () => {
                         viewEnqueteDetail(item);
                         setSearchFocused(false);
                       }}
-                      className="p-3 hover:bg-slate-50 cursor-pointer text-xs flex justify-between items-center transition-colors"
+                      className="p-3 hover:bg-purple-50/40 cursor-pointer text-xs flex justify-between items-center transition-colors"
                     >
                       <div className="min-w-0 pr-2">
                         <p className="font-semibold text-slate-900 truncate">
@@ -215,7 +217,7 @@ export const Topbar: React.FC = () => {
                     </div>
                   ))
                 ) : (
-                  <div className="p-4 text-center text-xs text-slate-400">
+                  <div className="p-4 text-center text-xs text-slate-500">
                     Aucun résultat trouvé
                   </div>
                 )}
@@ -225,32 +227,14 @@ export const Topbar: React.FC = () => {
         </div>
       </div>
 
-      {/* Right: Status Pill, Notifications, User Menu */}
+      {/* Right: Notifications & User Menu */}
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-        {/* Supabase Status Pill */}
-        <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span>PostgreSQL Live</span>
-        </div>
-
-        {/* Role Badge (Static Indicator) */}
-        <div
-          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border select-none ${
-            isAdmin
-              ? 'bg-blue-50 border-blue-200 text-[#1F4E79]'
-              : 'bg-slate-100 border-slate-300 text-slate-800'
-          }`}
-        >
-          <Shield className="w-3 h-3" />
-          <span>{isAdmin ? 'ADMIN' : 'ENQUÊTEUR'}</span>
-        </div>
-
         {/* Notifications Button */}
         <div className="relative" ref={notifRef}>
           <button
             id="topbar-notifications-btn"
             onClick={() => setNotifOpen(!notifOpen)}
-            className="p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer relative"
+            className="p-2 rounded-xl text-slate-600 hover:text-[#4F2EBD] hover:bg-purple-50/80 transition-colors cursor-pointer relative"
             title="Notifications"
             aria-label="Notifications"
           >
@@ -261,8 +245,8 @@ export const Topbar: React.FC = () => {
           </button>
 
           {notifOpen && (
-            <div className="absolute right-0 top-12 w-80 sm:w-96 bg-white rounded-xl shadow-xl border border-slate-200 overflow-hidden z-50 animate-in fade-in duration-150">
-              <div className="p-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+            <div className="absolute right-0 top-12 w-80 sm:w-96 bg-white rounded-2xl shadow-[0_12px_36px_-4px_rgba(40,16,110,0.15)] border border-slate-100 overflow-hidden z-50 animate-in fade-in duration-150">
+              <div className="p-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
                 <div className="flex items-center gap-2">
                   <span className="font-bold text-slate-800 text-xs">Notifications</span>
                   {unreadCount > 0 && (
@@ -275,7 +259,7 @@ export const Topbar: React.FC = () => {
                   <button
                     id="topbar-mark-all-read-btn"
                     onClick={markAllNotificationsAsRead}
-                    className="text-xs text-[#1F4E79] hover:underline font-semibold cursor-pointer"
+                    className="text-xs text-[#4F2EBD] hover:underline font-semibold cursor-pointer"
                   >
                     Tout marquer lu
                   </button>
@@ -292,8 +276,8 @@ export const Topbar: React.FC = () => {
                         if (n.linkTab) setActiveTab(n.linkTab as any);
                         setNotifOpen(false);
                       }}
-                      className={`p-3 hover:bg-slate-50 cursor-pointer flex gap-3 text-xs transition-colors ${
-                        !n.read ? 'bg-blue-50/20' : ''
+                      className={`p-3 hover:bg-purple-50/30 cursor-pointer flex gap-3 text-xs transition-colors ${
+                        !n.read ? 'bg-purple-50/20' : ''
                       }`}
                     >
                       <div className="mt-0.5 shrink-0">
@@ -302,7 +286,7 @@ export const Topbar: React.FC = () => {
                         ) : n.type === 'duplicate' ? (
                           <AlertTriangle className="w-4 h-4 text-rose-600" />
                         ) : (
-                          <UserCheck className="w-4 h-4 text-[#1F4E79]" />
+                          <UserCheck className="w-4 h-4 text-[#4F2EBD]" />
                         )}
                       </div>
                       <div className="flex-1 min-w-0">
@@ -331,9 +315,9 @@ export const Topbar: React.FC = () => {
           <button
             id="topbar-user-profile-btn"
             onClick={() => setProfileOpen(!profileOpen)}
-            className="flex items-center gap-2.5 p-1.5 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
+            className="flex items-center gap-2.5 p-1.5 rounded-xl hover:bg-purple-50/80 active:scale-95 transition-all duration-200 ease-out cursor-pointer"
           >
-            <div className="w-8 h-8 rounded-lg bg-[#1F4E79] text-white flex items-center justify-center font-bold text-xs shadow-2xs">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#4F2EBD] to-[#3B1F99] text-white flex items-center justify-center font-bold text-xs shadow-sm">
               {isAdmin ? 'AD' : 'EN'}
             </div>
             <div className="hidden sm:flex flex-col text-left">
@@ -344,12 +328,12 @@ export const Topbar: React.FC = () => {
                 {isAdmin ? 'Accès complet' : 'Mode saisie'}
               </span>
             </div>
-            <ChevronDown className="w-3.5 h-3.5 text-slate-400 ml-0.5" />
+            <ChevronDown className="w-3.5 h-3.5 text-slate-400 ml-0.5 transition-transform duration-200 ease-out" style={{ transform: profileOpen ? 'rotate(180deg)' : 'none' }} />
           </button>
 
           {profileOpen && (
-            <div className="absolute right-0 top-12 w-60 bg-white rounded-xl shadow-xl border border-slate-200 py-1 z-50 text-xs animate-in fade-in duration-150">
-              <div className="px-3.5 py-2.5 border-b border-slate-100 bg-slate-50/50">
+            <div className="absolute right-0 top-12 w-60 bg-white rounded-2xl shadow-[0_12px_36px_-4px_rgba(40,16,110,0.15)] border border-slate-100 py-1.5 z-50 text-xs animate-scale-in">
+              <div className="px-3.5 py-2.5 border-b border-slate-100 bg-slate-50/60 rounded-t-2xl">
                 <p className="font-bold text-slate-900">
                   {isAdmin ? 'Super Administrateur' : 'Enquêteur Terrain'}
                 </p>
@@ -365,7 +349,7 @@ export const Topbar: React.FC = () => {
                     setIsCredentialsModalOpen(true);
                     setProfileOpen(false);
                   }}
-                  className="w-full px-3.5 py-2 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-700 cursor-pointer transition-colors"
+                  className="w-full px-3.5 py-2 text-left hover:bg-purple-50/50 hover:text-[#4F2EBD] active:scale-[0.98] flex items-center gap-2 text-slate-700 cursor-pointer transition-all duration-150 ease-out"
                 >
                   <KeyRound className="w-4 h-4 text-emerald-600" />
                   <span>Informations de connexion</span>
@@ -378,7 +362,7 @@ export const Topbar: React.FC = () => {
                       setActiveTab('parametres');
                       setProfileOpen(false);
                     }}
-                    className="w-full px-3.5 py-2 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-700 cursor-pointer transition-colors"
+                    className="w-full px-3.5 py-2 text-left hover:bg-purple-50/50 hover:text-[#4F2EBD] active:scale-[0.98] flex items-center gap-2 text-slate-700 cursor-pointer transition-all duration-150 ease-out"
                   >
                     <Settings className="w-4 h-4 text-slate-400" />
                     <span>Paramètres</span>
@@ -398,9 +382,9 @@ export const Topbar: React.FC = () => {
                       message: 'Vous avez été déconnecté avec succès.',
                     });
                   }}
-                  className="w-full px-3.5 py-2 text-left hover:bg-rose-50 text-rose-600 font-semibold flex items-center gap-2 cursor-pointer transition-colors"
+                  className="w-full px-3.5 py-2 text-left hover:bg-rose-950/40 active:scale-[0.98] text-rose-400 font-semibold flex items-center gap-2 cursor-pointer transition-all duration-150 ease-out"
                 >
-                  <LogOut className="w-4 h-4 text-rose-500" />
+                  <LogOut className="w-4 h-4 text-rose-400" />
                   <span>Déconnexion</span>
                 </button>
               </div>

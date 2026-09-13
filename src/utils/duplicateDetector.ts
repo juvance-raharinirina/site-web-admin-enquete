@@ -1,0 +1,350 @@
+import { Enquete } from '../types';
+
+export interface DuplicateGroup {
+  id: string;
+  matchType: 'TELEPHONE' | 'NOM_REGION' | 'NOM_INVERSE' | 'NOM_QUESTIONNAIRE' | 'CODE';
+  matchValue: string;
+  reason: string;
+  severity: 'CRITIQUE' | 'HAUTE' | 'MOYENNE';
+  enquetes: Enquete[];
+  enqueteIds: (string | number)[];
+  count: number;
+  primaryEnquete: Enquete;
+  duplicateEnquetes: Enquete[];
+}
+
+export interface DuplicateDetectionResult {
+  groups: DuplicateGroup[];
+  totalDuplicateRecords: number;
+  duplicateIdsSet: Set<string>;
+  duplicateMap: Map<string, { reason: string; groupId: string; matchType: string }>;
+}
+
+/**
+ * Normalizes phone numbers by stripping non-digit characters and standardizing Madagascar format.
+ * Returns standard 9-digit suffix (e.g. 341234567) or 10-digit local (0341234567).
+ */
+export function normalizePhoneNumber(phone?: string | null): string {
+  if (!phone) return '';
+  let cleaned = phone.replace(/[^0-9]/g, '');
+  if (cleaned.startsWith('261') && cleaned.length >= 11) {
+    cleaned = cleaned.slice(3);
+  }
+  if (cleaned.startsWith('0') && cleaned.length === 10) {
+    cleaned = cleaned.slice(1);
+  }
+  return cleaned; // Suffix of 9 digits e.g. 341234567
+}
+
+/**
+ * Normalizes text for string comparisons (lower case, trim, accents removal, multiple spaces collapsed).
+ */
+export function normalizeText(str?: string | null): string {
+  if (!str) return '';
+  return str
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9\s]/g, '')
+    .replace(/\s+/g, ' ');
+}
+
+/**
+ * Normalizes and sorts word tokens in a name (handles "Rakoto Jean" vs "Jean Rakoto").
+ */
+export function normalizeSortedTokens(str?: string | null): string {
+  if (!str) return '';
+  const norm = normalizeText(str);
+  const words = norm.split(' ').filter((w) => w.length >= 2).sort();
+  return words.join(' ');
+}
+
+/**
+ * Calculates a completeness / quality score for an enquête to suggest the best primary record.
+ */
+export function calculateEnqueteScore(enq: Enquete): number {
+  let score = 0;
+  if (enq.nom && enq.nom.trim().length > 1) score += 3;
+  if (enq.prenom && enq.prenom.trim().length > 1) score += 3;
+  if (enq.telephone && enq.telephone.trim().length > 6) score += 4;
+  if (enq.age) score += 2;
+  if (enq.sexe) score += 2;
+  if (enq.region) score += 2;
+  if (enq.commune) score += 2;
+  if (enq.latitude && enq.longitude) score += 3;
+  if (enq.sync_status === 'SYNCHRONISEE') score += 10;
+  if (Array.isArray(enq.reponses)) {
+    const filledCount = enq.reponses.filter((r) => Boolean(r.valeur || r.id_option)).length;
+    score += filledCount * 4;
+  }
+  return score;
+}
+
+/**
+ * Runs multi-tiered real-time duplicate detection on the active enquetes list.
+ */
+export function detectDuplicates(
+  enquetes: Enquete[],
+  ignoredGroupIds: Set<string> = new Set()
+): DuplicateDetectionResult {
+  if (!Array.isArray(enquetes) || enquetes.length <= 1) {
+    return {
+      groups: [],
+      totalDuplicateRecords: 0,
+      duplicateIdsSet: new Set(),
+      duplicateMap: new Map(),
+    };
+  }
+
+  const phoneClusters = new Map<string, Enquete[]>();
+  const nameRegionClusters = new Map<string, Enquete[]>();
+  const sortedNameRegionClusters = new Map<string, Enquete[]>();
+  const nameQstClusters = new Map<string, Enquete[]>();
+  const codeClusters = new Map<string, Enquete[]>();
+
+  for (const enq of enquetes) {
+    const rawId = enq.id_enquete || enq.id || enq.code_unique;
+    if (!rawId) continue;
+
+    // 1. Phone number clustering (9-digit normalized suffix)
+    const cleanPhone = normalizePhoneNumber(enq.telephone);
+    if (cleanPhone.length >= 8) {
+      const existing = phoneClusters.get(cleanPhone) || [];
+      existing.push(enq);
+      phoneClusters.set(cleanPhone, existing);
+    }
+
+    // 2. Name & Region clustering
+    const normNom = normalizeText(enq.nom);
+    const normPrenom = normalizeText(enq.prenom);
+    const normRegion = normalizeText(enq.region);
+
+    if (normNom.length >= 2 && normPrenom.length >= 2) {
+      const fullName = `${normNom} ${normPrenom}`;
+
+      if (normRegion.length >= 2) {
+        const key = `${fullName}__${normRegion}`;
+        const existing = nameRegionClusters.get(key) || [];
+        existing.push(enq);
+        nameRegionClusters.set(key, existing);
+
+        // Sorted tokens for inverted names (e.g. "Rasoa Marie" vs "Marie Rasoa")
+        const sortedTokens = normalizeSortedTokens(`${enq.nom || ''} ${enq.prenom || ''}`);
+        if (sortedTokens.length >= 4) {
+          const sortedKey = `${sortedTokens}__${normRegion}`;
+          const existingSorted = sortedNameRegionClusters.get(sortedKey) || [];
+          existingSorted.push(enq);
+          sortedNameRegionClusters.set(sortedKey, existingSorted);
+        }
+      }
+
+      // 3. Name & Questionnaire clustering
+      const qstId = enq.id_questionnaire || enq.questionnaires?.id_questionnaire || 0;
+      if (qstId) {
+        const key = `${fullName}__QST_${qstId}`;
+        const existing = nameQstClusters.get(key) || [];
+        existing.push(enq);
+        nameQstClusters.set(key, existing);
+      }
+    }
+
+    // 4. Code Unique clustering
+    const code = normalizeText(enq.code_unique);
+    if (code.length >= 4) {
+      const existing = codeClusters.get(code) || [];
+      existing.push(enq);
+      codeClusters.set(code, existing);
+    }
+  }
+
+  const groups: DuplicateGroup[] = [];
+  const processedPairKeys = new Set<string>();
+
+  // Helper to sort cluster enquetes: best quality score first (or newest)
+  const sortCluster = (list: Enquete[]): Enquete[] => {
+    return [...list].sort((a, b) => {
+      const scoreA = calculateEnqueteScore(a);
+      const scoreB = calculateEnqueteScore(b);
+      if (scoreA !== scoreB) return scoreB - scoreA;
+      const da = new Date(a.date_enquete || a.created_at || 0).getTime();
+      const db = new Date(b.date_enquete || b.created_at || 0).getTime();
+      return db - da;
+    });
+  };
+
+  // 1. Process Code Clusters (Critique)
+  codeClusters.forEach((list, code) => {
+    if (list.length > 1) {
+      const groupId = `dup-code-${code}`;
+      if (ignoredGroupIds.has(groupId)) return;
+
+      const groupIds = list.map((e) => String(e.id_enquete || e.id || e.code_unique));
+      const pairKey = [...groupIds].sort().join('___');
+      if (processedPairKeys.has(pairKey)) return;
+      processedPairKeys.add(pairKey);
+
+      const sorted = sortCluster(list);
+      groups.push({
+        id: groupId,
+        matchType: 'CODE',
+        matchValue: list[0].code_unique || code,
+        reason: `Code unique en doublon strict : ${list[0].code_unique || code}`,
+        severity: 'CRITIQUE',
+        enquetes: sorted,
+        enqueteIds: groupIds,
+        count: sorted.length,
+        primaryEnquete: sorted[0],
+        duplicateEnquetes: sorted.slice(1),
+      });
+    }
+  });
+
+  // 2. Process Phone clusters (Critique / Haute)
+  phoneClusters.forEach((list, phone) => {
+    if (list.length > 1) {
+      const groupId = `dup-tel-${phone}`;
+      if (ignoredGroupIds.has(groupId)) return;
+
+      const groupIds = list.map((e) => String(e.id_enquete || e.id || e.code_unique));
+      const pairKey = [...groupIds].sort().join('___');
+      if (processedPairKeys.has(pairKey)) return;
+      processedPairKeys.add(pairKey);
+
+      const sorted = sortCluster(list);
+      const displayPhone = list[0].telephone || `0${phone}`;
+
+      groups.push({
+        id: groupId,
+        matchType: 'TELEPHONE',
+        matchValue: displayPhone,
+        reason: `Même numéro de téléphone : ${displayPhone}`,
+        severity: 'CRITIQUE',
+        enquetes: sorted,
+        enqueteIds: groupIds,
+        count: sorted.length,
+        primaryEnquete: sorted[0],
+        duplicateEnquetes: sorted.slice(1),
+      });
+    }
+  });
+
+  // 3. Process Name + Region clusters
+  nameRegionClusters.forEach((list, key) => {
+    if (list.length > 1) {
+      const [name, region] = key.split('__');
+      const groupId = `dup-name-reg-${key.replace(/\s+/g, '-')}`;
+      if (ignoredGroupIds.has(groupId)) return;
+
+      const groupIds = list.map((e) => String(e.id_enquete || e.id || e.code_unique));
+      const pairKey = [...groupIds].sort().join('___');
+      if (processedPairKeys.has(pairKey)) return;
+      processedPairKeys.add(pairKey);
+
+      const sorted = sortCluster(list);
+      const displayNom = `${list[0].nom || ''} ${list[0].prenom || ''}`.trim();
+      const displayReg = list[0].region || region;
+
+      groups.push({
+        id: groupId,
+        matchType: 'NOM_REGION',
+        matchValue: `${displayNom} (${displayReg})`,
+        reason: `Même identité répondant (${displayNom}) dans la région ${displayReg}`,
+        severity: 'HAUTE',
+        enquetes: sorted,
+        enqueteIds: groupIds,
+        count: sorted.length,
+        primaryEnquete: sorted[0],
+        duplicateEnquetes: sorted.slice(1),
+      });
+    }
+  });
+
+  // 4. Process Inverted Name tokens in same region
+  sortedNameRegionClusters.forEach((list, key) => {
+    if (list.length > 1) {
+      const [tokens, region] = key.split('__');
+      const groupId = `dup-name-inv-${key.replace(/\s+/g, '-')}`;
+      if (ignoredGroupIds.has(groupId)) return;
+
+      const groupIds = list.map((e) => String(e.id_enquete || e.id || e.code_unique));
+      const pairKey = [...groupIds].sort().join('___');
+      if (processedPairKeys.has(pairKey)) return;
+      processedPairKeys.add(pairKey);
+
+      const sorted = sortCluster(list);
+      const namesList = list.map((e) => `${e.nom || ''} ${e.prenom || ''}`.trim()).join(' / ');
+
+      groups.push({
+        id: groupId,
+        matchType: 'NOM_INVERSE',
+        matchValue: `${namesList} (${list[0].region || region})`,
+        reason: `Noms inversés ou similaires (${namesList}) dans la région ${list[0].region || region}`,
+        severity: 'HAUTE',
+        enquetes: sorted,
+        enqueteIds: groupIds,
+        count: sorted.length,
+        primaryEnquete: sorted[0],
+        duplicateEnquetes: sorted.slice(1),
+      });
+    }
+  });
+
+  // 5. Process Name + Questionnaire clusters
+  nameQstClusters.forEach((list, key) => {
+    if (list.length > 1) {
+      const groupId = `dup-name-qst-${key.replace(/\s+/g, '-')}`;
+      if (ignoredGroupIds.has(groupId)) return;
+
+      const groupIds = list.map((e) => String(e.id_enquete || e.id || e.code_unique));
+      const pairKey = [...groupIds].sort().join('___');
+      if (processedPairKeys.has(pairKey)) return;
+      processedPairKeys.add(pairKey);
+
+      const sorted = sortCluster(list);
+      const displayNom = `${list[0].nom || ''} ${list[0].prenom || ''}`.trim();
+      const qstTitre = list[0].questionnaire_titre || list[0].questionnaires?.titre || 'Formulaire';
+
+      groups.push({
+        id: groupId,
+        matchType: 'NOM_QUESTIONNAIRE',
+        matchValue: `${displayNom} - ${qstTitre}`,
+        reason: `Même répondant (${displayNom}) enregistré plusieurs fois sur "${qstTitre}"`,
+        severity: 'MOYENNE',
+        enquetes: sorted,
+        enqueteIds: groupIds,
+        count: sorted.length,
+        primaryEnquete: sorted[0],
+        duplicateEnquetes: sorted.slice(1),
+      });
+    }
+  });
+
+  // Calculate totals and quick lookup maps
+  const duplicateIdsSet = new Set<string>();
+  const duplicateMap = new Map<string, { reason: string; groupId: string; matchType: string }>();
+
+  let totalDuplicateRecords = 0;
+
+  for (const g of groups) {
+    totalDuplicateRecords += g.duplicateEnquetes.length;
+    for (const enq of g.enquetes) {
+      const strId = String(enq.id_enquete || enq.id || enq.code_unique);
+      duplicateIdsSet.add(strId);
+      if (enq.id_enquete) duplicateIdsSet.add(String(enq.id_enquete));
+      if (enq.code_unique) duplicateIdsSet.add(String(enq.code_unique));
+      duplicateMap.set(strId, {
+        reason: g.reason,
+        groupId: g.id,
+        matchType: g.matchType,
+      });
+    }
+  }
+
+  return {
+    groups,
+    totalDuplicateRecords,
+    duplicateIdsSet,
+    duplicateMap,
+  };
+}

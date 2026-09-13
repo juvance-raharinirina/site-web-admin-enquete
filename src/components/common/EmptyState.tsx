@@ -32,7 +32,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
           <button
             type="button"
             onClick={onSecondaryAction}
-            className="px-3.5 py-2 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition-colors cursor-pointer"
+            className="px-3.5 py-2 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 active:scale-95 border border-slate-300 rounded-lg transition-all duration-200 ease-out cursor-pointer"
           >
             {secondaryActionLabel}
           </button>
@@ -41,7 +41,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
           <button
             type="button"
             onClick={onAction}
-            className="px-4 py-2 text-xs font-semibold text-white bg-[#1F4E79] hover:bg-[#173d60] rounded-lg shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+            className="px-4 py-2 text-xs font-semibold text-white bg-[#1F4E79] hover:bg-[#173d60] active:scale-95 rounded-lg shadow-xs transition-all duration-200 ease-out flex items-center gap-1.5 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>{actionLabel}</span>

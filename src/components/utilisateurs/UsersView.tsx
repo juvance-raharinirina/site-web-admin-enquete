@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   Users,
   UserPlus,
@@ -19,9 +20,21 @@ import {
 import { useApp } from '../../context/AppContext';
 import { User, UserRole } from '../../types';
 import { ActionMenu, ActionMenuItem } from '../common/ActionMenu';
+import { AnimatedTablePagination } from '../common/AnimatedTablePagination';
+import { AnimatedCounter } from '../common/AnimatedCounter';
+import { staggeredContainer, staggeredCardItem, staggeredRowItem } from '../../utils/motionVariants';
 
 export const UsersView: React.FC = () => {
   const { users, saveUser, toggleUserStatus, deleteUser } = useApp();
+
+  // Pagination state (automatic threshold at 10)
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+
+  const paginatedUsers = React.useMemo(() => {
+    if (users.length <= 10) return users;
+    return users.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+  }, [users, currentPage, itemsPerPage]);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [userToEdit, setUserToEdit] = useState<User | null>(null);
@@ -169,59 +182,70 @@ export const UsersView: React.FC = () => {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 tracking-tight">Gestion des Utilisateurs</h1>
-          <p className="text-xs sm:text-sm text-stone-500 font-serif italic mt-0.5">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Gestion des Utilisateurs</h1>
+          <p className="text-xs text-slate-500 mt-0.5">
             Administration des comptes enquêteurs de terrain et administrateurs du système
           </p>
         </div>
         <button
           onClick={openAddModal}
-          className="px-4 py-2 bg-stone-900 hover:bg-stone-800 text-stone-50 rounded-lg text-xs font-medium flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
+          className="px-4 py-2 bg-gradient-to-r from-[#4F2EBD] to-[#3B1F99] hover:from-[#4323A5] hover:to-[#341883] text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-[0_4px_14px_rgba(79,46,189,0.25)] hover:shadow-[0_6px_20px_rgba(79,46,189,0.35)] transition-all cursor-pointer active:scale-95"
         >
-          <UserPlus className="w-4 h-4 text-stone-300" />
+          <UserPlus className="w-4 h-4 text-purple-200" />
           <span>Ajouter un utilisateur</span>
         </button>
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white p-5 rounded-xl border border-stone-200 shadow-xs flex items-center gap-4">
-          <div className="w-10 h-10 rounded-lg bg-stone-900 text-stone-50 flex items-center justify-center shadow-xs shrink-0">
+      <motion.div
+        variants={staggeredContainer}
+        initial="hidden"
+        animate="show"
+        className="grid grid-cols-1 sm:grid-cols-3 gap-4"
+      >
+        <motion.div variants={staggeredCardItem} className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_4px_20px_-4px_rgba(40,16,110,0.05)] flex items-center gap-4 hover:border-purple-200 transition-colors">
+          <div className="w-11 h-11 rounded-xl bg-[#4F2EBD] text-white flex items-center justify-center shadow-[0_4px_12px_rgba(79,46,189,0.3)] shrink-0">
             <Users className="w-5 h-5" />
           </div>
           <div>
-            <span className="text-[11px] font-mono uppercase tracking-wider text-stone-500 font-medium">Enquêteurs terrain</span>
-            <p className="text-3xl font-serif font-bold text-stone-900 mt-0.5 tracking-tight">{enqueteursCount}</p>
+            <span className="text-[11px] font-mono uppercase tracking-wider text-slate-500 font-semibold">Enquêteurs terrain</span>
+            <p className="text-2xl sm:text-3xl font-bold text-slate-900 mt-0.5 tracking-tight">
+              <AnimatedCounter value={enqueteursCount} />
+            </p>
           </div>
-        </div>
+        </motion.div>
 
-        <div className="bg-white p-5 rounded-xl border border-stone-200 shadow-xs flex items-center gap-4">
-          <div className="w-10 h-10 rounded-lg bg-emerald-800 text-white flex items-center justify-center shadow-xs shrink-0">
+        <motion.div variants={staggeredCardItem} className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_4px_20px_-4px_rgba(40,16,110,0.05)] flex items-center gap-4 hover:border-purple-200 transition-colors">
+          <div className="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-[0_4px_12px_rgba(5,150,105,0.3)] shrink-0">
             <UserCheck className="w-5 h-5" />
           </div>
           <div>
-            <span className="text-[11px] font-mono uppercase tracking-wider text-stone-500 font-medium">Comptes actifs</span>
-            <p className="text-3xl font-serif font-bold text-stone-900 mt-0.5 tracking-tight">{activeCount}</p>
+            <span className="text-[11px] font-mono uppercase tracking-wider text-emerald-700 font-semibold">Comptes actifs</span>
+            <p className="text-2xl sm:text-3xl font-bold text-emerald-900 mt-0.5 tracking-tight">
+              <AnimatedCounter value={activeCount} />
+            </p>
           </div>
-        </div>
+        </motion.div>
 
-        <div className="bg-white p-5 rounded-xl border border-stone-200 shadow-xs flex items-center gap-4">
-          <div className="w-10 h-10 rounded-lg bg-stone-800 text-stone-100 flex items-center justify-center shadow-xs shrink-0">
+        <motion.div variants={staggeredCardItem} className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_4px_20px_-4px_rgba(40,16,110,0.05)] flex items-center gap-4 hover:border-purple-200 transition-colors">
+          <div className="w-11 h-11 rounded-xl bg-[#241355] text-purple-200 flex items-center justify-center shadow-[0_4px_12px_rgba(36,19,85,0.3)] shrink-0">
             <Shield className="w-5 h-5" />
           </div>
           <div>
-            <span className="text-[11px] font-mono uppercase tracking-wider text-stone-500 font-medium">Administrateurs</span>
-            <p className="text-3xl font-serif font-bold text-stone-900 mt-0.5 tracking-tight">{adminsCount}</p>
+            <span className="text-[11px] font-mono uppercase tracking-wider text-slate-500 font-semibold">Administrateurs</span>
+            <p className="text-2xl sm:text-3xl font-bold text-slate-900 mt-0.5 tracking-tight">
+              <AnimatedCounter value={adminsCount} />
+            </p>
           </div>
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
 
       {/* Table - Placed Directly Without Background Border */}
       <div className="w-full">
         <div className="overflow-x-auto min-h-[360px] pb-16">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr className="border-b border-stone-200 text-stone-500 text-[11px] font-serif uppercase tracking-wider font-semibold">
+              <tr className="border-b-2 border-purple-100 bg-slate-50/70 text-slate-600 text-[11px] uppercase tracking-wider font-bold">
                 <th className="py-3 px-4">Utilisateur</th>
                 <th className="py-3 px-4">Email</th>
                 <th className="py-3 px-4">Téléphone</th>
@@ -231,47 +255,56 @@ export const UsersView: React.FC = () => {
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-stone-200/60 text-stone-800">
-              {users.map(item => (
-                <tr key={item.id} className="hover:bg-stone-50/80 transition-colors">
+            <motion.tbody
+              variants={staggeredContainer}
+              initial="hidden"
+              animate="show"
+              className="divide-y divide-slate-100 text-slate-800"
+            >
+              {paginatedUsers.map(item => (
+                <motion.tr
+                  key={item.id}
+                  variants={staggeredRowItem}
+                  className="hover:bg-purple-50/40 transition-all duration-150 group"
+                >
                   <td className="py-3.5 px-6">
                     <div className="flex items-center gap-3">
                       <div
-                        className="w-8 h-8 rounded-md text-white font-mono font-bold text-xs flex items-center justify-center shadow-2xs shrink-0"
-                        style={{ backgroundColor: item.avatar_color || '#292524' }}
+                        className="w-8 h-8 rounded-lg text-white font-mono font-bold text-xs flex items-center justify-center shadow-xs shrink-0"
+                        style={{ backgroundColor: item.avatar_color || '#4F2EBD' }}
                       >
                         {item.prenom[0]}
                         {item.nom[0]}
                       </div>
                       <div>
-                        <span className="font-serif font-semibold text-stone-900 block text-xs sm:text-sm">
+                        <span className="font-semibold text-slate-900 group-hover:text-[#4F2EBD] transition-colors block text-xs sm:text-sm">
                           {item.nom} {item.prenom}
                         </span>
-                        <span className="text-[11px] text-stone-500 font-mono">{item.id}</span>
+                        <span className="text-[11px] text-slate-400 font-mono">{item.id}</span>
                       </div>
                     </div>
                   </td>
 
-                  <td className="py-3.5 px-4 text-xs text-stone-700 font-mono">
+                  <td className="py-3.5 px-4 text-xs text-slate-700 font-mono">
                     <span className="flex items-center gap-1.5">
-                      <Mail className="w-3.5 h-3.5 text-stone-400" />
+                      <Mail className="w-3.5 h-3.5 text-slate-400" />
                       {item.email}
                     </span>
                   </td>
 
-                  <td className="py-3.5 px-4 text-xs font-mono text-stone-600">
+                  <td className="py-3.5 px-4 text-xs font-mono text-slate-600">
                     <span className="flex items-center gap-1.5">
-                      <Phone className="w-3.5 h-3.5 text-stone-400" />
+                      <Phone className="w-3.5 h-3.5 text-slate-400" />
                       {item.telephone}
                     </span>
                   </td>
 
                   <td className="py-3.5 px-4">
                     <span
-                      className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono font-medium border ${
+                      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold border ${
                         item.role === 'ADMIN'
-                          ? 'bg-stone-900 text-stone-100 border-stone-800'
-                          : 'bg-stone-100 text-stone-800 border-stone-300'
+                          ? 'bg-purple-100 text-[#4F2EBD] border-purple-200'
+                          : 'bg-slate-100 text-slate-700 border-slate-200'
                       }`}
                     >
                       {item.role === 'ADMIN' ? 'Admin' : 'Enquêteur'}
@@ -280,19 +313,19 @@ export const UsersView: React.FC = () => {
 
                   <td className="py-3.5 px-4">
                     {item.is_active ? (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-mono font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
                         Actif
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-mono font-medium bg-stone-100 text-stone-600 border border-stone-200">
-                        <span className="w-1.5 h-1.5 rounded-full bg-stone-400" />
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                        <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
                         Désactivé
                       </span>
                     )}
                   </td>
 
-                  <td className="py-3.5 px-4 text-xs text-stone-500 font-mono">
+                  <td className="py-3.5 px-4 text-xs text-slate-500 font-mono">
                     {item.last_login}
                   </td>
 
@@ -338,11 +371,6 @@ export const UsersView: React.FC = () => {
                             icon: <Phone className="w-4 h-4" />,
                             onClick: () => navigator.clipboard.writeText(item.telephone),
                           },
-                          {
-                            label: 'Copier l’identifiant',
-                            icon: <Copy className="w-4 h-4" />,
-                            onClick: () => navigator.clipboard.writeText(String(item.id_user || item.id)),
-                          },
                           ...(item.id !== 'usr-001' && item.id_user !== 1
                             ? [
                                 {
@@ -360,11 +388,24 @@ export const UsersView: React.FC = () => {
                       />
                     </div>
                   </td>
-                </tr>
+                </motion.tr>
               ))}
-            </tbody>
+            </motion.tbody>
           </table>
         </div>
+
+        {/* Animated Pagination (Automatically displayed when > 10 rows) */}
+        <AnimatedTablePagination
+          currentPage={currentPage}
+          totalItems={users.length}
+          itemsPerPage={itemsPerPage}
+          onPageChange={setCurrentPage}
+          onItemsPerPageChange={setItemsPerPage}
+          itemsPerPageOptions={[10, 20, 50]}
+          label="utilisateurs"
+          threshold={10}
+          className="mt-2"
+        />
       </div>
 
       {/* User Modal */}
