@@ -447,8 +447,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return next;
     });
   }, []);
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(true);
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [isAuthenticated, setIsAuthenticatedState] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem('orion_auth_session') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const setIsAuthenticated = useCallback((val: boolean) => {
+    setIsAuthenticatedState(val);
+    try {
+      if (val) {
+        sessionStorage.setItem('orion_auth_session', 'true');
+      } else {
+        sessionStorage.removeItem('orion_auth_session');
+        sessionStorage.removeItem('orion_auth_user');
+      }
+    } catch {}
+  }, []);
+
+  const [currentUser, setCurrentUser] = useState<User | null>(() => {
+    try {
+      const saved = sessionStorage.getItem('orion_auth_user');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
   const [activeRoleOverride, setActiveRoleOverride] = useState<UserRole | null>(null);
   const [authCredentials, setAuthCredentials] = useState<AuthCredentials>(DEFAULT_AUTH_CREDENTIALS);
   const [isCredentialsModalOpen, setIsCredentialsModalOpen] = useState(false);

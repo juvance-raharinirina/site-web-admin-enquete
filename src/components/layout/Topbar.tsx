@@ -317,9 +317,59 @@ export const Topbar: React.FC = () => {
             onClick={() => setProfileOpen(!profileOpen)}
             className="flex items-center gap-2.5 p-1.5 rounded-xl hover:bg-[#F6F8FB] active:scale-95 transition-all duration-150 ease-out cursor-pointer"
           >
-            <div className="w-8 h-8 rounded-xl bg-[#1F4E79] text-white flex items-center justify-center font-bold text-xs shadow-xs">
-              {isAdmin ? 'AD' : 'EN'}
+            {/* Administrator Silhouette with Laptop & Gear (No background, no border) */}
+            <div className="w-9 h-9 flex items-center justify-center shrink-0 bg-transparent border-0 ring-0 shadow-none filter drop-shadow-xs">
+              <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full">
+                {/* Hair & Head base */}
+                <path
+                  d="M 50 8 C 36 8 31 16 31 28 C 31 36 33 42 36 46 C 38 53 44 59 50 59 C 56 59 62 53 64 46 C 67 42 69 36 69 28 C 69 16 64 8 50 8 Z"
+                  fill="#1E293B"
+                />
+                {/* Face Inner Cutout */}
+                <path
+                  d="M 50 18 C 41 18 36.5 24 36.5 33 C 36.5 42 41.5 49 50 49 C 58.5 49 63.5 42 63.5 33 C 63.5 24 59 18 50 18 Z"
+                  fill="#FFFFFF"
+                />
+                {/* Hair Bangs / Swoop style */}
+                <path
+                  d="M 32 27 C 34 16 43 10 53 10 C 62 10 68 15 68 26 C 63 20 57 22 52 23 C 46 24 42 19 37 21 C 34 22 33 24 32 27 Z"
+                  fill="#1E293B"
+                />
+
+                {/* Suit Jacket / Shoulders */}
+                <path
+                  d="M 16 63 C 16 53 25 47 37 46 L 43 59 L 50 73 L 57 59 L 63 46 C 75 47 84 53 84 63 L 84 89 L 16 89 Z"
+                  fill="#1E293B"
+                />
+
+                {/* White Shirt Collar */}
+                <path d="M 38 46 L 50 62 L 44 64 L 35 49 Z" fill="#FFFFFF" />
+                <path d="M 62 46 L 50 62 L 56 64 L 65 49 Z" fill="#FFFFFF" />
+
+                {/* Necktie */}
+                <path d="M 47.5 48.5 L 52.5 48.5 L 51.5 53 L 48.5 53 Z" fill="#1E293B" />
+                <path d="M 48 54 L 52 54 L 53.5 65 L 50 68 L 46.5 65 Z" fill="#1E293B" />
+
+                {/* Laptop Lid (White rectangle with gear) */}
+                <rect x="22" y="64" width="56" height="26" rx="3.5" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2.8" />
+
+                {/* Laptop Base Stand */}
+                <path
+                  d="M 19 90.5 C 19 89.5 20.5 89 22 89 L 78 89 C 79.5 89 81 89.5 81 90.5 C 81 92 79 93.5 77 93.5 L 23 93.5 C 21 93.5 19 92 19 90.5 Z"
+                  fill="#1E293B"
+                />
+
+                {/* Administrative Gear Icon on Laptop */}
+                <g transform="translate(50, 77) scale(0.68)">
+                  <path
+                    d="M -3 -12 L 3 -12 L 4.5 -8.5 L 8.5 -10 L 12 -5 L 8.5 -2.5 L 9.5 2.5 L 13 4 L 10.5 9 L 6 8 L 3.5 11.5 L 3 15 L -3 15 L -4.5 11.5 L -8.5 10 L -12 5 L -8.5 2.5 L -9.5 -2.5 L -13 -4 L -10.5 -9 L -6 -8 L -3.5 -11.5 Z"
+                    fill="#1E293B"
+                  />
+                  <circle cx="0" cy="1.5" r="4.2" fill="#FFFFFF" />
+                </g>
+              </svg>
             </div>
+
             <div className="hidden sm:flex flex-col text-left">
               <span className="font-semibold text-[#0F172A] text-xs leading-tight">
                 {isAdmin ? 'Administrateur' : 'Enquêteur Terrain'}
@@ -332,14 +382,52 @@ export const Topbar: React.FC = () => {
           </button>
 
           {profileOpen && (
-            <div className="absolute right-0 top-12 w-60 bg-white rounded-2xl shadow-xl border border-[#E2E8F0] py-1.5 z-50 text-xs animate-scale-in">
-              <div className="px-3.5 py-2.5 border-b border-[#E2E8F0] bg-[#F6F8FB] rounded-t-2xl">
-                <p className="font-bold text-[#0F172A]">
-                  {isAdmin ? 'Super Administrateur' : 'Enquêteur Terrain'}
-                </p>
-                <p className="text-[#64748B] text-[11px] font-mono truncate">
-                  {authCredentials.email || 'admin@enquetes.mg'}
-                </p>
+            <div className="absolute right-0 top-12 w-64 bg-white rounded-2xl shadow-xl border border-[#E2E8F0] py-1.5 z-50 text-xs animate-scale-in">
+              <div className="px-3.5 py-2.5 border-b border-[#E2E8F0] bg-[#F6F8FB] rounded-t-2xl flex items-center gap-3">
+                <div className="w-9 h-9 shrink-0 bg-transparent">
+                  <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full">
+                    <path
+                      d="M 50 8 C 36 8 31 16 31 28 C 31 36 33 42 36 46 C 38 53 44 59 50 59 C 56 59 62 53 64 46 C 67 42 69 36 69 28 C 69 16 64 8 50 8 Z"
+                      fill="#1E293B"
+                    />
+                    <path
+                      d="M 50 18 C 41 18 36.5 24 36.5 33 C 36.5 42 41.5 49 50 49 C 58.5 49 63.5 42 63.5 33 C 63.5 24 59 18 50 18 Z"
+                      fill="#FFFFFF"
+                    />
+                    <path
+                      d="M 32 27 C 34 16 43 10 53 10 C 62 10 68 15 68 26 C 63 20 57 22 52 23 C 46 24 42 19 37 21 C 34 22 33 24 32 27 Z"
+                      fill="#1E293B"
+                    />
+                    <path
+                      d="M 16 63 C 16 53 25 47 37 46 L 43 59 L 50 73 L 57 59 L 63 46 C 75 47 84 53 84 63 L 84 89 L 16 89 Z"
+                      fill="#1E293B"
+                    />
+                    <path d="M 38 46 L 50 62 L 44 64 L 35 49 Z" fill="#FFFFFF" />
+                    <path d="M 62 46 L 50 62 L 56 64 L 65 49 Z" fill="#FFFFFF" />
+                    <path d="M 47.5 48.5 L 52.5 48.5 L 51.5 53 L 48.5 53 Z" fill="#1E293B" />
+                    <path d="M 48 54 L 52 54 L 53.5 65 L 50 68 L 46.5 65 Z" fill="#1E293B" />
+                    <rect x="22" y="64" width="56" height="26" rx="3.5" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2.8" />
+                    <path
+                      d="M 19 90.5 C 19 89.5 20.5 89 22 89 L 78 89 C 79.5 89 81 89.5 81 90.5 C 81 92 79 93.5 77 93.5 L 23 93.5 C 21 93.5 19 92 19 90.5 Z"
+                      fill="#1E293B"
+                    />
+                    <g transform="translate(50, 77) scale(0.68)">
+                      <path
+                        d="M -3 -12 L 3 -12 L 4.5 -8.5 L 8.5 -10 L 12 -5 L 8.5 -2.5 L 9.5 2.5 L 13 4 L 10.5 9 L 6 8 L 3.5 11.5 L 3 15 L -3 15 L -4.5 11.5 L -8.5 10 L -12 5 L -8.5 2.5 L -9.5 -2.5 L -13 -4 L -10.5 -9 L -6 -8 L -3.5 -11.5 Z"
+                        fill="#1E293B"
+                      />
+                      <circle cx="0" cy="1.5" r="4.2" fill="#FFFFFF" />
+                    </g>
+                  </svg>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold text-[#0F172A] truncate">
+                    {isAdmin ? 'Super Administrateur' : 'Enquêteur Terrain'}
+                  </p>
+                  <p className="text-[#64748B] text-[11px] font-mono truncate">
+                    {authCredentials.email || 'admin@enquetes.mg'}
+                  </p>
+                </div>
               </div>
 
               <div className="py-1">
