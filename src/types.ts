@@ -42,6 +42,15 @@ export function normalizeQuestionnaireStatus(
   return 'BROUILLON';
 }
 
+export function getQuestionnaireStatusDisplay(
+  status?: string | null
+): 'Publié' | 'Brouillon' | 'Archivé' {
+  const norm = normalizeQuestionnaireStatus(status);
+  if (norm === 'PUBLIE') return 'Publié';
+  if (norm === 'ARCHIVE') return 'Archivé';
+  return 'Brouillon';
+}
+
 export function cleanQuestionLibelle(libelle?: string | null): string {
   if (!libelle) return '';
   return libelle

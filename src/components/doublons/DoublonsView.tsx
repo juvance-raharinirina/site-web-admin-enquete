@@ -225,7 +225,7 @@ export const DoublonsView: React.FC = () => {
             <span>Détection & Arbitrage des Doublons</span>
           </h1>
           <p className="text-xs sm:text-sm text-stone-500 mt-1 font-sans">
-            Contrôle d'intégrité en temps réel des fiches et répondants dans la base PostgreSQL
+            Contrôle d'intégrité en temps réel des fiches et répondants dans la base de données
           </p>
         </div>
 
@@ -422,7 +422,7 @@ export const DoublonsView: React.FC = () => {
               Base de données 100% Intègre & Conforme
             </h3>
             <p className="text-xs text-stone-500 leading-relaxed font-sans">
-              Aucun doublon n'a été détecté dans les {enquetes.length} fiches enregistrées. Le moteur phonétique et d'intégrité analyse en continu les fiches PostgreSQL.
+              Aucun doublon n'a été détecté dans les {enquetes.length} fiches enregistrées. Le moteur phonétique et d'intégrité analyse en continu les fiches enregistrées.
             </p>
           </div>
         </div>
@@ -676,7 +676,7 @@ export const DoublonsView: React.FC = () => {
               <strong className="font-mono text-stone-900">
                 {quickDeleteTarget.primaryEnquete.code_unique}
               </strong>{' '}
-              ? Cette action est irréversible dans la base PostgreSQL.
+              ? Cette action est irréversible dans la base de données.
             </p>
 
             <div className="flex items-center justify-end gap-2.5 pt-2">

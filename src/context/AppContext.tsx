@@ -253,8 +253,13 @@ function formatEnquete(raw: any): Enquete {
     ...raw,
     id: codeUnique,
     code_unique: codeUnique,
-    questionnaire_titre: raw.questionnaires?.titre || 'Enquête Terrain',
-    questionnaire_id: raw.questionnaires?.id_questionnaire ? `QST-${raw.questionnaires.id_questionnaire}` : undefined,
+    questionnaire_titre: raw.questionnaires?.titre || raw.questionnaire_titre || 'Enquête Terrain',
+    questionnaire_id: raw.questionnaires?.id_questionnaire
+      ? `QST-${raw.questionnaires.id_questionnaire}`
+      : raw.id_questionnaire
+      ? `QST-${raw.id_questionnaire}`
+      : undefined,
+    id_questionnaire: raw.id_questionnaire || raw.questionnaires?.id_questionnaire,
     enqueteur_nom: raw.users ? `${raw.users.nom} ${raw.users.prenom}`.trim() : 'Enquêteur',
     enqueteur_telephone: raw.users?.telephone || '',
     enqueteur_id: raw.id_enqueteur ? `USR-${raw.id_enqueteur}` : '',
@@ -738,9 +743,35 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [enquetes, duplicateDetectionResult]);
 
   // View Enquête details
-  const viewEnqueteDetail = (enquete: Enquete) => {
+  const viewEnqueteDetail = async (enquete: Enquete) => {
     setSelectedEnquete(enquete);
     setIsDetailOpen(true);
+
+    if (!enquete.reponses || enquete.reponses.length === 0) {
+      const enqId =
+        enquete.id_enquete ||
+        (typeof enquete.id === 'number'
+          ? enquete.id
+          : parseInt(String(enquete.id).replace(/\D/g, ''), 10));
+
+      if (enqId) {
+        try {
+          const { data: repData } = await supabase
+            .from('reponses')
+            .select('*, questions(id_question, libelle, type, ordre), options(id_option, libelle)')
+            .eq('id_enquete', enqId);
+          if (repData && repData.length > 0) {
+            setSelectedEnquete((prev) =>
+              prev && (prev.id_enquete === enqId || prev.id === enquete.id)
+                ? { ...prev, reponses: repData }
+                : prev
+            );
+          }
+        } catch (e) {
+          console.warn('Could not fetch responses for enquete:', e);
+        }
+      }
+    }
   };
 
   const openCreateEnquete = () => {

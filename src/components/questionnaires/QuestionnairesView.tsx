@@ -17,7 +17,7 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { Questionnaire, QuestionnaireStatus } from '../../types';
+import { Questionnaire, QuestionnaireStatus, getQuestionnaireStatusDisplay } from '../../types';
 import { NewQuestionnaireModal } from './NewQuestionnaireModal';
 import { QuestionnaireDetailView } from './QuestionnaireDetailView';
 import { DeleteQuestionnaireModal } from './DeleteQuestionnaireModal';
@@ -66,6 +66,26 @@ export const QuestionnairesView: React.FC = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
 
+  // Helper to normalize and display questionnaire status
+  const getQStatus = (q: Questionnaire): 'Publié' | 'Brouillon' | 'Archivé' => {
+    return getQuestionnaireStatusDisplay(q.statut || q.status);
+  };
+
+  // Status counts for each filter option
+  const statusCounts = useMemo(() => {
+    const counts = {
+      TOUS: questionnaires.length,
+      Publié: 0,
+      Brouillon: 0,
+      Archivé: 0,
+    };
+    questionnaires.forEach((q) => {
+      const s = getQStatus(q);
+      counts[s] = (counts[s] || 0) + 1;
+    });
+    return counts;
+  }, [questionnaires]);
+
   // Filter questionnaires
   const filteredQuestionnaires = useMemo(() => {
     return questionnaires.filter((q) => {
@@ -74,15 +94,9 @@ export const QuestionnairesView: React.FC = () => {
       const qText = searchQuery.toLowerCase().trim();
       const matchSearch = qText === '' || qTitle.includes(qText) || qDesc.includes(qText);
 
-      const itemStatut: QuestionnaireStatus =
-        q.statut || (q.status === 'ACTIF' ? 'Publié' : (q.status === 'ARCHIVE' ? 'Archivé' : 'Brouillon'));
-
+      const statusDisplay = getQStatus(q);
       const matchStatus =
-        selectedStatusFilter === 'TOUS' ||
-        itemStatut === selectedStatusFilter ||
-        (selectedStatusFilter === 'Publié' && q.status === 'ACTIF') ||
-        (selectedStatusFilter === 'Brouillon' && q.status === 'BROUILLON') ||
-        (selectedStatusFilter === 'Archivé' && q.status === 'ARCHIVE');
+        selectedStatusFilter === 'TOUS' || statusDisplay === selectedStatusFilter;
 
       return matchSearch && matchStatus;
     });
@@ -131,7 +145,7 @@ export const QuestionnairesView: React.FC = () => {
     setIsNewModalOpen(false);
     setSelectedQuestionnaire(newQ);
     setActiveView('detail');
-    showToast(`✓ Questionnaire « ${newQ.titre || newQ.title} » nampidirina soamantsara ao amin'ny Supabase !`);
+    showToast(`✓ Questionnaire « ${newQ.titre || newQ.title} » créé avec succès !`);
   };
 
   // Handle updates in detail view
@@ -139,7 +153,7 @@ export const QuestionnairesView: React.FC = () => {
     const targetId = updated.id_questionnaire || updated.id!;
     await updateQuestionnaire(targetId, updated);
     setSelectedQuestionnaire(updated);
-    showToast(`✓ Voaova ao amin'ny Supabase ny questionnaire « ${updated.titre || updated.title} »`);
+    showToast(`✓ Questionnaire « ${updated.titre || updated.title} » mis à jour avec succès`);
   };
 
   // Quick status updates
@@ -148,7 +162,7 @@ export const QuestionnairesView: React.FC = () => {
     await updateQuestionnaire(targetId, {
       statut: 'PUBLIE',
     });
-    showToast(`✓ Questionnaire « ${q.titre || q.title} » nivoaka (PUBLIE) ao amin'ny Supabase.`);
+    showToast(`✓ Questionnaire « ${q.titre || q.title} » publié.`);
   };
 
   const handleQuickDraft = async (q: Questionnaire) => {
@@ -156,7 +170,7 @@ export const QuestionnairesView: React.FC = () => {
     await updateQuestionnaire(targetId, {
       statut: 'BROUILLON',
     });
-    showToast(`✓ Questionnaire « ${q.titre || q.title} » napetraka ho BROUILLON.`);
+    showToast(`✓ Questionnaire « ${q.titre || q.title} » défini comme BROUILLON.`);
   };
 
   const handleQuickArchive = async (q: Questionnaire) => {
@@ -164,14 +178,14 @@ export const QuestionnairesView: React.FC = () => {
     await updateQuestionnaire(targetId, {
       statut: 'ARCHIVE',
     });
-    showToast(`✓ Questionnaire « ${q.titre || q.title} » nambolena (ARCHIVE).`);
+    showToast(`✓ Questionnaire « ${q.titre || q.title} » archivé.`);
   };
 
   const handleDuplicate = async (q: Questionnaire) => {
     const targetId = q.id_questionnaire || q.id!;
     const duplicated = await duplicateQuestionnaire(targetId);
     if (duplicated) {
-      showToast(`✓ Natao kopia soamantsara tao amin'ny Supabase : « ${duplicated.titre} »`);
+      showToast(`✓ Duplication réussie : « ${duplicated.titre} »`);
     }
   };
 
@@ -192,7 +206,7 @@ export const QuestionnairesView: React.FC = () => {
       return next;
     });
     setQuestionnaireToDelete(null);
-    showToast(`✓ Questionnaire « ${title} » voafafa soamantsara tao amin'ny Supabase.`);
+    showToast(`✓ Questionnaire « ${title} » supprimé avec succès.`);
   };
 
   const handleConfirmBulkDelete = async () => {
@@ -201,13 +215,13 @@ export const QuestionnairesView: React.FC = () => {
     await deleteMultipleQuestionnaires(ids);
     setSelectedIds(new Set());
     setIsBulkDeleteModalOpen(false);
-    showToast(`✓ Questionnaires miisa ${ids.length} voafafa soamantsara tao amin'ny Supabase.`);
+    showToast(`✓ ${ids.length} questionnaires supprimés avec succès.`);
   };
 
   // Helper for status badge matching other tables
   const renderStatusBadge = (statut?: QuestionnaireStatus, status?: string) => {
-    const s = statut || (status === 'ACTIF' ? 'Publié' : (status === 'ARCHIVE' ? 'Archivé' : 'Brouillon'));
-    if (s === 'Publié' || s === 'ACTIF') {
+    const s = getQuestionnaireStatusDisplay(statut || status);
+    if (s === 'Publié') {
       return (
         <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-mono font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
@@ -215,7 +229,7 @@ export const QuestionnairesView: React.FC = () => {
         </span>
       );
     }
-    if (s === 'Brouillon' || s === 'BROUILLON') {
+    if (s === 'Brouillon') {
       return (
         <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-mono font-medium bg-amber-50 text-amber-800 border border-amber-200">
           <span className="w-1.5 h-1.5 rounded-full bg-amber-600" />
@@ -256,27 +270,27 @@ export const QuestionnairesView: React.FC = () => {
               next.delete(id);
               return next;
             });
-            showToast('✓ Questionnaire voafafa soamantsara.');
+            showToast('✓ Questionnaire supprimé avec succès.');
           }}
           showToast={showToast}
         />
       ) : (
-        /* List View - Directly Placed Without Background Border (Tahaka ny sasany) */
+        /* List View */
         <div className="space-y-6">
           {/* Page Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+              <h1 className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 tracking-tight">
                 Modèles de Questionnaires
               </h1>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs sm:text-sm text-stone-500 font-serif italic mt-0.5">
                 Formulaires configurés pour la collecte hors-ligne des enquêteurs sur mobile
               </p>
             </div>
 
             <button
               onClick={() => setIsNewModalOpen(true)}
-              className="px-4 py-2 bg-[#1F4E79] hover:bg-[#163A5C] text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-xs transition-all cursor-pointer active:scale-95 self-start sm:self-auto"
+              className="px-4 py-2 bg-[#1F4E79] hover:bg-[#163A5C] text-white rounded-xl text-xs font-serif font-semibold flex items-center gap-2 shadow-xs transition-all cursor-pointer active:scale-95 self-start sm:self-auto"
             >
               <Plus className="w-4 h-4 text-white" />
               <span>Nouveau questionnaire</span>
@@ -293,13 +307,13 @@ export const QuestionnairesView: React.FC = () => {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Rechercher par titre ou description..."
-                  className="w-full pl-9 pr-8 py-2 bg-white hover:bg-[#F6F8FB] focus:bg-white border border-[#E2E8F0] focus:border-[#1F4E79] rounded-xl text-xs sm:text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-hidden focus:ring-2 focus:ring-[#1F4E79]/20 transition-all shadow-xs"
+                  className="w-full pl-9 pr-8 py-2 bg-white hover:bg-stone-50 focus:bg-white border border-stone-200 focus:border-[#1F4E79] rounded-xl text-xs sm:text-sm text-stone-900 placeholder:text-stone-400 focus:outline-hidden focus:ring-2 focus:ring-[#1F4E79]/20 transition-all shadow-xs"
                 />
-                <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 {searchQuery && (
                   <button
                     onClick={() => setSearchQuery('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#0F172A] p-0.5 rounded cursor-pointer"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 p-0.5 rounded cursor-pointer"
                     title="Effacer"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -309,21 +323,49 @@ export const QuestionnairesView: React.FC = () => {
 
               {/* Status pills filter */}
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs text-[#64748B] font-medium">Statut :</span>
+                <span className="text-xs text-stone-500 font-serif font-medium">Statut :</span>
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  {(['TOUS', 'Publié', 'Brouillon', 'Archivé'] as const).map((filter) => (
-                    <button
-                      key={filter}
-                      onClick={() => setSelectedStatusFilter(filter)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                        selectedStatusFilter === filter
-                          ? 'bg-[#1F4E79] text-white shadow-xs'
-                          : 'bg-white hover:bg-[#F6F8FB] hover:text-[#1F4E79] text-[#64748B] border border-[#E2E8F0]'
-                      }`}
-                    >
-                      {filter === 'TOUS' ? 'Tous' : filter}
-                    </button>
-                  ))}
+                  {(
+                    [
+                      { id: 'TOUS', label: 'Tous', count: statusCounts.TOUS, dot: null },
+                      { id: 'Publié', label: 'Publié', count: statusCounts.Publié, dot: 'bg-emerald-500' },
+                      { id: 'Brouillon', label: 'Brouillon', count: statusCounts.Brouillon, dot: 'bg-amber-500' },
+                      { id: 'Archivé', label: 'Archivé', count: statusCounts.Archivé, dot: 'bg-stone-400' },
+                    ] as const
+                  ).map((item) => {
+                    const isActive = selectedStatusFilter === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        id={`filter-status-${item.id.toLowerCase()}`}
+                        onClick={() => setSelectedStatusFilter(item.id)}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-serif font-semibold transition-all cursor-pointer ${
+                          isActive
+                            ? 'bg-[#1F4E79] text-white shadow-xs ring-1 ring-[#1F4E79]'
+                            : 'bg-white hover:bg-stone-50 hover:text-[#1F4E79] text-stone-600 border border-stone-200'
+                        }`}
+                      >
+                        {item.dot && (
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full ${item.dot} ${
+                              isActive && item.id === 'Publié' ? 'animate-pulse' : ''
+                            }`}
+                          />
+                        )}
+                        <span>{item.label}</span>
+                        <span
+                          className={`text-[10.5px] px-1.5 py-0.2 rounded-full font-mono font-medium ${
+                            isActive
+                              ? 'bg-white/20 text-white'
+                              : 'bg-stone-100 text-stone-600 group-hover:bg-[#EAF2F8]'
+                          }`}
+                        >
+                          {item.count}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -331,7 +373,7 @@ export const QuestionnairesView: React.FC = () => {
             {/* Batch Action Bar if items selected */}
             {selectedIds.size > 0 && (
               <div className="p-3 bg-[#163A5C] rounded-2xl border border-[#1F4E79]/40 shadow-sm flex items-center justify-between text-xs text-white animate-in fade-in duration-100">
-                <span className="font-semibold text-white flex items-center gap-2">
+                <span className="font-serif font-semibold text-white flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-[#14B8A6] animate-pulse" />
                   <span>{selectedIds.size} questionnaire{selectedIds.size > 1 ? 's' : ''} sélectionné{selectedIds.size > 1 ? 's' : ''}</span>
                 </span>
@@ -339,7 +381,7 @@ export const QuestionnairesView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setSelectedIds(new Set())}
-                    className="px-3 py-1.5 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-medium rounded-xl transition-all cursor-pointer active:scale-95"
+                    className="px-3 py-1.5 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-serif font-medium rounded-xl transition-all cursor-pointer active:scale-95"
                   >
                     Désélectionner tout
                   </button>
@@ -347,7 +389,7 @@ export const QuestionnairesView: React.FC = () => {
                     type="button"
                     id="bulk-delete-questionnaires-btn"
                     onClick={() => setIsBulkDeleteModalOpen(true)}
-                    className="px-3 py-1.5 bg-[#DC2626] hover:bg-rose-700 text-white font-medium rounded-xl shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer active:scale-95"
+                    className="px-3 py-1.5 bg-[#DC2626] hover:bg-rose-700 text-white font-serif font-medium rounded-xl shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer active:scale-95"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>Supprimer ({selectedIds.size})</span>
@@ -362,19 +404,19 @@ export const QuestionnairesView: React.FC = () => {
             <div className="overflow-x-auto min-h-[360px] pb-16">
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
-                  <tr className="border-b border-[#E2E8F0] bg-[#F6F8FB] text-[#64748B] text-[11px] uppercase tracking-wider font-bold">
+                  <tr className="border-b border-stone-200 bg-stone-50/70 text-stone-500 text-[11px] font-serif uppercase tracking-wider font-semibold">
                     <th className="py-3 px-4 w-10 text-center">
                       <button
                         type="button"
                         onClick={handleToggleSelectAll}
-                        className="cursor-pointer text-[#64748B] hover:text-[#1F4E79] transition-colors"
+                        className="cursor-pointer text-stone-400 hover:text-[#1F4E79] transition-colors"
                         title="Tout sélectionner / Désélectionner"
                       >
                         {filteredQuestionnaires.length > 0 &&
                         filteredQuestionnaires.every((q) => selectedIds.has(q.id)) ? (
                           <CheckSquare className="w-4 h-4 text-[#1F4E79]" />
                         ) : (
-                          <Square className="w-4 h-4 text-[#64748B] hover:text-[#1F4E79]" />
+                          <Square className="w-4 h-4 text-stone-400 hover:text-[#1F4E79]" />
                         )}
                       </button>
                     </th>
@@ -390,11 +432,11 @@ export const QuestionnairesView: React.FC = () => {
                   variants={staggeredContainer}
                   initial="hidden"
                   animate="show"
-                  className="divide-y divide-[#E2E8F0] text-[#0F172A]"
+                  className="divide-y divide-stone-200/70 text-stone-800"
                 >
                   {filteredQuestionnaires.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-12 text-center text-sm text-[#64748B] italic">
+                      <td colSpan={7} className="py-12 text-center text-sm text-stone-500 font-serif italic">
                         Aucun questionnaire ne correspond aux critères de recherche.
                       </td>
                     </tr>
@@ -409,7 +451,7 @@ export const QuestionnairesView: React.FC = () => {
                         <motion.tr
                           key={q.id}
                           variants={staggeredRowItem}
-                          className={`hover:bg-[#F6F8FB] transition-all duration-150 cursor-pointer group ${
+                          className={`hover:bg-stone-50/70 transition-all duration-150 cursor-pointer group ${
                             isSelected ? 'bg-[#EAF2F8]/70 border-l-4 border-l-[#1F4E79]' : ''
                           }`}
                           onClick={() => handleOpenDetail(q)}
@@ -422,12 +464,12 @@ export const QuestionnairesView: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleToggleSelectOne(q.id)}
-                              className="cursor-pointer text-[#64748B] hover:text-[#1F4E79] transition-colors"
+                              className="cursor-pointer text-stone-400 hover:text-[#1F4E79] transition-colors"
                             >
                               {isSelected ? (
                                 <CheckSquare className="w-4 h-4 text-[#1F4E79]" />
                               ) : (
-                                <Square className="w-4 h-4 text-[#64748B] hover:text-[#1F4E79]" />
+                                <Square className="w-4 h-4 text-stone-400 hover:text-[#1F4E79]" />
                               )}
                             </button>
                           </td>
@@ -439,11 +481,11 @@ export const QuestionnairesView: React.FC = () => {
                                 <FileText className="w-4 h-4 text-[#1F4E79]" />
                               </div>
                               <div>
-                                <span className="font-semibold text-[#0F172A] block text-xs sm:text-sm group-hover:text-[#1F4E79] transition-colors">
+                                <span className="font-serif font-semibold text-stone-900 block text-xs sm:text-sm group-hover:text-[#1F4E79] transition-colors">
                                   {title}
                                 </span>
                                 {q.description && (
-                                  <p className="text-[11px] text-[#64748B] line-clamp-1 mt-0.5 max-w-lg">
+                                  <p className="text-[11px] text-stone-500 font-serif italic line-clamp-1 mt-0.5 max-w-lg">
                                     {q.description}
                                   </p>
                                 )}
@@ -478,14 +520,14 @@ export const QuestionnairesView: React.FC = () => {
                             {q.reponsesCount ? (
                               <button
                                 type="button"
-                                className="text-emerald-700 hover:text-emerald-800 hover:underline font-semibold cursor-pointer inline-flex items-center gap-1 group"
+                                className="text-emerald-800 hover:text-emerald-900 hover:underline font-semibold cursor-pointer inline-flex items-center gap-1 group font-mono"
                                 title="Voir les réponses dans le Registre des Enquêtes"
                               >
                                 <span>{q.reponsesCount} réponse{q.reponsesCount > 1 ? 's' : ''}</span>
                                 <ArrowRight className="w-3 h-3 opacity-70 group-hover:translate-x-0.5 transition-transform" />
                               </button>
                             ) : (
-                              <span className="text-stone-400">0 réponse</span>
+                              <span className="text-stone-400 font-mono">0 réponse</span>
                             )}
                           </td>
 
@@ -513,7 +555,7 @@ export const QuestionnairesView: React.FC = () => {
                                     icon: <Edit3 className="w-4 h-4" />,
                                     onClick: () => handleOpenDetail(q),
                                   },
-                                  ...(q.statut !== 'Publié' && q.status !== 'ACTIF'
+                                  ...(getQStatus(q) !== 'Publié'
                                     ? [
                                         {
                                           label: 'Publier le questionnaire',
@@ -534,7 +576,7 @@ export const QuestionnairesView: React.FC = () => {
                                     icon: <Copy className="w-4 h-4" />,
                                     onClick: () => handleDuplicate(q),
                                   },
-                                  ...(q.statut !== 'Archivé' && q.status !== 'ARCHIVE'
+                                  ...(getQStatus(q) !== 'Archivé'
                                     ? [
                                         {
                                           label: 'Archiver',

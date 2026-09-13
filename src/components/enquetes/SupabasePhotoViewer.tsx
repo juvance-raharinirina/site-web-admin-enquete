@@ -52,7 +52,7 @@ export const SupabasePhotoViewer: React.FC<SupabasePhotoViewerProps> = ({
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      setUpdateMessage({ type: 'error', text: 'Azafady misafidiana rakitra sary (JPG, PNG, WEBP).' });
+      setUpdateMessage({ type: 'error', text: 'Veuillez sélectionner un fichier image valide (JPG, PNG, WEBP).' });
       return;
     }
 
@@ -75,18 +75,18 @@ export const SupabasePhotoViewer: React.FC<SupabasePhotoViewerProps> = ({
         }
         setUpdateMessage({
           type: 'success',
-          text: 'Sary voarakitra soamantsara ao amin\'ny Supabase !',
+          text: 'Photo enregistrée avec succès !',
         });
       } else {
         setUpdateMessage({
           type: 'error',
-          text: uploadRes.error || 'Tsy nahomby ny fampidirana ny sary',
+          text: uploadRes.error || 'Échec du téléversement de la photo.',
         });
       }
     } catch (err: any) {
       setUpdateMessage({
         type: 'error',
-        text: err?.message || 'Hadisoana teo am-pampidirana',
+        text: err?.message || 'Erreur lors du traitement du fichier.',
       });
     } finally {
       setIsUpdating(false);

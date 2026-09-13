@@ -214,18 +214,18 @@ export const SupabaseAudioPlayer: React.FC<SupabaseAudioPlayerProps> = ({
         }
         setUpdateMessage({
           type: 'success',
-          text: 'Rakitra feo voarakitra soamantsara ao amin\'ny Supabase !',
+          text: 'Enregistrement audio sauvegardé avec succès !',
         });
       } else {
         setUpdateMessage({
           type: 'error',
-          text: uploadRes.error || 'Tsy nahomby ny fampidirana ny feo',
+          text: uploadRes.error || 'Échec du téléversement du fichier audio.',
         });
       }
     } catch (err: any) {
       setUpdateMessage({
         type: 'error',
-        text: err?.message || 'Hadisoana teo am-pampidirana',
+        text: err?.message || 'Erreur lors de l’enregistrement du fichier.',
       });
     } finally {
       setIsUpdating(false);

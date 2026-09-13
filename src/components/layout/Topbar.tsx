@@ -143,7 +143,7 @@ export const Topbar: React.FC = () => {
             ref={searchInputRef}
             id="topbar-search-input"
             type="text"
-            placeholder="Rechercher une enquête, un répondant... (⌘K)"
+            placeholder="Rechercher..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             onFocus={() => setSearchFocused(true)}

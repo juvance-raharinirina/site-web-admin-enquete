@@ -29,7 +29,7 @@ export const NewQuestionnaireModal: React.FC<NewQuestionnaireModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!titre.trim()) {
-      setError('Ilaina ny lohatenin\'ny questionnaire (Le titre est obligatoire)');
+      setError('Le titre du questionnaire est obligatoire');
       return;
     }
 
@@ -60,15 +60,15 @@ export const NewQuestionnaireModal: React.FC<NewQuestionnaireModalProps> = ({
       });
 
       if (!created) {
-        setError('Nisy olana teo am-pampidirana ao amin\'ny Supabase. Andramo indray.');
+        setError('Une erreur est survenue lors de la création. Veuillez réessayer.');
         setIsSubmitting(false);
         return;
       }
 
       onCreated(created);
     } catch (err: any) {
-      console.error('Error creating questionnaire in Supabase:', err);
-      setError(err?.message || 'Tsy afaka nampiditra questionnaire ao amin\'ny Supabase.');
+      console.error('Error creating questionnaire:', err);
+      setError(err?.message || 'Impossible de créer le questionnaire.');
     } finally {
       setIsSubmitting(false);
     }
@@ -163,9 +163,9 @@ export const NewQuestionnaireModal: React.FC<NewQuestionnaireModalProps> = ({
                 onChange={(e) => setStatut(e.target.value as QuestionnaireStatus)}
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 cursor-pointer font-medium"
               >
-                <option value="BROUILLON">🟠 Brouillon (Tsy mbola mivoaka)</option>
-                <option value="PUBLIE">🟢 Publié (Miasa eny an-kianja)</option>
-                <option value="ARCHIVE">⚪ Archivé (Tehirizina)</option>
+                <option value="BROUILLON">🟠 Brouillon (En cours d'édition)</option>
+                <option value="PUBLIE">🟢 Publié (Actif sur le terrain)</option>
+                <option value="ARCHIVE">⚪ Archivé (Non disponible)</option>
               </select>
             </div>
           </div>
@@ -182,10 +182,10 @@ export const NewQuestionnaireModal: React.FC<NewQuestionnaireModalProps> = ({
               <div>
                 <span className="font-semibold block text-xs flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-                  Initialiser avec les questions standard terrain (Supabase)
+                  Initialiser avec les questions standard terrain
                 </span>
                 <span className="text-[11px] text-emerald-800 font-normal leading-tight block mt-0.5">
-                  Nom, Prénom, Sexe (Masculin/Féminin), Âge, Date de naissance, Téléphone, Région, District, Commune, Village (ampidirina avy hatrany ao amin'ny Supabase).
+                  Nom, Prénom, Sexe (Masculin/Féminin), Âge, Date de naissance, Téléphone, Région, District, Commune, Village (inclus d'office).
                 </span>
               </div>
             </label>
@@ -209,12 +209,12 @@ export const NewQuestionnaireModal: React.FC<NewQuestionnaireModalProps> = ({
               {isSubmitting ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Mampiditra ao amin'ny Supabase...</span>
+                  <span>Création en cours...</span>
                 </>
               ) : (
                 <>
                   <Plus className="w-4 h-4 text-emerald-200" />
-                  <span>Ampidiro ao amin'ny Supabase</span>
+                  <span>Créer le questionnaire</span>
                 </>
               )}
             </button>

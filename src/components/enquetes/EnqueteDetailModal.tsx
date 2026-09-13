@@ -246,56 +246,6 @@ export const EnqueteDetailModal: React.FC = () => {
     setTimeout(() => setCopiedAnswerIdx(null), 2000);
   };
 
-  const isGenderWord = (str?: string): boolean => {
-    if (!str) return false;
-    const s = str.trim().toLowerCase();
-    return (
-      s === 'féminin' ||
-      s === 'feminin' ||
-      s === 'masculin' ||
-      s === 'femme' ||
-      s === 'homme' ||
-      s === 'f' ||
-      s === 'm' ||
-      s.startsWith('f ') ||
-      s.startsWith('m ') ||
-      s.includes('féminin') ||
-      s.includes('masculin')
-    );
-  };
-
-  // Clearly separated respondent identity without conflating Nom, Prénom, and Sexe
-  const respondentNom = useMemo(() => {
-    if (!selectedEnquete) return '—';
-    if (selectedEnquete.nom && !isGenderWord(selectedEnquete.nom)) {
-      return selectedEnquete.nom;
-    }
-    return selectedEnquete.nom || '—';
-  }, [selectedEnquete]);
-
-  const respondentPrenom = useMemo(() => {
-    if (!selectedEnquete) return '—';
-    if (selectedEnquete.prenom && !isGenderWord(selectedEnquete.prenom)) {
-      return selectedEnquete.prenom;
-    }
-    return '—';
-  }, [selectedEnquete]);
-
-  const respondentSexe = useMemo(() => {
-    if (!selectedEnquete) return 'Non renseigné';
-    let s = selectedEnquete.sexe || '';
-    if (!s && isGenderWord(selectedEnquete.prenom)) {
-      s = selectedEnquete.prenom;
-    }
-    if (!s && isGenderWord(selectedEnquete.nom)) {
-      s = selectedEnquete.nom;
-    }
-    const sLow = s.toLowerCase();
-    if (sLow.includes('f') || sLow.includes('fem')) return 'Féminin';
-    if (sLow.includes('m') || sLow.includes('hom')) return 'Masculin';
-    return s || 'Non renseigné';
-  }, [selectedEnquete]);
-
   const handleSync = async () => {
     if (!selectedEnquete) return;
     setIsSyncing(true);
@@ -305,67 +255,91 @@ export const EnqueteDetailModal: React.FC = () => {
     }, 600);
   };
 
-  // Find associated questionnaire definition
+  // Find associated questionnaire definition strictly by questionnaire ID
   const matchedQuestionnaire = useMemo(() => {
     if (!selectedEnquete) return null;
-    return (
-      questionnaires.find(
+
+    // 1. Get raw questionnaire ID from selectedEnquete
+    const targetQId =
+      selectedEnquete.id_questionnaire ||
+      selectedEnquete.questionnaires?.id_questionnaire ||
+      (selectedEnquete.questionnaire_id
+        ? parseInt(String(selectedEnquete.questionnaire_id).replace(/\D/g, ''), 10)
+        : null);
+
+    if (targetQId && !isNaN(targetQId)) {
+      const byId = questionnaires.find(
         (q) =>
-          q.id === selectedEnquete.questionnaire_id ||
-          q.id_questionnaire === selectedEnquete.id_questionnaire ||
-          (q.titre && selectedEnquete.questionnaire_titre && q.titre.includes(selectedEnquete.questionnaire_titre))
-      ) || questionnaires[0]
-    );
+          Number(q.id_questionnaire) === Number(targetQId) ||
+          Number(String(q.id).replace(/\D/g, '')) === Number(targetQId)
+      );
+      if (byId) return byId;
+    }
+
+    // 2. Match by exact questionnaire_id string (e.g. "QST-23")
+    if (selectedEnquete.questionnaire_id) {
+      const byStrId = questionnaires.find((q) => q.id === selectedEnquete.questionnaire_id);
+      if (byStrId) return byStrId;
+    }
+
+    // 3. Match by exact title ONLY IF unique
+    if (
+      selectedEnquete.questionnaire_titre &&
+      selectedEnquete.questionnaire_titre.trim() !== '' &&
+      selectedEnquete.questionnaire_titre !== 'Enquête Terrain'
+    ) {
+      const matchingTitles = questionnaires.filter(
+        (q) =>
+          q.titre &&
+          q.titre.trim().toLowerCase() === selectedEnquete.questionnaire_titre?.trim().toLowerCase()
+      );
+      if (matchingTitles.length === 1) {
+        return matchingTitles[0];
+      }
+    }
+
+    // Never return questionnaires[0] as fallback! Return null so foreign questions aren't injected.
+    return null;
   }, [selectedEnquete, questionnaires]);
 
-  // Compute all survey responses to display with clear, dynamic question labels
+  // Compute all survey responses to display strictly based on questionnaire questions
   const allResponses = useMemo(() => {
     if (!selectedEnquete) return [];
 
-    const existingReponses = selectedEnquete.reponses || [];
+    const existingReponses = Array.isArray(selectedEnquete.reponses) ? selectedEnquete.reponses : [];
     const questionsList = matchedQuestionnaire?.questions || [];
 
-    // If questionnaire defines questions, map each question in exact order
+    // Priority 1: If questionnaire has questions defined, display strictly the questions from THAT questionnaire
     if (questionsList.length > 0) {
-      return questionsList.map((q, idx) => {
-        const foundRep = existingReponses.find(
-          (r: any) =>
-            r.id_question === q.id_question ||
-            r.id_question === q.id ||
-            Number(r.id_question) === Number(q.id_question)
-        );
+      const mapped = questionsList.map((q, idx) => {
+        const qId = q.id_question ?? q.id;
+        const qText = (q.libelle || q.texte || '').trim().toLowerCase();
+
+        // Match response by question ID or exact label
+        const foundRep = existingReponses.find((r: any) => {
+          if (r.id_question && qId && Number(r.id_question) === Number(qId)) return true;
+          if (r.questions?.id_question && qId && Number(r.questions.id_question) === Number(qId)) return true;
+          const rLib = (r.question_libelle || r.questions?.libelle || '').trim().toLowerCase();
+          return rLib && qText && rLib === qText;
+        });
 
         let val = (foundRep?.valeur || foundRep?.options?.libelle || '').trim();
-        const qTitle = (q.texte || q.libelle || '').toLowerCase();
-
-        // If no explicit value, fallback to respondent fields
-        if (!val || val.trim() === '') {
-          if (qTitle.includes('nom') && !qTitle.includes('prénom')) val = respondentNom !== '—' ? respondentNom : '';
-          else if (qTitle.includes('prénom')) val = respondentPrenom !== '—' ? respondentPrenom : '';
-          else if (qTitle.includes('sexe') || qTitle.includes('genre')) val = respondentSexe;
-          else if (qTitle.includes('âge') || qTitle.includes('age')) val = selectedEnquete.age ? `${selectedEnquete.age} ans` : '';
-          else if (qTitle.includes('date') && qTitle.includes('naissance')) val = selectedEnquete.date_naissance || '';
-          else if (qTitle.includes('téléphone') || qTitle.includes('telephone')) val = selectedEnquete.telephone || '';
-          else if (qTitle.includes('région') || qTitle.includes('region')) val = selectedEnquete.region || '';
-          else if (qTitle.includes('district')) val = selectedEnquete.district || '';
-          else if (qTitle.includes('commune')) val = selectedEnquete.commune || '';
-          else if (qTitle.includes('village') || qTitle.includes('fokontany')) val = selectedEnquete.village || '';
-          else if (qTitle.includes('observation')) val = selectedEnquete.observations || '';
-          else if (q.type === 'Photo' && selectedEnquete.photo_url) val = selectedEnquete.photo_url;
-          else if (q.type === 'Audio' && selectedEnquete.audio_url) val = selectedEnquete.audio_url;
-          else if (q.type === 'Video' && selectedEnquete.video_url) val = selectedEnquete.video_url;
-        }
-
-        // Clean gender answers if question asks for Sexe
-        if ((qTitle.includes('sexe') || qTitle.includes('genre')) && (val === 'M' || val === 'F')) {
-          val = val === 'M' ? 'Masculin' : 'Féminin';
-        }
-
         const repType = q.type || foundRep?.questions?.type || foundRep?.type || 'Texte';
+        const typeUpper = String(repType).toUpperCase();
+
         const mediaUrl =
-          repType === 'Photo' ? (selectedEnquete.photo_url || val) :
-          repType === 'Audio' ? (selectedEnquete.audio_url || val) :
-          repType === 'Video' ? (selectedEnquete.video_url || val) : undefined;
+          typeUpper === 'PHOTO'
+            ? (selectedEnquete.photo_url || val)
+            : typeUpper === 'AUDIO'
+            ? (selectedEnquete.audio_url || val)
+            : typeUpper === 'VIDEO'
+            ? (selectedEnquete.video_url || val)
+            : undefined;
+
+        // If it's a media question and val was empty but enquete has media url
+        if (!val && mediaUrl) {
+          val = mediaUrl;
+        }
 
         const rawLibelle = q.libelle || q.texte || foundRep?.questions?.libelle || `Question ${idx + 1}`;
         const cleanLib = cleanQuestionLibelle(rawLibelle);
@@ -373,7 +347,7 @@ export const EnqueteDetailModal: React.FC = () => {
         const rep: Reponse = {
           id_reponse: foundRep?.id_reponse || idx + 1,
           id_enquete: selectedEnquete.id_enquete || selectedEnquete.id,
-          id_question: q.id_question || q.id || idx + 1,
+          id_question: Number(qId) || idx + 1,
           question_libelle: cleanLib,
           valeur: val,
           type: repType,
@@ -382,37 +356,48 @@ export const EnqueteDetailModal: React.FC = () => {
         };
         return rep;
       });
+
+      // Also append any extra responses recorded in the survey that might not be in questionsList
+      const mappedQIds = new Set(questionsList.map((q) => Number(q.id_question ?? q.id)));
+      existingReponses.forEach((r, idx) => {
+        const rQId = Number(r.id_question || r.questions?.id_question);
+        if (rQId && !mappedQIds.has(rQId)) {
+          const rLib = r.question_libelle || r.questions?.libelle || `Question ${mapped.length + idx + 1}`;
+          mapped.push({
+            id_reponse: r.id_reponse || mapped.length + idx + 1,
+            id_enquete: selectedEnquete.id_enquete || selectedEnquete.id,
+            id_question: rQId,
+            question_libelle: cleanQuestionLibelle(rLib),
+            valeur: (r.valeur || r.options?.libelle || '').trim(),
+            type: r.type || r.questions?.type || 'Texte',
+            media_url: r.media_url,
+            created_at: r.created_at || selectedEnquete.date_enquete,
+          });
+        }
+      });
+
+      return mapped;
     }
 
-    // If no questionsList from questionnaire, map from existing recorded responses
+    // Priority 2: If questionnaire definition was not found or has no questions,
+    // display only questions that were recorded in the survey's responses!
     if (existingReponses.length > 0) {
       return existingReponses.map((r, idx) => {
         const rawLibelle = r.question_libelle || r.questions?.libelle || `Question ${idx + 1}`;
-        let v = (r.valeur || r.options?.libelle || '').trim();
-        const qTitle = (r.questions?.libelle || r.question_libelle || '').toLowerCase();
-        if ((qTitle.includes('sexe') || qTitle.includes('genre')) && (v === 'M' || v === 'F')) {
-          v = v === 'M' ? 'Masculin' : 'Féminin';
-        }
+        const val = (r.valeur || r.options?.libelle || '').trim();
         return {
           ...r,
           id_question: r.id_question || idx + 1,
           question_libelle: cleanQuestionLibelle(rawLibelle),
           type: r.type || r.questions?.type || 'Texte',
-          valeur: v,
+          valeur: val,
         };
       });
     }
 
-    // Default demographic questions - distinct and separate
-    return [
-      { id_reponse: 1, id_enquete: selectedEnquete.id, id_question: 1, question_libelle: 'Nom de famille', valeur: respondentNom !== '—' ? respondentNom : '', type: 'Texte' },
-      { id_reponse: 2, id_enquete: selectedEnquete.id, id_question: 2, question_libelle: 'Prénom', valeur: respondentPrenom !== '—' ? respondentPrenom : '', type: 'Texte' },
-      { id_reponse: 3, id_enquete: selectedEnquete.id, id_question: 3, question_libelle: 'Genre / Sexe', valeur: respondentSexe, type: 'Choix unique' },
-      { id_reponse: 4, id_enquete: selectedEnquete.id, id_question: 4, question_libelle: 'Âge', valeur: selectedEnquete.age ? `${selectedEnquete.age} ans` : '', type: 'Nombre' },
-      { id_reponse: 5, id_enquete: selectedEnquete.id, id_question: 5, question_libelle: 'Région', valeur: selectedEnquete.region || '', type: 'Texte' },
-      { id_reponse: 6, id_enquete: selectedEnquete.id, id_question: 6, question_libelle: 'Commune', valeur: selectedEnquete.commune || '', type: 'Texte' },
-    ];
-  }, [selectedEnquete, matchedQuestionnaire, respondentNom, respondentPrenom, respondentSexe]);
+    // Priority 3: No questionnaire questions and no responses -> empty array (NEVER invent hardcoded fields)
+    return [];
+  }, [selectedEnquete, matchedQuestionnaire]);
 
   const formatSeconds = (sec: number) => {
     const mins = Math.floor(sec / 60);
@@ -586,7 +571,7 @@ export const EnqueteDetailModal: React.FC = () => {
                             Questionnaire source
                           </span>
                           <p className="text-base font-serif font-bold text-stone-900 mt-1">
-                            {selectedEnquete.questionnaire_titre || matchedQuestionnaire?.title || matchedQuestionnaire?.titre || 'Enquête Terrain'}
+                            {matchedQuestionnaire?.titre || matchedQuestionnaire?.title || selectedEnquete.questionnaire_titre || 'Enquête Terrain'}
                           </p>
                         </div>
 

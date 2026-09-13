@@ -185,7 +185,7 @@ export const EnqueteFormModal: React.FC = () => {
                   : 'Nouvelle Collecte Terrain'}
               </h3>
               <p className="text-xs text-slate-500 font-serif italic">
-                Enregistrement direct dans la base PostgreSQL Supabase
+                Enregistrement direct dans la base de données
               </p>
             </div>
           </div>

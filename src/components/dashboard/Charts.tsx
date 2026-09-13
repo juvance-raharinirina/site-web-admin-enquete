@@ -105,11 +105,11 @@ export const RegionDonutChart: React.FC = () => {
   });
 
   return (
-    <div className="bg-white rounded-xl p-5 border border-slate-200 shadow-2xs flex flex-col justify-between h-full">
+    <div className="bg-white rounded-xl p-5 border border-stone-200 shadow-2xs flex flex-col justify-between h-full">
       <div>
         <div className="flex items-center justify-between mb-5">
-          <h3 className="font-bold text-slate-900 text-base tracking-tight">Enquêtes par région</h3>
-          <span className="text-[11px] font-mono text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200 font-semibold">
+          <h3 className="font-serif font-bold text-stone-900 text-base tracking-tight">Enquêtes par région</h3>
+          <span className="text-[11px] font-mono text-stone-700 bg-stone-100 px-2 py-0.5 rounded-md border border-stone-200 font-semibold">
             {regionStats.length} zone{regionStats.length > 1 ? 's' : ''}
           </span>
         </div>
@@ -147,10 +147,10 @@ export const RegionDonutChart: React.FC = () => {
 
             {/* Center text */}
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-              <span className="text-xl font-bold text-slate-900 tracking-tight font-mono">
+              <span className="text-xl font-serif font-bold text-stone-900 tracking-tight font-mono">
                 {hoveredIdx !== null ? regionStats[hoveredIdx]?.count.toLocaleString('fr-FR') : total.toLocaleString('fr-FR')}
               </span>
-              <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider truncate max-w-[110px] text-center px-1">
+              <span className="text-[10px] font-medium text-stone-500 uppercase tracking-wider font-mono truncate max-w-[110px] text-center px-1">
                 {hoveredIdx !== null ? regionStats[hoveredIdx]?.name : 'Total'}
               </span>
             </div>
@@ -164,7 +164,7 @@ export const RegionDonutChart: React.FC = () => {
                 onMouseEnter={() => setHoveredIdx(idx)}
                 onMouseLeave={() => setHoveredIdx(null)}
                 className={`flex items-center justify-between text-xs py-1 px-2 rounded-lg cursor-pointer transition-colors ${
-                  hoveredIdx === idx ? 'bg-slate-50 font-semibold' : 'hover:bg-slate-50/60'
+                  hoveredIdx === idx ? 'bg-stone-50 font-semibold' : 'hover:bg-stone-50/60'
                 }`}
               >
                 <div className="flex items-center gap-2 min-w-0">
@@ -172,11 +172,11 @@ export const RegionDonutChart: React.FC = () => {
                     className="w-2.5 h-2.5 rounded-full shrink-0"
                     style={{ backgroundColor: item.color }}
                   />
-                  <span className="text-slate-700 truncate">{item.name}</span>
+                  <span className="text-stone-700 font-serif truncate">{item.name}</span>
                 </div>
                 <div className="flex items-center gap-1.5 font-mono shrink-0 ml-2">
-                  <span className="font-semibold text-slate-900">{item.count}</span>
-                  <span className="text-slate-400 text-[11px]">({item.percentage}%)</span>
+                  <span className="font-semibold text-stone-900">{item.count}</span>
+                  <span className="text-stone-500 text-[11px]">({item.percentage}%)</span>
                 </div>
               </div>
             ))}
@@ -184,10 +184,10 @@ export const RegionDonutChart: React.FC = () => {
         </div>
       </div>
 
-      <div className="mt-5 pt-3.5 border-t border-[#E2E8F0] flex justify-end">
+      <div className="mt-5 pt-3.5 border-t border-stone-200 flex justify-end">
         <button
           onClick={() => setActiveTab('rapports')}
-          className="text-xs font-semibold text-[#1F4E79] hover:text-[#163A5C] flex items-center gap-1.5 transition-colors cursor-pointer"
+          className="text-xs font-serif font-semibold text-[#1F4E79] hover:text-[#163A5C] flex items-center gap-1.5 transition-colors cursor-pointer"
         >
           <span>Voir le rapport complet</span>
           <ArrowRight className="w-3.5 h-3.5" />
@@ -278,23 +278,23 @@ export const EvolutionLineChart: React.FC = () => {
   ];
 
   return (
-    <div className="bg-white rounded-xl p-5 border border-slate-200 shadow-2xs flex flex-col justify-between h-full relative">
+    <div className="bg-white rounded-xl p-5 border border-stone-200 shadow-2xs flex flex-col justify-between h-full relative">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h3 className="font-bold text-slate-900 text-base tracking-tight">Évolution des enquêtes</h3>
-          <p className="text-[11px] text-slate-500">Volume réel collecté par date</p>
+          <h3 className="font-serif font-bold text-stone-900 text-base tracking-tight">Évolution des enquêtes</h3>
+          <p className="text-xs text-stone-500 font-serif italic mt-0.5">Progression réelle collectée par date</p>
         </div>
         <div className="relative">
           <select
             value={timeframe}
             onChange={(e) => setTimeframe(e.target.value as any)}
-            className="text-xs bg-slate-50 border border-slate-200 hover:border-slate-300 text-slate-700 py-1.5 pl-2.5 pr-7 rounded-lg appearance-none font-medium focus:outline-hidden cursor-pointer"
+            className="text-xs font-mono bg-stone-50 border border-stone-200 hover:border-stone-300 text-stone-700 py-1.5 pl-2.5 pr-7 rounded-lg appearance-none font-medium focus:outline-hidden cursor-pointer"
           >
             <option value="7j">7 derniers jours</option>
             <option value="30j">30 derniers jours</option>
             <option value="90j">3 derniers mois</option>
           </select>
-          <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <ChevronDown className="w-3.5 h-3.5 text-stone-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
         </div>
       </div>
 

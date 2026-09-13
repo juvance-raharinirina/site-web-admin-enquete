@@ -371,7 +371,7 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
             {/* Type * */}
             <div>
               <label className="block font-semibold text-slate-800 mb-1">
-                Type (Supabase) <span className="text-red-500">*</span>
+                Type de champ <span className="text-red-500">*</span>
               </label>
               <select
                 value={type}
@@ -388,8 +388,8 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
                   <option value="CHOIX_MULTIPLE">CHOIX MULTIPLE (Cases à cocher)</option>
                 </optgroup>
                 <optgroup label="Médias & Données riches">
-                  <option value="PHOTO">📸 PHOTO (Maka sary)</option>
-                  <option value="AUDIO">🎙️ AUDIO (Maka feo/voix)</option>
+                  <option value="PHOTO">📸 PHOTO (Prise de photo)</option>
+                  <option value="AUDIO">🎙️ AUDIO (Enregistrement vocal)</option>
                 </optgroup>
               </select>
             </div>
@@ -431,7 +431,7 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
             </label>
           </div>
 
-          {/* 📸 SPECIFIC DYNAMIC CONFIGURATION FOR PHOTO */}
+          {/* SPECIFIC DYNAMIC CONFIGURATION FOR PHOTO */}
           {isPhotoType && (
             <div className="p-4 bg-[#F6F8FB] border border-[#E2E8F0] rounded-2xl space-y-3 animate-in fade-in duration-200">
               <div className="flex items-center justify-between">
@@ -440,11 +440,11 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
                     <Camera className="w-3.5 h-3.5" />
                   </div>
                   <h4 className="font-bold text-[#0F172A] text-xs">
-                    Configuration Prise de Photo (Maka sary)
+                    Configuration Prise de Photo
                   </h4>
                 </div>
                 <span className="px-2 py-0.5 bg-[#EAF2F8] text-[#1F4E79] rounded-md font-mono text-[10px] font-semibold">
-                  Caméra SQLite
+                  Caméra
                 </span>
               </div>
 
@@ -531,7 +531,7 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
             </div>
           )}
 
-          {/* 🎙️ SPECIFIC DYNAMIC CONFIGURATION FOR AUDIO / VOIX */}
+          {/* SPECIFIC DYNAMIC CONFIGURATION FOR AUDIO / VOIX */}
           {isAudioType && (
             <div className="p-4 bg-rose-50/60 border border-rose-200 rounded-2xl space-y-3 animate-in fade-in duration-200">
               <div className="flex items-center justify-between">
@@ -540,11 +540,11 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
                     <Mic className="w-3.5 h-3.5" />
                   </div>
                   <h4 className="font-bold text-slate-900 text-xs">
-                    Configuration Enregistrement Vocal (Maka feo / voix)
+                    Configuration Enregistrement Vocal
                   </h4>
                 </div>
                 <span className="px-2 py-0.5 bg-rose-100 text-rose-800 rounded-md font-mono text-[10px] font-semibold">
-                  Microphone Mobile
+                  Microphone
                 </span>
               </div>
 

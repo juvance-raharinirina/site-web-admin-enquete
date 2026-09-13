@@ -110,7 +110,7 @@ export async function uploadMediaToSupabase(
     return {
       url: '',
       mode: 'database',
-      error: err?.message || 'Tsy nahomby ny fandraisana ny rakitra (Erreur de traitement média)',
+      error: err?.message || 'Échec du traitement du fichier multimédia',
     };
   }
 }

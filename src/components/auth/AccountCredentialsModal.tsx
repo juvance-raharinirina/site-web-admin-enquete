@@ -154,7 +154,7 @@ export const AccountCredentialsModal: React.FC = () => {
       if (!res.success) {
         setErrorMsg(res.error || 'Erreur lors de la modification de l’adresse email.');
       } else {
-        setSuccessMsg('Adresse e-mail mise à jour et synchronisée avec succès dans la table users de Supabase !');
+        setSuccessMsg('Adresse e-mail mise à jour et synchronisée avec succès dans la base de données !');
         setEmailCurrentPassword('');
         setTimeout(() => setSuccessMsg(null), 5000);
       }
@@ -190,7 +190,7 @@ export const AccountCredentialsModal: React.FC = () => {
       if (!res.success) {
         setErrorMsg(res.error || 'Erreur lors de la modification du mot de passe.');
       } else {
-        setSuccessMsg('Mot de passe mis à jour et synchronisé avec succès dans la base de données Supabase !');
+        setSuccessMsg('Mot de passe mis à jour et synchronisé avec succès dans la base de données !');
         setCurrentPassword('');
         setNewPassword('');
         setConfirmNewPassword('');
@@ -224,7 +224,7 @@ export const AccountCredentialsModal: React.FC = () => {
       if (!res.success) {
         setErrorMsg(res.error || 'Erreur lors de la modification du profil.');
       } else {
-        setSuccessMsg('Profil utilisateur mis à jour dans la table users de Supabase !');
+        setSuccessMsg('Profil utilisateur mis à jour dans la base de données !');
         setTimeout(() => setSuccessMsg(null), 5000);
       }
     } catch (err: any) {
@@ -296,7 +296,7 @@ export const AccountCredentialsModal: React.FC = () => {
                     Informations de connexion
                   </h2>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Synchronisées directement avec la base PostgreSQL Supabase
+                    Synchronisées directement avec la base de données
                   </p>
                 </div>
               </div>
@@ -325,7 +325,7 @@ export const AccountCredentialsModal: React.FC = () => {
 
                 <div className="flex items-center gap-1.5 text-[11px] text-emerald-700 font-medium">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>Connecté à Supabase</span>
+                  <span>Base de données connectée</span>
                 </div>
               </div>
 
@@ -454,7 +454,7 @@ export const AccountCredentialsModal: React.FC = () => {
                   <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 text-xs text-slate-600 flex items-start gap-2.5">
                     <Info className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
                     <p className="leading-relaxed">
-                      L’adresse e-mail est votre identifiant principal enregistré dans la table <strong className="text-slate-800">public.users</strong> de Supabase. Toute modification sera immédiatement répercutée dans la base de données.
+                      L’adresse e-mail est votre identifiant principal enregistré dans la table <strong className="text-slate-800">public.users</strong>. Toute modification sera immédiatement répercutée dans la base de données.
                     </p>
                   </div>
 
@@ -517,7 +517,7 @@ export const AccountCredentialsModal: React.FC = () => {
                       ) : (
                         <ShieldCheck className="w-4 h-4 text-emerald-400" />
                       )}
-                      <span>{isSaving ? 'Enregistrement dans Supabase...' : 'Enregistrer dans la base Supabase'}</span>
+                      <span>{isSaving ? 'Enregistrement en cours...' : 'Enregistrer les modifications'}</span>
                     </button>
                   </div>
                 </form>
@@ -529,7 +529,7 @@ export const AccountCredentialsModal: React.FC = () => {
                   <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 text-xs text-slate-600 flex items-start gap-2.5">
                     <Lock className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
                     <p className="leading-relaxed">
-                      Le mot de passe sera mis à jour directement dans le champ <code className="font-mono font-bold text-slate-800">mot_de_passe</code> du compte ID #{currentUserId} dans Supabase.
+                      Le mot de passe sera mis à jour directement dans le champ <code className="font-mono font-bold text-slate-800">mot_de_passe</code> du compte ID #{currentUserId}.
                     </p>
                   </div>
 
@@ -647,7 +647,7 @@ export const AccountCredentialsModal: React.FC = () => {
                       ) : (
                         <Lock className="w-4 h-4 text-emerald-400" />
                       )}
-                      <span>{isSaving ? 'Mise à jour en cours...' : 'Confirmer et synchroniser dans Supabase'}</span>
+                      <span>{isSaving ? 'Mise à jour en cours...' : 'Confirmer et synchroniser'}</span>
                     </button>
                   </div>
                 </form>
@@ -722,7 +722,7 @@ export const AccountCredentialsModal: React.FC = () => {
                       ) : (
                         <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                       )}
-                      <span>{isSaving ? 'Enregistrement...' : 'Mettre à jour le profil Supabase'}</span>
+                      <span>{isSaving ? 'Enregistrement...' : 'Mettre à jour le profil'}</span>
                     </button>
                   </div>
                 </form>
@@ -737,7 +737,7 @@ export const AccountCredentialsModal: React.FC = () => {
                       <span>Réinitialisation de la session locale</span>
                     </div>
                     <p className="text-rose-700 leading-relaxed">
-                      Cette option réinitialise les identifiants locaux en mémoire pour ce terminal et clôture la session active. Les données sauvegardées dans PostgreSQL Supabase demeurent intactes.
+                      Cette option réinitialise les identifiants locaux en mémoire pour ce terminal et clôture la session active. Les données sauvegardées dans la base de données demeurent intactes.
                     </p>
                     <div className="pt-1 text-[11px] text-rose-800 font-mono space-y-1">
                       <p>• Clôture immédiate de la session active</p>
@@ -764,7 +764,7 @@ export const AccountCredentialsModal: React.FC = () => {
             {/* Drawer Footer */}
             <div className="p-4 px-6 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 shrink-0">
               <span className="text-[11px] text-slate-400 font-mono">
-                PostgreSQL Supabase • Sécurisé
+                Base de données • Sécurisé
               </span>
               <button
                 id="drawer-btn-close-credentials"

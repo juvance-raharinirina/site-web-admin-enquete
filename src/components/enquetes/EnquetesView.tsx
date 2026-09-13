@@ -273,7 +273,7 @@ export const EnquetesView: React.FC = () => {
       showToast({
         type: 'info',
         title: 'Données actualisées',
-        message: 'Le registre a été actualisé depuis PostgreSQL Supabase.',
+        message: 'Le registre a été actualisé avec succès.',
       });
     } finally {
       setIsRefreshing(false);
@@ -336,14 +336,14 @@ export const EnquetesView: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A] tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 tracking-tight">
               Registre des Enquêtes
             </h1>
             <span className="px-2 py-0.5 rounded-full bg-[#EAF2F8] border border-[#1F4E79]/20 text-[#1F4E79] font-mono text-xs font-semibold">
               {enquetes.length}
             </span>
           </div>
-          <p className="text-xs text-[#64748B] mt-0.5">
+          <p className="text-xs sm:text-sm text-stone-500 font-serif italic mt-0.5">
             Base de données centrale des questionnaires collectés sur le terrain
           </p>
         </div>
@@ -353,17 +353,17 @@ export const EnquetesView: React.FC = () => {
             type="button"
             onClick={handleManualRefresh}
             disabled={isRefreshing}
-            className="p-2 text-[#64748B] hover:text-[#1F4E79] hover:bg-[#EAF2F8] rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+            className="p-2 text-stone-500 hover:text-[#1F4E79] hover:bg-[#EAF2F8] rounded-lg transition-colors cursor-pointer disabled:opacity-50"
             title="Actualiser les données"
             aria-label="Actualiser"
           >
-            <RotateCw className={`w-5 h-5 ${isRefreshing ? 'animate-spin text-[#1F4E79]' : 'text-[#64748B]'}`} />
+            <RotateCw className={`w-5 h-5 ${isRefreshing ? 'animate-spin text-[#1F4E79]' : 'text-stone-500'}`} />
           </button>
 
           <button
             type="button"
             onClick={handleExportCSV}
-            className="p-2 text-[#64748B] hover:text-[#16A34A] hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer"
+            className="p-2 text-stone-500 hover:text-[#16A34A] hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer"
             title="Exporter CSV"
             aria-label="Exporter CSV"
           >
@@ -373,7 +373,7 @@ export const EnquetesView: React.FC = () => {
           <button
             type="button"
             onClick={openCreateEnquete}
-            className="px-4 py-2 bg-[#1F4E79] hover:bg-[#163A5C] text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
+            className="px-4 py-2 bg-[#1F4E79] hover:bg-[#163A5C] text-white rounded-xl text-xs font-serif font-semibold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Nouvelle enquête</span>
@@ -581,15 +581,15 @@ export const EnquetesView: React.FC = () => {
         </AnimatePresence>
 
         {/* Active Filter Chips & Live Count */}
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 pt-1 border-t border-slate-100">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-mono text-slate-700 font-semibold text-[11px]">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500 pt-1 border-t border-stone-100">
+          <div className="flex flex-wrap items-center gap-1.5 font-serif">
+            <span className="font-mono text-stone-700 font-semibold text-[11px]">
               {filteredEnquetes.length} {filteredEnquetes.length <= 1 ? 'enquête' : 'enquêtes'}{' '}
               {filteredEnquetes.length !== enquetes.length ? `sur ${enquetes.length}` : 'au total'}
             </span>
 
             {localSearch.trim() && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-slate-100 text-slate-800 rounded-md font-mono text-[11px]">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-stone-100 text-stone-800 rounded-md font-mono text-[11px]">
                 Recherche: "{localSearch}"
                 <button
                   type="button"
@@ -605,7 +605,7 @@ export const EnquetesView: React.FC = () => {
             )}
 
             {selectedQuestionnaire !== 'TOUS' && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-slate-100 text-slate-800 rounded-md font-mono text-[11px]">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-stone-100 text-stone-800 rounded-md font-mono text-[11px]">
                 Questionnaire:{' '}
                 {dynamicQuestionnaires.find((q) => q.id === selectedQuestionnaire)?.titre || selectedQuestionnaire}
                 <button
@@ -623,7 +623,7 @@ export const EnquetesView: React.FC = () => {
             )}
 
             {selectedRegion !== 'TOUS' && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-slate-100 text-slate-800 rounded-md font-mono text-[11px]">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-stone-100 text-stone-800 rounded-md font-mono text-[11px]">
                 Région: {selectedRegion}
                 <button
                   type="button"
@@ -711,18 +711,18 @@ export const EnquetesView: React.FC = () => {
             <div className="overflow-x-auto min-h-[360px] pb-6">
               <table className="w-full text-left border-collapse text-xs sm:text-sm">
                 <thead>
-                  <tr className="border-b border-[#E2E8F0] bg-[#F6F8FB] text-[#64748B] text-[11px] font-bold uppercase tracking-wider">
+                  <tr className="border-b border-stone-200 bg-stone-50/70 text-stone-500 text-[11px] font-serif uppercase tracking-wider font-semibold">
                     <th className="py-3 px-4 w-10 text-center">
                       <button
                         type="button"
                         onClick={toggleSelectAll}
-                        className="cursor-pointer text-[#64748B] hover:text-[#1F4E79] transition-colors"
+                        className="cursor-pointer text-stone-400 hover:text-[#1F4E79] transition-colors"
                         title="Tout sélectionner"
                       >
                         {selectedIds.length === paginatedList.length && paginatedList.length > 0 ? (
                           <CheckSquare className="w-4 h-4 text-[#1F4E79]" />
                         ) : (
-                          <Square className="w-4 h-4 text-[#64748B] hover:text-[#1F4E79]" />
+                          <Square className="w-4 h-4 text-stone-400 hover:text-[#1F4E79]" />
                         )}
                       </button>
                     </th>
@@ -740,7 +740,7 @@ export const EnquetesView: React.FC = () => {
                   variants={staggeredContainer}
                   initial="hidden"
                   animate="show"
-                  className="divide-y divide-[#E2E8F0] text-[#0F172A]"
+                  className="divide-y divide-stone-200/70 text-stone-800"
                 >
                   {paginatedList.map((item) => {
                     const isSelected = selectedIds.includes(item.id);
@@ -752,7 +752,7 @@ export const EnquetesView: React.FC = () => {
                         key={item.id}
                         variants={staggeredRowItem}
                         onClick={() => viewEnqueteDetail(item)}
-                        className={`hover:bg-[#F6F8FB] transition-all duration-150 cursor-pointer group ${
+                        className={`hover:bg-stone-50/70 transition-all duration-150 cursor-pointer group ${
                           isSelected ? 'bg-[#EAF2F8]/70 border-l-4 border-l-[#1F4E79]' : ''
                         }`}
                       >
@@ -766,19 +766,19 @@ export const EnquetesView: React.FC = () => {
                         >
                           <button
                             type="button"
-                            className="cursor-pointer text-[#64748B] hover:text-[#1F4E79] transition-colors"
+                            className="cursor-pointer text-stone-400 hover:text-[#1F4E79] transition-colors"
                           >
                             {isSelected ? (
                               <CheckSquare className="w-4 h-4 text-[#1F4E79]" />
                             ) : (
-                              <Square className="w-4 h-4 text-[#64748B] hover:text-[#1F4E79]" />
+                              <Square className="w-4 h-4 text-stone-400 hover:text-[#1F4E79]" />
                             )}
                           </button>
                         </td>
 
                         {/* Code Unique */}
                         <td className="py-3.5 px-3">
-                          <span className="font-mono font-bold text-[#0F172A] group-hover:text-[#1F4E79] transition-colors text-xs">
+                          <span className="font-mono font-semibold text-stone-600 group-hover:text-[#1F4E79] transition-colors text-xs">
                             {item.code_unique || item.id}
                           </span>
                         </td>
@@ -786,7 +786,7 @@ export const EnquetesView: React.FC = () => {
                         {/* Respondent details - clean Nom & Prenom without repetition */}
                         <td className="py-3.5 px-3">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-semibold text-slate-900 text-xs">
+                            <span className="font-serif font-semibold text-stone-900 text-xs sm:text-sm">
                               {formatRespondentName(item.nom, item.prenom)}
                             </span>
                             {item.is_duplicate && (
@@ -796,7 +796,7 @@ export const EnquetesView: React.FC = () => {
                                   e.stopPropagation();
                                   setActiveTab('doublons');
                                 }}
-                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition-colors cursor-pointer"
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition-colors cursor-pointer"
                                 title={item.duplicate_reason || 'Doublon détecté - Cliquer pour arbitrer'}
                               >
                                 <AlertTriangle className="w-3 h-3 text-rose-600" />
@@ -808,31 +808,31 @@ export const EnquetesView: React.FC = () => {
 
                         {/* Questionnaire */}
                         <td className="py-3.5 px-3 hidden md:table-cell max-w-[180px]">
-                          <span className="text-slate-700 truncate block font-medium">
+                          <span className="text-stone-800 truncate block font-serif font-medium">
                             {item.questionnaire_titre || 'Enquête terrain'}
                           </span>
-                          <span className="text-[10px] text-slate-400 font-mono block">
+                          <span className="text-[10px] text-stone-400 font-mono block">
                             {item.questionnaire_id || 'QST-001'}
                           </span>
                         </td>
 
                         {/* Region & Commune */}
                         <td className="py-3.5 px-3 hidden lg:table-cell">
-                          <span className="text-slate-800 font-medium block">
+                          <span className="text-stone-800 font-serif font-medium block">
                             {item.region || '—'}
                           </span>
-                          <span className="text-[11px] text-slate-500 block truncate">
+                          <span className="text-[11px] text-stone-500 font-serif italic block truncate">
                             {item.commune || item.district || '—'}
                           </span>
                         </td>
 
                         {/* Enqueteur */}
                         <td className="py-3.5 px-3 hidden sm:table-cell">
-                          <span className="text-slate-700 font-medium block truncate max-w-[140px]">
+                          <span className="text-stone-700 font-serif font-medium block truncate max-w-[140px]">
                             {item.enqueteur_nom || 'Enquêteur'}
                           </span>
                           {item.enqueteur_telephone && (
-                            <span className="text-[10px] text-slate-400 font-mono block">
+                            <span className="text-[10px] text-stone-400 font-mono block">
                               {item.enqueteur_telephone}
                             </span>
                           )}
@@ -840,7 +840,7 @@ export const EnquetesView: React.FC = () => {
 
                         {/* Date */}
                         <td className="py-3.5 px-3 hidden xl:table-cell">
-                          <span className="text-slate-600 font-mono text-[11px]">
+                          <span className="text-stone-600 font-mono text-[11px]">
                             {item.date_enquete
                               ? new Date(item.date_enquete).toLocaleDateString('fr-FR', {
                                   day: '2-digit',
@@ -854,21 +854,21 @@ export const EnquetesView: React.FC = () => {
                         {/* Sync Status Badge */}
                         <td className="py-3.5 px-3">
                           <span
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-mono font-semibold border ${
                               isSync
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                                 : isPending
-                                ? 'bg-amber-50 text-amber-700 border-amber-200'
-                                : 'bg-rose-50 text-rose-700 border-rose-200'
+                                ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                : 'bg-rose-50 text-rose-800 border-rose-200'
                             }`}
                           >
                             <span
                               className={`w-1.5 h-1.5 rounded-full ${
                                 isSync
-                                  ? 'bg-emerald-500'
+                                  ? 'bg-emerald-600'
                                   : isPending
-                                  ? 'bg-amber-500 animate-pulse'
-                                  : 'bg-rose-500'
+                                  ? 'bg-amber-600 animate-pulse'
+                                  : 'bg-rose-600'
                               }`}
                             />
                             <span>

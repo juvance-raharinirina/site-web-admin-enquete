@@ -27,7 +27,13 @@ import {
   Image as ImageIcon,
   Check,
 } from 'lucide-react';
-import { Questionnaire, Question, QuestionnaireStatus, cleanQuestionLibelle } from '../../types';
+import {
+  Questionnaire,
+  Question,
+  QuestionnaireStatus,
+  cleanQuestionLibelle,
+  getQuestionnaireStatusDisplay,
+} from '../../types';
 import { QuestionEditModal } from './QuestionEditModal';
 import { DeleteQuestionnaireModal } from './DeleteQuestionnaireModal';
 import { initialStandardQuestions } from '../../data/initialData';
@@ -152,7 +158,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
       if (created) {
         setQuestions((prev) => [...prev, created].sort((a, b) => a.ordre - b.ordre));
       }
-      showToast('📸 Nampidirina tao amin\'ny Supabase ny champ Photo (Maka sary) !');
+      showToast('📸 Champ Photo ajouté avec succès !');
     }
   };
 
@@ -172,7 +178,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
       if (created) {
         setQuestions((prev) => [...prev, created].sort((a, b) => a.ordre - b.ordre));
       }
-      showToast('🎙️ Nampidirina tao amin\'ny Supabase ny champ Voix (Maka feo/voix) !');
+      showToast('🎙️ Champ Voix (Audio) ajouté avec succès !');
     }
   };
 
@@ -200,7 +206,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
     if (currentQId) {
       await reorderQuestionsInQuestionnaire(currentQId, reordered);
     }
-    showToast(`✓ Voalamina ao amin'ny Supabase ny filaharana (ordre)`);
+    showToast(`✓ Ordre des questions mis à jour`);
   };
 
   // Safe Question Deletion with confirmation
@@ -218,7 +224,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
     });
 
     setQuestionToDelete(null);
-    showToast(`✓ Fanontaniana « ${targetQ?.libelle || ''} » voafafa soamantsara tao amin'ny Supabase.`);
+    showToast(`✓ Question « ${targetQ?.libelle || ''} » supprimée avec succès.`);
   };
 
   // Clear all questions
@@ -232,7 +238,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
     setQuestions([]);
     setMobileAnswers({});
     setIsClearAllQuestionsModalOpen(false);
-    showToast('✓ Nofoanana avokoa ny fanontaniana rehetra tao amin\'ny Supabase.');
+    showToast('✓ Toutes les questions ont été supprimées.');
   };
 
   // Confirm delete of this entire questionnaire
@@ -264,7 +270,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
       setQuestions((prev) =>
         prev.map((q) => (q.id_question === savedQuestion.id_question ? savedQuestion : q)).sort((a, b) => a.ordre - b.ordre)
       );
-      showToast(`✓ Voaova ao amin'ny Supabase ny fanontaniana « ${savedQuestion.libelle} »`);
+      showToast(`✓ Question « ${savedQuestion.libelle} » modifiée avec succès`);
     } else {
       const created = await addQuestionToQuestionnaire(currentQId, {
         libelle: savedQuestion.libelle,
@@ -277,7 +283,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
       if (created) {
         setQuestions((prev) => [...prev, created].sort((a, b) => a.ordre - b.ordre));
       }
-      showToast(`✓ Nampidirina ao amin'ny Supabase ny fanontaniana « ${savedQuestion.libelle} »`);
+      showToast(`✓ Question « ${savedQuestion.libelle} » ajoutée avec succès`);
     }
 
     setIsQuestionModalOpen(false);
@@ -289,7 +295,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
     if (currentQId) {
       await updateQuestionnaire(currentQId, { statut: 'BROUILLON' });
       setCurrentStatut('BROUILLON');
-      showToast('✓ Napetraka ho Brouillon ao amin\'ny Supabase.');
+      showToast('✓ Statut défini sur Brouillon.');
     }
   };
 
@@ -297,7 +303,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
     if (currentQId) {
       await updateQuestionnaire(currentQId, { statut: 'PUBLIE' });
       setCurrentStatut('PUBLIE');
-      showToast('🎉 Questionnaire navoaka (PUBLIE) soamantsara tao amin\'ny Supabase !');
+      showToast('🎉 Questionnaire publié avec succès !');
     }
   };
 
@@ -312,7 +318,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
         options: q.options?.map((o) => ({ libelle: o.libelle, ordre: o.ordre })),
       });
     }
-    showToast('✓ Modely mahazatra nampidirina ao amin\'ny Supabase.');
+    showToast('✓ Modèle standard (13 champs) chargé.');
   };
 
   // --- Dynamic Mobile Preview Audio & Photo Handlers ---
@@ -322,7 +328,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
       const result = await uploadMediaToSupabase(file, 'photo', file.name);
       if (result.url) {
         setMobileAnswers((prev) => ({ ...prev, [qId]: result.url }));
-        showToast('📸 Sary voarakitra sy vonona ho any amin\'ny Supabase !');
+        showToast('📸 Photo enregistrée avec succès !');
       }
     }
   };
@@ -349,7 +355,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
           const result = await uploadMediaToSupabase(blob, 'audio', `mobile_voice_${Date.now()}.webm`);
           if (result.url) {
             setMobileAnswers((prev) => ({ ...prev, [qId]: result.url }));
-            showToast('🎙️ Feo voarakitra sy vonona ho any amin\'ny Supabase !');
+            showToast('🎙️ Enregistrement audio enregistré avec succès !');
           }
           stream.getTracks().forEach((track) => track.stop());
         };
@@ -411,7 +417,8 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
 
   // Status Badge Helper
   const renderStatusBadge = (statut: QuestionnaireStatus) => {
-    if (statut === 'Publié' || statut === 'ACTIF') {
+    const s = getQuestionnaireStatusDisplay(statut);
+    if (s === 'Publié') {
       return (
         <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full font-semibold text-xs">
           <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -419,7 +426,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
         </span>
       );
     }
-    if (statut === 'Brouillon' || statut === 'BROUILLON') {
+    if (s === 'Brouillon') {
       return (
         <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-50 text-amber-700 border border-amber-200 rounded-full font-semibold text-xs">
           <span className="w-2 h-2 rounded-full bg-amber-500" />
@@ -599,7 +606,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
                   className="px-3 py-1.5 bg-[#EAF2F8] text-[#1F4E79] border border-[#1F4E79]/20 hover:bg-[#EAF2F8]/80 rounded-xl font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
                 >
                   <Camera className="w-3.5 h-3.5 text-[#1F4E79]" />
-                  <span>📸 Ajouter Photo (Maka sary)</span>
+                  <span>📸 Ajouter Photo</span>
                 </button>
                 <button
                   type="button"
@@ -607,7 +614,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
                   className="px-3 py-1.5 bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 rounded-xl font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
                 >
                   <Mic className="w-3.5 h-3.5 text-rose-600" />
-                  <span>🎙️ Ajouter Voix (Maka feo)</span>
+                  <span>🎙️ Ajouter Voix</span>
                 </button>
                 <button
                   type="button"
@@ -637,7 +644,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
                     type="button"
                     onClick={() => setIsClearAllQuestionsModalOpen(true)}
                     className="text-xs text-red-600 hover:text-red-700 hover:bg-red-50 px-2.5 py-1 rounded-lg font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
-                    title="Fafao daholo ny fanontaniana rehetra"
+                    title="Vider toutes les questions"
                   >
                     <Trash2 className="w-3.5 h-3.5 text-red-500" />
                     <span>Vider tout</span>
@@ -799,7 +806,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
                             <button
                               type="button"
                               onClick={() => setQuestionToDelete(q)}
-                              title="Fafao ity fanontaniana ity (Supprimer)"
+                              title="Supprimer cette question"
                               className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition-colors cursor-pointer"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -813,7 +820,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
               )}
             </div>
 
-            {/* 9️⃣ Rehefa vita rehetra : Actions Bar */}
+            {/* Actions Bar */}
             <div className="p-6 bg-slate-50/80 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4">
               <div className="text-xs text-slate-500">
                 <span>Dernière mise à jour du formulaire : </span>
@@ -1016,7 +1023,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
                               </button>
                             </div>
                             <div className="absolute bottom-1.5 left-1.5 px-2 py-0.5 bg-black/80 rounded text-[9px] text-[#14B8A6] font-mono">
-                              ✓ Sary voarakitra • GPS Horodaté
+                              ✓ Photo enregistrée • GPS Horodaté
                             </div>
                           </div>
                         ) : (
@@ -1026,13 +1033,13 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
                             className="w-full py-2.5 px-3 bg-[#1F4E79] hover:bg-[#163A5C] text-white rounded-xl font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
                           >
                             <Camera className="w-4 h-4" />
-                            <span>📷 Maka sary / Prendre photo</span>
+                            <span>📷 Prendre une photo</span>
                           </button>
                         )}
                       </div>
                     )}
 
-                    {/* 🎙️ DYNAMIC AUDIO RECORDING (MAKA FEO / VOIX) */}
+                    {/* DYNAMIC AUDIO RECORDING */}
                     {(q.type === 'Audio' || q.type === 'AUDIO') && (
                       <div className="space-y-2 pt-1">
                         {activeRecordingQId === q.id_question ? (
@@ -1040,7 +1047,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
                             <div className="flex items-center gap-2">
                               <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping" />
                               <span className="font-mono text-rose-300 text-xs font-bold">
-                                Miresaka... 00:{recordingTimer < 10 ? `0${recordingTimer}` : recordingTimer}
+                                Enregistrement... 00:{recordingTimer < 10 ? `0${recordingTimer}` : recordingTimer}
                               </span>
                             </div>
                             <button
@@ -1092,7 +1099,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
                             className="w-full py-2.5 px-3 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
                           >
                             <Mic className="w-4 h-4" />
-                            <span>🎙️ Maka feo / Enregistrer voix</span>
+                            <span>🎙️ Enregistrer la voix</span>
                           </button>
                         )}
                       </div>
@@ -1104,7 +1111,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
 
             <div className="pt-3 border-t border-slate-800 text-center">
               <span className="text-[10px] text-emerald-400 font-medium">
-                ✓ Synchronisation hors-ligne SQLite / Supabase activée
+                ✓ Synchronisation hors-ligne activée
               </span>
             </div>
           </div>
@@ -1132,137 +1139,157 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
       />
 
       {/* Delete Question Confirmation Dialog */}
-      {questionToDelete && (
-        <div
-          id="delete-question-dialog-backdrop"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setQuestionToDelete(null);
-          }}
-        >
+      <AnimatePresence>
+        {questionToDelete && (
           <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delete-question-title"
-            className="bg-white rounded-2xl border border-red-100 shadow-2xl max-w-sm w-full overflow-hidden animate-in zoom-in-95 duration-150"
+            id="delete-question-dialog-backdrop"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto"
           >
-            <div className="p-4 bg-red-50/70 border-b border-red-100 flex items-start gap-3">
-              <div className="w-9 h-9 rounded-xl bg-red-100 text-red-600 flex items-center justify-center shrink-0 shadow-2xs">
-                <Trash2 className="w-4 h-4" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-red-700 bg-red-100/80 px-1.5 py-0.5 rounded-md">
-                  Famafana fanontaniana
-                </span>
-                <h3 id="delete-question-title" className="text-sm font-bold text-slate-900 mt-1">
-                  Fafana tokoa ve ity fanontaniana ity ?
-                </h3>
-                <p className="text-[11px] text-slate-500">
-                  Supprimer définitivement cette question
-                </p>
-              </div>
-            </div>
-
-            <div className="p-4 space-y-2.5 text-xs">
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-                <p className="font-semibold text-slate-900">
-                  {questionToDelete.ordre}. {questionToDelete.libelle}
-                </p>
-                <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-500">
-                  <span>Type : <strong className="text-slate-700">{questionToDelete.type}</strong></span>
-                  <span>•</span>
-                  <span>{questionToDelete.obligatoire ? 'Obligatoire' : 'Facultatif'}</span>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setQuestionToDelete(null)}
+              className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs cursor-pointer"
+            />
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="delete-question-title"
+              initial={{ opacity: 0, scale: 0.95, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 15 }}
+              transition={{ type: 'spring', damping: 25, stiffness: 350 }}
+              className="relative bg-white rounded-2xl border border-red-100 shadow-2xl max-w-sm w-full overflow-hidden z-10 my-8"
+            >
+              <div className="p-4 bg-red-50/70 border-b border-red-100 flex items-start gap-3">
+                <div className="w-9 h-9 rounded-xl bg-red-100 text-red-600 flex items-center justify-center shrink-0 shadow-2xs">
+                  <Trash2 className="w-4 h-4" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-red-700 bg-red-100/80 px-1.5 py-0.5 rounded-md">
+                    Suppression de champ
+                  </span>
+                  <h3 id="delete-question-title" className="text-sm font-bold text-slate-900 mt-1">
+                    Supprimer cette question ?
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    Confirmation de suppression définitive
+                  </p>
                 </div>
               </div>
-              <p className="text-[11px] text-slate-500 italic">
-                Tsy ho hita ao amin'ny findain'ny mpanadihady intsony ity fanontaniana ity rehefa voafafa.
-              </p>
-            </div>
 
-            <div className="p-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setQuestionToDelete(null)}
-                className="px-3.5 py-1.5 bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 rounded-xl text-xs font-medium cursor-pointer"
-              >
-                Hanafoana (Annuler)
-              </button>
-              <button
-                type="button"
-                id="confirm-delete-question-btn"
-                onClick={() => confirmDeleteQuestion(questionToDelete.id_question)}
-                className="px-3.5 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>Eny, fafao</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Clear All Questions Confirmation Dialog */}
-      {isClearAllQuestionsModalOpen && (
-        <div
-          id="clear-all-questions-backdrop"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setIsClearAllQuestionsModalOpen(false);
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="clear-all-title"
-            className="bg-white rounded-2xl border border-red-100 shadow-2xl max-w-sm w-full overflow-hidden animate-in zoom-in-95 duration-150"
-          >
-            <div className="p-4 bg-red-50/70 border-b border-red-100 flex items-start gap-3">
-              <div className="w-9 h-9 rounded-xl bg-red-100 text-red-600 flex items-center justify-center shrink-0 shadow-2xs">
-                <Trash2 className="w-4 h-4" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-red-700 bg-red-100/80 px-1.5 py-0.5 rounded-md">
-                  Famafana daholo
-                </span>
-                <h3 id="clear-all-title" className="text-sm font-bold text-slate-900 mt-1">
-                  Fafao daholo ve ny fanontaniana rehetra ?
-                </h3>
-                <p className="text-[11px] text-slate-500">
-                  Vider toutes les {questions.length} questions
+              <div className="p-4 space-y-2.5 text-xs">
+                <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                  <p className="font-semibold text-slate-900">
+                    {questionToDelete.ordre}. {questionToDelete.libelle}
+                  </p>
+                  <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-500">
+                    <span>Type : <strong className="text-slate-700">{questionToDelete.type}</strong></span>
+                    <span>•</span>
+                    <span>{questionToDelete.obligatoire ? 'Obligatoire' : 'Facultatif'}</span>
+                  </div>
+                </div>
+                <p className="text-[11px] text-slate-500 italic">
+                  Cette question ne sera plus proposée aux enquêteurs sur le terrain.
                 </p>
               </div>
-            </div>
 
-            <div className="p-4 text-xs text-slate-600 space-y-2">
-              <p>
-                Hofoanana avokoa ireo fanontaniana <strong>{questions.length}</strong> voarakitra ato anatin'ity formulaire ity.
-              </p>
-              <p className="text-[11px] text-amber-700 bg-amber-50 p-2.5 rounded-xl border border-amber-200">
-                ⚠️ Azonao atao foana ny mamerina ny "13 champs standard" na manampy fanontaniana vaovao aorian'izay.
-              </p>
-            </div>
-
-            <div className="p-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setIsClearAllQuestionsModalOpen(false)}
-                className="px-3.5 py-1.5 bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 rounded-xl text-xs font-medium cursor-pointer"
-              >
-                Hanafoana (Annuler)
-              </button>
-              <button
-                type="button"
-                id="confirm-clear-all-questions-btn"
-                onClick={handleClearAllQuestions}
-                className="px-3.5 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>Eny, fafao daholo</span>
-              </button>
-            </div>
+              <div className="p-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setQuestionToDelete(null)}
+                  className="px-3.5 py-1.5 bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 rounded-xl text-xs font-medium cursor-pointer"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="button"
+                  id="confirm-delete-question-btn"
+                  onClick={() => confirmDeleteQuestion(questionToDelete.id_question)}
+                  className="px-3.5 py-1.5 bg-red-600 hover:bg-red-700 active:scale-95 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Confirmer la suppression</span>
+                </button>
+              </div>
+            </motion.div>
           </div>
-        </div>
-      )}
+        )}
+      </AnimatePresence>
+
+      {/* Clear All Questions Confirmation Dialog */}
+      <AnimatePresence>
+        {isClearAllQuestionsModalOpen && (
+          <div
+            id="clear-all-questions-backdrop"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto"
+          >
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsClearAllQuestionsModalOpen(false)}
+              className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs cursor-pointer"
+            />
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="clear-all-title"
+              initial={{ opacity: 0, scale: 0.95, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 15 }}
+              transition={{ type: 'spring', damping: 25, stiffness: 350 }}
+              className="relative bg-white rounded-2xl border border-red-100 shadow-2xl max-w-sm w-full overflow-hidden z-10 my-8"
+            >
+              <div className="p-4 bg-red-50/70 border-b border-red-100 flex items-start gap-3">
+                <div className="w-9 h-9 rounded-xl bg-red-100 text-red-600 flex items-center justify-center shrink-0 shadow-2xs">
+                  <Trash2 className="w-4 h-4" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-red-700 bg-red-100/80 px-1.5 py-0.5 rounded-md">
+                    Suppression groupée
+                  </span>
+                  <h3 id="clear-all-title" className="text-sm font-bold text-slate-900 mt-1">
+                    Vider toutes les questions ?
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    Supprimer l'ensemble des {questions.length} questions
+                  </p>
+                </div>
+              </div>
+
+              <div className="p-4 text-xs text-slate-600 space-y-2">
+                <p>
+                  Toutes les <strong>{questions.length}</strong> questions configurées dans ce formulaire seront supprimées.
+                </p>
+                <p className="text-[11px] text-amber-700 bg-amber-50 p-2.5 rounded-xl border border-amber-200">
+                  ⚠️ Vous pourrez toujours recharger le modèle standard (13 champs) ou ajouter de nouveaux champs ultérieurement.
+                </p>
+              </div>
+
+              <div className="p-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsClearAllQuestionsModalOpen(false)}
+                  className="px-3.5 py-1.5 bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 rounded-xl text-xs font-medium cursor-pointer"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="button"
+                  id="confirm-clear-all-questions-btn"
+                  onClick={handleClearAllQuestions}
+                  className="px-3.5 py-1.5 bg-red-600 hover:bg-red-700 active:scale-95 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Tout supprimer</span>
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

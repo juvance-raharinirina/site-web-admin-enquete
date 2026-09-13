@@ -47,7 +47,7 @@ export const PhotoCaptureField: React.FC<PhotoCaptureFieldProps> = ({
 
   const processFile = async (file: File) => {
     if (!file.type.startsWith('image/')) {
-      setErrorMessage('Azafady misafidiana rakitra sary (Format image JPG, PNG, WEBP ihany).');
+      setErrorMessage('Veuillez sélectionner un fichier image valide (JPG, PNG, WEBP).');
       return;
     }
 
@@ -63,7 +63,7 @@ export const PhotoCaptureField: React.FC<PhotoCaptureFieldProps> = ({
         setErrorMessage(result.error);
       }
     } catch (err: any) {
-      setErrorMessage(err?.message || 'Tsy nahomby ny fandraisana ny sary');
+      setErrorMessage(err?.message || 'Échec de la capture ou du téléversement de la photo');
     } finally {
       setIsProcessing(false);
     }
@@ -122,10 +122,10 @@ export const PhotoCaptureField: React.FC<PhotoCaptureFieldProps> = ({
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[11px] font-semibold">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Sary voarakitra ao amin'ny Supabase</span>
+                <span>Photo enregistrée</span>
               </span>
               <span className="text-[10px] font-mono text-slate-500">
-                {storageMode === 'bucket' ? 'Supabase Storage Bucket' : 'PostgreSQL Base64'}
+                {storageMode === 'bucket' ? 'Stockage Storage' : 'Stockage Base64'}
               </span>
             </div>
 
@@ -134,7 +134,7 @@ export const PhotoCaptureField: React.FC<PhotoCaptureFieldProps> = ({
                 type="button"
                 onClick={() => setIsPreviewOpen(true)}
                 className="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-200/80 rounded-lg transition-colors cursor-pointer"
-                title="Hijery lehibe (Agrandir)"
+                title="Agrandir l'image"
               >
                 <ZoomIn className="w-4 h-4" />
               </button>
@@ -143,7 +143,7 @@ export const PhotoCaptureField: React.FC<PhotoCaptureFieldProps> = ({
                 onClick={() => cameraInputRef.current?.click()}
                 disabled={disabled || isProcessing}
                 className="p-1.5 text-[#1F4E79] hover:text-[#163A5C] hover:bg-[#EAF2F8] rounded-lg transition-colors cursor-pointer"
-                title="Hanova sary (Changer)"
+                title="Changer la photo"
               >
                 <RefreshCw className="w-4 h-4" />
               </button>
@@ -152,7 +152,7 @@ export const PhotoCaptureField: React.FC<PhotoCaptureFieldProps> = ({
                 onClick={handleRemove}
                 disabled={disabled || isProcessing}
                 className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
-                title="Hamafa sary (Supprimer)"
+                title="Supprimer la photo"
               >
                 <Trash2 className="w-4 h-4" />
               </button>
@@ -174,7 +174,7 @@ export const PhotoCaptureField: React.FC<PhotoCaptureFieldProps> = ({
                 className="px-3 py-1.5 bg-white/90 hover:bg-white text-slate-900 rounded-lg text-xs font-bold shadow-md cursor-pointer flex items-center gap-1.5"
               >
                 <ZoomIn className="w-3.5 h-3.5" />
-                <span>Hijery</span>
+                <span>Voir</span>
               </button>
             </div>
           </div>
@@ -198,10 +198,10 @@ export const PhotoCaptureField: React.FC<PhotoCaptureFieldProps> = ({
             <div className="py-6 flex flex-col items-center justify-center gap-2 text-[#1F4E79]">
               <Loader2 className="w-7 h-7 animate-spin text-[#1F4E79]" />
               <span className="text-xs font-semibold">
-                Fampidirana ny sary ao amin'ny Supabase...
+                Téléversement de la photo en cours...
               </span>
               <span className="text-[11px] text-slate-500">
-                Optimisation sy fitahirizana azo antoka
+                Optimisation et enregistrement sécurisé
               </span>
             </div>
           ) : (
@@ -215,7 +215,7 @@ export const PhotoCaptureField: React.FC<PhotoCaptureFieldProps> = ({
                   className="px-3.5 py-2.5 bg-[#1F4E79] hover:bg-[#163A5C] text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-xs cursor-pointer transition-all active:scale-95 disabled:opacity-50"
                 >
                   <Camera className="w-4 h-4" />
-                  <span>📸 Maka sary (Caméra)</span>
+                  <span>📸 Prendre une photo (Caméra)</span>
                 </button>
 
                 {/* 2. Gallery Button */}
@@ -226,12 +226,12 @@ export const PhotoCaptureField: React.FC<PhotoCaptureFieldProps> = ({
                   className="px-3.5 py-2.5 bg-white border border-[#E2E8F0] hover:bg-[#F6F8FB] text-[#0F172A] rounded-xl text-xs font-bold flex items-center gap-2 shadow-xs cursor-pointer transition-all active:scale-95 disabled:opacity-50"
                 >
                   <ImageIcon className="w-4 h-4 text-[#1F4E79]" />
-                  <span>🖼️ Misafidiana sary (Galerie)</span>
+                  <span>🖼️ Choisir une photo (Galerie)</span>
                 </button>
               </div>
 
               <p className="text-[11px] text-[#64748B]">
-                Na tariho mivantana eto ny sary (Glisser-déposer) • JPG, PNG, WEBP
+                Ou glissez-déposez une image ici • JPG, PNG, WEBP
               </p>
             </div>
           )}
@@ -284,7 +284,7 @@ export const PhotoCaptureField: React.FC<PhotoCaptureFieldProps> = ({
 };
 
 // ---------------------------------------------------------------------------
-// 2. AUDIO RECORDER COMPONENT (MAKA FEO / VOIX)
+// 2. AUDIO RECORDER COMPONENT (ENREGISTREMENT VOCAL)
 // ---------------------------------------------------------------------------
 interface AudioRecordingFieldProps {
   value: string;
@@ -376,7 +376,7 @@ export const AudioRecordingField: React.FC<AudioRecordingFieldProps> = ({
 
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        setErrorMessage('Tsy tohanan\'ity fitaovana ity ny fandraisam-peo mivantana (getUserMedia indisponible).');
+        setErrorMessage('La capture audio en direct n’est pas prise en charge sur cet appareil (getUserMedia indisponible).');
         return;
       }
 
@@ -413,7 +413,7 @@ export const AudioRecordingField: React.FC<AudioRecordingFieldProps> = ({
             setErrorMessage(result.error);
           }
         } catch (err: any) {
-          setErrorMessage(err?.message || 'Tsy nahomby ny fitehirizana ny feo ao amin\'ny Supabase.');
+          setErrorMessage(err?.message || 'Échec de la sauvegarde audio.');
         } finally {
           setIsProcessing(false);
         }
@@ -428,7 +428,7 @@ export const AudioRecordingField: React.FC<AudioRecordingFieldProps> = ({
       }, 1000);
     } catch (err: any) {
       setErrorMessage(
-        'Tsy afaka mandray feo: Azafady ekeo ny fahazoan-dàlana hampiasa micro (Autoriser le microphone).'
+        'Impossible d’accéder au microphone : veuillez autoriser l’accès au micro dans votre navigateur.'
       );
     }
   };
@@ -476,7 +476,7 @@ export const AudioRecordingField: React.FC<AudioRecordingFieldProps> = ({
         setErrorMessage(result.error);
       }
     } catch (err: any) {
-      setErrorMessage(err?.message || 'Tsy nahomby ny fampidirana ny rakitra feo.');
+      setErrorMessage(err?.message || 'Échec du téléversement du fichier audio.');
     } finally {
       setIsProcessing(false);
     }
@@ -524,7 +524,7 @@ export const AudioRecordingField: React.FC<AudioRecordingFieldProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold text-rose-900">
-                  Maka feo / Enregistrement...
+                  Enregistrement en cours...
                 </span>
                 <span className="font-mono text-xs font-black text-rose-700 bg-rose-100 px-2 py-0.5 rounded-md">
                   {formatTimer(recordingSeconds)}
@@ -546,7 +546,7 @@ export const AudioRecordingField: React.FC<AudioRecordingFieldProps> = ({
             className="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95 transition-all"
           >
             <Square className="w-3.5 h-3.5 fill-white" />
-            <span>Ajanony (Arrêter)</span>
+            <span>Arrêter</span>
           </button>
         </div>
       ) : value ? (
@@ -556,10 +556,10 @@ export const AudioRecordingField: React.FC<AudioRecordingFieldProps> = ({
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[11px] font-semibold">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Feo voarakitra ao amin'ny Supabase</span>
+                <span>Audio enregistré</span>
               </span>
               <span className="text-[10px] font-mono text-slate-500">
-                {storageMode === 'bucket' ? 'Supabase Storage' : 'PostgreSQL Audio'}
+                {storageMode === 'bucket' ? 'Stockage Audio' : 'Audio Base64'}
               </span>
             </div>
 
@@ -569,7 +569,7 @@ export const AudioRecordingField: React.FC<AudioRecordingFieldProps> = ({
                 onClick={startRecording}
                 disabled={disabled || isProcessing}
                 className="p-1.5 text-rose-600 hover:text-rose-800 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                title="Haka feo vaovao (Réenregistrer)"
+                title="Réenregistrer"
               >
                 <RefreshCw className="w-4 h-4" />
               </button>
@@ -578,7 +578,7 @@ export const AudioRecordingField: React.FC<AudioRecordingFieldProps> = ({
                 onClick={handleRemove}
                 disabled={disabled || isProcessing}
                 className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
-                title="Hamafa (Supprimer)"
+                title="Supprimer l'audio"
               >
                 <Trash2 className="w-4 h-4" />
               </button>
@@ -591,7 +591,7 @@ export const AudioRecordingField: React.FC<AudioRecordingFieldProps> = ({
               type="button"
               onClick={togglePlayback}
               className="w-8 h-8 rounded-full bg-slate-900 hover:bg-slate-800 text-white flex items-center justify-center transition-transform active:scale-95 cursor-pointer shrink-0 shadow-xs"
-              title={isPlaying ? 'Pause' : 'Play'}
+              title={isPlaying ? 'Pause' : 'Lecture'}
             >
               {isPlaying ? (
                 <Pause className="w-4 h-4" />
@@ -633,7 +633,7 @@ export const AudioRecordingField: React.FC<AudioRecordingFieldProps> = ({
             <div className="py-4 flex flex-col items-center justify-center gap-2 text-rose-700">
               <Loader2 className="w-6 h-6 animate-spin text-rose-600" />
               <span className="text-xs font-semibold">
-                Fampidirana ny feo ao amin'ny Supabase...
+                Téléversement de l'audio en cours...
               </span>
             </div>
           ) : (
@@ -646,7 +646,7 @@ export const AudioRecordingField: React.FC<AudioRecordingFieldProps> = ({
                   className="px-3.5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-xs cursor-pointer transition-all active:scale-95 disabled:opacity-50"
                 >
                   <Mic className="w-4 h-4" />
-                  <span>🎙️ Maka feo (Enregistrer voix)</span>
+                  <span>🎙️ Enregistrer la voix (Micro)</span>
                 </button>
 
                 <button
@@ -661,7 +661,7 @@ export const AudioRecordingField: React.FC<AudioRecordingFieldProps> = ({
               </div>
 
               <p className="text-[11px] text-slate-400">
-                Miresaha mivantana amin'ny micro na ampidiro rakitra feo efa voarakitra
+                Parlez directement dans votre micro ou importez un fichier audio existant
               </p>
             </div>
           )}
