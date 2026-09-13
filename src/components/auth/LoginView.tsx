@@ -320,43 +320,109 @@ export const LoginView: React.FC = () => {
             </div>
           </div>
 
-          {/* Big Bold Animated Headline */}
+          {/* Big Bold Animated Headline with Stagger, Fade, Slide & Scale */}
           <div className="space-y-1">
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white leading-[1.15] flex flex-col">
-              <motion.span
-                initial={{ opacity: 0, y: 28, filter: 'blur(4px)' }}
-                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                transition={{ duration: 0.7, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-                className="inline-flex items-center gap-3 bg-gradient-to-r from-white via-cyan-100 to-[#00E5FF] bg-clip-text text-transparent drop-shadow-[0_2px_12px_rgba(0,229,255,0.3)]"
-              >
-                <span>Orion</span>
-                <motion.span
+              {/* ORION: Staggered Letter Reveal (Fade, Slide Up & Scale) */}
+              <div className="relative inline-flex items-center self-start">
+                <div className="inline-flex bg-gradient-to-r from-white via-cyan-100 to-[#00E5FF] bg-clip-text text-transparent drop-shadow-[0_2px_14px_rgba(0,229,255,0.35)]">
+                  {['O', 'r', 'i', 'o', 'n'].map((letter, idx) => (
+                    <motion.span
+                      key={idx}
+                      initial={{ opacity: 0, y: 20, scale: 0.72, filter: 'blur(4px)' }}
+                      animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
+                      transition={{
+                        duration: 0.35,
+                        delay: 0.08 + idx * 0.07, // Staggered: 0.08, 0.15, 0.22, 0.29, 0.36
+                        ease: [0.34, 1.4, 0.64, 1],
+                      }}
+                      className="inline-block"
+                    >
+                      {letter}
+                    </motion.span>
+                  ))}
+                </div>
+
+                {/* Petite étoile / Point lumineux qui tourne autour de "Orion" puis s'envole vers "Connexion" (Desktop) */}
+                <motion.div
+                  initial={{ opacity: 0 }}
                   animate={{
-                    scale: [1, 1.25, 1],
-                    opacity: [0.7, 1, 0.7],
+                    opacity: [0, 1, 1, 1, 1, 1, 1, 0.9, 0],
+                    x: [ -8, 55, 125, 145, 110, 25, 140, 320, 520, 680 ],
+                    y: [ -6, -24, -16, 12, 24, -10, -40, -50, -20, 15 ],
+                    scale: [ 0.7, 1.25, 0.9, 1.2, 0.85, 1.3, 1.5, 1.2, 0.7, 0 ],
+                    rotate: [ 0, 90, 180, 270, 360, 540, 720, 900, 1080, 1260 ],
                   }}
                   transition={{
-                    duration: 2.5,
-                    repeat: Infinity,
+                    duration: 2.6,
+                    times: [0, 0.12, 0.24, 0.36, 0.48, 0.62, 0.74, 0.85, 0.94, 1],
                     ease: 'easeInOut',
                   }}
-                  className="w-2.5 h-2.5 rounded-full bg-[#00E5FF] shadow-[0_0_12px_#00E5FF] inline-block"
-                />
-              </motion.span>
+                  className="absolute -top-1 left-0 pointer-events-none z-30 hidden lg:block"
+                >
+                  <div className="relative flex items-center justify-center">
+                    <div className="absolute w-8 h-8 rounded-full bg-[#00F5FF]/60 blur-[4px]" />
+                    <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6 text-white drop-shadow-[0_0_12px_#00F5FF]">
+                      <path
+                        d="M 12 2 Q 13 10, 22 12 Q 13 14, 12 22 Q 11 14, 2 12 Q 11 10, 12 2 Z"
+                        fill="#00F5FF"
+                      />
+                      <path
+                        d="M 12 5 Q 12.6 10.5, 19 12 Q 12.6 13.5, 12 19 Q 11.4 13.5, 5 12 Q 11.4 10.5, 12 5 Z"
+                        fill="#FFFFFF"
+                      />
+                    </svg>
+                  </div>
+                </motion.div>
 
+                {/* Petite étoile qui tourne puis descend vers "Connexion" (Mobile/Tablette) */}
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{
+                    opacity: [0, 1, 1, 1, 1, 1, 1, 0.9, 0],
+                    x: [ -8, 55, 125, 145, 110, 25, 60, 110, 140, 160 ],
+                    y: [ -6, -24, -16, 12, 24, -10, 70, 160, 260, 340 ],
+                    scale: [ 0.7, 1.25, 0.9, 1.2, 0.85, 1.3, 1.4, 1.1, 0.7, 0 ],
+                    rotate: [ 0, 90, 180, 270, 360, 540, 720, 900, 1080, 1260 ],
+                  }}
+                  transition={{
+                    duration: 2.6,
+                    times: [0, 0.12, 0.24, 0.36, 0.48, 0.62, 0.74, 0.85, 0.94, 1],
+                    ease: 'easeInOut',
+                  }}
+                  className="absolute -top-1 left-0 pointer-events-none z-30 lg:hidden"
+                >
+                  <div className="relative flex items-center justify-center">
+                    <div className="absolute w-8 h-8 rounded-full bg-[#00F5FF]/60 blur-[4px]" />
+                    <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6 text-white drop-shadow-[0_0_12px_#00F5FF]">
+                      <path
+                        d="M 12 2 Q 13 10, 22 12 Q 13 14, 12 22 Q 11 14, 2 12 Q 11 10, 12 2 Z"
+                        fill="#00F5FF"
+                      />
+                      <path
+                        d="M 12 5 Q 12.6 10.5, 19 12 Q 12.6 13.5, 12 19 Q 11.4 13.5, 5 12 Q 11.4 10.5, 12 5 Z"
+                        fill="#FFFFFF"
+                      />
+                    </svg>
+                  </div>
+                </motion.div>
+              </div>
+
+              {/* ENQUÊTES DE: Stagger + Fade + Slide Left + Scale */}
               <motion.span
-                initial={{ opacity: 0, y: 28, filter: 'blur(4px)' }}
-                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                transition={{ duration: 0.7, delay: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                initial={{ opacity: 0, x: -24, scale: 0.94, filter: 'blur(3px)' }}
+                animate={{ opacity: 1, x: 0, scale: 1, filter: 'blur(0px)' }}
+                transition={{ duration: 0.45, delay: 0.48, ease: [0.22, 1, 0.36, 1] }}
                 className="text-white"
               >
                 Enquêtes de
               </motion.span>
 
+              {/* TERRAIN: Stagger + Fade + Slide Left + Scale */}
               <motion.span
-                initial={{ opacity: 0, y: 28, filter: 'blur(4px)' }}
-                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                transition={{ duration: 0.7, delay: 0.34, ease: [0.22, 1, 0.36, 1] }}
+                initial={{ opacity: 0, x: -24, scale: 0.94, filter: 'blur(3px)' }}
+                animate={{ opacity: 1, x: 0, scale: 1, filter: 'blur(0px)' }}
+                transition={{ duration: 0.45, delay: 0.64, ease: [0.22, 1, 0.36, 1] }}
                 className="text-white"
               >
                 Terrain
@@ -364,10 +430,11 @@ export const LoginView: React.FC = () => {
             </h1>
           </div>
 
+          {/* Subtitle: Stagger + Fade + Slide Up + Scale */}
           <motion.p
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.46, ease: 'easeOut' }}
+            initial={{ opacity: 0, y: 14, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.45, delay: 0.80, ease: 'easeOut' }}
             className="text-purple-200/90 text-sm sm:text-base font-normal max-w-md leading-relaxed"
           >
             Plateforme de collecte de données terrain et suivi de synchronisation en temps réel.
@@ -383,11 +450,54 @@ export const LoginView: React.FC = () => {
             shakeError ? 'animate-gentle-shake' : ''
           }`}
         >
-          {/* Card Header: "Connexion" */}
+          {/* Card Header: "Connexion" with Arriving Star */}
           <div className="text-center mb-6">
-            <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-              Connexion
-            </h2>
+            <div className="inline-flex items-center justify-center gap-2 relative">
+              <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+                Connexion
+              </h2>
+
+              {/* Étoile qui atterrit et brille à côté du titre "Connexion" */}
+              <motion.div
+                initial={{ scale: 0, opacity: 0, rotate: -180 }}
+                animate={{
+                  scale: [0, 1.4, 1],
+                  opacity: [0, 1, 1],
+                  rotate: [-180, 0, 15],
+                }}
+                transition={{
+                  delay: 2.5,
+                  duration: 0.65,
+                  ease: [0.34, 1.56, 0.64, 1],
+                }}
+                className="relative flex items-center justify-center"
+              >
+                {/* Glow ring */}
+                <motion.div
+                  animate={{
+                    scale: [1, 1.3, 1],
+                    opacity: [0.4, 0.8, 0.4],
+                  }}
+                  transition={{
+                    delay: 3.15,
+                    duration: 2.2,
+                    repeat: Infinity,
+                    ease: 'easeInOut',
+                  }}
+                  className="absolute w-5 h-5 rounded-full bg-[#00E5FF]/40 blur-[2.5px]"
+                />
+                <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5 text-[#00B0FF] drop-shadow-[0_0_8px_#00E5FF]">
+                  <path
+                    d="M 12 2 Q 13 10, 22 12 Q 13 14, 12 22 Q 11 14, 2 12 Q 11 10, 12 2 Z"
+                    fill="#00E5FF"
+                  />
+                  <path
+                    d="M 12 5 Q 12.6 10.5, 19 12 Q 12.6 13.5, 12 19 Q 11.4 13.5, 5 12 Q 11.4 10.5, 12 5 Z"
+                    fill="#FFFFFF"
+                  />
+                </svg>
+              </motion.div>
+            </div>
             <p className="text-xs text-slate-500 mt-1">
               Accédez à votre espace de collecte et synchronisation
             </p>
