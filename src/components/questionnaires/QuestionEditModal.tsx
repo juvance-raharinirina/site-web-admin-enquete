@@ -323,9 +323,9 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
                 setType('PHOTO');
                 setLibelle('Photo du ménage ou justificatif');
               }}
-              className="px-2.5 py-1 bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 rounded-lg font-medium shrink-0 flex items-center gap-1 cursor-pointer transition-colors"
+              className="px-2.5 py-1 bg-[#EAF2F8] text-[#1F4E79] border border-[#1F4E79]/20 hover:bg-[#EAF2F8]/80 rounded-lg font-medium shrink-0 flex items-center gap-1 cursor-pointer transition-colors"
             >
-              <Camera className="w-3 h-3 text-purple-600" />
+              <Camera className="w-3 h-3 text-[#1F4E79]" />
               <span>📸 Champ Photo</span>
             </button>
             <button
@@ -433,30 +433,30 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
 
           {/* 📸 SPECIFIC DYNAMIC CONFIGURATION FOR PHOTO */}
           {isPhotoType && (
-            <div className="p-4 bg-purple-50/60 border border-purple-200 rounded-2xl space-y-3 animate-in fade-in duration-200">
+            <div className="p-4 bg-[#F6F8FB] border border-[#E2E8F0] rounded-2xl space-y-3 animate-in fade-in duration-200">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <div className="w-6 h-6 rounded-lg bg-purple-600 text-white flex items-center justify-center">
+                  <div className="w-6 h-6 rounded-lg bg-[#1F4E79] text-white flex items-center justify-center">
                     <Camera className="w-3.5 h-3.5" />
                   </div>
-                  <h4 className="font-bold text-slate-900 text-xs">
+                  <h4 className="font-bold text-[#0F172A] text-xs">
                     Configuration Prise de Photo (Maka sary)
                   </h4>
                 </div>
-                <span className="px-2 py-0.5 bg-purple-100 text-purple-800 rounded-md font-mono text-[10px] font-semibold">
+                <span className="px-2 py-0.5 bg-[#EAF2F8] text-[#1F4E79] rounded-md font-mono text-[10px] font-semibold">
                   Caméra SQLite
                 </span>
               </div>
 
               <div className="grid grid-cols-2 gap-3 pt-1">
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                  <label className="block text-[11px] font-semibold text-[#0F172A] mb-1">
                     Source autorisée
                   </label>
                   <select
                     value={allowGallery ? 'both' : 'camera_only'}
                     onChange={(e) => setAllowGallery(e.target.value === 'both')}
-                    className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs"
+                    className="w-full px-2.5 py-1.5 bg-white border border-[#E2E8F0] rounded-lg text-xs text-[#0F172A]"
                   >
                     <option value="both">Caméra directe + Galerie photos</option>
                     <option value="camera_only">Caméra directe uniquement</option>
@@ -464,13 +464,13 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                  <label className="block text-[11px] font-semibold text-[#0F172A] mb-1">
                     Compression d'image
                   </label>
                   <select
                     value={compressionQuality}
                     onChange={(e) => setCompressionQuality(e.target.value as any)}
-                    className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs"
+                    className="w-full px-2.5 py-1.5 bg-white border border-[#E2E8F0] rounded-lg text-xs text-[#0F172A]"
                   >
                     <option value="Standard (Éco SQLite)">Standard (~150 Ko - Éco bande passante)</option>
                     <option value="Haute">Haute résolution (~600 Ko)</option>
@@ -479,13 +479,13 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
               </div>
 
               {/* Interactive Live Photo Tester */}
-              <div className="pt-2 border-t border-purple-200/80">
-                <label className="block text-[11px] font-semibold text-purple-950 mb-1.5">
+              <div className="pt-2 border-t border-[#E2E8F0]">
+                <label className="block text-[11px] font-semibold text-[#0F172A] mb-1.5">
                   🧪 Tester la capture photo dynamique en direct :
                 </label>
 
                 {testPhotoUrl ? (
-                  <div className="relative rounded-xl overflow-hidden border border-purple-300 bg-black max-w-sm">
+                  <div className="relative rounded-xl overflow-hidden border border-[#E2E8F0] bg-black max-w-sm">
                     <img
                       src={testPhotoUrl}
                       alt="Capture test"
@@ -517,12 +517,12 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="px-3.5 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                      className="px-3.5 py-2 bg-[#1F4E79] hover:bg-[#163A5C] text-white rounded-xl font-semibold flex items-center gap-2 transition-colors cursor-pointer text-xs"
                     >
                       <Camera className="w-3.5 h-3.5" />
                       <span>Prendre / Importer une photo test</span>
                     </button>
-                    <span className="text-[11px] text-slate-500 italic">
+                    <span className="text-[11px] text-[#64748B] italic">
                       Active la caméra ou la galerie du navigateur
                     </span>
                   </div>

@@ -44,12 +44,11 @@ export const Sidebar: React.FC = () => {
 
   const sidebarRef = useRef<HTMLElement>(null);
 
-  // Exact real application buttons (Tableau de bord, Enquêtes, Questionnaires, Synchronisation, etc.)
   const allSidebarItems: SidebarItem[] = [
     {
       id: 'dashboard',
       label: 'Tableau de bord',
-      icon: Monitor, // Monitor screen icon matching image.png style
+      icon: Monitor,
     },
     {
       id: 'enquetes',
@@ -139,9 +138,7 @@ export const Sidebar: React.FC = () => {
 
   return (
     <>
-      {/* =========================================================================
-          MOBILE BACKDROP OVERLAY
-         ========================================================================= */}
+      {/* Mobile Backdrop Overlay */}
       <AnimatePresence>
         {sidebarOpen && (
           <motion.div
@@ -152,34 +149,32 @@ export const Sidebar: React.FC = () => {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
             onClick={() => setSidebarOpen(false)}
-            className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 lg:hidden"
+            className="fixed inset-0 bg-slate-900/30 backdrop-blur-xs z-40 lg:hidden"
             aria-hidden="true"
           />
         )}
       </AnimatePresence>
 
       {/* =========================================================================
-          FUTURISTIC SCIENCE AESTHETICS SIDEBAR (Biovera Inspired Theme)
-          - Deep dark petroleum navy / slate-teal midnight gradient
-          - Clean plain flush left dock (top-0 bottom-0 left-0, h-screen)
-          - Top Header: Logo + Titre (Enquêtes Terrain)
-          - Active navigation tab with concave fillets in vibrant oceanic cyan (#0284C7)
-          - Floating Collapsible Sidebar toggle button with background color matching container
+          PREMIUM WHITE SIDEBAR
+          - Fond: #FFFFFF
+          - Logo: #1F4E79
+          - Menu normal: #64748B
+          - Menu actif: #1F4E79
+          - Active background: #EAF2F8
+          - Border: #E2E8F0
          ========================================================================= */}
       <aside
         ref={sidebarRef}
         id="app-sidebar"
-        className={`fixed top-0 bottom-0 left-0 z-40 select-none flex flex-col bg-gradient-to-b from-[#08151F] via-[#0D2332] to-[#07131B] border-r border-[#16384C]/80
-          shadow-[4px_0_28px_rgba(4,14,22,0.45)]
+        className={`fixed top-0 bottom-0 left-0 z-40 select-none flex flex-col bg-white border-r border-[#E2E8F0] shadow-[1px_0_4px_0_rgba(0,0,0,0.02)]
           transition-all duration-300 ease-[cubic-bezier(0.25,1,0.5,1)]
           ${
-            /* Mobile drawer visibility */
             sidebarOpen
               ? 'translate-x-0 w-[260px] max-w-[calc(100vw-32px)]'
               : '-translate-x-[calc(100%+32px)] lg:translate-x-0'
           }
           ${
-            /* Desktop rail vs expanded state */
             sidebarCollapsed
               ? 'lg:w-[72px]'
               : 'lg:w-[260px]'
@@ -190,33 +185,33 @@ export const Sidebar: React.FC = () => {
         aria-label="Navigation principale"
       >
         {/* =======================================================================
-            HEADER: LOGO & TITRE AO AMBONY
+            HEADER: LOGO & TITRE (#FFFFFF + #1F4E79)
            ======================================================================= */}
         <div
-          className={`h-16 flex items-center border-b border-[#16384C]/70 shrink-0 transition-all ${
+          className={`h-16 flex items-center border-b border-[#E2E8F0] shrink-0 transition-all ${
             sidebarCollapsed ? 'justify-center px-2' : 'px-4 gap-3'
           }`}
         >
           <button
             type="button"
             onClick={() => setActiveTab('dashboard')}
-            className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#1C4158] via-[#0F2A3D] to-[#081926] text-cyan-300 flex items-center justify-center border border-cyan-400/30 shadow-[0_0_18px_rgba(6,182,212,0.25)] shrink-0 cursor-pointer hover:scale-105 active:scale-95 transition-transform"
+            className="w-10 h-10 rounded-xl bg-[#1F4E79] text-white flex items-center justify-center shadow-xs shrink-0 cursor-pointer hover:bg-[#163A5C] active:scale-95 transition-all"
             title="Enquêtes Terrain - Accueil"
           >
-            <Database className="w-5 h-5 text-cyan-300 stroke-[2.2]" />
+            <Database className="w-5 h-5 text-white stroke-[2.2]" />
           </button>
 
           {!sidebarCollapsed && (
             <div className="min-w-0 flex-1 flex flex-col">
               <div className="flex items-center gap-1.5">
-                <h1 className="font-bold text-slate-100 text-sm tracking-tight truncate leading-tight">
+                <h1 className="font-bold text-[#0F172A] text-sm tracking-tight truncate leading-tight">
                   Enquêtes Terrain
                 </h1>
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-[#0C293C] text-cyan-300 border border-cyan-500/30 font-mono">
+                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-[#EAF2F8] text-[#1F4E79] border border-[#1F4E79]/20 font-mono">
                   MG
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 font-medium truncate leading-tight mt-0.5">
+              <p className="text-[11px] text-[#64748B] font-medium truncate leading-tight mt-0.5">
                 Collecte & Supabase Sync
               </p>
             </div>
@@ -224,14 +219,14 @@ export const Sidebar: React.FC = () => {
         </div>
 
         {/* =======================================================================
-            NAVIGATION ITEMS LIST (Tableau de bord, Enquêtes, Questionnaires, etc.)
-            - In expanded mode: items have left margin and extend flush to right edge.
-            - When active: background is vibrant oceanic cyan (#0284C7), left is rounded pill cap,
-              and right edge has top & bottom concave fillets filling the corners!
+            NAVIGATION ITEMS LIST
+            - Menu normal: #64748B
+            - Menu actif: #1F4E79
+            - Active background: #EAF2F8
            ======================================================================= */}
         <nav
           id="sidebar-nav"
-          className="flex-1 overflow-y-auto overflow-x-visible py-3 flex flex-col justify-start space-y-1.5"
+          className="flex-1 overflow-y-auto overflow-x-visible py-3 flex flex-col justify-start space-y-1"
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
           {sidebarItems.map((item) => {
@@ -241,8 +236,8 @@ export const Sidebar: React.FC = () => {
             return (
               <div
                 key={item.id}
-                className={`relative w-full transition-all ${
-                  sidebarCollapsed ? 'flex justify-center px-0' : 'pl-3 pr-0'
+                className={`relative w-full ${
+                  sidebarCollapsed ? 'flex justify-center px-2' : 'px-3'
                 }`}
               >
                 <button
@@ -259,88 +254,37 @@ export const Sidebar: React.FC = () => {
                     setHoveredItemId(null);
                     setHoveredRect(null);
                   }}
-                  className={`group relative flex items-center transition-all duration-200 cursor-pointer ${
+                  className={`group flex items-center transition-all duration-150 cursor-pointer ${
                     sidebarCollapsed
-                      ? 'w-full h-11 justify-center'
-                      : 'w-full h-12 justify-between pl-4 pr-4'
+                      ? 'w-11 h-11 justify-center rounded-xl'
+                      : 'w-full h-11 justify-between px-3.5 rounded-xl'
                   } ${
                     active
-                      ? 'bg-[#F8FAFC] text-[#08151F] z-10 shadow-[-3px_0_12px_rgba(0,0,0,0.18)]'
-                      : 'bg-transparent text-slate-300 hover:text-cyan-300 hover:bg-[#132F42]/60'
-                  } ${
-                    active && !sidebarCollapsed
-                      ? 'rounded-l-[24px] rounded-r-none'
-                      : ''
-                  } ${
-                    active && sidebarCollapsed
-                      ? 'rounded-l-full rounded-r-none'
-                      : !active && sidebarCollapsed
-                      ? 'rounded-full mx-1.5 w-[52px]'
-                      : !active && !sidebarCollapsed
-                      ? 'rounded-[20px] mr-3'
-                      : ''
+                      ? 'bg-[#EAF2F8] text-[#1F4E79] font-semibold'
+                      : 'bg-transparent text-[#64748B] hover:text-[#1F4E79] hover:bg-[#F6F8FB]'
                   }`}
                   aria-current={active ? 'page' : undefined}
                 >
-                  {/* =================================================================
-                      SIGNATURE INVERTED CURVED FILLETS (Only on active item)
-                      Matches container background color (#F8FAFC) to blend seamlessly
-                     ================================================================= */}
-                  {active && (
-                    <>
-                      {/* Top-Right Concave Fillet */}
-                      <svg
-                        width="20"
-                        height="20"
-                        viewBox="0 0 20 20"
-                        fill="none"
-                        className="absolute -top-[19px] right-0 w-5 h-5 pointer-events-none text-[#F8FAFC] z-20"
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="M 0 20 A 20 20 0 0 0 20 0 V 20 H 0 Z"
-                          fill="currentColor"
-                        />
-                      </svg>
-
-                      {/* Bottom-Right Concave Fillet */}
-                      <svg
-                        width="20"
-                        height="20"
-                        viewBox="0 0 20 20"
-                        fill="none"
-                        className="absolute -bottom-[19px] right-0 w-5 h-5 pointer-events-none text-[#F8FAFC] z-20"
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="M 0 0 A 20 20 0 0 1 20 20 V 0 H 0 Z"
-                          fill="currentColor"
-                        />
-                      </svg>
-                    </>
-                  )}
-
-                  {/* Icon & Label Container */}
+                  {/* Icon & Label */}
                   <div
                     className={`flex items-center min-w-0 ${
-                      sidebarCollapsed ? 'justify-center' : 'gap-3.5'
+                      sidebarCollapsed ? 'justify-center' : 'gap-3'
                     }`}
                   >
                     <Icon
-                      className={`w-5 h-5 shrink-0 transition-transform duration-200 group-hover:scale-105 ${
+                      className={`w-5 h-5 shrink-0 transition-transform duration-150 ${
                         active
-                          ? 'text-[#0284C7] stroke-[2.4]'
-                          : 'text-slate-400 group-hover:text-cyan-300 stroke-[1.9]'
+                          ? 'text-[#1F4E79] stroke-[2.3]'
+                          : 'text-[#64748B] group-hover:text-[#1F4E79] stroke-[1.8]'
                       }`}
                     />
 
-                    {/* Label Text */}
                     {!sidebarCollapsed && (
                       <span
                         className={`text-[13.5px] tracking-tight truncate leading-none ${
                           active
-                            ? 'text-[#08151F] font-bold'
-                            : 'text-slate-300 font-medium group-hover:text-cyan-200'
+                            ? 'text-[#1F4E79] font-bold'
+                            : 'text-[#64748B] font-medium group-hover:text-[#1F4E79]'
                         }`}
                       >
                         {item.label}
@@ -348,41 +292,19 @@ export const Sidebar: React.FC = () => {
                     )}
                   </div>
 
-                  {/* Badge Counter in expanded mode */}
+                  {/* Badge Counter */}
                   {!sidebarCollapsed && item.badge !== undefined && (
                     <span
                       className={`text-[11px] px-2 py-0.5 rounded-full font-mono font-bold shrink-0 transition-colors ${
                         active
-                          ? 'bg-[#0284C7]/15 text-[#0284C7]'
-                          : 'bg-[#123145] text-cyan-300 border border-cyan-500/20 group-hover:bg-[#183E58]'
+                          ? 'bg-[#1F4E79] text-white'
+                          : 'bg-slate-100 text-[#64748B] border border-slate-200 group-hover:bg-[#EAF2F8] group-hover:text-[#1F4E79]'
                       }`}
                     >
                       {item.badge}
                     </span>
                   )}
                 </button>
-
-                {/* ===============================================================
-                    SPEECH BUBBLE CALLOUT FOR ACTIVE ITEM IN COLLAPSED RAIL
-                   =============================================================== */}
-                {active && sidebarCollapsed && (
-                  <div
-                    className="absolute left-[calc(100%+10px)] top-1/2 -translate-y-1/2 hidden lg:flex items-center pointer-events-none z-50 animate-in fade-in zoom-in-95 duration-150"
-                  >
-                    <div
-                      className="w-0 h-0 border-y-[5px] border-y-transparent border-r-[6px] border-r-[#F8FAFC] drop-shadow-[0_2px_4px_rgba(0,0,0,0.15)]"
-                      aria-hidden="true"
-                    />
-                    <div className="bg-[#F8FAFC] text-[#08151F] font-bold text-xs px-3.5 py-1.5 rounded-xl shadow-[0_8px_25px_-4px_rgba(0,0,0,0.25)] border border-slate-200/80 whitespace-nowrap flex items-center gap-1.5">
-                      <span className="text-[#08151F]">{item.label}</span>
-                      {item.badge !== undefined && (
-                        <span className="px-1.5 py-0.2 text-[10px] font-mono font-bold rounded-full bg-[#0284C7]/15 text-[#0284C7]">
-                          {item.badge}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                )}
               </div>
             );
           })}
@@ -390,19 +312,18 @@ export const Sidebar: React.FC = () => {
 
         {/* =======================================================================
             FOOTER: PARAMÈTRES, DÉCONNEXION & TOGGLE BUTTON
-            - Background color matching container (#08151F)
            ======================================================================= */}
         <div
-          className={`shrink-0 border-t border-[#16384C]/80 bg-[#08151F]/90 transition-all duration-300 ${
+          className={`shrink-0 border-t border-[#E2E8F0] bg-white transition-all duration-300 ${
             sidebarCollapsed
-              ? 'flex flex-col items-center gap-2 py-3.5 px-2'
+              ? 'flex flex-col items-center gap-2 py-3 px-2'
               : 'flex items-center justify-between px-3.5 py-3'
           }`}
         >
           {/* Action icon buttons: Paramètres & Se déconnecter */}
           <div
             className={`flex items-center ${
-              sidebarCollapsed ? 'flex-col gap-2' : 'gap-1.5'
+              sidebarCollapsed ? 'flex-col gap-2' : 'gap-1'
             }`}
           >
             {/* Paramètres Button */}
@@ -425,15 +346,15 @@ export const Sidebar: React.FC = () => {
                 setHoveredItemId(null);
                 setHoveredRect(null);
               }}
-              className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-200 cursor-pointer ${
+              className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all duration-150 cursor-pointer ${
                 activeTab === 'parametres'
-                  ? 'bg-[#F8FAFC] text-[#08151F] shadow-md shadow-black/20'
-                  : 'text-slate-400 hover:text-cyan-300 hover:bg-[#132F42]/70 active:scale-95'
+                  ? 'bg-[#EAF2F8] text-[#1F4E79] font-bold'
+                  : 'text-[#64748B] hover:text-[#1F4E79] hover:bg-[#F6F8FB] active:scale-95'
               }`}
               title="Paramètres"
               aria-label="Paramètres"
             >
-              <Settings className={`w-5 h-5 ${activeTab === 'parametres' ? 'stroke-[2.2]' : 'stroke-[1.8]'}`} />
+              <Settings className={`w-4.5 h-4.5 ${activeTab === 'parametres' ? 'stroke-[2.2]' : 'stroke-[1.8]'}`} />
             </button>
 
             {/* Déconnexion Button */}
@@ -451,15 +372,15 @@ export const Sidebar: React.FC = () => {
                 setHoveredItemId(null);
                 setHoveredRect(null);
               }}
-              className="w-10 h-10 rounded-xl flex items-center justify-center text-slate-400 hover:text-rose-400 hover:bg-rose-950/40 active:scale-95 transition-all duration-200 cursor-pointer"
+              className="w-9 h-9 rounded-xl flex items-center justify-center text-[#64748B] hover:text-[#DC2626] hover:bg-rose-50 active:scale-95 transition-all duration-150 cursor-pointer"
               title="Se déconnecter"
               aria-label="Se déconnecter"
             >
-              <LogOut className="w-5 h-5 stroke-[1.8]" />
+              <LogOut className="w-4.5 h-4.5 stroke-[1.8]" />
             </button>
           </div>
 
-          {/* Bottom toggle button - background color matching container (#08151F / container) */}
+          {/* Toggle button */}
           <button
             id="sidebar-toggle-button"
             type="button"
@@ -470,7 +391,7 @@ export const Sidebar: React.FC = () => {
                 toggleSidebarCollapsed();
               }
             }}
-            className="w-10 h-10 rounded-xl bg-[#08151F] hover:bg-[#132F42] border border-[#16384C] hover:border-cyan-400/50 text-cyan-300 hover:text-white shadow-sm flex items-center justify-center cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95 group focus:outline-hidden focus:ring-2 focus:ring-cyan-400/40 shrink-0"
+            className="w-9 h-9 rounded-xl bg-[#F6F8FB] hover:bg-[#EAF2F8] border border-[#E2E8F0] text-[#64748B] hover:text-[#1F4E79] shadow-2xs flex items-center justify-center cursor-pointer transition-all duration-150 hover:scale-105 active:scale-95 focus:outline-hidden focus:ring-2 focus:ring-[#1F4E79]/20 shrink-0"
             aria-label={
               sidebarCollapsed
                 ? 'Déplier le menu (⌘B)'
@@ -492,7 +413,7 @@ export const Sidebar: React.FC = () => {
                   transition={{ duration: 0.16 }}
                   className="flex items-center justify-center"
                 >
-                  <Equal className="w-5 h-5 stroke-[2.8]" />
+                  <Equal className="w-4.5 h-4.5 stroke-[2.4]" />
                 </motion.div>
               ) : (
                 <motion.div
@@ -503,7 +424,7 @@ export const Sidebar: React.FC = () => {
                   transition={{ duration: 0.16 }}
                   className="flex items-center justify-center"
                 >
-                  <X className="w-5 h-5 stroke-[2.5]" />
+                  <X className="w-4.5 h-4.5 stroke-[2.2]" />
                 </motion.div>
               )}
             </AnimatePresence>
@@ -511,9 +432,7 @@ export const Sidebar: React.FC = () => {
         </div>
       </aside>
 
-      {/* =========================================================================
-          DYNAMIC HOVER TOOLTIP FOR INACTIVE ITEMS IN COLLAPSED RAIL MODE
-         ========================================================================= */}
+      {/* Floating Hover Tooltip for Inactive Items in Collapsed Rail Mode */}
       <AnimatePresence>
         {sidebarCollapsed && hoveredItemId && hoveredRect && (
           <motion.div
@@ -532,11 +451,11 @@ export const Sidebar: React.FC = () => {
             className="pointer-events-none hidden lg:flex items-center"
           >
             <div
-              className="w-0 h-0 border-y-[5px] border-y-transparent border-r-[6px] border-r-white drop-shadow-[0_2px_4px_rgba(15,23,42,0.08)]"
+              className="w-0 h-0 border-y-[5px] border-y-transparent border-r-[6px] border-r-white drop-shadow-sm"
               aria-hidden="true"
             />
-            <div className="bg-white text-slate-800 font-bold text-xs px-3.5 py-1.5 rounded-xl shadow-[0_8px_25px_-4px_rgba(15,23,42,0.12)] border border-slate-200/80 whitespace-nowrap flex items-center gap-2">
-              <span className="text-slate-800">
+            <div className="bg-white text-[#0F172A] font-semibold text-xs px-3.5 py-1.5 rounded-xl shadow-lg border border-[#E2E8F0] whitespace-nowrap flex items-center gap-2">
+              <span>
                 {hoveredItemId === 'parametres'
                   ? 'Paramètres'
                   : hoveredItemId === 'logout'
@@ -546,7 +465,7 @@ export const Sidebar: React.FC = () => {
               {hoveredItemId !== 'parametres' &&
                 hoveredItemId !== 'logout' &&
                 sidebarItems.find((i) => i.id === hoveredItemId)?.badge !== undefined && (
-                  <span className="px-1.5 py-0.5 text-[10px] font-mono font-bold rounded-full bg-purple-100 text-[#4F2EBD]">
+                  <span className="px-1.5 py-0.5 text-[10px] font-mono font-bold rounded-full bg-[#EAF2F8] text-[#1F4E79]">
                     {sidebarItems.find((i) => i.id === hoveredItemId)?.badge}
                   </span>
                 )}

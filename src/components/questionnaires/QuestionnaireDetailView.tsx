@@ -439,8 +439,8 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
   const renderTypeBadge = (type: string) => {
     if (type === 'PHOTO' || type === 'Photo') {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-purple-50 text-purple-700 border border-purple-200 rounded-md font-semibold text-[11px]">
-          <Camera className="w-3 h-3 text-purple-600" />
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-[#EAF2F8] text-[#1F4E79] border border-[#1F4E79]/20 rounded-md font-semibold text-[11px]">
+          <Camera className="w-3 h-3 text-[#1F4E79]" />
           <span>📸 Photo / Image</span>
         </span>
       );
@@ -596,9 +596,9 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
                 <button
                   type="button"
                   onClick={handleQuickAddPhoto}
-                  className="px-3 py-1.5 bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 rounded-xl font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
+                  className="px-3 py-1.5 bg-[#EAF2F8] text-[#1F4E79] border border-[#1F4E79]/20 hover:bg-[#EAF2F8]/80 rounded-xl font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
                 >
-                  <Camera className="w-3.5 h-3.5 text-purple-600" />
+                  <Camera className="w-3.5 h-3.5 text-[#1F4E79]" />
                   <span>📸 Ajouter Photo (Maka sary)</span>
                 </button>
                 <button
@@ -689,7 +689,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
                         variants={questionSlideItem}
                         className={`p-4 bg-white border rounded-xl hover:shadow-xs transition-all group relative ${
                           isPhoto
-                            ? 'border-purple-200 hover:border-purple-300 bg-purple-50/20'
+                            ? 'border-[#1F4E79]/20 hover:border-[#1F4E79]/40 bg-[#EAF2F8]/30'
                             : isAudio
                             ? 'border-rose-200 hover:border-rose-300 bg-rose-50/20'
                             : 'border-slate-200 hover:border-slate-300'
@@ -726,7 +726,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
                               </span>
 
                               {isPhoto && (
-                                <span className="text-[11px] text-purple-800 font-medium">
+                                <span className="text-[11px] text-[#1F4E79] font-medium">
                                   • Prise de photo terrain (Caméra/Galerie, optimisé SQLite)
                                 </span>
                               )}
@@ -985,7 +985,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
                         />
 
                         {answer ? (
-                          <div className="relative rounded-xl overflow-hidden border border-purple-400/50 bg-black">
+                          <div className="relative rounded-xl overflow-hidden border border-[#E2E8F0] bg-black">
                             <img
                               src={answer}
                               alt="Photo capturée"
@@ -995,7 +995,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
                               <button
                                 type="button"
                                 onClick={() => filePickerRefs.current[q.id_question]?.click()}
-                                className="p-1 bg-slate-900/80 text-purple-300 hover:text-white rounded-md text-[10px]"
+                                className="p-1 bg-slate-900/80 text-white/80 hover:text-white rounded-md text-[10px]"
                                 title="Reprendre la photo"
                               >
                                 <RefreshCw className="w-3.5 h-3.5" />
@@ -1015,7 +1015,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             </div>
-                            <div className="absolute bottom-1.5 left-1.5 px-2 py-0.5 bg-black/80 rounded text-[9px] text-emerald-400 font-mono">
+                            <div className="absolute bottom-1.5 left-1.5 px-2 py-0.5 bg-black/80 rounded text-[9px] text-[#14B8A6] font-mono">
                               ✓ Sary voarakitra • GPS Horodaté
                             </div>
                           </div>
@@ -1023,7 +1023,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
                           <button
                             type="button"
                             onClick={() => filePickerRefs.current[q.id_question]?.click()}
-                            className="w-full py-2.5 px-3 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
+                            className="w-full py-2.5 px-3 bg-[#1F4E79] hover:bg-[#163A5C] text-white rounded-xl font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
                           >
                             <Camera className="w-4 h-4" />
                             <span>📷 Maka sary / Prendre photo</span>

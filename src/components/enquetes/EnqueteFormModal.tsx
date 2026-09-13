@@ -323,7 +323,7 @@ export const EnqueteFormModal: React.FC = () => {
                       </label>
                       <span className={`text-[10px] font-mono px-2 py-0.5 rounded font-semibold flex items-center gap-1 ${
                         q.type === 'PHOTO' || q.type === 'Photo'
-                          ? 'bg-purple-100 text-purple-700'
+                          ? 'bg-[#EAF2F8] text-[#1F4E79]'
                           : q.type === 'AUDIO' || q.type === 'Audio'
                           ? 'bg-rose-100 text-rose-700'
                           : 'bg-slate-100 text-slate-600'
@@ -437,18 +437,18 @@ export const EnqueteFormModal: React.FC = () => {
           </div>
 
           {/* Action Buttons */}
-          <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-3">
+          <div className="pt-4 border-t border-[#E2E8F0] flex items-center justify-end gap-3">
             <button
               type="button"
               onClick={() => setIsFormOpen(false)}
-              className="px-4 py-2 border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-lg font-medium cursor-pointer"
+              className="px-4 py-2 border border-[#E2E8F0] hover:bg-[#F6F8FB] text-[#64748B] rounded-xl font-medium cursor-pointer transition-colors"
             >
               Annuler
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg font-medium flex items-center gap-2 shadow-xs cursor-pointer disabled:opacity-50"
+              className="px-5 py-2 bg-[#1F4E79] hover:bg-[#163A5C] text-white rounded-xl font-medium flex items-center gap-2 shadow-xs cursor-pointer transition-all active:scale-95 disabled:opacity-50"
             >
               <Save className="w-4 h-4" />
               <span>{isSubmitting ? 'Enregistrement Supabase...' : 'Enregistrer dans la BD'}</span>

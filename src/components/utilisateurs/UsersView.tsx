@@ -189,9 +189,9 @@ export const UsersView: React.FC = () => {
         </div>
         <button
           onClick={openAddModal}
-          className="px-4 py-2 bg-gradient-to-r from-[#4F2EBD] to-[#3B1F99] hover:from-[#4323A5] hover:to-[#341883] text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-[0_4px_14px_rgba(79,46,189,0.25)] hover:shadow-[0_6px_20px_rgba(79,46,189,0.35)] transition-all cursor-pointer active:scale-95"
+          className="px-4 py-2 bg-[#1F4E79] hover:bg-[#163A5C] text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-xs transition-all cursor-pointer active:scale-95"
         >
-          <UserPlus className="w-4 h-4 text-purple-200" />
+          <UserPlus className="w-4 h-4 text-white" />
           <span>Ajouter un utilisateur</span>
         </button>
       </div>
@@ -203,37 +203,37 @@ export const UsersView: React.FC = () => {
         animate="show"
         className="grid grid-cols-1 sm:grid-cols-3 gap-4"
       >
-        <motion.div variants={staggeredCardItem} className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_4px_20px_-4px_rgba(40,16,110,0.05)] flex items-center gap-4 hover:border-purple-200 transition-colors">
-          <div className="w-11 h-11 rounded-xl bg-[#4F2EBD] text-white flex items-center justify-center shadow-[0_4px_12px_rgba(79,46,189,0.3)] shrink-0">
+        <motion.div variants={staggeredCardItem} className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-xs flex items-center gap-4 hover:border-[#1F4E79]/30 transition-colors">
+          <div className="w-11 h-11 rounded-xl bg-[#1F4E79] text-white flex items-center justify-center shadow-xs shrink-0">
             <Users className="w-5 h-5" />
           </div>
           <div>
-            <span className="text-[11px] font-mono uppercase tracking-wider text-slate-500 font-semibold">Enquêteurs terrain</span>
-            <p className="text-2xl sm:text-3xl font-bold text-slate-900 mt-0.5 tracking-tight">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-[#64748B] font-semibold">Enquêteurs terrain</span>
+            <p className="text-2xl sm:text-3xl font-bold text-[#1F4E79] mt-0.5 tracking-tight">
               <AnimatedCounter value={enqueteursCount} />
             </p>
           </div>
         </motion.div>
 
-        <motion.div variants={staggeredCardItem} className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_4px_20px_-4px_rgba(40,16,110,0.05)] flex items-center gap-4 hover:border-purple-200 transition-colors">
-          <div className="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-[0_4px_12px_rgba(5,150,105,0.3)] shrink-0">
+        <motion.div variants={staggeredCardItem} className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-xs flex items-center gap-4 hover:border-emerald-200 transition-colors">
+          <div className="w-11 h-11 rounded-xl bg-[#16A34A] text-white flex items-center justify-center shadow-xs shrink-0">
             <UserCheck className="w-5 h-5" />
           </div>
           <div>
-            <span className="text-[11px] font-mono uppercase tracking-wider text-emerald-700 font-semibold">Comptes actifs</span>
-            <p className="text-2xl sm:text-3xl font-bold text-emerald-900 mt-0.5 tracking-tight">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-[#16A34A] font-semibold">Comptes actifs</span>
+            <p className="text-2xl sm:text-3xl font-bold text-[#1F4E79] mt-0.5 tracking-tight">
               <AnimatedCounter value={activeCount} />
             </p>
           </div>
         </motion.div>
 
-        <motion.div variants={staggeredCardItem} className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_4px_20px_-4px_rgba(40,16,110,0.05)] flex items-center gap-4 hover:border-purple-200 transition-colors">
-          <div className="w-11 h-11 rounded-xl bg-[#241355] text-purple-200 flex items-center justify-center shadow-[0_4px_12px_rgba(36,19,85,0.3)] shrink-0">
+        <motion.div variants={staggeredCardItem} className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-xs flex items-center gap-4 hover:border-[#163A5C]/30 transition-colors">
+          <div className="w-11 h-11 rounded-xl bg-[#163A5C] text-white flex items-center justify-center shadow-xs shrink-0">
             <Shield className="w-5 h-5" />
           </div>
           <div>
-            <span className="text-[11px] font-mono uppercase tracking-wider text-slate-500 font-semibold">Administrateurs</span>
-            <p className="text-2xl sm:text-3xl font-bold text-slate-900 mt-0.5 tracking-tight">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-[#64748B] font-semibold">Administrateurs</span>
+            <p className="text-2xl sm:text-3xl font-bold text-[#1F4E79] mt-0.5 tracking-tight">
               <AnimatedCounter value={adminsCount} />
             </p>
           </div>
@@ -245,7 +245,7 @@ export const UsersView: React.FC = () => {
         <div className="overflow-x-auto min-h-[360px] pb-16">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr className="border-b-2 border-purple-100 bg-slate-50/70 text-slate-600 text-[11px] uppercase tracking-wider font-bold">
+              <tr className="border-b border-[#E2E8F0] bg-[#F6F8FB] text-[#64748B] text-[11px] uppercase tracking-wider font-bold">
                 <th className="py-3 px-4">Utilisateur</th>
                 <th className="py-3 px-4">Email</th>
                 <th className="py-3 px-4">Téléphone</th>
@@ -259,42 +259,42 @@ export const UsersView: React.FC = () => {
               variants={staggeredContainer}
               initial="hidden"
               animate="show"
-              className="divide-y divide-slate-100 text-slate-800"
+              className="divide-y divide-[#E2E8F0] text-[#0F172A]"
             >
               {paginatedUsers.map(item => (
                 <motion.tr
                   key={item.id}
                   variants={staggeredRowItem}
-                  className="hover:bg-purple-50/40 transition-all duration-150 group"
+                  className="hover:bg-[#F6F8FB] transition-all duration-150 group"
                 >
                   <td className="py-3.5 px-6">
                     <div className="flex items-center gap-3">
                       <div
                         className="w-8 h-8 rounded-lg text-white font-mono font-bold text-xs flex items-center justify-center shadow-xs shrink-0"
-                        style={{ backgroundColor: item.avatar_color || '#4F2EBD' }}
+                        style={{ backgroundColor: item.avatar_color || '#1F4E79' }}
                       >
                         {item.prenom[0]}
                         {item.nom[0]}
                       </div>
                       <div>
-                        <span className="font-semibold text-slate-900 group-hover:text-[#4F2EBD] transition-colors block text-xs sm:text-sm">
+                        <span className="font-semibold text-[#0F172A] group-hover:text-[#1F4E79] transition-colors block text-xs sm:text-sm">
                           {item.nom} {item.prenom}
                         </span>
-                        <span className="text-[11px] text-slate-400 font-mono">{item.id}</span>
+                        <span className="text-[11px] text-[#64748B] font-mono">{item.id}</span>
                       </div>
                     </div>
                   </td>
 
-                  <td className="py-3.5 px-4 text-xs text-slate-700 font-mono">
+                  <td className="py-3.5 px-4 text-xs text-[#0F172A] font-mono">
                     <span className="flex items-center gap-1.5">
-                      <Mail className="w-3.5 h-3.5 text-slate-400" />
+                      <Mail className="w-3.5 h-3.5 text-[#64748B]" />
                       {item.email}
                     </span>
                   </td>
 
-                  <td className="py-3.5 px-4 text-xs font-mono text-slate-600">
+                  <td className="py-3.5 px-4 text-xs font-mono text-[#64748B]">
                     <span className="flex items-center gap-1.5">
-                      <Phone className="w-3.5 h-3.5 text-slate-400" />
+                      <Phone className="w-3.5 h-3.5 text-[#64748B]" />
                       {item.telephone}
                     </span>
                   </td>
@@ -303,8 +303,8 @@ export const UsersView: React.FC = () => {
                     <span
                       className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold border ${
                         item.role === 'ADMIN'
-                          ? 'bg-purple-100 text-[#4F2EBD] border-purple-200'
-                          : 'bg-slate-100 text-slate-700 border-slate-200'
+                          ? 'bg-[#EAF2F8] text-[#1F4E79] border-[#1F4E79]/20'
+                          : 'bg-slate-100 text-[#64748B] border-[#E2E8F0]'
                       }`}
                     >
                       {item.role === 'ADMIN' ? 'Admin' : 'Enquêteur'}
@@ -542,28 +542,28 @@ export const UsersView: React.FC = () => {
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-stone-200 flex items-center justify-end gap-2">
+              <div className="pt-4 border-t border-[#E2E8F0] flex items-center justify-end gap-2">
                 <button
                   type="button"
                   disabled={isSubmitting}
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 border border-stone-300 text-stone-800 hover:bg-stone-100 rounded-lg font-medium transition-colors cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2 border border-[#E2E8F0] text-[#64748B] hover:bg-[#F6F8FB] rounded-lg font-medium transition-colors cursor-pointer disabled:opacity-50"
                 >
                   Annuler
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-5 py-2 bg-stone-900 hover:bg-stone-800 text-stone-50 rounded-lg font-medium flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2 bg-[#1F4E79] hover:bg-[#163A5C] text-white rounded-lg font-medium flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {isSubmitting ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin text-emerald-400" />
+                      <Loader2 className="w-4 h-4 animate-spin text-white" />
                       <span>Enregistrement...</span>
                     </>
                   ) : (
                     <>
-                      <Save className="w-4 h-4 text-stone-300" />
+                      <Save className="w-4 h-4 text-white" />
                       <span>Enregistrer</span>
                     </>
                   )}

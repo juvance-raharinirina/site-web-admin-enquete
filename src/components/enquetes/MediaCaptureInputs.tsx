@@ -142,7 +142,7 @@ export const PhotoCaptureField: React.FC<PhotoCaptureFieldProps> = ({
                 type="button"
                 onClick={() => cameraInputRef.current?.click()}
                 disabled={disabled || isProcessing}
-                className="p-1.5 text-purple-600 hover:text-purple-800 hover:bg-purple-50 rounded-lg transition-colors cursor-pointer"
+                className="p-1.5 text-[#1F4E79] hover:text-[#163A5C] hover:bg-[#EAF2F8] rounded-lg transition-colors cursor-pointer"
                 title="Hanova sary (Changer)"
               >
                 <RefreshCw className="w-4 h-4" />
@@ -190,13 +190,13 @@ export const PhotoCaptureField: React.FC<PhotoCaptureFieldProps> = ({
           onDrop={handleDrop}
           className={`border-2 border-dashed rounded-xl p-4 transition-all text-center ${
             isDragging
-              ? 'border-purple-500 bg-purple-50/50'
-              : 'border-slate-300 bg-slate-50/50 hover:bg-slate-50 hover:border-slate-400'
+              ? 'border-[#1F4E79] bg-[#EAF2F8]/50'
+              : 'border-[#E2E8F0] bg-[#F6F8FB] hover:border-[#1F4E79]/40'
           }`}
         >
           {isProcessing ? (
-            <div className="py-6 flex flex-col items-center justify-center gap-2 text-purple-700">
-              <Loader2 className="w-7 h-7 animate-spin text-purple-600" />
+            <div className="py-6 flex flex-col items-center justify-center gap-2 text-[#1F4E79]">
+              <Loader2 className="w-7 h-7 animate-spin text-[#1F4E79]" />
               <span className="text-xs font-semibold">
                 Fampidirana ny sary ao amin'ny Supabase...
               </span>
@@ -212,7 +212,7 @@ export const PhotoCaptureField: React.FC<PhotoCaptureFieldProps> = ({
                   type="button"
                   onClick={() => cameraInputRef.current?.click()}
                   disabled={disabled}
-                  className="px-3.5 py-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-xs cursor-pointer transition-all active:scale-95 disabled:opacity-50"
+                  className="px-3.5 py-2.5 bg-[#1F4E79] hover:bg-[#163A5C] text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-xs cursor-pointer transition-all active:scale-95 disabled:opacity-50"
                 >
                   <Camera className="w-4 h-4" />
                   <span>📸 Maka sary (Caméra)</span>
@@ -223,14 +223,14 @@ export const PhotoCaptureField: React.FC<PhotoCaptureFieldProps> = ({
                   type="button"
                   onClick={() => galleryInputRef.current?.click()}
                   disabled={disabled}
-                  className="px-3.5 py-2.5 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-bold flex items-center gap-2 shadow-2xs cursor-pointer transition-all active:scale-95 disabled:opacity-50"
+                  className="px-3.5 py-2.5 bg-white border border-[#E2E8F0] hover:bg-[#F6F8FB] text-[#0F172A] rounded-xl text-xs font-bold flex items-center gap-2 shadow-xs cursor-pointer transition-all active:scale-95 disabled:opacity-50"
                 >
-                  <ImageIcon className="w-4 h-4 text-purple-600" />
+                  <ImageIcon className="w-4 h-4 text-[#1F4E79]" />
                   <span>🖼️ Misafidiana sary (Galerie)</span>
                 </button>
               </div>
 
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-[#64748B]">
                 Na tariho mivantana eto ny sary (Glisser-déposer) • JPG, PNG, WEBP
               </p>
             </div>
@@ -257,7 +257,7 @@ export const PhotoCaptureField: React.FC<PhotoCaptureFieldProps> = ({
           >
             <div className="flex items-center justify-between p-3 text-white border-b border-slate-800">
               <span className="text-xs font-bold flex items-center gap-2">
-                <Camera className="w-4 h-4 text-purple-400" />
+                <Camera className="w-4 h-4 text-[#14B8A6]" />
                 <span>{label}</span>
               </span>
               <button

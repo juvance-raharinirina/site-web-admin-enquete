@@ -60,11 +60,11 @@ export const AnimatedTablePagination: React.FC<AnimatedTablePaginationProps> = (
         >
           <div className="pt-3 pb-2 px-1 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs border-t border-slate-200/80">
             {/* Left: Summary text */}
-            <div className="text-slate-500 flex items-center gap-2">
+            <div className="text-[#64748B] flex items-center gap-2">
               <span>
-                Affichage de <span className="font-semibold text-slate-800 font-mono">{startItem}</span> à{' '}
-                <span className="font-semibold text-slate-800 font-mono">{endItem}</span> sur{' '}
-                <span className="font-bold text-[#4F2EBD] font-mono">{totalItems}</span> {label}
+                Affichage de <span className="font-semibold text-[#0F172A] font-mono">{startItem}</span> à{' '}
+                <span className="font-semibold text-[#0F172A] font-mono">{endItem}</span> sur{' '}
+                <span className="font-bold text-[#1F4E79] font-mono">{totalItems}</span> {label}
               </span>
             </div>
 
@@ -75,7 +75,7 @@ export const AnimatedTablePagination: React.FC<AnimatedTablePaginationProps> = (
                 type="button"
                 onClick={() => onPageChange(Math.max(1, currentPage - 1))}
                 disabled={currentPage <= 1}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 text-slate-700 hover:border-purple-200 hover:bg-purple-50/70 hover:text-[#4F2EBD] active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-200 ease-out cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#E2E8F0] text-[#64748B] hover:border-[#1F4E79]/30 hover:bg-[#EAF2F8] hover:text-[#1F4E79] active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-150 ease-out cursor-pointer"
                 title="Page précédente"
                 aria-label="Page précédente"
               >
@@ -90,7 +90,7 @@ export const AnimatedTablePagination: React.FC<AnimatedTablePaginationProps> = (
                     return (
                       <span
                         key={`ellipsis-${idx}`}
-                        className="w-7 h-7 flex items-center justify-center text-slate-400 font-mono text-xs select-none"
+                        className="w-7 h-7 flex items-center justify-center text-[#64748B] font-mono text-xs select-none"
                       >
                         …
                       </span>
@@ -103,10 +103,10 @@ export const AnimatedTablePagination: React.FC<AnimatedTablePaginationProps> = (
                       key={page}
                       type="button"
                       onClick={() => onPageChange(page)}
-                      className={`w-7 h-7 rounded-xl font-mono text-xs font-semibold transition-all duration-200 ease-out cursor-pointer active:scale-95 ${
+                      className={`w-7 h-7 rounded-xl font-mono text-xs font-semibold transition-all duration-150 ease-out cursor-pointer active:scale-95 ${
                         isActive
-                          ? 'bg-[#4F2EBD] text-white shadow-[0_2px_8px_rgba(79,46,189,0.3)] scale-105'
-                          : 'text-slate-600 hover:bg-purple-50 hover:text-[#4F2EBD] hover:scale-105'
+                          ? 'bg-[#1F4E79] text-white shadow-xs scale-105'
+                          : 'text-[#64748B] hover:bg-[#EAF2F8] hover:text-[#1F4E79] hover:scale-105'
                       }`}
                       aria-current={isActive ? 'page' : undefined}
                     >
@@ -121,7 +121,7 @@ export const AnimatedTablePagination: React.FC<AnimatedTablePaginationProps> = (
                 type="button"
                 onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
                 disabled={currentPage >= totalPages}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 text-slate-700 hover:border-purple-200 hover:bg-purple-50/70 hover:text-[#4F2EBD] active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-200 ease-out cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#E2E8F0] text-[#64748B] hover:border-[#1F4E79]/30 hover:bg-[#EAF2F8] hover:text-[#1F4E79] active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-150 ease-out cursor-pointer"
                 title="Page suivante"
                 aria-label="Page suivante"
               >
@@ -131,15 +131,15 @@ export const AnimatedTablePagination: React.FC<AnimatedTablePaginationProps> = (
 
               {/* Optional items per page dropdown */}
               {onItemsPerPageChange && (
-                <div className="hidden md:flex items-center gap-1.5 ml-2 pl-2 border-l border-slate-200">
-                  <span className="text-[11px] text-slate-500">Lignes:</span>
+                <div className="hidden md:flex items-center gap-1.5 ml-2 pl-2 border-l border-[#E2E8F0]">
+                  <span className="text-[11px] text-[#64748B]">Lignes:</span>
                   <select
                     value={itemsPerPage}
                     onChange={(e) => {
                       onItemsPerPageChange(Number(e.target.value));
                       onPageChange(1);
                     }}
-                    className="px-2 py-1 bg-white border border-slate-200 focus:border-[#4F2EBD] focus:ring-1 focus:ring-[#4F2EBD]/30 rounded-lg text-slate-800 font-mono text-[11px] cursor-pointer focus:outline-hidden"
+                    className="px-2 py-1 bg-white border border-[#E2E8F0] focus:border-[#1F4E79] focus:ring-1 focus:ring-[#1F4E79]/30 rounded-lg text-[#0F172A] font-mono text-[11px] cursor-pointer focus:outline-hidden"
                   >
                     {itemsPerPageOptions.map((opt) => (
                       <option key={opt} value={opt}>

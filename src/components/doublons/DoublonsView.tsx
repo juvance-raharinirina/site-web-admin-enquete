@@ -476,17 +476,17 @@ export const DoublonsView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setArbitratingGroup(group)}
-                        className="px-3.5 py-1.5 bg-gradient-to-r from-[#4F2EBD] to-[#3B1F99] hover:from-[#4323A5] hover:to-[#341883] text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-[0_4px_12px_rgba(79,46,189,0.25)] hover:shadow-[0_6px_16px_rgba(79,46,189,0.35)] transition-all cursor-pointer active:scale-95"
+                        className="px-3.5 py-1.5 bg-[#1F4E79] hover:bg-[#163A5C] text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer active:scale-95"
                         title="Ouvrir la vue comparative et choisir les données à conserver"
                       >
-                        <GitMerge className="w-3.5 h-3.5 text-purple-200" />
+                        <GitMerge className="w-3.5 h-3.5 text-white" />
                         <span>Comparer & Arbitrer</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => ignoreDuplicateGroup(group.id)}
-                        className="px-2.5 py-1.5 text-xs text-slate-500 hover:text-[#4F2EBD] hover:bg-purple-50/70 rounded-xl transition-colors cursor-pointer"
+                        className="px-2.5 py-1.5 text-xs text-[#64748B] hover:text-[#1F4E79] hover:bg-[#EAF2F8] rounded-xl transition-colors cursor-pointer"
                         title="Considérer ces fiches comme distinctes et légitimes"
                       >
                         Ignorer
@@ -498,7 +498,7 @@ export const DoublonsView: React.FC = () => {
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs border-collapse">
                       <thead>
-                        <tr className="border-b-2 border-purple-100 bg-slate-50/70 text-slate-600 uppercase tracking-wider text-[10px] font-bold">
+                        <tr className="border-b border-[#E2E8F0] bg-[#F6F8FB] text-[#64748B] uppercase tracking-wider text-[10px] font-bold">
                           <th className="py-2.5 px-3 w-28">Rôle</th>
                           <th className="py-2.5 px-3">Code Unique</th>
                           <th className="py-2.5 px-3">Répondant</th>
@@ -513,7 +513,7 @@ export const DoublonsView: React.FC = () => {
                         variants={staggeredContainer}
                         initial="hidden"
                         animate="show"
-                        className="divide-y divide-slate-100 font-sans text-slate-800"
+                        className="divide-y divide-[#E2E8F0] font-sans text-[#0F172A]"
                       >
                         {group.enquetes.map((enq, idx) => {
                           const isPrimary = idx === 0;
@@ -525,59 +525,59 @@ export const DoublonsView: React.FC = () => {
                             <motion.tr
                               key={enq.id_enquete || enq.code_unique || idx}
                               variants={staggeredRowItem}
-                              className={`hover:bg-purple-50/40 transition-all duration-150 cursor-pointer group ${
-                                isPrimary ? 'bg-purple-50/20' : ''
+                              className={`hover:bg-[#F6F8FB] transition-all duration-150 cursor-pointer group ${
+                                isPrimary ? 'bg-[#EAF2F8]/40' : ''
                               }`}
                             >
                               {/* Role Badge */}
                               <td className="py-2.5 px-3">
                                 {isPrimary ? (
-                                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-50 text-[#16A34A] border border-emerald-200">
                                     <CheckCircle2 className="w-3 h-3" /> Fiche Principale
                                   </span>
                                 ) : (
-                                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-rose-50 text-[#DC2626] border border-rose-200">
                                     <AlertCircle className="w-3 h-3" /> Doublon #{idx}
                                   </span>
                                 )}
                               </td>
 
                               {/* Code unique */}
-                              <td className="py-2.5 px-3 font-mono font-bold text-slate-900 group-hover:text-[#4F2EBD] transition-colors">
+                              <td className="py-2.5 px-3 font-mono font-bold text-[#0F172A] group-hover:text-[#1F4E79] transition-colors">
                                 {enq.code_unique || enq.id}
                               </td>
 
                               {/* Nom & Prenom */}
-                              <td className="py-2.5 px-3 font-semibold text-slate-900">
+                              <td className="py-2.5 px-3 font-semibold text-[#0F172A]">
                                 {formatRespondentName(enq.nom, enq.prenom)}
                               </td>
 
                               {/* Téléphone */}
-                              <td className="py-2.5 px-3 font-mono text-slate-600">
+                              <td className="py-2.5 px-3 font-mono text-[#64748B]">
                                 {enq.telephone || '—'}
                               </td>
 
                               {/* Questionnaire & Region */}
                               <td className="py-2.5 px-3">
-                                <div className="font-medium text-slate-800 truncate max-w-[200px]">
+                                <div className="font-medium text-[#0F172A] truncate max-w-[200px]">
                                   {enq.questionnaire_titre || enq.questionnaires?.titre || 'Enquête'}
                                 </div>
-                                <div className="text-[11px] text-slate-400">
+                                <div className="text-[11px] text-[#64748B]">
                                   {enq.region ? `Région ${enq.region}` : 'Région non précisée'}
                                 </div>
                               </td>
 
                               {/* Date & Enquêteur */}
-                              <td className="py-2.5 px-3 text-slate-600">
+                              <td className="py-2.5 px-3 text-[#64748B]">
                                 <div className="font-mono text-[11px]">{enq.date_enquete || '—'}</div>
-                                <div className="text-[11px] text-slate-400">
+                                <div className="text-[11px] text-[#64748B]">
                                   {enq.enqueteur_nom || 'Enquêteur'}
                                 </div>
                               </td>
 
                               {/* Qualité Score */}
                               <td className="py-2.5 px-3">
-                                <span className="text-[11px] font-mono font-semibold text-slate-700">
+                                <span className="text-[11px] font-mono font-semibold text-[#64748B]">
                                   {score} pts
                                 </span>
                               </td>
@@ -588,7 +588,7 @@ export const DoublonsView: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => viewEnqueteDetail(enq)}
-                                    className="p-1.5 text-slate-400 hover:text-[#4F2EBD] hover:bg-purple-50 rounded-lg transition-colors cursor-pointer"
+                                    className="p-1.5 text-[#64748B] hover:text-[#1F4E79] hover:bg-[#EAF2F8] rounded-lg transition-colors cursor-pointer"
                                     title="Consulter les détails de cette fiche"
                                   >
                                     <Eye className="w-3.5 h-3.5" />

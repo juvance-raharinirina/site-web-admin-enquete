@@ -5,12 +5,17 @@
     --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     --color-primary: #1F4E79;
-    --color-primary-hover: #173d60;
-    --color-bg: #F8FAFC;
+    --color-primary-hover: #163A5C;
+    --color-accent: #14B8A6;
+    --color-bg: #F6F8FB;
     --color-surface: #FFFFFF;
     --color-text: #0F172A;
     --color-text-muted: #64748B;
     --color-border: #E2E8F0;
+    --color-active-bg: #EAF2F8;
+    --color-success: #16A34A;
+    --color-warning: #F59E0B;
+    --color-danger: #DC2626;
   }
 
   * {
@@ -22,7 +27,7 @@
   }
 
   body {
-    background-color: #F8FAFC;
+    background-color: #F6F8FB;
     color: #0F172A;
     font-family: var(--font-sans);
     letter-spacing: -0.011em;

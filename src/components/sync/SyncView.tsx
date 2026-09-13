@@ -88,7 +88,7 @@ export const SyncView: React.FC = () => {
             id="sync-retry-all-btn"
             onClick={handleAllRetry}
             disabled={isRetryingAll || (pendingCount === 0 && errorCount === 0)}
-            className="px-4 py-2 bg-gradient-to-r from-[#4F2EBD] to-[#3B1F99] hover:from-[#4323A5] hover:to-[#341883] active:scale-95 disabled:opacity-40 text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-[0_4px_14px_rgba(79,46,189,0.25)] hover:shadow-[0_6px_20px_rgba(79,46,189,0.35)] transition-all cursor-pointer disabled:cursor-not-allowed"
+            className="px-4 py-2 bg-[#1F4E79] hover:bg-[#163A5C] active:scale-95 disabled:opacity-40 text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-xs transition-all cursor-pointer disabled:cursor-not-allowed"
           >
             <RotateCw className={`w-3.5 h-3.5 ${isRetryingAll ? 'animate-spin' : ''}`} />
             <span>{isRetryingAll ? 'Synchronisation...' : 'Synchroniser la file d’attente'}</span>
@@ -103,57 +103,57 @@ export const SyncView: React.FC = () => {
         animate="show"
         className="grid grid-cols-1 sm:grid-cols-4 gap-4"
       >
-        <motion.div variants={staggeredCardItem} className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_4px_20px_-4px_rgba(40,16,110,0.05)] flex items-center gap-4 hover:border-purple-200 transition-colors">
-          <div className="w-11 h-11 rounded-xl bg-[#4F2EBD] text-white flex items-center justify-center shadow-[0_4px_12px_rgba(79,46,189,0.3)] shrink-0">
+        <motion.div variants={staggeredCardItem} className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-xs flex items-center gap-4 hover:border-[#1F4E79]/30 transition-colors">
+          <div className="w-11 h-11 rounded-xl bg-[#1F4E79] text-white flex items-center justify-center shadow-xs shrink-0">
             <Server className="w-5 h-5" />
           </div>
           <div>
-            <span className="text-[11px] font-mono uppercase tracking-wider text-slate-500 font-semibold">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-[#64748B] font-semibold">
               Total Enquêtes
             </span>
-            <p className="text-2xl sm:text-3xl font-bold text-slate-900 mt-0.5 tracking-tight">
+            <p className="text-2xl sm:text-3xl font-bold text-[#1F4E79] mt-0.5 tracking-tight">
               <AnimatedCounter value={enquetes.length} />
             </p>
           </div>
         </motion.div>
 
-        <motion.div variants={staggeredCardItem} className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_4px_20px_-4px_rgba(40,16,110,0.05)] flex items-center gap-4 hover:border-purple-200 transition-colors">
-          <div className="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-[0_4px_12px_rgba(5,150,105,0.3)] shrink-0">
+        <motion.div variants={staggeredCardItem} className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-xs flex items-center gap-4 hover:border-emerald-200 transition-colors">
+          <div className="w-11 h-11 rounded-xl bg-[#16A34A] text-white flex items-center justify-center shadow-xs shrink-0">
             <CheckCircle2 className="w-5 h-5" />
           </div>
           <div>
-            <span className="text-[11px] font-mono uppercase tracking-wider text-emerald-700 font-semibold">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-[#16A34A] font-semibold">
               Synchronisées
             </span>
-            <p className="text-2xl sm:text-3xl font-bold text-emerald-900 mt-0.5 tracking-tight">
+            <p className="text-2xl sm:text-3xl font-bold text-[#1F4E79] mt-0.5 tracking-tight">
               <AnimatedCounter value={successCount} />
             </p>
           </div>
         </motion.div>
 
-        <motion.div variants={staggeredCardItem} className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_4px_20px_-4px_rgba(40,16,110,0.05)] flex items-center gap-4 hover:border-purple-200 transition-colors">
-          <div className="w-11 h-11 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-[0_4px_12px_rgba(245,158,11,0.3)] shrink-0">
+        <motion.div variants={staggeredCardItem} className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-xs flex items-center gap-4 hover:border-amber-200 transition-colors">
+          <div className="w-11 h-11 rounded-xl bg-[#F59E0B] text-white flex items-center justify-center shadow-xs shrink-0">
             <Clock className="w-5 h-5" />
           </div>
           <div>
-            <span className="text-[11px] font-mono uppercase tracking-wider text-amber-700 font-semibold">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-[#F59E0B] font-semibold">
               En Attente
             </span>
-            <p className="text-2xl sm:text-3xl font-bold text-amber-900 mt-0.5 tracking-tight">
+            <p className="text-2xl sm:text-3xl font-bold text-[#1F4E79] mt-0.5 tracking-tight">
               <AnimatedCounter value={pendingCount} />
             </p>
           </div>
         </motion.div>
 
-        <motion.div variants={staggeredCardItem} className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_4px_20px_-4px_rgba(40,16,110,0.05)] flex items-center gap-4 hover:border-purple-200 transition-colors">
-          <div className="w-11 h-11 rounded-xl bg-rose-600 text-white flex items-center justify-center shadow-[0_4px_12px_rgba(225,29,72,0.3)] shrink-0">
+        <motion.div variants={staggeredCardItem} className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-xs flex items-center gap-4 hover:border-rose-200 transition-colors">
+          <div className="w-11 h-11 rounded-xl bg-[#DC2626] text-white flex items-center justify-center shadow-xs shrink-0">
             <AlertTriangle className="w-5 h-5" />
           </div>
           <div>
-            <span className="text-[11px] font-mono uppercase tracking-wider text-rose-700 font-semibold">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-[#DC2626] font-semibold">
               En Erreur
             </span>
-            <p className="text-2xl sm:text-3xl font-bold text-rose-900 mt-0.5 tracking-tight">
+            <p className="text-2xl sm:text-3xl font-bold text-[#1F4E79] mt-0.5 tracking-tight">
               <AnimatedCounter value={errorCount} />
             </p>
           </div>
@@ -167,18 +167,18 @@ export const SyncView: React.FC = () => {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            className="p-4 bg-purple-50/70 border border-purple-200 rounded-2xl space-y-2 overflow-hidden shadow-xs"
+            className="p-4 bg-[#EAF2F8] border border-[#1F4E79]/20 rounded-2xl space-y-2 overflow-hidden shadow-xs"
           >
-            <div className="flex items-center justify-between text-xs font-semibold text-[#4F2EBD]">
+            <div className="flex items-center justify-between text-xs font-semibold text-[#1F4E79]">
               <span className="flex items-center gap-2">
-                <RotateCw className="w-3.5 h-3.5 animate-spin text-[#4F2EBD]" />
+                <RotateCw className="w-3.5 h-3.5 animate-spin text-[#1F4E79]" />
                 Synchronisation en arrière-plan vers Supabase...
               </span>
-              <span className="text-purple-700">En cours</span>
+              <span className="text-[#1F4E79]">En cours</span>
             </div>
-            <div className="w-full bg-purple-200/70 rounded-full h-1.5 overflow-hidden">
+            <div className="w-full bg-[#1F4E79]/15 rounded-full h-1.5 overflow-hidden">
               <motion.div
-                className="bg-[#4F2EBD] h-full rounded-full"
+                className="bg-[#14B8A6] h-full rounded-full"
                 initial={{ width: '10%' }}
                 animate={{ width: '90%' }}
                 transition={{ duration: 1.2, repeat: Infinity, repeatType: 'reverse' }}
@@ -193,10 +193,10 @@ export const SyncView: React.FC = () => {
         <div className="flex items-center gap-2 overflow-x-auto">
           <button
             onClick={() => setFilterStatus('TOUS')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-all duration-200 ease-out active:scale-95 ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-all duration-150 ease-out active:scale-95 ${
               filterStatus === 'TOUS'
-                ? 'bg-[#4F2EBD] text-white shadow-[0_2px_8px_rgba(79,46,189,0.3)]'
-                : 'bg-white hover:bg-purple-50/60 hover:text-[#4F2EBD] text-slate-600 border border-slate-200'
+                ? 'bg-[#1F4E79] text-white shadow-xs'
+                : 'bg-white hover:bg-[#F6F8FB] hover:text-[#1F4E79] text-[#64748B] border border-[#E2E8F0]'
             }`}
           >
             Toutes ({enquetes.length})
@@ -244,7 +244,7 @@ export const SyncView: React.FC = () => {
         <div className="overflow-x-auto min-h-[360px] pb-16">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr className="border-b-2 border-purple-100 bg-slate-50/70 text-slate-600 text-[11px] uppercase tracking-wider font-bold">
+              <tr className="border-b border-[#E2E8F0] bg-[#F6F8FB] text-[#64748B] text-[11px] uppercase tracking-wider font-bold">
                 <th className="py-3 px-4">Code Unique</th>
                 <th className="py-3 px-4">Questionnaire</th>
                 <th className="py-3 px-4">Enquêteur</th>
@@ -258,11 +258,11 @@ export const SyncView: React.FC = () => {
               variants={staggeredContainer}
               initial="hidden"
               animate="show"
-              className="divide-y divide-slate-100 text-slate-800"
+              className="divide-y divide-[#E2E8F0] text-[#0F172A]"
             >
               {filteredEnquetes.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-sm text-slate-400 italic">
+                  <td colSpan={7} className="py-12 text-center text-sm text-[#64748B] italic">
                     Aucune enquête ne correspond à ce filtre de synchronisation.
                   </td>
                 </tr>
@@ -277,11 +277,11 @@ export const SyncView: React.FC = () => {
                     <motion.tr
                       key={item.id_enquete}
                       variants={staggeredRowItem}
-                      className="hover:bg-purple-50/40 transition-all duration-150 cursor-pointer group"
+                      className="hover:bg-[#F6F8FB] transition-all duration-150 cursor-pointer group"
                       onClick={() => viewEnqueteDetail(item)}
                     >
                       {/* Code Unique */}
-                      <td className="py-3.5 px-4 font-mono font-bold text-slate-900 group-hover:text-[#4F2EBD] transition-colors text-xs">
+                      <td className="py-3.5 px-4 font-mono font-bold text-[#0F172A] group-hover:text-[#1F4E79] transition-colors text-xs">
                         {item.code_unique}
                       </td>
 
@@ -355,7 +355,7 @@ export const SyncView: React.FC = () => {
                         <div className="flex items-center justify-end gap-2">
                           <button
                             onClick={() => viewEnqueteDetail(item)}
-                            className="p-1.5 text-slate-400 hover:text-[#4F2EBD] rounded-lg hover:bg-purple-50 transition-colors"
+                            className="p-1.5 text-[#64748B] hover:text-[#1F4E79] rounded-lg hover:bg-[#EAF2F8] transition-colors cursor-pointer"
                             title="Voir les réponses"
                           >
                             <Eye className="w-4 h-4" />
@@ -364,7 +364,7 @@ export const SyncView: React.FC = () => {
                             <button
                               onClick={() => handleSingleSync(item.id_enquete)}
                               disabled={isCurrentRetrying}
-                              className="px-2.5 py-1 bg-gradient-to-r from-[#4F2EBD] to-[#3B1F99] hover:from-[#4323A5] hover:to-[#341883] text-white rounded-lg text-[11px] font-semibold flex items-center gap-1 shadow-xs transition-all cursor-pointer active:scale-95"
+                              className="px-2.5 py-1 bg-[#1F4E79] hover:bg-[#163A5C] text-white rounded-lg text-[11px] font-semibold flex items-center gap-1 shadow-xs transition-all cursor-pointer active:scale-95"
                               title="Synchroniser vers Supabase"
                             >
                               <RotateCw

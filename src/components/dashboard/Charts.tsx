@@ -45,18 +45,18 @@ export const RegionDonutChart: React.FC = () => {
   const regionStats = React.useMemo(() => {
     const regionColors: Record<string, string> = {
       'Analamanga': '#1F4E79',
-      'Atsimo-Andrefana': '#0284C7',
-      'Atsinanana': '#0D9488',
+      'Atsimo-Andrefana': '#14B8A6',
+      'Atsinanana': '#163A5C',
       'Vakinankaratra': '#F59E0B',
-      'Boeny': '#EC4899',
-      'Menabe': '#8B5CF6',
-      'Diana': '#10B981',
-      'Sava': '#F43F5E',
-      'Itasy': '#84CC16',
-      'Haute Matsiatra': '#06B6D4',
+      'Boeny': '#0D9488',
+      'Menabe': '#16A34A',
+      'Diana': '#0284C7',
+      'Sava': '#DC2626',
+      'Itasy': '#8B5CF6',
+      'Haute Matsiatra': '#EC4899',
       'Non spécifié': '#94A3B8',
     };
-    const defaultColors = ['#1F4E79', '#0284C7', '#0D9488', '#F59E0B', '#8B5CF6', '#10B981', '#EC4899', '#F43F5E', '#84CC16', '#06B6D4'];
+    const defaultColors = ['#1F4E79', '#14B8A6', '#163A5C', '#F59E0B', '#0D9488', '#16A34A', '#0284C7', '#DC2626', '#8B5CF6', '#EC4899'];
 
     if (enquetes.length === 0) {
       return regionStatsData.map((item) => ({
@@ -184,10 +184,10 @@ export const RegionDonutChart: React.FC = () => {
         </div>
       </div>
 
-      <div className="mt-5 pt-3.5 border-t border-slate-100 flex justify-end">
+      <div className="mt-5 pt-3.5 border-t border-[#E2E8F0] flex justify-end">
         <button
           onClick={() => setActiveTab('rapports')}
-          className="text-xs font-semibold text-[#1F4E79] hover:text-[#173d60] flex items-center gap-1.5 transition-colors cursor-pointer"
+          className="text-xs font-semibold text-[#1F4E79] hover:text-[#163A5C] flex items-center gap-1.5 transition-colors cursor-pointer"
         >
           <span>Voir le rapport complet</span>
           <ArrowRight className="w-3.5 h-3.5" />

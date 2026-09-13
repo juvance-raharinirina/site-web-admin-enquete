@@ -276,9 +276,9 @@ export const QuestionnairesView: React.FC = () => {
 
             <button
               onClick={() => setIsNewModalOpen(true)}
-              className="px-4 py-2 bg-gradient-to-r from-[#4F2EBD] to-[#3B1F99] hover:from-[#4323A5] hover:to-[#341883] text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-[0_4px_14px_rgba(79,46,189,0.25)] hover:shadow-[0_6px_20px_rgba(79,46,189,0.35)] transition-all cursor-pointer active:scale-95 self-start sm:self-auto"
+              className="px-4 py-2 bg-[#1F4E79] hover:bg-[#163A5C] text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-xs transition-all cursor-pointer active:scale-95 self-start sm:self-auto"
             >
-              <Plus className="w-4 h-4 text-purple-200" />
+              <Plus className="w-4 h-4 text-white" />
               <span>Nouveau questionnaire</span>
             </button>
           </div>
@@ -293,13 +293,13 @@ export const QuestionnairesView: React.FC = () => {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Rechercher par titre ou description..."
-                  className="w-full pl-9 pr-8 py-2 bg-white hover:bg-slate-50 focus:bg-white border border-slate-200 focus:border-[#4F2EBD] rounded-xl text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-[#4F2EBD]/20 transition-all shadow-xs"
+                  className="w-full pl-9 pr-8 py-2 bg-white hover:bg-[#F6F8FB] focus:bg-white border border-[#E2E8F0] focus:border-[#1F4E79] rounded-xl text-xs sm:text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-hidden focus:ring-2 focus:ring-[#1F4E79]/20 transition-all shadow-xs"
                 />
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 {searchQuery && (
                   <button
                     onClick={() => setSearchQuery('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded cursor-pointer"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#0F172A] p-0.5 rounded cursor-pointer"
                     title="Effacer"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -309,7 +309,7 @@ export const QuestionnairesView: React.FC = () => {
 
               {/* Status pills filter */}
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs text-slate-500 font-medium">Statut :</span>
+                <span className="text-xs text-[#64748B] font-medium">Statut :</span>
                 <div className="flex items-center gap-1.5 flex-wrap">
                   {(['TOUS', 'Publié', 'Brouillon', 'Archivé'] as const).map((filter) => (
                     <button
@@ -317,8 +317,8 @@ export const QuestionnairesView: React.FC = () => {
                       onClick={() => setSelectedStatusFilter(filter)}
                       className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                         selectedStatusFilter === filter
-                          ? 'bg-[#4F2EBD] text-white shadow-[0_2px_8px_rgba(79,46,189,0.3)]'
-                          : 'bg-white hover:bg-purple-50/60 hover:text-[#4F2EBD] hover:border-purple-200 text-slate-700 border border-slate-200'
+                          ? 'bg-[#1F4E79] text-white shadow-xs'
+                          : 'bg-white hover:bg-[#F6F8FB] hover:text-[#1F4E79] text-[#64748B] border border-[#E2E8F0]'
                       }`}
                     >
                       {filter === 'TOUS' ? 'Tous' : filter}
@@ -330,9 +330,9 @@ export const QuestionnairesView: React.FC = () => {
 
             {/* Batch Action Bar if items selected */}
             {selectedIds.size > 0 && (
-              <div className="p-3 bg-[#241355] rounded-2xl border border-purple-900/40 shadow-lg shadow-purple-950/20 flex items-center justify-between text-xs text-white animate-in fade-in duration-100">
-                <span className="font-semibold text-purple-100 flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-[#4F2EBD] animate-pulse" />
+              <div className="p-3 bg-[#163A5C] rounded-2xl border border-[#1F4E79]/40 shadow-sm flex items-center justify-between text-xs text-white animate-in fade-in duration-100">
+                <span className="font-semibold text-white flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-[#14B8A6] animate-pulse" />
                   <span>{selectedIds.size} questionnaire{selectedIds.size > 1 ? 's' : ''} sélectionné{selectedIds.size > 1 ? 's' : ''}</span>
                 </span>
                 <div className="flex items-center gap-2">
@@ -347,7 +347,7 @@ export const QuestionnairesView: React.FC = () => {
                     type="button"
                     id="bulk-delete-questionnaires-btn"
                     onClick={() => setIsBulkDeleteModalOpen(true)}
-                    className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-medium rounded-xl shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer active:scale-95"
+                    className="px-3 py-1.5 bg-[#DC2626] hover:bg-rose-700 text-white font-medium rounded-xl shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer active:scale-95"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>Supprimer ({selectedIds.size})</span>
@@ -362,19 +362,19 @@ export const QuestionnairesView: React.FC = () => {
             <div className="overflow-x-auto min-h-[360px] pb-16">
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
-                  <tr className="border-b-2 border-purple-100 bg-slate-50/70 text-slate-600 text-[11px] uppercase tracking-wider font-bold">
+                  <tr className="border-b border-[#E2E8F0] bg-[#F6F8FB] text-[#64748B] text-[11px] uppercase tracking-wider font-bold">
                     <th className="py-3 px-4 w-10 text-center">
                       <button
                         type="button"
                         onClick={handleToggleSelectAll}
-                        className="cursor-pointer text-slate-400 hover:text-[#4F2EBD] transition-colors"
+                        className="cursor-pointer text-[#64748B] hover:text-[#1F4E79] transition-colors"
                         title="Tout sélectionner / Désélectionner"
                       >
                         {filteredQuestionnaires.length > 0 &&
                         filteredQuestionnaires.every((q) => selectedIds.has(q.id)) ? (
-                          <CheckSquare className="w-4 h-4 text-[#4F2EBD]" />
+                          <CheckSquare className="w-4 h-4 text-[#1F4E79]" />
                         ) : (
-                          <Square className="w-4 h-4 hover:text-[#4F2EBD]" />
+                          <Square className="w-4 h-4 text-[#64748B] hover:text-[#1F4E79]" />
                         )}
                       </button>
                     </th>
@@ -390,11 +390,11 @@ export const QuestionnairesView: React.FC = () => {
                   variants={staggeredContainer}
                   initial="hidden"
                   animate="show"
-                  className="divide-y divide-slate-100 text-slate-800"
+                  className="divide-y divide-[#E2E8F0] text-[#0F172A]"
                 >
                   {filteredQuestionnaires.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-12 text-center text-sm text-slate-400 italic">
+                      <td colSpan={7} className="py-12 text-center text-sm text-[#64748B] italic">
                         Aucun questionnaire ne correspond aux critères de recherche.
                       </td>
                     </tr>
@@ -409,8 +409,8 @@ export const QuestionnairesView: React.FC = () => {
                         <motion.tr
                           key={q.id}
                           variants={staggeredRowItem}
-                          className={`hover:bg-purple-50/40 transition-all duration-150 cursor-pointer group ${
-                            isSelected ? 'bg-purple-50/70 border-l-4 border-l-[#4F2EBD]' : ''
+                          className={`hover:bg-[#F6F8FB] transition-all duration-150 cursor-pointer group ${
+                            isSelected ? 'bg-[#EAF2F8]/70 border-l-4 border-l-[#1F4E79]' : ''
                           }`}
                           onClick={() => handleOpenDetail(q)}
                         >
@@ -422,12 +422,12 @@ export const QuestionnairesView: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleToggleSelectOne(q.id)}
-                              className="cursor-pointer text-slate-400 hover:text-[#4F2EBD] transition-colors"
+                              className="cursor-pointer text-[#64748B] hover:text-[#1F4E79] transition-colors"
                             >
                               {isSelected ? (
-                                <CheckSquare className="w-4 h-4 text-[#4F2EBD]" />
+                                <CheckSquare className="w-4 h-4 text-[#1F4E79]" />
                               ) : (
-                                <Square className="w-4 h-4 hover:text-[#4F2EBD]" />
+                                <Square className="w-4 h-4 text-[#64748B] hover:text-[#1F4E79]" />
                               )}
                             </button>
                           </td>
@@ -435,15 +435,15 @@ export const QuestionnairesView: React.FC = () => {
                           {/* Titre */}
                           <td className="py-3.5 px-4">
                             <div className="flex items-start gap-3">
-                              <div className="w-8 h-8 rounded-lg bg-purple-50 text-[#4F2EBD] border border-purple-100/80 flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
-                                <FileText className="w-4 h-4 text-[#4F2EBD]" />
+                              <div className="w-8 h-8 rounded-lg bg-[#EAF2F8] text-[#1F4E79] border border-[#1F4E79]/20 flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
+                                <FileText className="w-4 h-4 text-[#1F4E79]" />
                               </div>
                               <div>
-                                <span className="font-semibold text-slate-900 block text-xs sm:text-sm group-hover:text-[#4F2EBD] transition-colors">
+                                <span className="font-semibold text-[#0F172A] block text-xs sm:text-sm group-hover:text-[#1F4E79] transition-colors">
                                   {title}
                                 </span>
                                 {q.description && (
-                                  <p className="text-[11px] text-slate-500 line-clamp-1 mt-0.5 max-w-lg">
+                                  <p className="text-[11px] text-[#64748B] line-clamp-1 mt-0.5 max-w-lg">
                                     {q.description}
                                   </p>
                                 )}

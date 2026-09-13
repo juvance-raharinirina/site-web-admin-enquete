@@ -336,14 +336,14 @@ export const EnquetesView: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A] tracking-tight">
               Registre des Enquêtes
             </h1>
-            <span className="px-2 py-0.5 rounded-full bg-purple-50 border border-purple-200/80 text-[#4F2EBD] font-mono text-xs font-semibold">
+            <span className="px-2 py-0.5 rounded-full bg-[#EAF2F8] border border-[#1F4E79]/20 text-[#1F4E79] font-mono text-xs font-semibold">
               {enquetes.length}
             </span>
           </div>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-[#64748B] mt-0.5">
             Base de données centrale des questionnaires collectés sur le terrain
           </p>
         </div>
@@ -353,27 +353,27 @@ export const EnquetesView: React.FC = () => {
             type="button"
             onClick={handleManualRefresh}
             disabled={isRefreshing}
-            className="p-2 text-slate-500 hover:text-[#4F2EBD] hover:bg-purple-50 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+            className="p-2 text-[#64748B] hover:text-[#1F4E79] hover:bg-[#EAF2F8] rounded-lg transition-colors cursor-pointer disabled:opacity-50"
             title="Actualiser les données"
             aria-label="Actualiser"
           >
-            <RotateCw className={`w-5 h-5 ${isRefreshing ? 'animate-spin text-[#4F2EBD]' : 'text-slate-600'}`} />
+            <RotateCw className={`w-5 h-5 ${isRefreshing ? 'animate-spin text-[#1F4E79]' : 'text-[#64748B]'}`} />
           </button>
 
           <button
             type="button"
             onClick={handleExportCSV}
-            className="p-2 text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer"
+            className="p-2 text-[#64748B] hover:text-[#16A34A] hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer"
             title="Exporter CSV"
             aria-label="Exporter CSV"
           >
-            <FileSpreadsheet className="w-5 h-5 text-emerald-600" />
+            <FileSpreadsheet className="w-5 h-5 text-[#16A34A]" />
           </button>
 
           <button
             type="button"
             onClick={openCreateEnquete}
-            className="px-4 py-2 bg-gradient-to-r from-[#4F2EBD] to-[#3B1F99] hover:from-[#4323A5] hover:to-[#341883] text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-[0_4px_14px_rgba(79,46,189,0.25)] hover:shadow-[0_6px_20px_rgba(79,46,189,0.35)] transition-all cursor-pointer"
+            className="px-4 py-2 bg-[#1F4E79] hover:bg-[#163A5C] text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Nouvelle enquête</span>
@@ -416,16 +416,16 @@ export const EnquetesView: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowFilters((prev) => !prev)}
-            className={`px-3 py-2 rounded-xl text-xs font-semibold border flex items-center gap-1.5 transition-all duration-200 cursor-pointer shrink-0 ${
+            className={`px-3 py-2 rounded-xl text-xs font-semibold border flex items-center gap-1.5 transition-all duration-150 cursor-pointer shrink-0 ${
               showFilters || activeFiltersCount > 0
-                ? 'bg-[#4F2EBD] text-white border-[#4F2EBD] shadow-[0_2px_8px_rgba(79,46,189,0.3)]'
-                : 'bg-white hover:bg-purple-50/60 hover:text-[#4F2EBD] hover:border-purple-200 text-slate-700 border-slate-200'
+                ? 'bg-[#1F4E79] text-white border-[#1F4E79] shadow-xs'
+                : 'bg-white hover:bg-[#F6F8FB] hover:text-[#1F4E79] hover:border-[#1F4E79]/30 text-[#64748B] border-[#E2E8F0]'
             }`}
           >
             <SlidersHorizontal className="w-4 h-4" />
             <span>Filtres</span>
             {activeFiltersCount > 0 && (
-              <span className="w-4 h-4 rounded-full bg-white text-[#4F2EBD] text-[10px] font-bold flex items-center justify-center shadow-xs">
+              <span className="w-4 h-4 rounded-full bg-white text-[#1F4E79] text-[10px] font-bold flex items-center justify-center shadow-xs">
                 {activeFiltersCount}
               </span>
             )}
@@ -442,7 +442,7 @@ export const EnquetesView: React.FC = () => {
               transition={{ duration: 0.22, ease: 'easeInOut' }}
               className="overflow-hidden"
             >
-              <div className="flex flex-wrap items-center gap-2 p-3 bg-purple-50/30 backdrop-blur-xs border border-purple-100/90 rounded-2xl shadow-xs">
+              <div className="flex flex-wrap items-center gap-2 p-3 bg-[#F6F8FB] backdrop-blur-xs border border-[#E2E8F0] rounded-2xl shadow-xs">
                 {/* Questionnaire */}
                 <select
                   value={selectedQuestionnaire}
@@ -452,8 +452,8 @@ export const EnquetesView: React.FC = () => {
                   }}
                   className={`px-3 py-2 rounded-xl text-xs font-medium border transition-colors cursor-pointer focus:outline-hidden ${
                     selectedQuestionnaire !== 'TOUS'
-                      ? 'bg-[#4F2EBD] text-white border-[#4F2EBD] shadow-xs'
-                      : 'bg-white hover:bg-purple-50/50 hover:border-purple-200 text-slate-700 border-slate-200'
+                      ? 'bg-[#1F4E79] text-white border-[#1F4E79] shadow-xs'
+                      : 'bg-white hover:bg-[#F6F8FB] hover:border-[#1F4E79]/30 text-[#0F172A] border-[#E2E8F0]'
                   }`}
                 >
                   <option value="TOUS" className="bg-white text-slate-900">
@@ -475,8 +475,8 @@ export const EnquetesView: React.FC = () => {
                   }}
                   className={`px-3 py-2 rounded-xl text-xs font-medium border transition-colors cursor-pointer focus:outline-hidden ${
                     selectedEnqueteur !== 'TOUS'
-                      ? 'bg-[#4F2EBD] text-white border-[#4F2EBD] shadow-xs'
-                      : 'bg-white hover:bg-purple-50/50 hover:border-purple-200 text-slate-700 border-slate-200'
+                      ? 'bg-[#1F4E79] text-white border-[#1F4E79] shadow-xs'
+                      : 'bg-white hover:bg-[#F6F8FB] hover:border-[#1F4E79]/30 text-[#0F172A] border-[#E2E8F0]'
                   }`}
                 >
                   <option value="TOUS" className="bg-white text-slate-900">
@@ -500,8 +500,8 @@ export const EnquetesView: React.FC = () => {
                   }}
                   className={`px-3 py-2 rounded-xl text-xs font-medium border transition-colors cursor-pointer focus:outline-hidden ${
                     selectedRegion !== 'TOUS'
-                      ? 'bg-[#4F2EBD] text-white border-[#4F2EBD] shadow-xs'
-                      : 'bg-white hover:bg-purple-50/50 hover:border-purple-200 text-slate-700 border-slate-200'
+                      ? 'bg-[#1F4E79] text-white border-[#1F4E79] shadow-xs'
+                      : 'bg-white hover:bg-[#F6F8FB] hover:border-[#1F4E79]/30 text-[#0F172A] border-[#E2E8F0]'
                   }`}
                 >
                   <option value="TOUS" className="bg-white text-slate-900">
@@ -525,8 +525,8 @@ export const EnquetesView: React.FC = () => {
                   }}
                   className={`px-3 py-2 rounded-xl text-xs font-medium border transition-colors cursor-pointer focus:outline-hidden ${
                     selectedSync !== 'TOUS'
-                      ? 'bg-[#4F2EBD] text-white border-[#4F2EBD] shadow-xs'
-                      : 'bg-white hover:bg-purple-50/50 hover:border-purple-200 text-slate-700 border-slate-200'
+                      ? 'bg-[#1F4E79] text-white border-[#1F4E79] shadow-xs'
+                      : 'bg-white hover:bg-[#F6F8FB] hover:border-[#1F4E79]/30 text-[#0F172A] border-[#E2E8F0]'
                   }`}
                 >
                   <option value="TOUS" className="bg-white text-slate-900">
@@ -658,16 +658,16 @@ export const EnquetesView: React.FC = () => {
 
         {/* Batch action bar when items selected */}
         {selectedIds.length > 0 && (
-          <div className="p-3 bg-[#241355] text-white rounded-2xl border border-purple-900/40 shadow-lg shadow-purple-950/20 flex items-center justify-between text-xs animate-in fade-in duration-150">
-            <span className="font-semibold text-purple-100 flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-[#4F2EBD] animate-pulse" />
+          <div className="p-3 bg-[#163A5C] text-white rounded-2xl border border-[#1F4E79]/40 shadow-sm flex items-center justify-between text-xs animate-in fade-in duration-150">
+            <span className="font-semibold text-white flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-[#14B8A6] animate-pulse" />
               <span>{selectedIds.length} enquête(s) sélectionnée(s)</span>
             </span>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleBatchSync}
-                className="px-3 py-1.5 bg-[#4F2EBD] hover:bg-[#4323A5] text-white font-medium rounded-xl flex items-center gap-1.5 transition-all shadow-xs cursor-pointer active:scale-95"
+                className="px-3 py-1.5 bg-[#1F4E79] hover:bg-[#163A5C] text-white font-medium rounded-xl flex items-center gap-1.5 transition-all shadow-xs cursor-pointer active:scale-95"
               >
                 <RotateCw className="w-3.5 h-3.5 text-white" />
                 <span>Synchroniser ({selectedIds.length})</span>
@@ -677,14 +677,14 @@ export const EnquetesView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowBatchDeleteModal(true)}
-                  className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-medium rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer active:scale-95"
+                  className="px-3 py-1.5 bg-[#DC2626] hover:bg-rose-700 text-white font-medium rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer active:scale-95"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>Supprimer ({selectedIds.length})</span>
                 </button>
               ) : (
-                <span className="text-[11px] text-purple-200 flex items-center gap-1 italic">
-                  <ShieldAlert className="w-3.5 h-3.5 text-amber-400" />
+                <span className="text-[11px] text-white/70 flex items-center gap-1 italic">
+                  <ShieldAlert className="w-3.5 h-3.5 text-[#F59E0B]" />
                   Suppression réservée à l'administrateur
                 </span>
               )}
@@ -711,18 +711,18 @@ export const EnquetesView: React.FC = () => {
             <div className="overflow-x-auto min-h-[360px] pb-6">
               <table className="w-full text-left border-collapse text-xs sm:text-sm">
                 <thead>
-                  <tr className="border-b-2 border-purple-100 bg-slate-50/70 text-slate-600 text-[11px] font-bold uppercase tracking-wider">
+                  <tr className="border-b border-[#E2E8F0] bg-[#F6F8FB] text-[#64748B] text-[11px] font-bold uppercase tracking-wider">
                     <th className="py-3 px-4 w-10 text-center">
                       <button
                         type="button"
                         onClick={toggleSelectAll}
-                        className="cursor-pointer text-slate-400 hover:text-[#4F2EBD] transition-colors"
+                        className="cursor-pointer text-[#64748B] hover:text-[#1F4E79] transition-colors"
                         title="Tout sélectionner"
                       >
                         {selectedIds.length === paginatedList.length && paginatedList.length > 0 ? (
-                          <CheckSquare className="w-4 h-4 text-[#4F2EBD]" />
+                          <CheckSquare className="w-4 h-4 text-[#1F4E79]" />
                         ) : (
-                          <Square className="w-4 h-4 text-slate-400 hover:text-[#4F2EBD]" />
+                          <Square className="w-4 h-4 text-[#64748B] hover:text-[#1F4E79]" />
                         )}
                       </button>
                     </th>
@@ -740,7 +740,7 @@ export const EnquetesView: React.FC = () => {
                   variants={staggeredContainer}
                   initial="hidden"
                   animate="show"
-                  className="divide-y divide-slate-100 text-slate-800"
+                  className="divide-y divide-[#E2E8F0] text-[#0F172A]"
                 >
                   {paginatedList.map((item) => {
                     const isSelected = selectedIds.includes(item.id);
@@ -752,8 +752,8 @@ export const EnquetesView: React.FC = () => {
                         key={item.id}
                         variants={staggeredRowItem}
                         onClick={() => viewEnqueteDetail(item)}
-                        className={`hover:bg-purple-50/40 transition-all duration-150 cursor-pointer group ${
-                          isSelected ? 'bg-purple-50/70 border-l-4 border-l-[#4F2EBD]' : ''
+                        className={`hover:bg-[#F6F8FB] transition-all duration-150 cursor-pointer group ${
+                          isSelected ? 'bg-[#EAF2F8]/70 border-l-4 border-l-[#1F4E79]' : ''
                         }`}
                       >
                         {/* Checkbox */}
@@ -766,19 +766,19 @@ export const EnquetesView: React.FC = () => {
                         >
                           <button
                             type="button"
-                            className="cursor-pointer text-slate-400 hover:text-[#4F2EBD] transition-colors"
+                            className="cursor-pointer text-[#64748B] hover:text-[#1F4E79] transition-colors"
                           >
                             {isSelected ? (
-                              <CheckSquare className="w-4 h-4 text-[#4F2EBD]" />
+                              <CheckSquare className="w-4 h-4 text-[#1F4E79]" />
                             ) : (
-                              <Square className="w-4 h-4 text-slate-400 hover:text-[#4F2EBD]" />
+                              <Square className="w-4 h-4 text-[#64748B] hover:text-[#1F4E79]" />
                             )}
                           </button>
                         </td>
 
                         {/* Code Unique */}
                         <td className="py-3.5 px-3">
-                          <span className="font-mono font-bold text-slate-900 group-hover:text-[#4F2EBD] transition-colors text-xs">
+                          <span className="font-mono font-bold text-[#0F172A] group-hover:text-[#1F4E79] transition-colors text-xs">
                             {item.code_unique || item.id}
                           </span>
                         </td>
@@ -886,7 +886,7 @@ export const EnquetesView: React.FC = () => {
                             items={[
                               {
                                 label: 'Voir les détails',
-                                icon: <Eye className="w-3.5 h-3.5 text-[#4F2EBD]" />,
+                                icon: <Eye className="w-3.5 h-3.5 text-[#1F4E79]" />,
                                 onClick: () => viewEnqueteDetail(item),
                               },
                               {

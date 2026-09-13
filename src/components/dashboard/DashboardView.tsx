@@ -197,53 +197,53 @@ export const DashboardView: React.FC = () => {
           whileHover={{ y: -2 }}
           whileTap={{ scale: 0.99 }}
           onClick={() => setActiveTab('enquetes')}
-          className="bg-white p-5 rounded-2xl border border-slate-200/80 hover:border-purple-200 shadow-[0_4px_20px_-4px_rgba(40,16,110,0.05)] transition-all duration-150 cursor-pointer flex flex-col justify-between group"
+          className="bg-white p-5 rounded-2xl border border-[#E2E8F0] hover:border-[#1F4E79]/30 shadow-xs transition-all duration-150 cursor-pointer flex flex-col justify-between group"
         >
           <div className="flex items-start justify-between">
-            <div className="w-11 h-11 rounded-xl bg-[#4F2EBD] text-white flex items-center justify-center shadow-[0_4px_12px_rgba(79,46,189,0.3)]">
+            <div className="w-11 h-11 rounded-xl bg-[#1F4E79] text-white flex items-center justify-center shadow-xs">
               <ClipboardList className="w-5 h-5 text-white" />
             </div>
-            <Sparkline data={totalSparkline} color="#4F2EBD" />
+            <Sparkline data={totalSparkline} color="#1F4E79" />
           </div>
           <div className="mt-4">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-slate-500 font-semibold">Total Enquêtes</span>
+            <span className="text-[11px] font-mono uppercase tracking-wider text-[#64748B] font-semibold">Total Enquêtes</span>
             <div className="flex items-baseline justify-between gap-2 mt-1">
-              <span className="text-2xl font-bold text-slate-900 tracking-tight">
+              <span className="text-2xl sm:text-3xl font-bold text-[#1F4E79] tracking-tight">
                 <AnimatedCounter value={stats.totalEnquetes} />
               </span>
-              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-purple-50 text-[#4F2EBD] border border-purple-100 font-mono">Global</span>
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#EAF2F8] text-[#1F4E79] border border-[#1F4E79]/20 font-mono">Global</span>
             </div>
-            <span className="text-xs text-slate-500 mt-1 block">Toutes périodes confondues</span>
+            <span className="text-xs text-[#64748B] mt-1 block">Toutes périodes confondues</span>
           </div>
         </motion.div>
 
-        {/* Card 2: Enquêtes aujourd'hui */}
+        {/* Card 2: Enquêtes aujourd'hui (Accent graphique #14B8A6) */}
         <motion.div
           variants={staggeredCardItem}
           whileHover={{ y: -2 }}
           whileTap={{ scale: 0.99 }}
           onClick={() => setActiveTab('enquetes')}
-          className="bg-white p-5 rounded-2xl border border-slate-200/80 hover:border-purple-200 shadow-[0_4px_20px_-4px_rgba(40,16,110,0.05)] transition-all duration-150 cursor-pointer flex flex-col justify-between group"
+          className="bg-white p-5 rounded-2xl border border-[#E2E8F0] hover:border-[#14B8A6]/40 shadow-xs transition-all duration-150 cursor-pointer flex flex-col justify-between group"
         >
           <div className="flex items-start justify-between">
-            <div className="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-[0_4px_12px_rgba(5,150,105,0.3)]">
+            <div className="w-11 h-11 rounded-xl bg-[#14B8A6] text-white flex items-center justify-center shadow-xs">
               <Calendar className="w-5 h-5 text-white" />
             </div>
-            <Sparkline data={todaySparkline} color="#10b981" />
+            <Sparkline data={todaySparkline} color="#14B8A6" />
           </div>
           <div className="mt-4">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-slate-500 font-semibold">Enquêtes aujourd’hui</span>
+            <span className="text-[11px] font-mono uppercase tracking-wider text-[#64748B] font-semibold">Enquêtes aujourd’hui</span>
             <div className="flex items-baseline justify-between gap-2 mt-1">
-              <span className="text-2xl font-bold text-slate-900 tracking-tight">
+              <span className="text-2xl sm:text-3xl font-bold text-[#1F4E79] tracking-tight">
                 <AnimatedCounter value={stats.enquetesToday} />
               </span>
               <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold font-mono ${
-                isPositiveToday ? 'text-emerald-700 bg-emerald-50 border border-emerald-200' : 'text-slate-700 bg-slate-100'
+                isPositiveToday ? 'text-[#16A34A] bg-emerald-50 border border-emerald-200' : 'text-[#64748B] bg-slate-100'
               }`}>
                 {todayDiffStr}
               </span>
             </div>
-            <span className="text-xs text-emerald-600 mt-1 block font-medium">Activité terrain soutenue</span>
+            <span className="text-xs text-[#14B8A6] mt-1 block font-medium">Activité terrain soutenue</span>
           </div>
         </motion.div>
 
@@ -253,27 +253,27 @@ export const DashboardView: React.FC = () => {
           whileHover={{ y: -2 }}
           whileTap={{ scale: 0.99 }}
           onClick={() => setActiveTab('synchronisation')}
-          className="bg-white p-5 rounded-2xl border border-slate-200/80 hover:border-purple-200 shadow-[0_4px_20px_-4px_rgba(40,16,110,0.05)] transition-all duration-150 cursor-pointer flex flex-col justify-between group"
+          className="bg-white p-5 rounded-2xl border border-[#E2E8F0] hover:border-[#F59E0B]/40 shadow-xs transition-all duration-150 cursor-pointer flex flex-col justify-between group"
         >
           <div className="flex items-start justify-between">
-            <div className="w-11 h-11 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-[0_4px_12px_rgba(245,158,11,0.3)]">
+            <div className="w-11 h-11 rounded-xl bg-[#F59E0B] text-white flex items-center justify-center shadow-xs">
               <Cloud className="w-5 h-5 text-white" />
             </div>
-            <Sparkline data={syncSparkline} color="#f59e0b" />
+            <Sparkline data={syncSparkline} color="#F59E0B" />
           </div>
           <div className="mt-4">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-slate-500 font-semibold">En attente de sync</span>
+            <span className="text-[11px] font-mono uppercase tracking-wider text-[#64748B] font-semibold">En attente de sync</span>
             <div className="flex items-baseline justify-between gap-2 mt-1">
-              <span className="text-2xl font-bold text-slate-900 tracking-tight">
+              <span className="text-2xl sm:text-3xl font-bold text-[#1F4E79] tracking-tight">
                 <AnimatedCounter value={stats.nonSynchronisees} />
               </span>
               <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold font-mono ${
-                stats.nonSynchronisees > 0 ? 'text-amber-800 bg-amber-50 border border-amber-200' : 'text-emerald-800 bg-emerald-50 border border-emerald-200'
+                stats.nonSynchronisees > 0 ? 'text-[#F59E0B] bg-amber-50 border border-amber-200' : 'text-[#16A34A] bg-emerald-50 border border-emerald-200'
               }`}>
                 {stats.nonSynchronisees > 0 ? 'En attente' : 'À jour'}
               </span>
             </div>
-            <span className="text-xs text-amber-600 mt-1 block font-medium">Buffer local SQLite</span>
+            <span className="text-xs text-[#F59E0B] mt-1 block font-medium">Buffer local SQLite</span>
           </div>
         </motion.div>
 
@@ -283,27 +283,27 @@ export const DashboardView: React.FC = () => {
           whileHover={{ y: -2 }}
           whileTap={{ scale: 0.99 }}
           onClick={() => setActiveTab('doublons')}
-          className="bg-white p-5 rounded-2xl border border-slate-200/80 hover:border-purple-200 shadow-[0_4px_20px_-4px_rgba(40,16,110,0.05)] transition-all duration-150 cursor-pointer flex flex-col justify-between group"
+          className="bg-white p-5 rounded-2xl border border-[#E2E8F0] hover:border-[#DC2626]/40 shadow-xs transition-all duration-150 cursor-pointer flex flex-col justify-between group"
         >
           <div className="flex items-start justify-between">
-            <div className="w-11 h-11 rounded-xl bg-rose-600 text-white flex items-center justify-center shadow-[0_4px_12px_rgba(225,29,72,0.3)]">
+            <div className="w-11 h-11 rounded-xl bg-[#DC2626] text-white flex items-center justify-center shadow-xs">
               <AlertTriangle className="w-5 h-5 text-white" />
             </div>
-            <Sparkline data={dupSparkline} color="#ef4444" />
+            <Sparkline data={dupSparkline} color="#DC2626" />
           </div>
           <div className="mt-4">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-slate-500 font-semibold">Doublons détectés</span>
+            <span className="text-[11px] font-mono uppercase tracking-wider text-[#64748B] font-semibold">Doublons détectés</span>
             <div className="flex items-baseline justify-between gap-2 mt-1">
-              <span className="text-2xl font-bold text-slate-900 tracking-tight">
+              <span className="text-2xl sm:text-3xl font-bold text-[#1F4E79] tracking-tight">
                 <AnimatedCounter value={stats.doublonsDetectes} />
               </span>
               <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold font-mono ${
-                stats.doublonsDetectes > 0 ? 'text-rose-700 bg-rose-50 border border-rose-200' : 'text-emerald-700 bg-emerald-50 border border-emerald-200'
+                stats.doublonsDetectes > 0 ? 'text-[#DC2626] bg-rose-50 border border-rose-200' : 'text-[#16A34A] bg-emerald-50 border border-emerald-200'
               }`}>
                 {stats.doublonsDetectes > 0 ? 'À vérifier' : 'Conforme'}
               </span>
             </div>
-            <span className="text-xs text-rose-600 mt-1 block font-medium">
+            <span className="text-xs text-[#DC2626] mt-1 block font-medium">
               {stats.doublonsDetectes > 0 ? 'Arbitrage requis' : 'Aucune anomalie'}
             </span>
           </div>
@@ -357,10 +357,10 @@ export const DashboardView: React.FC = () => {
             </div>
           </div>
 
-          <div className="mt-6 pt-4 border-t border-slate-200">
+          <div className="mt-6 pt-4 border-t border-[#E2E8F0]">
             <button
               onClick={() => setActiveTab('synchronisation')}
-              className="text-xs font-semibold text-[#4F2EBD] hover:text-[#3B1F99] flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="text-xs font-semibold text-[#1F4E79] hover:text-[#163A5C] flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <span>Voir le journal de synchronisation</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -373,12 +373,12 @@ export const DashboardView: React.FC = () => {
       <div className="w-full">
         <div className="pb-4 flex items-center justify-between">
           <div>
-            <h3 className="font-bold text-slate-900 text-lg tracking-tight">Dernières enquêtes</h3>
-            <p className="text-xs text-slate-500 mt-0.5">Registre récent des fiches collectées sur le terrain</p>
+            <h3 className="font-bold text-[#0F172A] text-lg tracking-tight">Dernières enquêtes</h3>
+            <p className="text-xs text-[#64748B] mt-0.5">Registre récent des fiches collectées sur le terrain</p>
           </div>
           <button
             onClick={() => setActiveTab('enquetes')}
-            className="text-xs font-semibold text-[#4F2EBD] hover:text-[#3B1F99] flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="text-xs font-semibold text-[#1F4E79] hover:text-[#163A5C] flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <span>Voir toutes les enquêtes ({enquetes.length})</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -389,7 +389,7 @@ export const DashboardView: React.FC = () => {
         <div className="overflow-x-auto min-h-[300px] pb-12 table-hover-custom">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr className="border-b-2 border-purple-100 bg-slate-50/70 text-slate-600 text-[11px] uppercase tracking-wider font-bold">
+              <tr className="border-b border-[#E2E8F0] bg-[#F6F8FB] text-[#64748B] text-[11px] uppercase tracking-wider font-bold">
                 <th className="py-3 px-4">ID</th>
                 <th className="py-3 px-4">Nom & Prénom</th>
                 <th className="py-3 px-4">Téléphone</th>
@@ -404,16 +404,16 @@ export const DashboardView: React.FC = () => {
               variants={staggeredContainer}
               initial="hidden"
               animate="show"
-              className="divide-y divide-slate-100 text-slate-800"
+              className="divide-y divide-[#E2E8F0] text-[#0F172A]"
             >
               {paginatedEnquetes.map(item => (
                 <motion.tr
                   key={item.id}
                   variants={staggeredRowItem}
                   onClick={() => viewEnqueteDetail(item)}
-                  className="cursor-pointer hover:bg-purple-50/40 transition-all duration-150 group"
+                  className="cursor-pointer hover:bg-[#F6F8FB] transition-all duration-150 group"
                 >
-                  <td className="py-3.5 px-4 font-mono text-xs font-semibold text-slate-600 group-hover:text-[#4F2EBD] transition-colors">
+                  <td className="py-3.5 px-4 font-mono text-xs font-semibold text-[#64748B] group-hover:text-[#1F4E79] transition-colors">
                     {item.id}
                   </td>
                   <td className="py-3.5 px-4 font-bold text-slate-900">
