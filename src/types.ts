@@ -290,15 +290,41 @@ export interface AuthCredentials {
   dbSynced?: boolean;
 }
 
-export interface AppNotification {
-  id: string;
-  title: string;
+// Table public.notifications strictly matching the user schema
+export type NotificationType =
+  | 'ENQUETE_SYNCHRONISEE'
+  | 'NOUVELLE_REPONSE'
+  | 'SYNC'
+  | 'SYSTEM'
+  | 'DOUBLON'
+  | 'sync'
+  | 'enquete'
+  | 'user'
+  | 'system'
+  | 'duplicate'
+  | string;
+
+export interface NotificationItem {
+  id_notification: number;
+  id_user?: number | null;
+  titre: string;
   message: string;
-  timestamp: string;
-  type: 'sync' | 'enquete' | 'user' | 'system' | 'duplicate';
-  read: boolean;
+  type: NotificationType;
+  lu: boolean;
+  id_enquete?: number | null;
+  created_at: string;
+
+  // Compatibility & UI helpers
+  id?: string | number;
+  title?: string;
+  read?: boolean;
+  timestamp?: string;
   linkTab?: NavTab;
+  enquete_code?: string;
+  enqueteur_nom?: string;
 }
+
+export type AppNotification = NotificationItem;
 
 export interface ToastItem {
   id: string;

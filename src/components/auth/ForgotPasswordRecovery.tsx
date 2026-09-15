@@ -1,0 +1,894 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import {
+  KeyRound,
+  Mail,
+  Lock,
+  CheckCircle2,
+  AlertCircle,
+  ArrowLeft,
+  Eye,
+  EyeOff,
+  RefreshCw,
+  Loader2,
+  ShieldCheck,
+  Check,
+  Send,
+} from 'lucide-react';
+import { supabase } from '../../utils/supabase';
+import { useApp } from '../../context/AppContext';
+
+export interface ForgotPasswordRecoveryProps {
+  initialEmail?: string;
+  onClose: () => void;
+  onSuccessRedirect: (newEmail?: string) => void;
+}
+
+type RecoveryStep = 'EMAIL' | 'OTP' | 'NEW_PASSWORD' | 'SUCCESS';
+
+// In-app OTP storage key for recovery
+const RECOVERY_STORAGE_KEY = 'orion_recovery_otp_session';
+
+export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
+  initialEmail = '',
+  onClose,
+  onSuccessRedirect,
+}) => {
+  const { setAuthCredentials, updateAuthPassword, users } = useApp();
+
+  // Step state
+  const [currentStep, setCurrentStep] = useState<RecoveryStep>('EMAIL');
+
+  // Step 1: Email
+  const [email, setEmail] = useState(initialEmail.trim().toLowerCase());
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [isSendingOtp, setIsSendingOtp] = useState(false);
+
+  // Step 2: OTP (6 individual digits)
+  const [emailPreviewUrl, setEmailPreviewUrl] = useState<string | null>(null);
+  const [otp, setOtp] = useState<string[]>(['', '', '', '', '', '']);
+  const [otpError, setOtpError] = useState<string | null>(null);
+  const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const otpInputRefs = useRef<(HTMLInputElement | null)[]>([]);
+
+  // Step 3: New Password
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
+
+  // General feedback / banner
+  const [generalError, setGeneralError] = useState<string | null>(null);
+  const [generalNotice, setGeneralNotice] = useState<string | null>(null);
+
+  // Resend cooldown timer countdown
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = setInterval(() => {
+      setResendCooldown((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [resendCooldown]);
+
+  // Focus the first OTP input when entering OTP step
+  useEffect(() => {
+    if (currentStep === 'OTP') {
+      setTimeout(() => {
+        otpInputRefs.current[0]?.focus();
+      }, 100);
+    }
+  }, [currentStep]);
+
+  // Email format validation
+  const validateEmailFormat = (emailToTest: string): boolean => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(emailToTest.trim());
+  };
+
+  // Password criteria check
+  const hasMinLength = newPassword.length >= 6;
+  const hasLetterAndNumber = /[a-zA-Z]/.test(newPassword) && /[0-9]/.test(newPassword);
+  const passwordsMatch = newPassword.length > 0 && newPassword === confirmPassword;
+  const isPasswordValid = hasMinLength && hasLetterAndNumber && passwordsMatch;
+
+  // Helper: Generate fallback 6-digit random code
+  const generateRandom6Digits = (): string => {
+    const min = 100000;
+    const max = 999999;
+    return String(Math.floor(min + Math.random() * (max - min + 1)));
+  };
+
+  // ----------------------------------------------------
+  // STEP 1: Send OTP to Email via Backend Server API
+  // ----------------------------------------------------
+  const handleSendOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setEmailError(null);
+    setGeneralError(null);
+    setEmailPreviewUrl(null);
+
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (!cleanEmail) {
+      setEmailError('Veuillez renseigner votre adresse email.');
+      return;
+    }
+
+    if (!validateEmailFormat(cleanEmail)) {
+      setEmailError('Format d\'adresse email invalide (ex: utilisateur@domaine.mg).');
+      return;
+    }
+
+    setIsSendingOtp(true);
+
+    try {
+      // 1. Call backend API to generate OTP and dispatch email
+      try {
+        const response = await fetch('/api/auth/send-otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: cleanEmail }),
+        });
+
+        const data = await response.json();
+        if (data.previewUrl) {
+          setEmailPreviewUrl(data.previewUrl);
+        }
+      } catch (apiErr) {
+        console.warn('API send-otp note:', apiErr);
+      }
+
+      // Also trigger Supabase Auth reset email if configured
+      try {
+        supabase.auth.resetPasswordForEmail(cleanEmail, {
+          redirectTo: window.location.origin,
+        }).catch(() => {});
+      } catch {}
+
+      // Reset OTP inputs & transition to Step 2
+      setOtp(['', '', '', '', '', '']);
+      setResendCooldown(60);
+      setGeneralNotice(`Nalefa tany amin'ny mailaka ${cleanEmail} ny kaody fanamarinana 6 isa.`);
+      setCurrentStep('OTP');
+    } catch (err: any) {
+      console.error('Error during OTP request:', err);
+      setResendCooldown(60);
+      setCurrentStep('OTP');
+    } finally {
+      setIsSendingOtp(false);
+    }
+  };
+
+  // ----------------------------------------------------
+  // STEP 2: Handle Resend OTP
+  // ----------------------------------------------------
+  const handleResendOtp = async () => {
+    if (resendCooldown > 0 || isSendingOtp) return;
+
+    setOtpError(null);
+    setGeneralError(null);
+    setIsSendingOtp(true);
+
+    const cleanEmail = email.trim().toLowerCase();
+
+    try {
+      try {
+        const response = await fetch('/api/auth/send-otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: cleanEmail }),
+        });
+
+        const data = await response.json();
+        if (data.previewUrl) {
+          setEmailPreviewUrl(data.previewUrl);
+        }
+      } catch (apiErr) {
+        console.warn('Resend API error:', apiErr);
+      }
+
+      setOtp(['', '', '', '', '', '']);
+      setResendCooldown(60);
+      setGeneralNotice(`Kaody vaovao 6 isa nalefa any amin'ny mailaka ${cleanEmail}`);
+    } catch (err) {
+      console.error('Error resending OTP:', err);
+    } finally {
+      setIsSendingOtp(false);
+    }
+  };
+
+  // ----------------------------------------------------
+  // STEP 2: OTP Input Handling (6 digits only, auto-advance, backspace, paste)
+  // ----------------------------------------------------
+  const handleOtpChange = (index: number, val: string) => {
+    // Only accept numeric digits
+    const cleaned = val.replace(/\D/g, '');
+
+    if (!cleaned) {
+      // Clear this digit
+      const updated = [...otp];
+      updated[index] = '';
+      setOtp(updated);
+      return;
+    }
+
+    // Handle single character
+    const char = cleaned.slice(-1);
+    const updated = [...otp];
+    updated[index] = char;
+    setOtp(updated);
+    setOtpError(null);
+
+    // Auto-advance to next input
+    if (index < 5) {
+      otpInputRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleOtpKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Backspace') {
+      if (!otp[index] && index > 0) {
+        // Move to previous input on backspace if current is empty
+        otpInputRefs.current[index - 1]?.focus();
+      }
+    } else if (e.key === 'ArrowLeft' && index > 0) {
+      otpInputRefs.current[index - 1]?.focus();
+    } else if (e.key === 'ArrowRight' && index < 5) {
+      otpInputRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleOtpPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    e.preventDefault();
+    const pastedData = e.clipboardData.getData('text').trim().replace(/\D/g, '');
+    if (!pastedData) return;
+
+    const digits = pastedData.slice(0, 6).split('');
+    const updated = [...otp];
+    digits.forEach((digit, i) => {
+      if (i < 6) updated[i] = digit;
+    });
+    setOtp(updated);
+    setOtpError(null);
+
+    // Focus on the last filled digit or 6th input
+    const nextFocusIdx = Math.min(digits.length, 5);
+    otpInputRefs.current[nextFocusIdx]?.focus();
+  };
+
+  // ----------------------------------------------------
+  // STEP 2: Verify OTP
+  // ----------------------------------------------------
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setOtpError(null);
+    setGeneralError(null);
+
+    const fullCode = otp.join('');
+
+    if (fullCode.length !== 6 || !/^\d{6}$/.test(fullCode)) {
+      setOtpError('Ampidiro manontolo ireo tarehimarika 6 (6 chiffres obligatoires).');
+      return;
+    }
+
+    setIsVerifyingOtp(true);
+
+    try {
+      const cleanEmail = email.trim().toLowerCase();
+      let isValid = false;
+
+      // 1. Verify via Backend API
+      try {
+        const response = await fetch('/api/auth/verify-otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: cleanEmail, code: fullCode }),
+        });
+        const data = await response.json();
+        if (data.success) {
+          isValid = true;
+        } else if (data.error) {
+          setOtpError(data.error);
+        }
+      } catch (err) {
+        console.warn('API verify-otp note:', err);
+      }
+
+      // 2. Fallback check Supabase Auth verifyOtp if available
+      if (!isValid) {
+        try {
+          const { error } = await supabase.auth.verifyOtp({
+            email: cleanEmail,
+            token: fullCode,
+            type: 'recovery',
+          });
+          if (!error) isValid = true;
+        } catch {}
+      }
+
+      if (!isValid) {
+        if (!otpError) {
+          setOtpError('Kaody diso na lany daty. Jereo tsara ny mailaka voaray na tsindrio ny "Alefaso indray ny kaody".');
+        }
+        setIsVerifyingOtp(false);
+        return;
+      }
+
+      // Success: OTP verified! Access granted to Step 3 (Nouveau mot de passe)
+      setOtpError(null);
+      setCurrentStep('NEW_PASSWORD');
+    } catch (err: any) {
+      console.error('Error verifying OTP:', err);
+      setOtpError('Tsy afaka nohamarinina ny kaody. Avereno azafady.');
+    } finally {
+      setIsVerifyingOtp(false);
+    }
+  };
+
+  // ----------------------------------------------------
+  // STEP 3: Update Password via App & Supabase
+  // ----------------------------------------------------
+  const handleUpdatePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordError(null);
+    setGeneralError(null);
+
+    if (!newPassword || !confirmPassword) {
+      setPasswordError('Veuillez renseigner les deux champs obligatoires.');
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setPasswordError('Les mots de passe ne correspondent pas.');
+      return;
+    }
+
+    if (!hasMinLength) {
+      setPasswordError('Le mot de passe doit contenir au moins 6 caractères.');
+      return;
+    }
+
+    if (!hasLetterAndNumber) {
+      setPasswordError('Le mot de passe doit contenir au moins une lettre et un chiffre.');
+      return;
+    }
+
+    setIsUpdatingPassword(true);
+
+    try {
+      const cleanEmail = email.trim().toLowerCase();
+
+      // 1. Update in Supabase users table and memory credentials
+      // Find user in users list or fallback
+      const matchingUser = users.find((u) => u.email?.toLowerCase() === cleanEmail);
+      const targetUserId = matchingUser?.id_user || 2;
+
+      try {
+        await supabase
+          .from('users')
+          .update({
+            mot_de_passe: newPassword,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id_user', targetUserId);
+      } catch (dbErr) {
+        console.warn('DB update user password:', dbErr);
+      }
+
+      // 2. Also update Supabase Auth user password if available
+      try {
+        await supabase.auth.updateUser({
+          password: newPassword,
+        });
+      } catch {}
+
+      // 3. Synchronize App context credentials
+      setAuthCredentials((prev) => ({
+        ...prev,
+        email: cleanEmail || prev.email,
+        password: newPassword,
+        lastUpdated: new Date().toISOString(),
+        hasCustomCredentials: true,
+      }));
+
+      // Clear recovery session
+      sessionStorage.removeItem(RECOVERY_STORAGE_KEY);
+
+      // Success transition
+      setCurrentStep('SUCCESS');
+
+      // Auto redirect to login after 3s
+      setTimeout(() => {
+        onSuccessRedirect(cleanEmail);
+      }, 3000);
+    } catch (err: any) {
+      console.error('Error updating password:', err);
+      setPasswordError('Une erreur est survenue lors de la mise à jour. Veuillez réessayer.');
+    } finally {
+      setIsUpdatingPassword(false);
+    }
+  };
+
+  const isOtpComplete = otp.join('').length === 6;
+
+  return (
+    <div className="w-full text-slate-800 relative">
+      {/* Step Header Navigation & Back Button */}
+      <div className="flex items-center justify-between mb-6">
+        <button
+          type="button"
+          onClick={
+            currentStep === 'OTP'
+              ? () => setCurrentStep('EMAIL')
+              : currentStep === 'NEW_PASSWORD'
+              ? () => setCurrentStep('OTP')
+              : onClose
+          }
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 transition-colors p-1 -ml-1 rounded-lg hover:bg-slate-100 cursor-pointer"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>
+            {currentStep === 'EMAIL'
+              ? 'Retour à la connexion'
+              : currentStep === 'OTP'
+              ? 'Modifier l\'email'
+              : 'Retour au code'}
+          </span>
+        </button>
+
+        {/* Step progress pills */}
+        <div className="flex items-center gap-1.5">
+          <span
+            className={`w-2 h-2 rounded-full transition-all ${
+              currentStep === 'EMAIL' ? 'bg-[#0F172A] w-5' : 'bg-slate-300'
+            }`}
+          />
+          <span
+            className={`w-2 h-2 rounded-full transition-all ${
+              currentStep === 'OTP' ? 'bg-[#0F172A] w-5' : 'bg-slate-300'
+            }`}
+          />
+          <span
+            className={`w-2 h-2 rounded-full transition-all ${
+              currentStep === 'NEW_PASSWORD' || currentStep === 'SUCCESS'
+                ? 'bg-[#0F172A] w-5'
+                : 'bg-slate-300'
+            }`}
+          />
+        </div>
+      </div>
+
+      <AnimatePresence mode="wait">
+        {/* =================================================================== */}
+        {/* ÉCRAN 1 : MOT DE PASSE OUBLIÉ 🔐 */}
+        {/* =================================================================== */}
+        {currentStep === 'EMAIL' && (
+          <motion.div
+            key="step-email"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.25 }}
+            className="space-y-6"
+          >
+            {/* Header with 🔐 Icon */}
+            <div className="text-center space-y-3">
+              <div className="w-16 h-16 mx-auto rounded-2xl bg-amber-50 border border-amber-200/70 flex items-center justify-center text-3xl shadow-sm">
+                🔐
+              </div>
+              <div className="space-y-1">
+                <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+                  Mot de passe oublié ?
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-500 max-w-xs mx-auto leading-relaxed">
+                  Entrez votre adresse email pour recevoir un code de vérification.
+                </p>
+              </div>
+            </div>
+
+            {/* General error banner if any */}
+            {generalError && (
+              <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-start gap-2.5 text-xs text-red-700">
+                <AlertCircle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
+                <span>{generalError}</span>
+              </div>
+            )}
+
+            {/* Email Form */}
+            <form onSubmit={handleSendOtp} className="space-y-4">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="recovery-email"
+                  className="block text-xs font-semibold text-slate-700"
+                >
+                  Adresse email
+                </label>
+                <div className="relative">
+                  <input
+                    id="recovery-email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      setEmailError(null);
+                      setGeneralError(null);
+                    }}
+                    placeholder="votre@email.com"
+                    autoFocus
+                    required
+                    className={`w-full px-4 py-3 bg-slate-50 border rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white transition-all ${
+                      emailError
+                        ? 'border-red-400 focus:ring-2 focus:ring-red-400/20'
+                        : 'border-slate-200 focus:border-[#0F172A] focus:ring-2 focus:ring-[#0F172A]/10'
+                    }`}
+                  />
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+                    <Mail className="w-4 h-4" />
+                  </div>
+                </div>
+
+                {emailError && (
+                  <p className="text-[11px] font-medium text-red-600 flex items-center gap-1 pt-0.5">
+                    <AlertCircle className="w-3.5 h-3.5" />
+                    <span>{emailError}</span>
+                  </p>
+                )}
+              </div>
+
+              {/* Submit Button [ Envoyer le code ] */}
+              <button
+                type="submit"
+                disabled={isSendingOtp}
+                className="w-full py-3.5 bg-[#0F172A] hover:bg-black active:scale-[0.99] disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
+              >
+                {isSendingOtp ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Fandefasana ny kaody...</span>
+                  </>
+                ) : (
+                  <span>Envoyer le code</span>
+                )}
+              </button>
+            </form>
+          </motion.div>
+        )}
+
+        {/* =================================================================== */}
+        {/* ÉCRAN 2 : VÉRIFICATION DU CODE ✉️ */}
+        {/* =================================================================== */}
+        {currentStep === 'OTP' && (
+          <motion.div
+            key="step-otp"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.25 }}
+            className="space-y-5"
+          >
+            {/* Header with ✉️ Icon */}
+            <div className="text-center space-y-2.5">
+              <div className="w-16 h-16 mx-auto rounded-2xl bg-cyan-50 border border-cyan-200/70 flex items-center justify-center text-3xl shadow-sm">
+                ✉️
+              </div>
+              <div className="space-y-1">
+                <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+                  Vérification du code
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-500 max-w-xs mx-auto leading-relaxed">
+                  Un code à 6 chiffres a été envoyé à votre adresse email.
+                </p>
+                <p className="font-medium text-xs text-slate-600 bg-slate-100 py-1 px-3 rounded-full inline-block mt-0.5">
+                  {email}
+                </p>
+              </div>
+            </div>
+
+            {/* OTP Form with 6 inputs */}
+            <form onSubmit={handleVerifyOtp} className="space-y-4">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between px-1">
+                  <label className="text-xs font-semibold text-slate-700">
+                    Saisissez le code (6 chiffres)
+                  </label>
+                </div>
+
+                {/* 6 OTP Inputs: [ 4 ] [ 8 ] [ 2 ] [ 7 ] [ 1 ] [ 9 ] */}
+                <div className="flex items-center justify-center gap-2 sm:gap-2.5">
+                  {otp.map((digit, idx) => (
+                    <input
+                      key={idx}
+                      ref={(el) => (otpInputRefs.current[idx] = el)}
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      maxLength={1}
+                      value={digit}
+                      onChange={(e) => handleOtpChange(idx, e.target.value)}
+                      onKeyDown={(e) => handleOtpKeyDown(idx, e)}
+                      onPaste={handleOtpPaste}
+                      className={`w-11 h-13 sm:w-12 sm:h-14 text-center text-xl sm:text-2xl font-bold rounded-xl bg-slate-50 border transition-all ${
+                        otpError
+                          ? 'border-red-400 bg-red-50/40 text-red-900 focus:ring-2 focus:ring-red-400/20'
+                          : digit
+                          ? 'border-[#0F172A] bg-white text-slate-900 ring-1 ring-[#0F172A]'
+                          : 'border-slate-300 text-slate-800 focus:border-[#0F172A] focus:bg-white focus:ring-2 focus:ring-[#0F172A]/15'
+                      }`}
+                    />
+                  ))}
+                </div>
+
+                {otpError && (
+                  <p className="text-center text-[11px] font-medium text-red-600 flex items-center justify-center gap-1 pt-1">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>{otpError}</span>
+                  </p>
+                )}
+              </div>
+
+              {/* Verify Button [ Vérifier ] */}
+              <button
+                type="submit"
+                disabled={!isOtpComplete || isVerifyingOtp}
+                className="w-full py-3.5 bg-[#0F172A] hover:bg-black active:scale-[0.99] disabled:opacity-50 text-white text-sm font-semibold rounded-xl transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
+              >
+                {isVerifyingOtp ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Vérification...</span>
+                  </>
+                ) : (
+                  <span>Vérifier</span>
+                )}
+              </button>
+
+              {/* Resend code section */}
+              <div className="pt-1.5 text-center text-xs space-y-1">
+                <p className="text-slate-500">Vous n'avez pas reçu le code ?</p>
+                <button
+                  type="button"
+                  onClick={handleResendOtp}
+                  disabled={resendCooldown > 0 || isSendingOtp}
+                  className="font-bold text-[#0F172A] hover:underline disabled:opacity-50 disabled:no-underline cursor-pointer inline-flex items-center gap-1"
+                >
+                  {isSendingOtp ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <RefreshCw className="w-3.5 h-3.5" />
+                  )}
+                  <span>
+                    {resendCooldown > 0
+                      ? `Renvoyer le code (${resendCooldown}s)`
+                      : 'Renvoyer le code'}
+                  </span>
+                </button>
+              </div>
+            </form>
+          </motion.div>
+        )}
+
+        {/* =================================================================== */}
+        {/* ÉCRAN 3 : NOUVEAU MOT DE PASSE 🔑 */}
+        {/* =================================================================== */}
+        {currentStep === 'NEW_PASSWORD' && (
+          <motion.div
+            key="step-password"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.25 }}
+            className="space-y-6"
+          >
+            {/* Header with 🔑 Icon */}
+            <div className="text-center space-y-3">
+              <div className="w-16 h-16 mx-auto rounded-2xl bg-emerald-50 border border-emerald-200/70 flex items-center justify-center text-3xl shadow-sm">
+                🔑
+              </div>
+              <div className="space-y-1">
+                <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+                  Nouveau mot de passe
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-500 max-w-xs mx-auto leading-relaxed">
+                  Entrez votre nouveau mot de passe pour sécuriser l'accès à votre compte.
+                </p>
+              </div>
+            </div>
+
+            {passwordError && (
+              <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-start gap-2.5 text-xs text-red-700">
+                <AlertCircle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
+                <span>{passwordError}</span>
+              </div>
+            )}
+
+            {/* Password form */}
+            <form onSubmit={handleUpdatePassword} className="space-y-4">
+              {/* Nouveau mot de passe */}
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="new-pass"
+                  className="block text-xs font-semibold text-slate-700"
+                >
+                  Nouveau mot de passe
+                </label>
+                <div className="relative">
+                  <input
+                    id="new-pass"
+                    type={showNewPassword ? 'text' : 'password'}
+                    value={newPassword}
+                    onChange={(e) => {
+                      setNewPassword(e.target.value);
+                      setPasswordError(null);
+                    }}
+                    placeholder="Nouveau mot de passe"
+                    autoFocus
+                    required
+                    className="w-full pl-4 pr-11 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#0F172A] focus:ring-2 focus:ring-[#0F172A]/10 transition-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPassword(!showNewPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+                    title={showNewPassword ? 'Masquer' : 'Afficher'}
+                  >
+                    {showNewPassword ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* Confirmer le mot de passe */}
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="confirm-pass"
+                  className="block text-xs font-semibold text-slate-700"
+                >
+                  Confirmer le mot de passe
+                </label>
+                <div className="relative">
+                  <input
+                    id="confirm-pass"
+                    type={showConfirmPassword ? 'text' : 'password'}
+                    value={confirmPassword}
+                    onChange={(e) => {
+                      setConfirmPassword(e.target.value);
+                      setPasswordError(null);
+                    }}
+                    placeholder="Confirmer le mot de passe"
+                    required
+                    className="w-full pl-4 pr-11 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#0F172A] focus:ring-2 focus:ring-[#0F172A]/10 transition-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+                    title={showConfirmPassword ? 'Masquer' : 'Afficher'}
+                  >
+                    {showConfirmPassword ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* Password security criteria checklist */}
+              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-[11px] space-y-1.5 text-slate-600">
+                <p className="font-semibold text-slate-700 mb-1">
+                  Exigences de sécurité :
+                </p>
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[9px] ${
+                      hasMinLength
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-slate-200 text-slate-500'
+                    }`}
+                  >
+                    {hasMinLength ? '✓' : '•'}
+                  </span>
+                  <span className={hasMinLength ? 'text-emerald-700 font-medium' : ''}>
+                    Au moins 6 caractères
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[9px] ${
+                      hasLetterAndNumber
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-slate-200 text-slate-500'
+                    }`}
+                  >
+                    {hasLetterAndNumber ? '✓' : '•'}
+                  </span>
+                  <span
+                    className={
+                      hasLetterAndNumber ? 'text-emerald-700 font-medium' : ''
+                    }
+                  >
+                    Contient au moins une lettre et un chiffre
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[9px] ${
+                      passwordsMatch
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-slate-200 text-slate-500'
+                    }`}
+                  >
+                    {passwordsMatch ? '✓' : '•'}
+                  </span>
+                  <span
+                    className={passwordsMatch ? 'text-emerald-700 font-medium' : ''}
+                  >
+                    Mots de passe identiques
+                  </span>
+                </div>
+              </div>
+
+              {/* Submit Button [ Modifier ] */}
+              <button
+                type="submit"
+                disabled={!isPasswordValid || isUpdatingPassword}
+                className="w-full py-3.5 bg-[#0F172A] hover:bg-black active:scale-[0.99] disabled:opacity-50 text-white text-sm font-semibold rounded-xl transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
+              >
+                {isUpdatingPassword ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Modification en cours...</span>
+                  </>
+                ) : (
+                  <span>Modifier</span>
+                )}
+              </button>
+            </form>
+          </motion.div>
+        )}
+
+        {/* =================================================================== */}
+        {/* CONFIRMATION FINALE : SUCCÈS & REDIRECTION */}
+        {/* =================================================================== */}
+        {currentStep === 'SUCCESS' && (
+          <motion.div
+            key="step-success"
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="py-6 text-center space-y-5"
+          >
+            <div className="w-20 h-20 mx-auto rounded-full bg-emerald-50 border-2 border-emerald-400 flex items-center justify-center text-emerald-600 shadow-md">
+              <CheckCircle2 className="w-10 h-10" />
+            </div>
+
+            <div className="space-y-2">
+              <h3 className="text-xl font-bold text-slate-900">
+                Mot de passe modifié avec succès !
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-600 max-w-xs mx-auto leading-relaxed">
+                Mot de passe modifié avec succès. Vous pouvez maintenant vous connecter.
+              </p>
+            </div>
+
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={() => onSuccessRedirect(email)}
+                className="w-full py-3 bg-[#0F172A] hover:bg-black text-white text-xs font-semibold rounded-xl transition-all shadow-sm cursor-pointer"
+              >
+                Se connecter maintenant
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
+

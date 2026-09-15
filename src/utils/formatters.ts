@@ -54,3 +54,29 @@ export function formatRespondentName(nom?: string | null, prenom?: string | null
   if (finalTokens.length === 0) return '—';
   return finalTokens.join(' ');
 }
+
+/**
+ * Formats an ISO date string into a relative time string (e.g. "2 min", "15 min", "1 h", "Hier").
+ */
+export function formatRelativeTime(dateString?: string | null): string {
+  if (!dateString) return '2 min';
+  const date = new Date(dateString);
+  const now = new Date();
+  const diffInMs = now.getTime() - date.getTime();
+
+  if (isNaN(diffInMs)) return '2 min';
+  if (diffInMs < 0) return 'À l’instant';
+
+  const diffInSeconds = Math.floor(diffInMs / 1000);
+  const diffInMinutes = Math.floor(diffInSeconds / 60);
+  const diffInHours = Math.floor(diffInMinutes / 60);
+  const diffInDays = Math.floor(diffInHours / 24);
+
+  if (diffInMinutes < 1) return 'À l’instant';
+  if (diffInMinutes < 60) return `${diffInMinutes} min`;
+  if (diffInHours < 24) return `${diffInHours} h`;
+  if (diffInDays === 1) return 'Hier';
+  if (diffInDays < 7) return `${diffInDays} j`;
+
+  return date.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
+}

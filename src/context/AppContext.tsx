@@ -13,12 +13,17 @@ import {
   NavTab,
   AuthCredentials,
   AppNotification,
+  NotificationItem,
+  NotificationType,
   AppSettings,
   ToastItem,
   UserRole,
   normalizeQuestionnaireStatus,
   normalizeQuestionType,
 } from '../types';
+import { formatRelativeTime } from '../utils/formatters';
+
+export const DEFAULT_NOTIFICATIONS: NotificationItem[] = [];
 
 export const DEFAULT_AUTH_CREDENTIALS: AuthCredentials = {
   email: 'admin@example.com',
@@ -85,7 +90,6 @@ interface AppContextType {
   enquetes: Enquete[];
   questionnaires: Questionnaire[];
   users: User[];
-  notifications: AppNotification[];
   settings: AppSettings;
 
   // Search & Global Modals
@@ -178,8 +182,19 @@ interface AppContextType {
   deleteOptionFromQuestion: (id_option: number) => Promise<boolean>;
 
   // Notifications & Settings
-  markNotificationAsRead: (id: string) => void;
-  markAllNotificationsAsRead: () => void;
+  notifications: NotificationItem[];
+  unreadNotificationsCount: number;
+  markNotificationAsRead: (id: string | number) => Promise<void> | void;
+  markAllNotificationsAsRead: () => Promise<void> | void;
+  deleteNotification: (id: string | number) => Promise<void> | void;
+  clearAllNotifications: () => Promise<void> | void;
+  createNotification: (notif: {
+    titre: string;
+    message: string;
+    type?: NotificationType;
+    id_enquete?: number | null;
+    id_user?: number | null;
+  }) => Promise<NotificationItem>;
   updateSettings: (newSettings: Partial<AppSettings>) => void;
 
   // Real Duplicate Detection & Arbitration Engine
@@ -531,16 +546,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [users, setUsers] = useState<User[]>([]);
 
   // Notifications & Settings
-  const [notifications, setNotifications] = useState<AppNotification[]>([
-    {
-      id: 'notif-1',
-      title: 'Connexion Supabase active',
-      message: 'Base de données PostgreSQL connectée en temps réel.',
-      timestamp: 'À l’instant',
-      type: 'system',
-      read: false,
-    },
-  ]);
+  const [notifications, setNotifications] = useState<NotificationItem[]>(() => {
+    try {
+      const cached = localStorage.getItem('orion_notifications_cache');
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const cleaned = parsed.filter(
+            (n: any) =>
+              !n.message?.includes('ENQ-2026-025') &&
+              !n.message?.includes('ENQ-2026-024') &&
+              !n.message?.includes('ENQ-2026-023')
+          );
+          try {
+            localStorage.setItem('orion_notifications_cache', JSON.stringify(cleaned));
+          } catch {}
+          return cleaned.map((n: any) => ({
+            ...n,
+            read: Boolean(n.lu),
+            timestamp: formatRelativeTime(n.created_at),
+          }));
+        }
+      }
+    } catch {}
+    return [];
+  });
 
   const [settings, setSettings] = useState<AppSettings>({
     autoSyncIntervalMinutes: 5,
@@ -658,6 +688,69 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setEnquetes(formattedEnquetes);
       }
 
+      // 4. Fetch notifications from Supabase (table public.notifications)
+      try {
+        const { data: notifData, error: notifErr } = await supabase
+          .from('notifications')
+          .select('*')
+          .order('created_at', { ascending: false });
+
+        if (!notifErr && notifData && notifData.length > 0) {
+          const formattedNotifs: NotificationItem[] = notifData.map((n: any) => ({
+            id_notification: Number(n.id_notification),
+            id_user: n.id_user ? Number(n.id_user) : null,
+            titre: n.titre || '📝 Nouvelle enquête reçue',
+            message: n.message || '',
+            type: n.type || 'ENQUETE_SYNCHRONISEE',
+            lu: Boolean(n.lu),
+            id_enquete: n.id_enquete ? Number(n.id_enquete) : null,
+            created_at: n.created_at || new Date().toISOString(),
+            id: String(n.id_notification),
+            title: n.titre || '📝 Nouvelle enquête reçue',
+            read: Boolean(n.lu),
+            timestamp: formatRelativeTime(n.created_at),
+          }));
+          setNotifications(formattedNotifs);
+          try {
+            localStorage.setItem('orion_notifications_cache', JSON.stringify(formattedNotifs));
+          } catch {}
+        } else if (!notifErr && notifData && notifData.length === 0) {
+          // Table exists but is empty -> check cache (filtered without demo)
+          const cached = localStorage.getItem('orion_notifications_cache');
+          if (cached) {
+            try {
+              const parsed = JSON.parse(cached);
+              if (Array.isArray(parsed) && parsed.length > 0) {
+                const cleaned = parsed.filter(
+                  (n: any) =>
+                    !n.message?.includes('ENQ-2026-025') &&
+                    !n.message?.includes('ENQ-2026-024') &&
+                    !n.message?.includes('ENQ-2026-023')
+                );
+                setNotifications(
+                  cleaned.map((n: any) => ({
+                    ...n,
+                    read: Boolean(n.lu),
+                    timestamp: formatRelativeTime(n.created_at),
+                  }))
+                );
+                try {
+                  localStorage.setItem('orion_notifications_cache', JSON.stringify(cleaned));
+                } catch {}
+              } else {
+                setNotifications([]);
+              }
+            } catch {
+              setNotifications([]);
+            }
+          } else {
+            setNotifications([]);
+          }
+        }
+      } catch (notifFetchErr) {
+        console.warn('Notifications Supabase fetch skipped:', notifFetchErr);
+      }
+
       setIsSupabaseConnected(true);
     } catch (err) {
       console.error('Connection error:', err);
@@ -684,6 +777,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         refreshAllData();
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'users' }, () => {
+        refreshAllData();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, () => {
         refreshAllData();
       })
       .subscribe();
@@ -897,6 +993,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               });
             }
           }
+
+          // Notification pour l'administrateur
+          const code = enqueteToEdit.code_unique || `ENQ-2026-${String(enqueteToEdit.id_enquete).padStart(3, '0')}`;
+          createNotification({
+            titre: '💬 Nouvelle réponse enregistrée',
+            message: `Les réponses pour l’enquête ${code} ont été synchronisées avec succès.`,
+            type: 'NOUVELLE_REPONSE',
+            id_enquete: enqueteToEdit.id_enquete,
+            id_user: 2,
+          });
         }
       } else {
         // CREATE new enquete
@@ -964,6 +1070,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             }
           }
         }
+
+        // Notification automatique pour l'administrateur
+        const enqueteur = users.find((u) => u.id_user === enqueteurId);
+        const enqueteurNom = enqueteur ? `${enqueteur.prenom} ${enqueteur.nom}`.trim() : 'l’enquêteur';
+        createNotification({
+          titre: '📝 Nouvelle enquête reçue',
+          message: `L’enquête ${code} a été synchronisée par ${enqueteurNom}.`,
+          type: 'ENQUETE_SYNCHRONISEE',
+          id_enquete: insertedEnq.id_enquete,
+          id_user: 2,
+        });
       }
 
       await refreshAllData();
@@ -1225,6 +1342,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (selectedEnquete?.id_enquete === numId) {
         setSelectedEnquete((prev) => (prev ? { ...prev, sync_status: 'SYNCHRONISEE' } : null));
       }
+
+      // Notification pour l'administrateur
+      const targetEnq = enquetes.find((e) => e.id_enquete === numId);
+      const enqueteurNom = targetEnq?.enqueteur_nom || 'l’enquêteur';
+      const code = targetEnq?.code_unique || `ENQ-2026-${String(numId).padStart(3, '0')}`;
+      createNotification({
+        titre: '📝 Nouvelle enquête reçue',
+        message: `L’enquête ${code} a été synchronisée par ${enqueteurNom}.`,
+        type: 'ENQUETE_SYNCHRONISEE',
+        id_enquete: numId,
+        id_user: 2,
+      });
+
       showToast({
         type: 'success',
         title: 'Synchronisation réussie',
@@ -1248,6 +1378,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         .from('enquetes')
         .update({ sync_status: 'SYNCHRONISEE', updated_at: new Date().toISOString() })
         .neq('sync_status', 'SYNCHRONISEE');
+      
+      createNotification({
+        titre: '🔄 Synchronisation réussie',
+        message: 'Toutes les enquêtes en attente ont été synchronisées avec succès.',
+        type: 'SYNC',
+        id_enquete: null,
+        id_user: 2,
+      });
+
       await refreshAllData();
       showToast({
         type: 'success',
@@ -2273,12 +2412,149 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // Notifications & Settings
-  const markNotificationAsRead = (id: string) => {
-    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+  const unreadNotificationsCount = useMemo(() => {
+    return notifications.filter((n) => !n.lu && !n.read).length;
+  }, [notifications]);
+
+  const createNotification = async (notif: {
+    titre: string;
+    message: string;
+    type?: NotificationType;
+    id_enquete?: number | null;
+    id_user?: number | null;
+  }): Promise<NotificationItem> => {
+    const newId = Date.now();
+    const targetUserId = notif.id_user || currentUser?.id_user || 2;
+    const nowIso = new Date().toISOString();
+
+    const newItem: NotificationItem = {
+      id_notification: newId,
+      id_user: targetUserId,
+      titre: notif.titre,
+      message: notif.message,
+      type: notif.type || 'ENQUETE_SYNCHRONISEE',
+      lu: false,
+      id_enquete: notif.id_enquete || null,
+      created_at: nowIso,
+      id: String(newId),
+      title: notif.titre,
+      read: false,
+      timestamp: 'À l’instant',
+    };
+
+    // Try inserting into Supabase
+    try {
+      const { data, error } = await supabase
+        .from('notifications')
+        .insert({
+          id_user: newItem.id_user,
+          titre: newItem.titre,
+          message: newItem.message,
+          type: newItem.type,
+          lu: false,
+          id_enquete: newItem.id_enquete,
+        })
+        .select()
+        .single();
+
+      if (data && !error) {
+        newItem.id_notification = Number(data.id_notification);
+        newItem.id = String(data.id_notification);
+        newItem.created_at = data.created_at || nowIso;
+      }
+    } catch (e) {
+      console.warn('Could not insert notification into Supabase:', e);
+    }
+
+    setNotifications((prev) => {
+      const next = [newItem, ...prev];
+      try {
+        localStorage.setItem('orion_notifications_cache', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+
+    return newItem;
   };
 
-  const markAllNotificationsAsRead = () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  const markNotificationAsRead = async (id: string | number) => {
+    const numId = Number(id);
+    try {
+      if (!isNaN(numId)) {
+        await supabase
+          .from('notifications')
+          .update({ lu: true })
+          .eq('id_notification', numId);
+      }
+    } catch (e) {
+      console.warn('Supabase markNotificationAsRead warning:', e);
+    }
+
+    setNotifications((prev) => {
+      const updated = prev.map((n) =>
+        n.id_notification === numId || String(n.id) === String(id) || String(n.id_notification) === String(id)
+          ? { ...n, lu: true, read: true }
+          : n
+      );
+      try {
+        localStorage.setItem('orion_notifications_cache', JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+  };
+
+  const markAllNotificationsAsRead = async () => {
+    try {
+      await supabase
+        .from('notifications')
+        .update({ lu: true })
+        .eq('lu', false);
+    } catch (e) {
+      console.warn('Supabase markAllNotificationsAsRead warning:', e);
+    }
+
+    setNotifications((prev) => {
+      const updated = prev.map((n) => ({ ...n, lu: true, read: true }));
+      try {
+        localStorage.setItem('orion_notifications_cache', JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+  };
+
+  const deleteNotification = async (id: string | number) => {
+    const numId = Number(id);
+    try {
+      if (!isNaN(numId)) {
+        await supabase
+          .from('notifications')
+          .delete()
+          .eq('id_notification', numId);
+      }
+    } catch (e) {
+      console.warn('Supabase deleteNotification warning:', e);
+    }
+
+    setNotifications((prev) => {
+      const updated = prev.filter(
+        (n) => n.id_notification !== numId && String(n.id) !== String(id) && String(n.id_notification) !== String(id)
+      );
+      try {
+        localStorage.setItem('orion_notifications_cache', JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+  };
+
+  const clearAllNotifications = async () => {
+    try {
+      await supabase.from('notifications').delete().neq('id_notification', -1);
+    } catch (e) {}
+
+    setNotifications([]);
+    try {
+      localStorage.removeItem('orion_notifications_cache');
+    } catch {}
   };
 
   const updateSettings = (newSettings: Partial<AppSettings>) => {
@@ -2381,8 +2657,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updateOptionInQuestion,
         deleteOptionFromQuestion,
 
+        unreadNotificationsCount,
         markNotificationAsRead,
         markAllNotificationsAsRead,
+        deleteNotification,
+        clearAllNotifications,
+        createNotification,
         updateSettings,
 
         stats: {
