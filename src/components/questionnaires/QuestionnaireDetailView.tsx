@@ -545,12 +545,6 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
                     <span>
                       Total questions : <strong className="text-slate-800">{questions.length}</strong>
                     </span>
-                    {questionnaire.code && (
-                      <>
-                        <span>•</span>
-                        <span className="font-mono text-slate-400">{questionnaire.code}</span>
-                      </>
-                    )}
                   </div>
                   {questionnaire.description && (
                     <p className="text-xs text-slate-600 mt-2 max-w-2xl">

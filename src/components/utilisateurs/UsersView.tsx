@@ -283,18 +283,29 @@ export const UsersView: React.FC = () => {
                 >
                   <td className="py-3.5 px-4">
                     <div className="flex items-center gap-3">
-                      <div
-                        className="w-8 h-8 rounded-lg text-white font-mono font-bold text-xs flex items-center justify-center shadow-xs shrink-0"
-                        style={{ backgroundColor: item.avatar_color || '#1F4E79' }}
-                      >
-                        {item.prenom[0]}
-                        {item.nom[0]}
+                      <div className="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center shrink-0 shadow-xs border border-stone-200">
+                        {item.role === 'ADMIN' ? (
+                          <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full">
+                            <rect width="100" height="100" fill="#EAF2F8" />
+                            <rect x="22" y="20" width="56" height="36" rx="3" stroke="#1F4E79" strokeWidth="3.5" fill="#FFFFFF" />
+                            <circle cx="56" cy="32" r="6" stroke="#1F4E79" strokeWidth="3" fill="#FFFFFF" />
+                            <path d="M46 48 C46 41.5 50.5 39 56 39 C61.5 39 66 41.5 66 48" stroke="#1F4E79" strokeWidth="3" strokeLinecap="round" fill="none" />
+                            <path d="M35 34 L43 38 L39 40 L43 45 L41 46 L37 41 L35 43 Z" fill="#1F4E79" stroke="#1F4E79" strokeWidth="0.5" strokeLinejoin="round" />
+                            <path d="M22 56 L15 72 C14 74 16 76 19 76 L81 76 C84 76 86 74 85 72 L78 56 Z" stroke="#1F4E79" strokeWidth="3.5" strokeLinejoin="round" fill="#FFFFFF" />
+                            <rect x="42" y="66" width="16" height="6" rx="1" stroke="#1F4E79" strokeWidth="2" fill="#FFFFFF" />
+                          </svg>
+                        ) : (
+                          <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full">
+                            <rect width="100" height="100" fill="#B5BAC1" />
+                            <circle cx="50" cy="38" r="17" fill="#FFFFFF" />
+                            <path d="M50 59C31 59 21 70 21 81C21 84 50 84 50 84C50 84 79 84 79 81C79 70 69 59 50 59Z" fill="#FFFFFF" />
+                          </svg>
+                        )}
                       </div>
                       <div>
                         <span className="font-serif font-semibold text-stone-900 group-hover:text-[#1F4E79] transition-colors block text-xs sm:text-sm">
                           {item.nom} {item.prenom}
                         </span>
-                        <span className="text-[11px] text-stone-400 font-mono">{item.id}</span>
                       </div>
                     </div>
                   </td>

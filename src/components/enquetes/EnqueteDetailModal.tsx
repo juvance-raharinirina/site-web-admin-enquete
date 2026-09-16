@@ -618,7 +618,8 @@ export const EnqueteDetailModal: React.FC = () => {
                             qLib.includes('feo') ||
                             qLib.includes('voix') ||
                             val.startsWith('data:audio') ||
-                            /\.(mp3|wav|ogg|m4a|aac|webm)(\?.*)?$/i.test(val) ||
+                            val.includes('survey_audio') ||
+                            /\.(mp3|wav|ogg|m4a|aac|webm|3gp|flac|opus)(\?.*)?$/i.test(val) ||
                             (val.startsWith('http') && (val.includes('audio') || val.includes('voice')));
 
                           const isVideo =
@@ -638,6 +639,10 @@ export const EnqueteDetailModal: React.FC = () => {
                               qLib.includes('sary') ||
                               qLib.includes('image') ||
                               val.startsWith('data:image') ||
+                              val.includes('survey_img') ||
+                              val.startsWith('/data/user/') ||
+                              val.startsWith('/storage/emulated/') ||
+                              val.startsWith('file:///') ||
                               /\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(val) ||
                               (val.startsWith('http') && (val.includes('photo') || val.includes('image'))));
 
@@ -682,6 +687,7 @@ export const EnqueteDetailModal: React.FC = () => {
                                     idEnquete={selectedEnquete.id_enquete || selectedEnquete.id}
                                     idQuestion={item.id_question}
                                     questionLibelle={item.question_libelle}
+                                    allowEdit={false}
                                     onPhotoUpdated={(newUrl) => {
                                       updateEnqueteMedia(selectedEnquete.id_enquete || selectedEnquete.id, { photo_url: newUrl });
                                     }}
@@ -692,6 +698,7 @@ export const EnqueteDetailModal: React.FC = () => {
                                     idEnquete={selectedEnquete.id_enquete || selectedEnquete.id}
                                     idQuestion={item.id_question}
                                     questionLibelle={item.question_libelle}
+                                    allowEdit={false}
                                     onAudioUpdated={(newUrl) => {
                                       updateEnqueteMedia(selectedEnquete.id_enquete || selectedEnquete.id, { audio_url: newUrl });
                                     }}

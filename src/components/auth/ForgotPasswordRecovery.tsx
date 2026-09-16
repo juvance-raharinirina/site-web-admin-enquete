@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../utils/supabase';
 import { useApp } from '../../context/AppContext';
+import { FALLBACK_USERS } from '../../data/fallbackData';
 
 export interface ForgotPasswordRecoveryProps {
   initialEmail?: string;
@@ -34,7 +35,7 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
   onClose,
   onSuccessRedirect,
 }) => {
-  const { setAuthCredentials, updateAuthPassword, users } = useApp();
+  const { setAuthCredentials, updateAuthPassword, users, authCredentials } = useApp();
 
   // Step state
   const [currentStep, setCurrentStep] = useState<RecoveryStep>('EMAIL');
@@ -94,15 +95,8 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
   const passwordsMatch = newPassword.length > 0 && newPassword === confirmPassword;
   const isPasswordValid = hasMinLength && hasLetterAndNumber && passwordsMatch;
 
-  // Helper: Generate fallback 6-digit random code
-  const generateRandom6Digits = (): string => {
-    const min = 100000;
-    const max = 999999;
-    return String(Math.floor(min + Math.random() * (max - min + 1)));
-  };
-
   // ----------------------------------------------------
-  // STEP 1: Send OTP to Email via Backend Server API
+  // STEP 1: Send OTP to Email (Only for registered accounts)
   // ----------------------------------------------------
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -125,7 +119,56 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
     setIsSendingOtp(true);
 
     try {
-      // 1. Call backend API to generate OTP and dispatch email
+      // 1. Check if email exists in registered users (Context, AuthCredentials, Fallbacks)
+      const userInContext = users.find(
+        (u) => u.email && u.email.trim().toLowerCase() === cleanEmail
+      );
+      const userInAuthCreds =
+        authCredentials?.email && authCredentials.email.trim().toLowerCase() === cleanEmail;
+      const userInFallback = FALLBACK_USERS.find(
+        (u) => u.email && u.email.trim().toLowerCase() === cleanEmail
+      );
+
+      let foundRegisteredUser: any = userInContext || userInFallback || (userInAuthCreds ? authCredentials : null);
+
+      // 2. Direct Supabase verification query if not found locally
+      if (!foundRegisteredUser) {
+        try {
+          const { data, error } = await supabase
+            .from('users')
+            .select('id_user, nom, prenom, email, statut, role')
+            .ilike('email', cleanEmail)
+            .limit(1);
+
+          if (!error && data && data.length > 0) {
+            foundRegisteredUser = data[0];
+          }
+        } catch (dbErr) {
+          console.warn('Erreur vérification utilisateur Supabase:', dbErr);
+        }
+      }
+
+      // 3. Strict verification: If the email is not registered in the system, reject with French error message
+      if (!foundRegisteredUser) {
+        setIsSendingOtp(false);
+        const frenchErrorMsg =
+          "Cette adresse email n'est associée à aucun compte enregistré. Veuillez vérifier l'adresse saisie.";
+        setEmailError(frenchErrorMsg);
+        setGeneralError(null);
+        return;
+      }
+
+      // 4. Check if account is suspended/disabled
+      if (foundRegisteredUser.statut === 'INACTIF' || foundRegisteredUser.statut === 'SUSPENDU') {
+        setIsSendingOtp(false);
+        const disabledMsg =
+          "Ce compte utilisateur est actuellement désactivé. Veuillez contacter un administrateur.";
+        setEmailError(disabledMsg);
+        setGeneralError(disabledMsg);
+        return;
+      }
+
+      // 5. Call backend API to generate OTP and dispatch email
       try {
         const response = await fetch('/api/auth/send-otp', {
           method: 'POST',
@@ -143,20 +186,21 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
 
       // Also trigger Supabase Auth reset email if configured
       try {
-        supabase.auth.resetPasswordForEmail(cleanEmail, {
-          redirectTo: window.location.origin,
-        }).catch(() => {});
+        supabase.auth
+          .resetPasswordForEmail(cleanEmail, {
+            redirectTo: window.location.origin,
+          })
+          .catch(() => {});
       } catch {}
 
       // Reset OTP inputs & transition to Step 2
       setOtp(['', '', '', '', '', '']);
       setResendCooldown(60);
-      setGeneralNotice(`Nalefa tany amin'ny mailaka ${cleanEmail} ny kaody fanamarinana 6 isa.`);
+      setGeneralNotice(`Un code de vérification à 6 chiffres a été envoyé à l'adresse : ${cleanEmail}`);
       setCurrentStep('OTP');
     } catch (err: any) {
       console.error('Error during OTP request:', err);
-      setResendCooldown(60);
-      setCurrentStep('OTP');
+      setGeneralError('Une erreur est survenue lors de l\'envoi du code. Veuillez réessayer.');
     } finally {
       setIsSendingOtp(false);
     }
@@ -192,9 +236,10 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
 
       setOtp(['', '', '', '', '', '']);
       setResendCooldown(60);
-      setGeneralNotice(`Kaody vaovao 6 isa nalefa any amin'ny mailaka ${cleanEmail}`);
+      setGeneralNotice(`Un nouveau code de vérification à 6 chiffres a été envoyé à : ${cleanEmail}`);
     } catch (err) {
       console.error('Error resending OTP:', err);
+      setOtpError('Impossible de renvoyer le code pour le moment. Veuillez patienter.');
     } finally {
       setIsSendingOtp(false);
     }
@@ -270,7 +315,7 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
     const fullCode = otp.join('');
 
     if (fullCode.length !== 6 || !/^\d{6}$/.test(fullCode)) {
-      setOtpError('Ampidiro manontolo ireo tarehimarika 6 (6 chiffres obligatoires).');
+      setOtpError('Veuillez renseigner les 6 chiffres du code de vérification.');
       return;
     }
 
@@ -311,7 +356,7 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
 
       if (!isValid) {
         if (!otpError) {
-          setOtpError('Kaody diso na lany daty. Jereo tsara ny mailaka voaray na tsindrio ny "Alefaso indray ny kaody".');
+          setOtpError('Code de vérification incorrect ou expiré. Veuillez vérifier votre email ou demander un nouveau code.');
         }
         setIsVerifyingOtp(false);
         return;
@@ -322,7 +367,7 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
       setCurrentStep('NEW_PASSWORD');
     } catch (err: any) {
       console.error('Error verifying OTP:', err);
-      setOtpError('Tsy afaka nohamarinina ny kaody. Avereno azafady.');
+      setOtpError('Impossible de valider le code pour le moment. Veuillez réessayer.');
     } finally {
       setIsVerifyingOtp(false);
     }
@@ -362,7 +407,6 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
       const cleanEmail = email.trim().toLowerCase();
 
       // 1. Update in Supabase users table and memory credentials
-      // Find user in users list or fallback
       const matchingUser = users.find((u) => u.email?.toLowerCase() === cleanEmail);
       const targetUserId = matchingUser?.id_user || 2;
 
@@ -484,7 +528,7 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
                   Mot de passe oublié ?
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-500 max-w-xs mx-auto leading-relaxed">
-                  Entrez votre adresse email pour recevoir un code de vérification.
+                  Entrez votre adresse email enregistrée pour recevoir un code de vérification.
                 </p>
               </div>
             </div>
@@ -493,12 +537,12 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
             {generalError && (
               <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-start gap-2.5 text-xs text-red-700">
                 <AlertCircle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
-                <span>{generalError}</span>
+                <span className="leading-snug">{generalError}</span>
               </div>
             )}
 
             {/* Email Form */}
-            <form onSubmit={handleSendOtp} className="space-y-4">
+            <form onSubmit={handleSendOtp} className="space-y-4" noValidate>
               <div className="space-y-1.5">
                 <label
                   htmlFor="recovery-email"
@@ -531,8 +575,8 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
                 </div>
 
                 {emailError && (
-                  <p className="text-[11px] font-medium text-red-600 flex items-center gap-1 pt-0.5">
-                    <AlertCircle className="w-3.5 h-3.5" />
+                  <p className="text-[11px] font-medium text-red-600 flex items-start gap-1.5 pt-1 leading-snug">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                     <span>{emailError}</span>
                   </p>
                 )}
@@ -547,7 +591,7 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
                 {isSendingOtp ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Fandefasana ny kaody...</span>
+                    <span>Envoi du code en cours...</span>
                   </>
                 ) : (
                   <span>Envoyer le code</span>
@@ -638,7 +682,7 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
                 {isVerifyingOtp ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Vérification...</span>
+                    <span>Vérification en cours...</span>
                   </>
                 ) : (
                   <span>Vérifier</span>
@@ -846,7 +890,7 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
                     <span>Modification en cours...</span>
                   </>
                 ) : (
-                  <span>Modifier</span>
+                  <span>Modifier le mot de passe</span>
                 )}
               </button>
             </form>
@@ -872,7 +916,7 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
                 Mot de passe modifié avec succès !
               </h3>
               <p className="text-xs sm:text-sm text-slate-600 max-w-xs mx-auto leading-relaxed">
-                Mot de passe modifié avec succès. Vous pouvez maintenant vous connecter.
+                Votre mot de passe a été mis à jour avec succès. Vous pouvez maintenant vous connecter à votre compte.
               </p>
             </div>
 

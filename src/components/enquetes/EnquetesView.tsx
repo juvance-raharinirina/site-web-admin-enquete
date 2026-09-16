@@ -658,18 +658,26 @@ export const EnquetesView: React.FC = () => {
 
         {/* Batch action bar when items selected */}
         {selectedIds.length > 0 && (
-          <div className="p-3 bg-[#163A5C] text-white rounded-2xl border border-[#1F4E79]/40 shadow-sm flex items-center justify-between text-xs animate-in fade-in duration-150">
-            <span className="font-semibold text-white flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-[#14B8A6] animate-pulse" />
-              <span>{selectedIds.length} enquête(s) sélectionnée(s)</span>
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-3 py-2 text-xs">
             <div className="flex items-center gap-2">
+              <span className="font-semibold text-stone-700">
+                {selectedIds.length} enquête(s) sélectionnée(s)
+              </span>
+              <button
+                type="button"
+                onClick={() => setSelectedIds([])}
+                className="text-[11px] text-stone-400 hover:text-stone-600 underline cursor-pointer ml-1"
+              >
+                Désélectionner
+              </button>
+            </div>
+            <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={handleBatchSync}
-                className="px-3 py-1.5 bg-[#1F4E79] hover:bg-[#163A5C] text-white font-medium rounded-xl flex items-center gap-1.5 transition-all shadow-xs cursor-pointer active:scale-95"
+                className="hover:text-[#1F4E79] text-stone-700 font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
               >
-                <RotateCw className="w-3.5 h-3.5 text-white" />
+                <RotateCw className="w-3.5 h-3.5 text-stone-500" />
                 <span>Synchroniser ({selectedIds.length})</span>
               </button>
 
@@ -677,14 +685,14 @@ export const EnquetesView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowBatchDeleteModal(true)}
-                  className="px-3 py-1.5 bg-[#DC2626] hover:bg-rose-700 text-white font-medium rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer active:scale-95"
+                  className="hover:text-rose-600 text-stone-700 font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  <Trash2 className="w-3.5 h-3.5 text-stone-500 hover:text-rose-600" />
                   <span>Supprimer ({selectedIds.length})</span>
                 </button>
               ) : (
-                <span className="text-[11px] text-white/70 flex items-center gap-1 italic">
-                  <ShieldAlert className="w-3.5 h-3.5 text-[#F59E0B]" />
+                <span className="text-[11px] text-stone-400 flex items-center gap-1 italic">
+                  <ShieldAlert className="w-3.5 h-3.5 text-amber-500" />
                   Suppression réservée à l'administrateur
                 </span>
               )}
@@ -753,7 +761,9 @@ export const EnquetesView: React.FC = () => {
                         variants={staggeredRowItem}
                         onClick={() => viewEnqueteDetail(item)}
                         className={`hover:bg-stone-50/70 transition-all duration-150 cursor-pointer group ${
-                          isSelected ? 'bg-[#EAF2F8]/70 border-l-4 border-l-[#1F4E79]' : ''
+                          isSelected
+                            ? 'bg-[#EAF2F8]/70 border-l-4 border-l-[#1F4E79]'
+                            : ''
                         }`}
                       >
                         {/* Checkbox */}
@@ -778,9 +788,11 @@ export const EnquetesView: React.FC = () => {
 
                         {/* Code Unique */}
                         <td className="py-3.5 px-3">
-                          <span className="font-mono font-semibold text-stone-600 group-hover:text-[#1F4E79] transition-colors text-xs">
-                            {item.code_unique || item.id}
-                          </span>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-mono font-semibold text-stone-600 group-hover:text-[#1F4E79] transition-colors text-xs">
+                              {item.code_unique || item.id}
+                            </span>
+                          </div>
                         </td>
 
                         {/* Respondent details - clean Nom & Prenom without repetition */}
@@ -810,9 +822,6 @@ export const EnquetesView: React.FC = () => {
                         <td className="py-3.5 px-3 hidden md:table-cell max-w-[180px]">
                           <span className="text-stone-800 truncate block font-serif font-medium">
                             {item.questionnaire_titre || 'Enquête terrain'}
-                          </span>
-                          <span className="text-[10px] text-stone-400 font-mono block">
-                            {item.questionnaire_id || 'QST-001'}
                           </span>
                         </td>
 

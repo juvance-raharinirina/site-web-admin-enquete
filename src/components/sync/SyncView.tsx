@@ -83,7 +83,7 @@ export const SyncView: React.FC = () => {
             État de synchronisation des enquêtes terrain avec la base de données
           </p>
         </div>
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             id="sync-retry-all-btn"
             onClick={handleAllRetry}
@@ -289,9 +289,6 @@ export const SyncView: React.FC = () => {
                       <td className="py-3.5 px-4">
                         <span className="font-serif font-semibold text-stone-900 block text-xs sm:text-sm">
                           {item.questionnaire_titre || 'Enquête Terrain'}
-                        </span>
-                        <span className="text-[10px] text-stone-400 font-mono">
-                          ID #{item.id_questionnaire}
                         </span>
                       </td>
 

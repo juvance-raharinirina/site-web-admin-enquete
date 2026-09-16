@@ -51,7 +51,7 @@ export const RapportsView: React.FC = () => {
       .map((e) => Number(e.age))
       .filter((a) => !isNaN(a) && a >= 1 && a <= 120);
     if (validAges.length === 0) return { avg: null, min: null, max: null };
-    const avg = (validAges.reduce((sum, a) => sum + a, 0) / validAges.length).toFixed(1);
+    const avg = Math.round(validAges.reduce((sum, a) => sum + a, 0) / validAges.length);
     return {
       avg,
       min: Math.min(...validAges),

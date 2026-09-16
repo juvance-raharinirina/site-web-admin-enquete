@@ -372,26 +372,27 @@ export const QuestionnairesView: React.FC = () => {
 
             {/* Batch Action Bar if items selected */}
             {selectedIds.size > 0 && (
-              <div className="p-3 bg-[#163A5C] rounded-2xl border border-[#1F4E79]/40 shadow-sm flex items-center justify-between text-xs text-white animate-in fade-in duration-100">
-                <span className="font-serif font-semibold text-white flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-[#14B8A6] animate-pulse" />
-                  <span>{selectedIds.size} questionnaire{selectedIds.size > 1 ? 's' : ''} sélectionné{selectedIds.size > 1 ? 's' : ''}</span>
-                </span>
+              <div className="flex flex-wrap items-center justify-between gap-3 py-2 text-xs">
                 <div className="flex items-center gap-2">
+                  <span className="font-semibold text-stone-700">
+                    {selectedIds.size} questionnaire{selectedIds.size > 1 ? 's' : ''} sélectionné{selectedIds.size > 1 ? 's' : ''}
+                  </span>
                   <button
                     type="button"
                     onClick={() => setSelectedIds(new Set())}
-                    className="px-3 py-1.5 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-serif font-medium rounded-xl transition-all cursor-pointer active:scale-95"
+                    className="text-[11px] text-stone-400 hover:text-stone-600 underline cursor-pointer ml-1"
                   >
                     Désélectionner tout
                   </button>
+                </div>
+                <div className="flex items-center gap-3">
                   <button
                     type="button"
                     id="bulk-delete-questionnaires-btn"
                     onClick={() => setIsBulkDeleteModalOpen(true)}
-                    className="px-3 py-1.5 bg-[#DC2626] hover:bg-rose-700 text-white font-serif font-medium rounded-xl shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer active:scale-95"
+                    className="hover:text-rose-600 text-stone-700 font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 className="w-3.5 h-3.5 text-stone-500 hover:text-rose-600" />
                     <span>Supprimer ({selectedIds.size})</span>
                   </button>
                 </div>

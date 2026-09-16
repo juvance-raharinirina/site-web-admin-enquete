@@ -290,31 +290,54 @@ export interface AuthCredentials {
   dbSynced?: boolean;
 }
 
-// Table public.notifications strictly matching the user schema
+// Table public.notifications strictly matching the database schema and CHECK constraint
 export type NotificationType =
-  | 'ENQUETE_SYNCHRONISEE'
-  | 'NOUVELLE_REPONSE'
-  | 'SYNC'
-  | 'SYSTEM'
-  | 'DOUBLON'
-  | 'sync'
-  | 'enquete'
-  | 'user'
-  | 'system'
-  | 'duplicate'
-  | string;
+  | 'NOUVELLE_ENQUETE'
+  | 'QUESTIONNAIRE_PUBLIE'
+  | 'SYNCHRONISATION'
+  | 'SYNCHRONISATION_ERREUR'
+  | 'DOUBLON_DETECTE'
+  | 'ENQUETE_VALIDEE'
+  | 'ENQUETE_REJETEE'
+  | 'SYSTEME';
+
+export function normalizeNotificationType(type?: string | null): NotificationType {
+  if (!type) return 'NOUVELLE_ENQUETE';
+  const t = type.toUpperCase().trim();
+  if (
+    t === 'NOUVELLE_ENQUETE' ||
+    t === 'NOUVELLE_REPONSE' ||
+    t === 'ENQUETE' ||
+    t === 'ENQUETE_SYNCHRONISEE' ||
+    t === 'ENQUETE_CREEE' ||
+    t === 'NOUVELLE_COLLECTE'
+  ) {
+    return 'NOUVELLE_ENQUETE';
+  }
+  if (t === 'QUESTIONNAIRE_PUBLIE' || t === 'QUESTIONNAIRE') return 'QUESTIONNAIRE_PUBLIE';
+  if (t === 'SYNCHRONISATION' || t === 'SYNC') return 'SYNCHRONISATION';
+  if (t === 'SYNCHRONISATION_ERREUR' || t === 'SYNC_ERROR' || t === 'ERREUR') return 'SYNCHRONISATION_ERREUR';
+  if (t === 'DOUBLON_DETECTE' || t === 'DOUBLON') return 'DOUBLON_DETECTE';
+  if (t === 'ENQUETE_VALIDEE' || t === 'VALIDEE') return 'ENQUETE_VALIDEE';
+  if (t === 'ENQUETE_REJETEE' || t === 'REJETEE') return 'ENQUETE_REJETEE';
+  if (t === 'SYSTEME') return 'SYSTEME';
+  return 'NOUVELLE_ENQUETE';
+}
 
 export interface NotificationItem {
   id_notification: number;
-  id_user?: number | null;
+  id_user: number;
   titre: string;
   message: string;
   type: NotificationType;
   lu: boolean;
+  lu_at?: string | null;
   id_enquete?: number | null;
+  id_questionnaire?: number | null;
   created_at: string;
+  updated_at?: string;
 
-  // Compatibility & UI helpers
+  // UI helpers & joined survey metadata
   id?: string | number;
   title?: string;
   read?: boolean;
@@ -322,6 +345,10 @@ export interface NotificationItem {
   linkTab?: NavTab;
   enquete_code?: string;
   enqueteur_nom?: string;
+  questionnaire_titre?: string;
+  respondent_nom?: string;
+  sync_status?: string;
+  answers_count?: number;
 }
 
 export type AppNotification = NotificationItem;

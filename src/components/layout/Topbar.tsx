@@ -6,9 +6,7 @@ import {
   Bell,
   X,
   ChevronDown,
-  RefreshCw,
   AlertTriangle,
-  UserCheck,
   Settings,
   LogOut,
   KeyRound,
@@ -20,6 +18,17 @@ import {
   Check,
   CheckCheck,
   Inbox,
+  RefreshCw,
+  UserCheck,
+  FileSpreadsheet,
+  ArrowRight,
+  Sparkles,
+  Radio,
+  Volume2,
+  VolumeX,
+  FileText,
+  AlertCircle,
+  Wifi,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { formatRelativeTime } from '../../utils/formatters';
@@ -47,24 +56,31 @@ export const Topbar: React.FC = () => {
     isAdmin,
     showToast,
     isSupabaseConnected,
+    refreshAllData,
+    simulateEnqueteurSync,
+    soundEnabled,
+    setSoundEnabled,
+    triggerTestRealNotification,
+    requestDesktopNotifications,
+    desktopNotificationStatus,
   } = useApp();
 
   const [notifOpen, setNotifOpen] = useState(false);
+  const [notifTab, setNotifTab] = useState<'all' | 'unread'>('all');
   const [profileOpen, setProfileOpen] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
+  const [isSimulatingSync, setIsSimulatingSync] = useState(false);
 
   const notifRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  const [notifFilter, setNotifFilter] = useState<'all' | 'unread'>('all');
   const unreadCount = notifications.filter((n) => !n.lu && !n.read).length;
-
-  const filteredNotifications = notifications.filter((n) => {
-    if (notifFilter === 'unread') return !n.lu && !n.read;
-    return true;
-  });
+  const displayedNotifications =
+    notifTab === 'unread'
+      ? notifications.filter((n) => !n.lu && !n.read)
+      : notifications;
 
   const searchResults =
     searchQuery.trim() === ''
@@ -256,8 +272,11 @@ export const Topbar: React.FC = () => {
           >
             <Bell className="w-5 h-5" />
             {unreadCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 min-w-4.5 h-4.5 px-1 rounded-full bg-[#DC2626] text-white text-[10px] font-bold flex items-center justify-center font-mono ring-2 ring-white shadow-xs">
-                {unreadCount > 99 ? '99+' : unreadCount}
+              <span className="absolute -top-0.5 -right-0.5 flex h-4.5 w-4.5">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-4.5 w-4.5 bg-[#DC2626] text-white text-[10px] font-bold items-center justify-center font-mono ring-2 ring-white shadow-xs">
+                  {unreadCount > 99 ? '99+' : unreadCount}
+                </span>
               </span>
             )}
           </motion.button>
@@ -269,70 +288,99 @@ export const Topbar: React.FC = () => {
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.96, y: -6 }}
                 transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                className="absolute right-0 top-12 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-[#E2E8F0] overflow-hidden z-50 origin-top-right backdrop-blur-xs"
+                className="absolute right-0 top-12 w-84 sm:w-[420px] bg-white rounded-2xl shadow-2xl border border-[#E2E8F0] overflow-hidden z-50 origin-top-right"
               >
+                {/* Header */}
                 <div className="p-3.5 border-b border-[#E2E8F0] bg-linear-to-b from-[#F8FAFC] to-white">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <span className="text-base leading-none" role="img" aria-label="bell">🔔</span>
                       <span className="font-bold text-[#0F172A] text-sm tracking-tight">Notifications</span>
                       {unreadCount > 0 && (
-                        <motion.span
-                          initial={{ scale: 0.8 }}
-                          animate={{ scale: 1 }}
-                          className="bg-[#DC2626] text-white text-[10px] font-bold px-2 py-0.5 rounded-full font-mono shadow-xs"
-                        >
+                        <span className="bg-[#DC2626] text-white text-[10px] font-bold px-2 py-0.5 rounded-full font-mono shadow-xs">
                           {unreadCount}
-                        </motion.span>
+                        </span>
                       )}
                     </div>
-                    {unreadCount > 0 && (
-                      <button
-                        id="topbar-mark-all-read-btn"
-                        onClick={markAllNotificationsAsRead}
-                        className="text-xs text-[#1F4E79] hover:text-[#163a5c] hover:underline font-semibold cursor-pointer flex items-center gap-1"
-                        title="Marquer toutes les notifications comme lues"
-                      >
-                        <CheckCheck className="w-3.5 h-3.5" />
-                        Tout marquer lu
-                      </button>
-                    )}
-                  </div>
 
-                  {/* Filter chips */}
-                  <div className="flex items-center gap-1.5 mt-2.5">
-                    <button
-                      type="button"
-                      onClick={() => setNotifFilter('all')}
-                      className={`text-[11px] font-semibold px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
-                        notifFilter === 'all'
-                          ? 'bg-[#1F4E79] text-white shadow-xs'
-                          : 'bg-[#E2E8F0]/70 text-[#64748B] hover:bg-[#E2E8F0]'
-                      }`}
-                    >
-                      Toutes ({notifications.length})
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setNotifFilter('unread')}
-                      className={`text-[11px] font-semibold px-2.5 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1 ${
-                        notifFilter === 'unread'
-                          ? 'bg-[#1F4E79] text-white shadow-xs'
-                          : 'bg-[#E2E8F0]/70 text-[#64748B] hover:bg-[#E2E8F0]'
-                      }`}
-                    >
-                      Non lues ({unreadCount})
-                    </button>
+                    <div className="flex items-center gap-1">
+                      {/* Sound toggle button */}
+                      <button
+                        type="button"
+                        onClick={() => setSoundEnabled(!soundEnabled)}
+                        className={`p-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
+                          soundEnabled
+                            ? 'text-emerald-700 hover:bg-emerald-50 bg-emerald-50/60'
+                            : 'text-slate-400 hover:bg-slate-100'
+                        }`}
+                        title={soundEnabled ? 'Désactiver les alertes sonores' : 'Activer les alertes sonores'}
+                      >
+                        {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+                      </button>
+
+                      {unreadCount > 0 && (
+                        <button
+                          id="topbar-mark-all-read-btn"
+                          onClick={markAllNotificationsAsRead}
+                          className="px-2 py-1 rounded-lg text-[11px] text-[#1F4E79] hover:bg-slate-100 font-semibold cursor-pointer flex items-center gap-1"
+                          title="Marquer toutes les notifications comme lues"
+                        >
+                          <CheckCheck className="w-3.5 h-3.5" />
+                          <span>Tout marquer comme lu</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
 
-                <div className="divide-y divide-[#E2E8F0] max-h-80 overflow-y-auto">
-                  {filteredNotifications.length > 0 ? (
+                {/* Filter Tabs: Toutes & Non lues */}
+                <div className="flex items-center gap-1.5 px-3.5 py-2 border-b border-[#E2E8F0] bg-[#F8FAFC]">
+                  <button
+                    type="button"
+                    onClick={() => setNotifTab('all')}
+                    className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer flex items-center gap-1.5 ${
+                      notifTab === 'all'
+                        ? 'bg-[#1F4E79] text-white shadow-xs'
+                        : 'text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    <span>Toutes</span>
+                    <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${notifTab === 'all' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'}`}>
+                      {notifications.length}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setNotifTab('unread')}
+                    className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer flex items-center gap-1.5 ${
+                      notifTab === 'unread'
+                        ? 'bg-[#1F4E79] text-white shadow-xs'
+                        : 'text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    <span>Non lues</span>
+                    <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${notifTab === 'unread' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'}`}>
+                      {unreadCount}
+                    </span>
+                  </button>
+                </div>
+
+                {/* Notifications List */}
+                <div className="divide-y divide-[#E2E8F0] max-h-[380px] overflow-y-auto">
+                  {displayedNotifications.length > 0 ? (
                     <AnimatePresence initial={false}>
-                      {filteredNotifications.map((n) => {
+                      {displayedNotifications.map((n) => {
                         const isUnread = !n.lu && !n.read;
-                        const timeLabel = n.timestamp || (n.created_at ? formatRelativeTime(n.created_at) : 'Récemment');
-                        const title = n.titre || n.title || '📝 Nouvelle enquête reçue';
+                        const timeLabel = n.timestamp || (n.created_at ? formatRelativeTime(n.created_at) : 'À l’instant');
+
+                        // Match linked enquete
+                        const targetEnq = n.id_enquete
+                          ? enquetes.find((e) => e.id_enquete === n.id_enquete || e.id === `ENQ-${n.id_enquete}`)
+                          : enquetes.find((e) => n.enquete_code && (e.code_unique === n.enquete_code || e.id === n.enquete_code));
+
+                        const codeUnique = n.enquete_code || targetEnq?.code_unique || (n.id_enquete ? `ENQ-2026-${String(n.id_enquete).padStart(3, '0')}` : null);
+                        const enqueteur = n.enqueteur_nom || targetEnq?.enqueteur_nom;
+                        const notifType = n.type || 'NOUVELLE_ENQUETE';
 
                         return (
                           <motion.div
@@ -342,66 +390,109 @@ export const Topbar: React.FC = () => {
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0, height: 0, overflow: 'hidden' }}
                             transition={{ duration: 0.18 }}
-                            className={`p-3.5 transition-colors group relative cursor-pointer ${
+                            className={`p-3.5 transition-colors group relative cursor-pointer border-b border-[#E2E8F0] last:border-b-0 ${
                               isUnread
-                                ? 'bg-blue-50/40 hover:bg-blue-50/70 border-l-4 border-l-[#1F4E79]'
-                                : 'bg-white hover:bg-[#F8FAFC]'
+                                ? 'bg-[#F0F7FF] hover:bg-[#E2F0FE]'
+                                : 'bg-white hover:bg-slate-50'
                             }`}
                             onClick={() => {
-                              markNotificationAsRead(n.id_notification || n.id);
-                              if (n.id_enquete) {
-                                const target = enquetes.find(
-                                  (e) => e.id_enquete === n.id_enquete || e.id === `ENQ-${n.id_enquete}`
-                                );
-                                if (target) {
-                                  viewEnqueteDetail(target);
-                                } else {
-                                  setActiveTab('enquetes');
-                                }
+                              if (isUnread) {
+                                markNotificationAsRead(n.id_notification || n.id);
+                              }
+                              if (targetEnq) {
+                                setActiveTab('enquetes');
+                                viewEnqueteDetail(targetEnq);
+                              } else if (codeUnique) {
+                                setActiveTab('enquetes');
                               } else if (n.linkTab) {
                                 setActiveTab(n.linkTab as any);
                               }
                               setNotifOpen(false);
                             }}
                           >
-                            <div className="flex items-start justify-between gap-2">
-                              <h4 className={`text-xs leading-snug flex-1 ${isUnread ? 'font-bold text-[#0F172A]' : 'font-semibold text-slate-700'}`}>
-                                {title}
-                              </h4>
-                              <span className="text-[11px] font-mono text-[#64748B] whitespace-nowrap shrink-0">
-                                {timeLabel}
-                              </span>
-                            </div>
+                            <div className="flex items-start justify-between gap-2.5">
+                              <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                                {/* Type Icon */}
+                                <div className={`w-7 h-7 rounded-lg shrink-0 flex items-center justify-center mt-0.5 ${
+                                  notifType === 'ENQUETE_REJETEE' || notifType === 'SYNCHRONISATION_ERREUR'
+                                    ? 'bg-rose-100 text-rose-700'
+                                    : notifType === 'DOUBLON_DETECTE'
+                                    ? 'bg-amber-100 text-amber-700'
+                                    : notifType === 'ENQUETE_VALIDEE'
+                                    ? 'bg-purple-100 text-purple-700'
+                                    : notifType === 'SYNCHRONISATION'
+                                    ? 'bg-sky-100 text-sky-700'
+                                    : 'bg-emerald-100 text-emerald-700'
+                                }`}>
+                                  {notifType === 'ENQUETE_REJETEE' || notifType === 'SYNCHRONISATION_ERREUR' ? (
+                                    <AlertCircle className="w-4 h-4" />
+                                  ) : notifType === 'DOUBLON_DETECTE' ? (
+                                    <AlertTriangle className="w-4 h-4" />
+                                  ) : notifType === 'ENQUETE_VALIDEE' ? (
+                                    <CheckCircle2 className="w-4 h-4" />
+                                  ) : notifType === 'SYNCHRONISATION' ? (
+                                    <RefreshCw className="w-4 h-4" />
+                                  ) : (
+                                    <FileText className="w-4 h-4" />
+                                  )}
+                                </div>
 
-                            <p className="text-xs text-[#475569] mt-1 leading-relaxed">
-                              {n.message}
-                            </p>
+                                <div className="min-w-0 flex-1">
+                                  {/* Title & Status */}
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <h4 className={`text-xs leading-tight ${isUnread ? 'font-bold text-[#0F172A]' : 'font-semibold text-slate-700'}`}>
+                                      {n.titre || n.title || '📝 Notification'}
+                                    </h4>
+                                    {isUnread ? (
+                                      <span className="w-2 h-2 rounded-full bg-[#1F4E79] inline-block shrink-0" title="Non lu" />
+                                    ) : (
+                                      <span className="text-[10px] text-slate-400 font-medium">Lu</span>
+                                    )}
+                                  </div>
 
-                            <div className="mt-2 flex items-center justify-end pt-1 border-t border-[#E2E8F0]/50 text-[10px] text-[#64748B]">
-                              <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
-                                {isUnread && (
-                                  <button
-                                    type="button"
-                                    title="Marquer comme lu"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      markNotificationAsRead(n.id_notification || n.id);
-                                    }}
-                                    className="px-1.5 py-0.5 rounded text-[10px] text-[#1F4E79] hover:bg-blue-100 font-medium cursor-pointer"
-                                  >
-                                    Marquer lu
-                                  </button>
-                                )}
+                                  {/* Message Body */}
+                                  {n.message && (
+                                    <p className={`text-[11.5px] mt-1 leading-relaxed line-clamp-2 ${isUnread ? 'text-slate-700' : 'text-slate-500'}`}>
+                                      {n.message}
+                                    </p>
+                                  )}
+
+                                  {/* Meta tags: Code and Enqueteur */}
+                                  <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                                    {codeUnique && (
+                                      <span className="inline-flex items-center gap-1 text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                                        {codeUnique}
+                                      </span>
+                                    )}
+                                    {enqueteur && (
+                                      <span className="text-[10.5px] text-slate-500 font-medium truncate max-w-[140px]">
+                                        👤 {enqueteur}
+                                      </span>
+                                    )}
+                                    {targetEnq && (
+                                      <span className="text-[10.5px] text-[#1F4E79] font-medium inline-flex items-center gap-0.5 hover:underline">
+                                        Voir <ArrowRight className="w-2.5 h-2.5" />
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* Time & Delete Action */}
+                              <div className="flex flex-col items-end gap-1.5 shrink-0">
+                                <span className="text-[10.5px] font-medium text-[#64748B] whitespace-nowrap">
+                                  {timeLabel}
+                                </span>
                                 <button
                                   type="button"
-                                  title="Supprimer la notification"
+                                  title="Supprimer cette notification de Supabase"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     deleteNotification(n.id_notification || n.id);
                                   }}
-                                  className="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                                  className="p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer opacity-80 hover:opacity-100"
                                 >
-                                  <Trash2 className="w-3 h-3" />
+                                  <Trash2 className="w-3.5 h-3.5" />
                                 </button>
                               </div>
                             </div>
@@ -410,25 +501,25 @@ export const Topbar: React.FC = () => {
                       })}
                     </AnimatePresence>
                   ) : (
-                    <motion.div
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      className="p-8 text-center"
-                    >
+                    <div className="p-8 text-center">
                       <Inbox className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                      <p className="text-xs font-semibold text-[#0F172A]">Aucune notification</p>
-                      <p className="text-[11px] text-[#64748B] mt-0.5">
-                        {notifFilter === 'unread'
-                          ? 'Toutes les notifications ont été consultées.'
-                          : 'L’historique des notifications est vide.'}
+                      <p className="text-xs font-semibold text-[#0F172A]">
+                        {notifTab === 'unread' ? 'Aucune notification non lue' : 'Aucune notification trouvée'}
                       </p>
-                    </motion.div>
+                      <p className="text-[11px] text-[#64748B] mt-0.5">
+                        {notifTab === 'unread'
+                          ? 'Toutes vos notifications sont lues.'
+                          : 'La table Supabase des notifications est vide.'}
+                      </p>
+                    </div>
                   )}
                 </div>
 
                 {notifications.length > 0 && (
                   <div className="p-2.5 bg-[#F8FAFC] border-t border-[#E2E8F0] flex items-center justify-between text-[11px] text-[#64748B]">
-                    <span>{notifications.length} notification{notifications.length > 1 ? 's' : ''} au total</span>
+                    <span>
+                      {unreadCount} non lue{unreadCount > 1 ? 's' : ''} sur {notifications.length}
+                    </span>
                     <button
                       type="button"
                       onClick={() => {
@@ -436,7 +527,7 @@ export const Topbar: React.FC = () => {
                       }}
                       className="text-[11px] text-rose-600 hover:text-rose-700 hover:underline font-medium cursor-pointer"
                     >
-                      Effacer l’historique
+                      Tout effacer
                     </button>
                   </div>
                 )}

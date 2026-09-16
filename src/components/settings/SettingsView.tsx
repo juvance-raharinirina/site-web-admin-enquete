@@ -15,6 +15,11 @@ import {
   Trash2,
   Edit3,
   ShieldCheck,
+  Bell,
+  Volume2,
+  VolumeX,
+  Sparkles,
+  Radio,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
@@ -25,6 +30,11 @@ export const SettingsView: React.FC = () => {
     resetToDefaultData,
     authCredentials,
     setIsCredentialsModalOpen,
+    soundEnabled,
+    setSoundEnabled,
+    triggerTestRealNotification,
+    requestDesktopNotifications,
+    desktopNotificationStatus,
   } = useApp();
 
   const [form, setForm] = useState(settings);
@@ -323,6 +333,101 @@ export const SettingsView: React.FC = () => {
                 />
                 <span>Autoriser la modification locale avant envoi</span>
               </label>
+            </div>
+          </div>
+        </div>
+
+        {/* Section: Fampandrenesana mivantana sy Feo */}
+        <div className="bg-white p-6 rounded-xl border border-stone-200 shadow-xs">
+          <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                <Bell className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="font-serif font-bold text-stone-900 text-base">
+                  Fampandrenesana amin’ny fotoana tena izy & Feo (Notifications Temps Réel)
+                </h3>
+                <p className="text-xs text-stone-500 font-serif italic mt-0.5">
+                  Fampandrenesana amin’ny feo (chime Web Audio) sy fanairana mivantana rehefa misy fanadihadiana vaovao
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={async () => {
+                await triggerTestRealNotification();
+              }}
+              className="px-3.5 py-1.5 bg-[#1F4E79] hover:bg-[#163a5c] text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+              <span>Hizaha fampandrenesana (Tester)</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4">
+            {/* Audio chime toggle */}
+            <div className="p-4 rounded-xl border border-stone-200 bg-stone-50/60 flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div className={`p-2 rounded-lg shrink-0 mt-0.5 ${soundEnabled ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-stone-600'}`}>
+                  {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+                </div>
+                <div>
+                  <h4 className="font-serif font-semibold text-stone-900 text-xs">
+                    Feo fanairana mivantana (Carillon audio)
+                  </h4>
+                  <p className="text-[11px] text-stone-500 mt-0.5 font-serif italic leading-relaxed">
+                    Mandefa feo kristaly (chime synthétique) rehefa misy enquête tonga na voaova amin’ny fotoana tena izy.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSoundEnabled(!soundEnabled)}
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden ${
+                  soundEnabled ? 'bg-emerald-600' : 'bg-stone-300'
+                }`}
+              >
+                <span
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
+                    soundEnabled ? 'translate-x-5' : 'translate-x-0'
+                  }`}
+                />
+              </button>
+            </div>
+
+            {/* Desktop Notification status */}
+            <div className="p-4 rounded-xl border border-stone-200 bg-stone-50/60 flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div className="p-2 rounded-lg bg-sky-100 text-sky-800 shrink-0 mt-0.5">
+                  <Radio className="w-4 h-4" />
+                </div>
+                <div>
+                  <h4 className="font-serif font-semibold text-stone-900 text-xs">
+                    Fampandrenesana solosaina (Push Desktop)
+                  </h4>
+                  <p className="text-[11px] text-stone-500 mt-0.5 font-serif italic leading-relaxed">
+                    {desktopNotificationStatus === 'granted'
+                      ? 'Nomena alalana: mandeha eny amin’ny solosaina ny fanairana na dia mikatona aza ny navigateur.'
+                      : 'Mila omena alalana ny navigateur mba handefa hafatra eny amin’ny birao (desktop).'}
+                  </p>
+                </div>
+              </div>
+              {desktopNotificationStatus !== 'granted' ? (
+                <button
+                  type="button"
+                  onClick={requestDesktopNotifications}
+                  className="px-2.5 py-1.5 bg-stone-900 hover:bg-stone-800 text-stone-100 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer shrink-0"
+                >
+                  Hampandeha
+                </button>
+              ) : (
+                <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-semibold bg-emerald-100 text-emerald-800 shrink-0">
+                  <Check className="w-3 h-3 text-emerald-700" />
+                  Mandeha
+                </span>
+              )}
             </div>
           </div>
         </div>
