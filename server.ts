@@ -12,7 +12,7 @@ interface OtpEntry {
 
 const otpStore = new Map<string, OtpEntry>();
 
-// Nodemailer transport creation configured with Custom Brevo SMTP and resilient fallback
+// Nodemailer transport creation configured with Brevo / Gmail / Custom SMTP and resilient fallback
 let transporter: Transporter | null = null;
 let fallbackTransporter: Transporter | null = null;
 
@@ -35,17 +35,16 @@ async function getTransporter() {
       },
       tls: {
         rejectUnauthorized: false,
+        minVersion: "TLSv1.2",
       },
-      debug: true,
-      logger: true,
-      connectionTimeout: 10000,
-      greetingTimeout: 10000,
-      socketTimeout: 15000,
+      connectionTimeout: 15000,
+      greetingTimeout: 15000,
+      socketTimeout: 20000,
     });
-    console.log(`[SMTP] Initialized Custom Brevo SMTP Transport (${host}:${port}, user: ${user})`);
+    console.log(`[SMTP] Initialized SMTP Transport (${host}:${port}, user: ${user})`);
     return transporter;
   } catch (err) {
-    console.error("[SMTP] Failed to initialize Custom SMTP:", err);
+    console.error("[SMTP] Failed to initialize SMTP:", err);
     return null;
   }
 }

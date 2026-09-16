@@ -622,10 +622,10 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
                 <h2 className="text-2xl font-bold tracking-tight text-slate-900">
                   Vérification du code
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-500 max-w-xs mx-auto leading-relaxed">
-                  Un code à 6 chiffres a été envoyé à votre adresse email.
+                <p className="text-xs sm:text-sm text-slate-600 max-w-xs mx-auto leading-relaxed">
+                  Veuillez consulter votre boîte de réception (et vos spams) pour récupérer votre code à 6 chiffres :
                 </p>
-                <p className="font-medium text-xs text-slate-600 bg-slate-100 py-1 px-3 rounded-full inline-block mt-0.5">
+                <p className="font-semibold text-xs text-slate-800 bg-slate-100 py-1.5 px-3.5 rounded-full inline-block mt-0.5 border border-slate-200">
                   {email}
                 </p>
               </div>
@@ -690,25 +690,27 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
               </button>
 
               {/* Resend code section */}
-              <div className="pt-1.5 text-center text-xs space-y-1">
+              <div className="pt-1.5 text-center text-xs space-y-1.5">
                 <p className="text-slate-500">Vous n'avez pas reçu le code ?</p>
-                <button
-                  type="button"
-                  onClick={handleResendOtp}
-                  disabled={resendCooldown > 0 || isSendingOtp}
-                  className="font-bold text-[#0F172A] hover:underline disabled:opacity-50 disabled:no-underline cursor-pointer inline-flex items-center gap-1"
-                >
-                  {isSendingOtp ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <RefreshCw className="w-3.5 h-3.5" />
-                  )}
-                  <span>
-                    {resendCooldown > 0
-                      ? `Renvoyer le code (${resendCooldown}s)`
-                      : 'Renvoyer le code'}
-                  </span>
-                </button>
+                <div>
+                  <button
+                    type="button"
+                    onClick={handleResendOtp}
+                    disabled={resendCooldown > 0 || isSendingOtp}
+                    className="font-bold text-[#0F172A] hover:underline disabled:opacity-50 disabled:no-underline cursor-pointer inline-flex items-center gap-1.5"
+                  >
+                    {isSendingOtp ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <RefreshCw className="w-3.5 h-3.5" />
+                    )}
+                    <span>
+                      {resendCooldown > 0
+                        ? `Renvoyer le code (${resendCooldown}s)`
+                        : 'Renvoyer le code'}
+                    </span>
+                  </button>
+                </div>
               </div>
             </form>
           </motion.div>
