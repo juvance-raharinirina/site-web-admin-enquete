@@ -185,8 +185,8 @@ export const LoginView: React.FC = () => {
           transition={{ duration: 0.5, ease: 'easeOut' }}
           className="flex-1 text-left max-w-lg space-y-5 lg:space-y-6"
         >
-          {/* Brand Logo (Orion SARL - Centered, sharp, high contrast and clear) */}
-          <div className="select-none flex justify-center w-full">
+          {/* Brand Logo (Orion SARL - Aligned to left) */}
+          <div className="select-none flex justify-start w-full">
             <img
               src={orionSarlLogo}
               alt="ORION SARL"
@@ -195,7 +195,7 @@ export const LoginView: React.FC = () => {
           </div>
 
           {/* Main Hero Title & Brand Identity - Harmonized with inner sidebar */}
-          <div className="space-y-2 select-none relative text-center lg:text-left">
+          <div className="space-y-2 select-none relative text-left">
             {/* Subtle ambient glow behind title */}
             <motion.div
               animate={{ opacity: [0.25, 0.5, 0.25], scale: [0.98, 1.04, 0.98] }}
@@ -218,7 +218,7 @@ export const LoginView: React.FC = () => {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.2 }}
-            className="text-white/90 text-sm sm:text-base lg:text-lg max-w-md leading-relaxed drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] font-normal text-center lg:text-left mx-auto lg:mx-0"
+            className="text-white/90 text-sm sm:text-base lg:text-lg max-w-md leading-relaxed drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] font-normal text-left mx-0"
           >
             Plateforme de collecte de données terrain et suivi de synchronisation en temps réel.
           </motion.p>

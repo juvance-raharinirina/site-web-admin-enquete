@@ -523,7 +523,7 @@ export const DoublonsView: React.FC = () => {
 
                           return (
                             <motion.tr
-                              key={enq.id_enquete || enq.code_unique || idx}
+                              key={enq.id_enquete ? `dup_enq_${enq.id_enquete}` : `dup_${group.id}_${enq.id}_${idx}`}
                               variants={staggeredRowItem}
                               className={`hover:bg-[#F6F8FB] transition-all duration-150 cursor-pointer group ${
                                 isPrimary ? 'bg-[#EAF2F8]/40' : ''

@@ -406,9 +406,9 @@ export const DashboardView: React.FC = () => {
               animate="show"
               className="divide-y divide-stone-200/70 text-stone-800"
             >
-              {paginatedEnquetes.map(item => (
+              {paginatedEnquetes.map((item, idx) => (
                 <motion.tr
-                  key={item.id}
+                  key={item.id_enquete ? `dash_enq_${item.id_enquete}` : `dash_${item.id}_${idx}`}
                   variants={staggeredRowItem}
                   onClick={() => viewEnqueteDetail(item)}
                   className="cursor-pointer hover:bg-stone-50/70 transition-all duration-150 group"

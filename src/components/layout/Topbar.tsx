@@ -216,9 +216,9 @@ export const Topbar: React.FC = () => {
 
               <div className="divide-y divide-[#E2E8F0] max-h-64 overflow-y-auto">
                 {searchResults.length > 0 ? (
-                  searchResults.map((item) => (
+                  searchResults.map((item, idx) => (
                     <div
-                      key={item.id}
+                      key={item.id_enquete ? `search_${item.id_enquete}` : `search_${item.id}_${idx}`}
                       onClick={() => {
                         viewEnqueteDetail(item);
                         setSearchFocused(false);
@@ -369,7 +369,7 @@ export const Topbar: React.FC = () => {
                 <div className="divide-y divide-[#E2E8F0] max-h-[380px] overflow-y-auto">
                   {displayedNotifications.length > 0 ? (
                     <AnimatePresence initial={false}>
-                      {displayedNotifications.map((n) => {
+                      {displayedNotifications.map((n, idx) => {
                         const isUnread = !n.lu && !n.read;
                         const timeLabel = n.timestamp || (n.created_at ? formatRelativeTime(n.created_at) : 'À l’instant');
 
@@ -378,13 +378,13 @@ export const Topbar: React.FC = () => {
                           ? enquetes.find((e) => e.id_enquete === n.id_enquete || e.id === `ENQ-${n.id_enquete}`)
                           : enquetes.find((e) => n.enquete_code && (e.code_unique === n.enquete_code || e.id === n.enquete_code));
 
-                        const codeUnique = n.enquete_code || targetEnq?.code_unique || (n.id_enquete ? `ENQ-2026-${String(n.id_enquete).padStart(3, '0')}` : null);
+                        const codeUnique = n.enquete_code || targetEnq?.code_unique || null;
                         const enqueteur = n.enqueteur_nom || targetEnq?.enqueteur_nom;
                         const notifType = n.type || 'NOUVELLE_ENQUETE';
 
                         return (
                           <motion.div
-                            key={n.id_notification || n.id}
+                            key={n.id_notification ? `notif_${n.id_notification}` : `notif_${n.id || n.enquete_code || 'no_id'}_${idx}`}
                             layout
                             initial={{ opacity: 0, y: 8 }}
                             animate={{ opacity: 1, y: 0 }}

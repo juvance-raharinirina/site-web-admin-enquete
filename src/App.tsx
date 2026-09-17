@@ -12,6 +12,7 @@ import { UsersView } from './components/utilisateurs/UsersView';
 import { RapportsView } from './components/rapports/RapportsView';
 import { SettingsView } from './components/settings/SettingsView';
 import { DoublonsView } from './components/doublons/DoublonsView';
+import { SchemaView } from './components/schema/SchemaView';
 import { EnqueteDetailModal } from './components/enquetes/EnqueteDetailModal';
 import { EnqueteFormModal } from './components/enquetes/EnqueteFormModal';
 import { AccountCredentialsModal } from './components/auth/AccountCredentialsModal';
@@ -126,6 +127,15 @@ const AppContent: React.FC = () => {
                     {...pageVariants.doublons}
                   >
                     <DoublonsView />
+                  </motion.div>
+                )}
+
+                {activeTab === 'schema' && (
+                  <motion.div
+                    key="schema"
+                    {...pageVariants.parametres}
+                  >
+                    <SchemaView />
                   </motion.div>
                 )}
 

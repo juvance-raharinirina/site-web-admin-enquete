@@ -138,6 +138,14 @@ export type QuestionType =
   | 'Vidéo'
   | 'Video';
 
+// Table public.personnes
+export interface Personne {
+  id_personne: number;
+  code_unique: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
 export interface Question {
   id_question: number;
   id_questionnaire: number;
@@ -145,6 +153,7 @@ export interface Question {
   type: QuestionType;
   obligatoire: boolean;
   ordre: number;
+  est_code_unique?: boolean; // Indique si cette question correspond au code unique de la personne
   created_at?: string;
   updated_at?: string;
   options?: Option[];
@@ -228,6 +237,25 @@ export interface Enquete {
   duplicate_reason?: string;
   duplicate_group_id?: string;
   duplicate_match_type?: string;
+
+  // Multi-questionnaire metadata for same code_unique
+  total_questionnaires_for_code?: number;
+  questionnaires_titles_for_code?: string[];
+  all_enquetes_for_code?: Enquete[];
+}
+
+export interface CodeUniqueGroup {
+  code_unique: string;
+  respondent_nom: string;
+  respondent_prenom?: string;
+  respondent_telephone?: string;
+  respondent_region?: string;
+  respondent_commune?: string;
+  enquetes: Enquete[];
+  questionnaires_count: number;
+  total_answers_count: number;
+  latest_date: string;
+  sync_status: EnqueteSyncStatus;
 }
 
 // Table public.reponses

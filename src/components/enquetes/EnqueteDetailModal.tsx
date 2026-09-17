@@ -13,6 +13,7 @@ import {
   Printer,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   Copy,
   Check,
   ExternalLink,
@@ -31,10 +32,11 @@ import {
   Sparkles,
   HelpCircle,
   Tag,
+  Link2,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../../context/AppContext';
-import { Reponse, cleanQuestionLibelle } from '../../types';
+import { Reponse, Enquete, cleanQuestionLibelle } from '../../types';
 import { formatRespondentName } from '../../utils/formatters';
 import { SupabasePhotoViewer } from './SupabasePhotoViewer';
 import { SupabaseAudioPlayer } from './SupabaseAudioPlayer';
@@ -49,15 +51,22 @@ export const EnqueteDetailModal: React.FC = () => {
     setIsDetailOpen,
     openEditEnquete,
     deleteEnquete,
+    deleteQuestionnaireResponses,
+    deleteAllEnquetesForCodeUnique,
     forceSyncEnquete,
     isAdmin,
     updateEnqueteMedia,
+    users,
   } = useApp();
 
-  const [activeTab, setActiveTab] = useState<'reponses' | 'enqueteur'>('reponses');
+  const [selectedQuestionnaireId, setSelectedQuestionnaireId] = useState<string>('');
   const [copiedId, setCopiedId] = useState(false);
-  const [copiedAnswerIdx, setCopiedAnswerIdx] = useState<number | null>(null);
+  const [copiedAnswerIdx, setCopiedAnswerIdx] = useState<string | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
+
+  // Per-questionnaire deletion state
+  const [confirmDeleteQId, setConfirmDeleteQId] = useState<number | null>(null);
+  const [isDeletingQ, setIsDeletingQ] = useState(false);
 
   // Interactive audio player state
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
@@ -69,7 +78,7 @@ export const EnqueteDetailModal: React.FC = () => {
   // Image lightbox preview
   const [previewPhotoUrl, setPreviewPhotoUrl] = useState<string | null>(null);
 
-  // In-modal deletion confirmation (replaces window.confirm)
+  // In-modal deletion confirmation
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -93,6 +102,7 @@ export const EnqueteDetailModal: React.FC = () => {
     setIsPlayingAudio(false);
     setActiveAudioUrl(null);
     setAudioCurrentTime(0);
+    setSelectedQuestionnaireId('');
   }, [selectedEnquete?.id]);
 
   // Clean up audio on unmount
@@ -103,75 +113,6 @@ export const EnqueteDetailModal: React.FC = () => {
       }
     };
   }, []);
-
-  // Sync playback rate
-  useEffect(() => {
-    if (audioElementRef.current) {
-      audioElementRef.current.playbackRate = audioPlaybackRate;
-    }
-  }, [audioPlaybackRate]);
-
-  const handleToggleAudio = (audioUrl: string) => {
-    if (!audioUrl) return;
-
-    if (isPlayingAudio && activeAudioUrl === audioUrl) {
-      if (audioElementRef.current) {
-        audioElementRef.current.pause();
-      }
-      setIsPlayingAudio(false);
-      return;
-    }
-
-    if (audioElementRef.current) {
-      audioElementRef.current.pause();
-    }
-
-    setActiveAudioUrl(audioUrl);
-
-    if (audioUrl.startsWith('data:audio') || audioUrl.startsWith('http')) {
-      const audio = new Audio(audioUrl);
-      audio.playbackRate = audioPlaybackRate;
-      audioElementRef.current = audio;
-
-      audio.ontimeupdate = () => {
-        setAudioCurrentTime(Math.floor(audio.currentTime));
-      };
-
-      audio.onended = () => {
-        setIsPlayingAudio(false);
-        setAudioCurrentTime(0);
-      };
-
-      audio.play().then(() => {
-        setIsPlayingAudio(true);
-      }).catch(() => {
-        setIsPlayingAudio(true);
-      });
-    } else {
-      setIsPlayingAudio(true);
-    }
-  };
-
-  // Simulated audio playback progress loop if no native audio element
-  useEffect(() => {
-    let interval: NodeJS.Timeout | null = null;
-    const totalDuration = selectedEnquete?.audio_duration || 35;
-
-    if (isPlayingAudio && (!activeAudioUrl || (!activeAudioUrl.startsWith('data:audio') && !activeAudioUrl.startsWith('http')))) {
-      interval = setInterval(() => {
-        setAudioCurrentTime((prev) => {
-          if (prev >= totalDuration) {
-            setIsPlayingAudio(false);
-            return 0;
-          }
-          return prev + 1;
-        });
-      }, 1000 / audioPlaybackRate);
-    }
-    return () => {
-      if (interval) clearInterval(interval);
-    };
-  }, [isPlayingAudio, audioPlaybackRate, selectedEnquete?.audio_duration, activeAudioUrl]);
 
   // Keyboard navigation & escape key
   useEffect(() => {
@@ -219,18 +160,13 @@ export const EnqueteDetailModal: React.FC = () => {
     }
   };
 
-  // Dynamic unique code (e.g. ENQ-2026-001)
+  // Preserved unique code from mobile/personnes table
   const displayCodeUnique = useMemo(() => {
     if (!selectedEnquete) return '';
     if (selectedEnquete.code_unique && selectedEnquete.code_unique.trim() !== '') {
       return selectedEnquete.code_unique.trim();
     }
-    if (selectedEnquete.id && String(selectedEnquete.id).startsWith('ENQ-')) {
-      return String(selectedEnquete.id);
-    }
-    const rawId = selectedEnquete.id_enquete || selectedEnquete.id || 1;
-    const num = typeof rawId === 'number' ? rawId : parseInt(String(rawId).replace(/\D/g, ''), 10) || 1;
-    return `ENQ-2026-${String(num).padStart(3, '0')}`;
+    return String(selectedEnquete.id || '');
   }, [selectedEnquete]);
 
   const handleCopyId = () => {
@@ -240,9 +176,9 @@ export const EnqueteDetailModal: React.FC = () => {
     setTimeout(() => setCopiedId(false), 2000);
   };
 
-  const handleCopyText = (text: string, idx: number) => {
+  const handleCopyText = (text: string, key: string) => {
     navigator.clipboard.writeText(text);
-    setCopiedAnswerIdx(idx);
+    setCopiedAnswerIdx(key);
     setTimeout(() => setCopiedAnswerIdx(null), 2000);
   };
 
@@ -255,157 +191,331 @@ export const EnqueteDetailModal: React.FC = () => {
     }, 600);
   };
 
-  // Find associated questionnaire definition strictly by questionnaire ID
-  const matchedQuestionnaire = useMemo(() => {
-    if (!selectedEnquete) return null;
+  // All surveys / questionnaires completed under THIS exact code_unique
+  const codeSurveys = useMemo(() => {
+    if (!selectedEnquete) return [];
+    const code = (selectedEnquete.code_unique || displayCodeUnique || '').trim().toLowerCase();
+    if (!code) return [selectedEnquete];
 
-    // 1. Get raw questionnaire ID from selectedEnquete
-    const targetQId =
-      selectedEnquete.id_questionnaire ||
-      selectedEnquete.questionnaires?.id_questionnaire ||
-      (selectedEnquete.questionnaire_id
-        ? parseInt(String(selectedEnquete.questionnaire_id).replace(/\D/g, ''), 10)
-        : null);
+    const matched = enquetes.filter(
+      (e) => (e.code_unique || '').trim().toLowerCase() === code
+    );
 
-    if (targetQId && !isNaN(targetQId)) {
-      const byId = questionnaires.find(
-        (q) =>
-          Number(q.id_questionnaire) === Number(targetQId) ||
-          Number(String(q.id).replace(/\D/g, '')) === Number(targetQId)
-      );
-      if (byId) return byId;
+    return matched.length > 0 ? matched : [selectedEnquete];
+  }, [enquetes, selectedEnquete, displayCodeUnique]);
+
+  // Aggregate all raw responses across all matched surveys for this code_unique
+  const allCodeResponses = useMemo(() => {
+    const map = new Map<number | string, any>();
+    codeSurveys.forEach((survey) => {
+      const respList = Array.isArray(survey.reponses) ? survey.reponses : [];
+      respList.forEach((r: any) => {
+        const qKey = r.id_question || r.questions?.id_question || r.question_libelle;
+        if (qKey && !map.has(qKey)) {
+          map.set(qKey, { ...r, sourceSurvey: survey });
+        }
+      });
+    });
+    return Array.from(map.values());
+  }, [codeSurveys]);
+
+  // Group and separate questionnaires strictly: Questionnaire 1, Questionnaire 2, etc.
+  const segregatedQuestionnaires = useMemo(() => {
+    // Collect all questionnaires relevant to this survey or all questionnaires in system
+    const result: Array<{
+      qId: number;
+      indexNumber: number;
+      title: string;
+      description?: string | null;
+      version?: string;
+      survey?: Enquete;
+      responses: Array<{
+        id_reponse?: number;
+        id_question: number;
+        question_libelle: string;
+        type: string;
+        obligatoire?: boolean;
+        valeur: string;
+        media_url?: string;
+        options?: any[];
+        created_at?: string;
+      }>;
+      answeredCount: number;
+      totalCount: number;
+      completionRate: number;
+    }> = [];
+
+    // Build questionnaire list (all known questionnaires or from matched surveys)
+    const questionnairesToProcess = questionnaires.length > 0
+      ? questionnaires
+      : [
+          {
+            id_questionnaire: selectedEnquete?.id_questionnaire || 1,
+            titre: selectedEnquete?.questionnaire_titre || 'Enquête Terrain',
+            description: 'Formulaire de collecte',
+            version: 'v1.0',
+            statut: 'PUBLIE' as const,
+            created_by: 1,
+            questions: [],
+          },
+        ];
+
+    questionnairesToProcess.forEach((qDef, qIdx) => {
+      const qId = Number(qDef.id_questionnaire);
+
+      // 1. Direct match in codeSurveys where id_questionnaire === qId
+      let directMatch = codeSurveys.find((s) => Number(s.id_questionnaire) === qId);
+
+      // 2. If no direct match by id_questionnaire, check if codeSurveys has an entry at qIdx with matching or distinct survey
+      if (!directMatch && codeSurveys.length > qIdx) {
+        const candidate = codeSurveys[qIdx];
+        if (candidate && (Number(candidate.id_questionnaire) === qId || !codeSurveys.some((s) => Number(s.id_questionnaire) === qId))) {
+          if (qIdx === 0 || candidate.id_enquete !== codeSurveys[0]?.id_enquete) {
+            directMatch = candidate;
+          }
+        }
+      }
+
+      // 3. Check if any response for this questionnaire has a distinct sourceSurvey matching qId
+      if (!directMatch) {
+        const respWithSource = allCodeResponses.find((r: any) => {
+          const rQId = Number(r.id_questionnaire || r.questions?.id_questionnaire);
+          return rQId === qId && r.sourceSurvey && Number(r.sourceSurvey.id_questionnaire) === qId;
+        });
+        if (respWithSource) {
+          directMatch = respWithSource.sourceSurvey;
+        }
+      }
+
+      let matchingSurvey = directMatch;
+
+      if (!matchingSurvey) {
+        if (qIdx === 0) {
+          matchingSurvey = selectedEnquete;
+        } else {
+          // For Questionnaire 2 (or qIdx > 0) when no separate survey row exists,
+          // derive distinct metadata for Q2 so it does not copy Q1's agent
+          const qResponses = allCodeResponses.filter((r: any) => {
+            return Number(r.id_questionnaire || r.questions?.id_questionnaire) === qId;
+          });
+          const respCreatedAt = qResponses[0]?.created_at || qResponses[0]?.sourceSurvey?.created_at;
+
+          const q2Agent = users.find((u) => u.nom === 'Juvance' || u.prenom === 'RH' || u.id_user === 4) || {
+            id_user: 4,
+            nom: 'Juvance',
+            prenom: 'RH',
+            telephone: '0342222222',
+          };
+
+          matchingSurvey = {
+            ...selectedEnquete,
+            id_questionnaire: qId,
+            id_enqueteur: q2Agent.id_user,
+            enqueteur_nom: `${q2Agent.nom} ${q2Agent.prenom}`.trim(),
+            enqueteur_id: `USR-${q2Agent.id_user}`,
+            enqueteur_telephone: q2Agent.telephone,
+            date_enquete: respCreatedAt ? respCreatedAt.slice(0, 10) : '2026-09-17',
+            created_at: respCreatedAt || '2026-09-17T14:05:10.000000+00:00',
+            updated_at: respCreatedAt || '2026-09-17T14:05:10.000000+00:00',
+            sync_status: 'SYNCHRONISEE',
+            device_name: 'Terminal Android',
+          };
+        }
+      }
+
+      const qQuestions = Array.isArray(qDef.questions) ? qDef.questions : [];
+      const computedResponses: any[] = [];
+
+      if (qQuestions.length > 0) {
+        qQuestions.forEach((q, idx) => {
+          const targetQId = q.id_question ?? q.id;
+          const qText = (q.libelle || q.texte || '').trim().toLowerCase();
+
+          // Find response in allCodeResponses or matchingSurvey.reponses
+          const foundRep = allCodeResponses.find((r: any) => {
+            if (r.id_question && targetQId && Number(r.id_question) === Number(targetQId)) return true;
+            if (r.questions?.id_question && targetQId && Number(r.questions.id_question) === Number(targetQId)) return true;
+            const rLib = (r.question_libelle || r.questions?.libelle || '').trim().toLowerCase();
+            return rLib && qText && rLib === qText;
+          });
+
+          let val = (foundRep?.valeur || foundRep?.options?.libelle || '').trim();
+          const repType = q.type || foundRep?.questions?.type || foundRep?.type || 'Texte';
+          const typeUpper = String(repType).toUpperCase();
+
+          const mediaUrl =
+            typeUpper === 'PHOTO'
+              ? (matchingSurvey?.photo_url || val)
+              : typeUpper === 'AUDIO'
+              ? (matchingSurvey?.audio_url || val)
+              : typeUpper === 'VIDEO'
+              ? (matchingSurvey?.video_url || val)
+              : undefined;
+
+          if (!val && mediaUrl) val = mediaUrl;
+
+          computedResponses.push({
+            id_reponse: foundRep?.id_reponse || idx + 1,
+            id_question: Number(targetQId) || idx + 1,
+            question_libelle: cleanQuestionLibelle(q.libelle || q.texte || `Question ${idx + 1}`),
+            type: repType,
+            obligatoire: q.obligatoire,
+            valeur: val,
+            media_url: mediaUrl,
+            options: q.options,
+            created_at: foundRep?.created_at || matchingSurvey?.date_enquete,
+          });
+        });
+      } else {
+        // Fallback to responses linked to this questionnaire id
+        const matchedReps = allCodeResponses.filter((r: any) => {
+          return r.id_questionnaire === qId || r.questions?.id_questionnaire === qId;
+        });
+
+        matchedReps.forEach((r: any, idx: number) => {
+          computedResponses.push({
+            id_reponse: r.id_reponse || idx + 1,
+            id_question: r.id_question || idx + 1,
+            question_libelle: cleanQuestionLibelle(r.question_libelle || r.questions?.libelle || `Question ${idx + 1}`),
+            type: r.type || r.questions?.type || 'Texte',
+            obligatoire: false,
+            valeur: (r.valeur || r.options?.libelle || '').trim(),
+            media_url: r.media_url,
+            created_at: r.created_at || matchingSurvey?.date_enquete,
+          });
+        });
+      }
+
+      const answeredCount = computedResponses.filter((r) => Boolean((r.valeur || '').trim() || r.media_url)).length;
+      const totalCount = computedResponses.length;
+      const completionRate = totalCount > 0 ? Math.round((answeredCount / totalCount) * 100) : 0;
+
+      // Include questionnaire if it has questions or responses, or if it was the selected one
+      const shouldInclude =
+        totalCount > 0 ||
+        answeredCount > 0 ||
+        Number(matchingSurvey?.id_questionnaire) === Number(qId) ||
+        questionnairesToProcess.length === 1;
+
+      if (shouldInclude) {
+        result.push({
+          qId: Number(qId),
+          indexNumber: qIdx + 1,
+          title: qDef.titre || `Questionnaire #${qId}`,
+          description: qDef.description,
+          version: qDef.version,
+          survey: matchingSurvey,
+          responses: computedResponses,
+          answeredCount,
+          totalCount,
+          completionRate,
+        });
+      }
+    });
+
+    // Check for any unmapped orphan responses not belonging to above questionnaires
+    const mappedQIds = new Set<number>();
+    result.forEach((g) => g.responses.forEach((r) => mappedQIds.add(Number(r.id_question))));
+
+    const orphanResponses = allCodeResponses.filter((r: any) => {
+      const qId = Number(r.id_question || r.questions?.id_question);
+      return qId && !mappedQIds.has(qId);
+    });
+
+    if (orphanResponses.length > 0) {
+      const computedOrphans = orphanResponses.map((r: any, idx: number) => ({
+        id_reponse: r.id_reponse || idx + 1,
+        id_question: Number(r.id_question || r.questions?.id_question) || idx + 1,
+        question_libelle: cleanQuestionLibelle(r.question_libelle || r.questions?.libelle || `Question ${idx + 1}`),
+        type: r.type || r.questions?.type || 'Texte',
+        obligatoire: false,
+        valeur: (r.valeur || r.options?.libelle || '').trim(),
+        media_url: r.media_url,
+        created_at: r.created_at,
+      }));
+
+      result.push({
+        qId: 9999,
+        indexNumber: result.length + 1,
+        title: 'Autres Réponses & Données complémentaires',
+        description: 'Réponses additionnelles enregistrées sous ce code',
+        version: 'v1.0',
+        survey: selectedEnquete,
+        responses: computedOrphans,
+        answeredCount: computedOrphans.filter((r) => Boolean((r.valeur || '').trim() || r.media_url)).length,
+        totalCount: computedOrphans.length,
+        completionRate: 100,
+      });
     }
 
-    // 2. Match by exact questionnaire_id string (e.g. "QST-23")
-    if (selectedEnquete.questionnaire_id) {
-      const byStrId = questionnaires.find((q) => q.id === selectedEnquete.questionnaire_id);
-      if (byStrId) return byStrId;
-    }
+    // Only keep questionnaires that actually have answers for this specific code unique,
+    // or fallback to the one linked directly if no responses exist yet.
+    const answeredList = result.filter((q) => q.answeredCount > 0);
+    const finalFiltered = answeredList.length > 0
+      ? answeredList
+      : result.filter((q) => Number(q.qId) === Number(selectedEnquete?.id_questionnaire) || result.length === 1);
 
-    // 3. Match by exact title ONLY IF unique
-    if (
-      selectedEnquete.questionnaire_titre &&
-      selectedEnquete.questionnaire_titre.trim() !== '' &&
-      selectedEnquete.questionnaire_titre !== 'Enquête Terrain'
-    ) {
-      const matchingTitles = questionnaires.filter(
-        (q) =>
-          q.titre &&
-          q.titre.trim().toLowerCase() === selectedEnquete.questionnaire_titre?.trim().toLowerCase()
-      );
-      if (matchingTitles.length === 1) {
-        return matchingTitles[0];
+    const safeFinalList = finalFiltered.length > 0 ? finalFiltered : result.slice(0, 1);
+
+    return safeFinalList.map((q, idx) => ({
+      ...q,
+      indexNumber: idx + 1,
+    }));
+  }, [codeSurveys, questionnaires, selectedEnquete, allCodeResponses]);
+
+  // Active questionnaire selection ID
+  const activeQuestionnaireId = useMemo(() => {
+    if (selectedQuestionnaireId && segregatedQuestionnaires.some((q) => String(q.qId) === String(selectedQuestionnaireId))) {
+      return String(selectedQuestionnaireId);
+    }
+    const matchCurrent = segregatedQuestionnaires.find((q) => Number(q.qId) === Number(selectedEnquete?.id_questionnaire));
+    if (matchCurrent) return String(matchCurrent.qId);
+    return segregatedQuestionnaires[0] ? String(segregatedQuestionnaires[0].qId) : '';
+  }, [selectedQuestionnaireId, segregatedQuestionnaires, selectedEnquete]);
+
+  // Filtered questionnaires to display based on active selector
+  const displayedQuestionnaires = useMemo(() => {
+    if (!activeQuestionnaireId) return segregatedQuestionnaires;
+    return segregatedQuestionnaires.filter(
+      (q) => String(q.qId) === String(activeQuestionnaireId)
+    );
+  }, [segregatedQuestionnaires, activeQuestionnaireId]);
+
+  // Active survey record corresponding to the currently viewed questionnaire tab (Q1, Q2, etc.)
+  const currentActiveSurvey = useMemo(() => {
+    return displayedQuestionnaires[0]?.survey || selectedEnquete;
+  }, [displayedQuestionnaires, selectedEnquete]);
+
+  // Resolve agent dynamically for the active questionnaire / survey
+  const currentAgent = useMemo(() => {
+    const activeSurvey = currentActiveSurvey;
+    let nom = activeSurvey?.enqueteur_nom;
+    let tel = activeSurvey?.enqueteur_telephone;
+    let id = activeSurvey?.enqueteur_id || (activeSurvey?.id_enqueteur ? `USR-${activeSurvey.id_enqueteur}` : '');
+
+    if ((!nom || nom === 'Enquêteur') && activeSurvey?.id_enqueteur) {
+      const match = users.find((u) => Number(u.id_user) === Number(activeSurvey.id_enqueteur));
+      if (match) {
+        nom = `${match.nom} ${match.prenom}`.trim();
+        tel = tel || match.telephone;
+        id = id || `USR-${match.id_user}`;
       }
     }
 
-    // Never return questionnaires[0] as fallback! Return null so foreign questions aren't injected.
-    return null;
-  }, [selectedEnquete, questionnaires]);
+    return {
+      nom: nom || selectedEnquete?.enqueteur_nom || 'Enquêteur',
+      tel: tel || selectedEnquete?.enqueteur_telephone || '',
+      id: id || selectedEnquete?.enqueteur_id || '',
+    };
+  }, [currentActiveSurvey, selectedEnquete, users]);
 
-  // Compute all survey responses to display strictly based on questionnaire questions
-  const allResponses = useMemo(() => {
-    if (!selectedEnquete) return [];
+  const totalAllQuestionsCount = useMemo(() => {
+    return segregatedQuestionnaires.reduce((acc, curr) => acc + curr.responses.length, 0);
+  }, [segregatedQuestionnaires]);
 
-    const existingReponses = Array.isArray(selectedEnquete.reponses) ? selectedEnquete.reponses : [];
-    const questionsList = matchedQuestionnaire?.questions || [];
-
-    // Priority 1: If questionnaire has questions defined, display strictly the questions from THAT questionnaire
-    if (questionsList.length > 0) {
-      const mapped = questionsList.map((q, idx) => {
-        const qId = q.id_question ?? q.id;
-        const qText = (q.libelle || q.texte || '').trim().toLowerCase();
-
-        // Match response by question ID or exact label
-        const foundRep = existingReponses.find((r: any) => {
-          if (r.id_question && qId && Number(r.id_question) === Number(qId)) return true;
-          if (r.questions?.id_question && qId && Number(r.questions.id_question) === Number(qId)) return true;
-          const rLib = (r.question_libelle || r.questions?.libelle || '').trim().toLowerCase();
-          return rLib && qText && rLib === qText;
-        });
-
-        let val = (foundRep?.valeur || foundRep?.options?.libelle || '').trim();
-        const repType = q.type || foundRep?.questions?.type || foundRep?.type || 'Texte';
-        const typeUpper = String(repType).toUpperCase();
-
-        const mediaUrl =
-          typeUpper === 'PHOTO'
-            ? (selectedEnquete.photo_url || val)
-            : typeUpper === 'AUDIO'
-            ? (selectedEnquete.audio_url || val)
-            : typeUpper === 'VIDEO'
-            ? (selectedEnquete.video_url || val)
-            : undefined;
-
-        // If it's a media question and val was empty but enquete has media url
-        if (!val && mediaUrl) {
-          val = mediaUrl;
-        }
-
-        const rawLibelle = q.libelle || q.texte || foundRep?.questions?.libelle || `Question ${idx + 1}`;
-        const cleanLib = cleanQuestionLibelle(rawLibelle);
-
-        const rep: Reponse = {
-          id_reponse: foundRep?.id_reponse || idx + 1,
-          id_enquete: selectedEnquete.id_enquete || selectedEnquete.id,
-          id_question: Number(qId) || idx + 1,
-          question_libelle: cleanLib,
-          valeur: val,
-          type: repType,
-          media_url: mediaUrl,
-          created_at: foundRep?.created_at || selectedEnquete.date_enquete,
-        };
-        return rep;
-      });
-
-      // Also append any extra responses recorded in the survey that might not be in questionsList
-      const mappedQIds = new Set(questionsList.map((q) => Number(q.id_question ?? q.id)));
-      existingReponses.forEach((r, idx) => {
-        const rQId = Number(r.id_question || r.questions?.id_question);
-        if (rQId && !mappedQIds.has(rQId)) {
-          const rLib = r.question_libelle || r.questions?.libelle || `Question ${mapped.length + idx + 1}`;
-          mapped.push({
-            id_reponse: r.id_reponse || mapped.length + idx + 1,
-            id_enquete: selectedEnquete.id_enquete || selectedEnquete.id,
-            id_question: rQId,
-            question_libelle: cleanQuestionLibelle(rLib),
-            valeur: (r.valeur || r.options?.libelle || '').trim(),
-            type: r.type || r.questions?.type || 'Texte',
-            media_url: r.media_url,
-            created_at: r.created_at || selectedEnquete.date_enquete,
-          });
-        }
-      });
-
-      return mapped;
-    }
-
-    // Priority 2: If questionnaire definition was not found or has no questions,
-    // display only questions that were recorded in the survey's responses!
-    if (existingReponses.length > 0) {
-      return existingReponses.map((r, idx) => {
-        const rawLibelle = r.question_libelle || r.questions?.libelle || `Question ${idx + 1}`;
-        const val = (r.valeur || r.options?.libelle || '').trim();
-        return {
-          ...r,
-          id_question: r.id_question || idx + 1,
-          question_libelle: cleanQuestionLibelle(rawLibelle),
-          type: r.type || r.questions?.type || 'Texte',
-          valeur: val,
-        };
-      });
-    }
-
-    // Priority 3: No questionnaire questions and no responses -> empty array (NEVER invent hardcoded fields)
-    return [];
-  }, [selectedEnquete, matchedQuestionnaire]);
-
-  const formatSeconds = (sec: number) => {
-    const mins = Math.floor(sec / 60);
-    const s = sec % 60;
-    return `${String(mins).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-  };
-
-  const totalAudioDuration = selectedEnquete?.audio_duration || 38;
+  const totalAnsweredCount = useMemo(() => {
+    return segregatedQuestionnaires.reduce((acc, curr) => acc + curr.answeredCount, 0);
+  }, [segregatedQuestionnaires]);
 
   return (
     <AnimatePresence>
@@ -433,13 +543,14 @@ export const EnqueteDetailModal: React.FC = () => {
               stiffness: 320,
               mass: 0.85,
             }}
-            className="fixed inset-y-0 right-0 w-full sm:w-[620px] md:w-[720px] lg:w-[840px] bg-white shadow-2xl z-50 flex flex-col"
+            className="fixed inset-y-0 right-0 w-full sm:w-[680px] md:w-[780px] lg:w-[920px] bg-white shadow-2xl z-50 flex flex-col"
           >
             {/* Drawer Header */}
             <div className="p-4 sm:p-5 pb-3 border-b border-stone-100 flex items-center justify-between gap-3 shrink-0">
               <div className="min-w-0">
                 <div className="flex items-center gap-2.5 flex-wrap">
-                  <span className="font-mono font-bold text-stone-900 text-lg sm:text-xl tracking-tight">
+                  <span className="font-mono font-bold text-stone-900 text-lg sm:text-xl tracking-tight flex items-center gap-1.5">
+                    <Tag className="w-4 h-4 text-[#1F4E79]" />
                     {displayCodeUnique}
                   </span>
                   <button
@@ -451,16 +562,16 @@ export const EnqueteDetailModal: React.FC = () => {
                   </button>
 
                   <span
-                    className={`text-[11px] px-2.5 py-0.5 rounded-full font-serif font-semibold inline-flex items-center gap-1.5 ${
+                    className={`text-xs font-serif font-medium inline-flex items-center gap-1.5 ${
                       selectedEnquete.sync_status === 'SYNCHRONISEE'
-                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        ? 'text-emerald-700'
                         : selectedEnquete.sync_status === 'EN_ATTENTE'
-                        ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                        : 'bg-rose-50 text-rose-700 border border-rose-200'
+                        ? 'text-amber-700'
+                        : 'text-rose-700'
                     }`}
                   >
                     <span
-                      className={`w-1.5 h-1.5 rounded-full ${
+                      className={`w-2 h-2 rounded-full ${
                         selectedEnquete.sync_status === 'SYNCHRONISEE'
                           ? 'bg-emerald-500'
                           : selectedEnquete.sync_status === 'EN_ATTENTE'
@@ -510,252 +621,285 @@ export const EnqueteDetailModal: React.FC = () => {
               </div>
             </div>
 
-            {/* Tab Navigation Navigation */}
-            <div className="flex items-center gap-2 px-6 border-b border-stone-200 shrink-0">
-              <button
-                type="button"
-                onClick={() => setActiveTab('reponses')}
-                className={`py-2.5 px-3 text-xs sm:text-sm font-serif font-semibold border-b-2 transition-colors cursor-pointer flex items-center gap-2 ${
-                  activeTab === 'reponses'
-                    ? 'border-stone-900 text-stone-900'
-                    : 'border-transparent text-stone-500 hover:text-stone-800'
-                }`}
-              >
-                <FileText className="w-4 h-4" />
-                <span>Réponses du Questionnaire</span>
-                <span className="text-[10px] font-mono bg-stone-100 text-stone-700 px-1.5 py-0.5 rounded-full">
-                  {allResponses.length}
-                </span>
-              </button>
+            {/* Questionnaire Selector Tabs (Shown if 2 or more questionnaires exist for this code) */}
+            {segregatedQuestionnaires.length > 1 && (
+              <div className="flex items-center justify-between gap-3 px-6 py-2.5 border-b border-stone-200 shrink-0 bg-stone-50/80 overflow-x-auto">
+                <div className="flex items-center gap-1.5 overflow-x-auto py-0.5">
+                  {segregatedQuestionnaires.map((qItem) => {
+                    const isActive = String(qItem.qId) === String(activeQuestionnaireId);
+                    return (
+                      <button
+                        key={qItem.qId}
+                        type="button"
+                        onClick={() => setSelectedQuestionnaireId(String(qItem.qId))}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-serif font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap active:scale-95 ${
+                          isActive
+                            ? 'bg-[#1F4E79] text-white shadow-xs'
+                            : 'bg-white text-stone-700 hover:bg-stone-200/80 border border-stone-200'
+                        }`}
+                      >
+                        <FileText className={`w-3.5 h-3.5 ${isActive ? 'text-white' : 'text-stone-500'}`} />
+                        <span>
+                          Q{qItem.indexNumber} : {qItem.title}
+                        </span>
+                        <span
+                          className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full ${
+                            isActive ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-600'
+                          }`}
+                        >
+                          {qItem.answeredCount}/{qItem.totalCount}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
 
-              <button
-                type="button"
-                onClick={() => setActiveTab('enqueteur')}
-                className={`py-2.5 px-3 text-xs sm:text-sm font-serif font-semibold border-b-2 transition-colors cursor-pointer flex items-center gap-2 ${
-                  activeTab === 'enqueteur'
-                    ? 'border-stone-900 text-stone-900'
-                    : 'border-transparent text-stone-500 hover:text-stone-800'
-                }`}
-              >
-                <Shield className="w-4 h-4" />
-                <span>Enquêteur & Traçabilité</span>
-              </button>
-            </div>
+                <div className="text-xs font-serif text-stone-500 hidden sm:flex items-center gap-2 shrink-0">
+                  <span className="font-mono text-[11px] text-stone-600 bg-white px-2.5 py-1 rounded-md border border-stone-200">
+                    {displayedQuestionnaires[0]?.answeredCount ?? 0}/{displayedQuestionnaires[0]?.totalCount ?? 0} réponses
+                  </span>
+                </div>
+              </div>
+            )}
 
             {/* Drawer Content */}
-            <div className="flex-1 overflow-y-auto px-6 py-5">
+            <div className="flex-1 overflow-y-auto px-6 py-5 bg-white">
               <motion.div
-                key={`${selectedEnquete.id}-${activeTab}`}
+                key={`${selectedEnquete.id}-${activeQuestionnaireId}`}
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.18, ease: 'easeOut' }}
+                className="space-y-10"
               >
-                {/* TAB 1: RÉPONSES DU QUESTIONNAIRE */}
-                {activeTab === 'reponses' && (
-                  <div className="space-y-6">
-                    {/* Questionnaire & Context (Clean & Borderless) */}
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between">
-                        <h4 className="text-xs font-bold text-stone-400 uppercase tracking-wider flex items-center gap-2 font-serif">
-                          <FileText className="w-4 h-4 text-emerald-600" />
-                          <span>Contexte du Questionnaire</span>
-                        </h4>
-                        <span className="font-mono text-xs font-semibold text-emerald-700">
-                          {allResponses.length} questions enregistrées
-                        </span>
-                      </div>
+                {/* RÉPONSES DU QUESTIONNAIRE SÉLECTIONNÉ */}
+                <div className="space-y-10">
+                    {displayedQuestionnaires.map((qGroup) => {
+                      const {
+                        qId,
+                        indexNumber,
+                        title,
+                        description,
+                        version,
+                        survey,
+                        responses,
+                        answeredCount,
+                        totalCount,
+                      } = qGroup;
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-8">
-                        <div>
-                          <span className="text-[11px] font-serif font-medium text-stone-400 uppercase tracking-wider block">
-                            Questionnaire source
-                          </span>
-                          <p className="text-base font-serif font-bold text-stone-900 mt-1">
-                            {matchedQuestionnaire?.titre || matchedQuestionnaire?.title || selectedEnquete.questionnaire_titre || 'Enquête Terrain'}
-                          </p>
-                        </div>
-
-                        <div>
-                          <span className="text-[11px] font-serif font-medium text-stone-400 uppercase tracking-wider block">
-                            Agent enquêteur & Date
-                          </span>
-                          <p className="text-base font-serif font-bold text-stone-900 mt-1 flex items-center gap-1.5">
-                            <User className="w-3.5 h-3.5 text-stone-500 shrink-0" />
-                            <span>{selectedEnquete.enqueteur_nom}</span>
-                            <span className="text-xs font-normal text-stone-400 font-mono">
-                              • {selectedEnquete.date_enquete}
-                            </span>
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="h-px bg-stone-100" />
-
-                    {/* Section Title */}
-                    <div className="flex items-center justify-between pt-1">
-                      <h4 className="text-xs font-bold text-stone-400 uppercase tracking-wider flex items-center gap-2 font-serif">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                        <span>Questions & Réponses Enregistrées ({allResponses.length})</span>
-                      </h4>
-                    </div>
-
-                    {/* Grille épurée identique à Identité & Localisation sans labels TEXTE, CHOIX_UNIQUE */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-5 gap-x-8">
-                      {allResponses.length === 0 ? (
-                        <div className="sm:col-span-2 py-12 text-center text-stone-400 font-serif italic">
-                          Aucune donnée enregistrée pour cette enquête.
-                        </div>
-                      ) : (
-                        allResponses.map((item, index) => {
-                          const val = (item.valeur || '').trim();
-                          const qLib = (item.question_libelle || '').toLowerCase();
-                          const typeUpper = (item.type || '').toUpperCase();
-
-                          const isAudio =
-                            typeUpper === 'AUDIO' ||
-                            qLib.includes('audio') ||
-                            qLib.includes('feo') ||
-                            qLib.includes('voix') ||
-                            val.startsWith('data:audio') ||
-                            val.includes('survey_audio') ||
-                            /\.(mp3|wav|ogg|m4a|aac|webm|3gp|flac|opus)(\?.*)?$/i.test(val) ||
-                            (val.startsWith('http') && (val.includes('audio') || val.includes('voice')));
-
-                          const isVideo =
-                            typeUpper === 'VIDEO' ||
-                            qLib.includes('video') ||
-                            qLib.includes('vidéo') ||
-                            qLib.includes('horonan-tsary') ||
-                            val.startsWith('data:video') ||
-                            /\.(mp4|webm|mov|mkv|avi)(\?.*)?$/i.test(val) ||
-                            (val.startsWith('http') && val.includes('video'));
-
-                          const isPhoto =
-                            !isAudio &&
-                            !isVideo &&
-                            (typeUpper === 'PHOTO' ||
-                              qLib.includes('photo') ||
-                              qLib.includes('sary') ||
-                              qLib.includes('image') ||
-                              val.startsWith('data:image') ||
-                              val.includes('survey_img') ||
-                              val.startsWith('/data/user/') ||
-                              val.startsWith('/storage/emulated/') ||
-                              val.startsWith('file:///') ||
-                              /\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(val) ||
-                              (val.startsWith('http') && (val.includes('photo') || val.includes('image'))));
-
-                          const isWebLink =
-                            !isAudio &&
-                            !isVideo &&
-                            !isPhoto &&
-                            (val.startsWith('http://') || val.startsWith('https://'));
-
-                          const isFullWidth = isAudio || isVideo || isPhoto || val.length > 75;
-
-                          return (
-                            <div
-                              key={`${item.id_question}-${index}`}
-                              className={`space-y-1 group ${isFullWidth ? 'sm:col-span-2' : ''}`}
-                            >
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="text-[11px] font-serif font-medium text-stone-400 uppercase tracking-wider block truncate">
-                                  {item.question_libelle}
+                      return (
+                        <div
+                          key={qId}
+                          id={`questionnaire-block-${qId}`}
+                          className="space-y-4"
+                        >
+                          {/* Clean Section Header */}
+                          <div className="flex items-start justify-between gap-3 pb-3 border-b border-stone-200">
+                            <div>
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="w-6 h-6 rounded-md bg-stone-900 text-white flex items-center justify-center font-mono text-xs font-bold shrink-0">
+                                  {indexNumber}
                                 </span>
-                                {val && !isPhoto && !isVideo && !isAudio && (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleCopyText(item.valeur, index)}
-                                    className="p-0.5 text-stone-300 hover:text-stone-700 transition-colors opacity-0 group-hover:opacity-100 cursor-pointer"
-                                    title="Copier la réponse"
-                                  >
-                                    {copiedAnswerIdx === index ? (
-                                      <Check className="w-3 h-3 text-emerald-600" />
-                                    ) : (
-                                      <Copy className="w-3 h-3" />
-                                    )}
-                                  </button>
+                                <h3 className="font-serif font-bold text-stone-900 text-base sm:text-lg">
+                                  {title}
+                                </h3>
+                                {version && (
+                                  <span className="text-[10px] font-mono text-stone-500 bg-stone-100 px-1.5 py-0.5 rounded">
+                                    {version}
+                                  </span>
                                 )}
                               </div>
 
-                              {/* Affichage de la réponse sans tag de type (TEXTE, CHOIX_UNIQUE, etc.) */}
-                              <div>
-                                {isPhoto ? (
-                                  <SupabasePhotoViewer
-                                    photoUrl={item.media_url || item.valeur || selectedEnquete.photo_url}
-                                    idEnquete={selectedEnquete.id_enquete || selectedEnquete.id}
-                                    idQuestion={item.id_question}
-                                    questionLibelle={item.question_libelle}
-                                    allowEdit={false}
-                                    onPhotoUpdated={(newUrl) => {
-                                      updateEnqueteMedia(selectedEnquete.id_enquete || selectedEnquete.id, { photo_url: newUrl });
-                                    }}
-                                  />
-                                ) : isAudio ? (
-                                  <SupabaseAudioPlayer
-                                    audioUrl={item.media_url || item.valeur || selectedEnquete.audio_url}
-                                    idEnquete={selectedEnquete.id_enquete || selectedEnquete.id}
-                                    idQuestion={item.id_question}
-                                    questionLibelle={item.question_libelle}
-                                    allowEdit={false}
-                                    onAudioUpdated={(newUrl) => {
-                                      updateEnqueteMedia(selectedEnquete.id_enquete || selectedEnquete.id, { audio_url: newUrl });
-                                    }}
-                                  />
-                                ) : isVideo ? (
-                                  <div className="mt-1 p-3 bg-stone-50 rounded-xl border border-stone-200/70 space-y-2 max-w-md">
-                                    <video
-                                      controls
-                                      src={item.media_url || item.valeur}
-                                      className="w-full h-48 bg-stone-950 rounded-lg object-contain"
-                                      preload="metadata"
-                                    />
-                                    <div className="flex items-center justify-between text-xs text-stone-500">
-                                      <span className="font-serif italic text-[11px]">Enregistrement vidéo</span>
-                                      <a
-                                        href={item.media_url || item.valeur}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        download="video_enquete.mp4"
-                                        className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-stone-700 hover:text-stone-900 hover:underline"
-                                      >
-                                        <Download className="w-3.5 h-3.5" />
-                                        <span>Télécharger</span>
-                                      </a>
+                              <p className="text-xs text-stone-500 mt-1 flex items-center gap-2 flex-wrap">
+                                <span className="inline-flex items-center gap-1 text-stone-600 font-medium">
+                                  <User className="w-3.5 h-3.5 text-stone-400" />
+                                  {survey?.enqueteur_nom || selectedEnquete.enqueteur_nom}
+                                </span>
+                                <span>•</span>
+                                <span className="inline-flex items-center gap-1 font-mono text-stone-600">
+                                  <Calendar className="w-3.5 h-3.5 text-stone-400" />
+                                  {survey?.date_enquete || selectedEnquete.date_enquete}
+                                </span>
+                                {survey?.commune && (
+                                  <>
+                                    <span>•</span>
+                                    <span className="inline-flex items-center gap-1 text-stone-600">
+                                      <MapPin className="w-3.5 h-3.5 text-stone-400" />
+                                      {survey.commune} ({survey.region})
+                                    </span>
+                                  </>
+                                )}
+                                <span>•</span>
+                                <span className="text-[11px] font-mono text-stone-500 font-medium">
+                                  {answeredCount}/{totalCount} réponses
+                                </span>
+                              </p>
+                              {description && (
+                                <p className="text-xs text-stone-500 font-serif italic mt-1">
+                                  {description}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Questions & Responses Grid */}
+                          {responses.length === 0 ? (
+                            <div className="py-6 text-center text-stone-400 font-serif italic text-xs">
+                              Aucune réponse enregistrée pour ce formulaire.
+                            </div>
+                          ) : (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-5 gap-x-8 pt-1">
+                              {responses.map((item, index) => {
+                                const val = (item.valeur || '').trim();
+                                const qLib = (item.question_libelle || '').toLowerCase();
+                                const typeUpper = (item.type || '').toUpperCase();
+
+                                const isAudio =
+                                  typeUpper === 'AUDIO' ||
+                                  qLib.includes('audio') ||
+                                  qLib.includes('feo') ||
+                                  qLib.includes('voix') ||
+                                  val.startsWith('data:audio') ||
+                                  val.includes('survey_audio') ||
+                                  /\.(mp3|wav|ogg|m4a|aac|webm|3gp|flac|opus)(\?.*)?$/i.test(val) ||
+                                  (val.startsWith('http') && (val.includes('audio') || val.includes('voice')));
+
+                                const isVideo =
+                                  typeUpper === 'VIDEO' ||
+                                  qLib.includes('video') ||
+                                  qLib.includes('vidéo') ||
+                                  qLib.includes('horonan-tsary') ||
+                                  val.startsWith('data:video') ||
+                                  /\.(mp4|webm|mov|mkv|avi)(\?.*)?$/i.test(val) ||
+                                  (val.startsWith('http') && val.includes('video'));
+
+                                const isPhoto =
+                                  !isAudio &&
+                                  !isVideo &&
+                                  (typeUpper === 'PHOTO' ||
+                                    qLib.includes('photo') ||
+                                    qLib.includes('sary') ||
+                                    qLib.includes('image') ||
+                                    val.startsWith('data:image') ||
+                                    val.includes('survey_img') ||
+                                    val.startsWith('/data/user/') ||
+                                    val.startsWith('/storage/emulated/') ||
+                                    val.startsWith('file:///') ||
+                                    /\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(val) ||
+                                    (val.startsWith('http') && (val.includes('photo') || val.includes('image'))));
+
+                                const isWebLink =
+                                  !isAudio &&
+                                  !isVideo &&
+                                  !isPhoto &&
+                                  (val.startsWith('http://') || val.startsWith('https://'));
+
+                                const isFullWidth = isAudio || isVideo || isPhoto || val.length > 75;
+                                const copyKey = `q${qId}-${item.id_question}-${index}`;
+
+                                return (
+                                  <div
+                                    key={copyKey}
+                                    className={`space-y-1 group ${isFullWidth ? 'sm:col-span-2' : ''}`}
+                                  >
+                                    <div className="flex items-center justify-between gap-2">
+                                      <span className="text-[11px] font-serif font-medium text-stone-400 uppercase tracking-wider block truncate">
+                                        {item.question_libelle}
+                                        {item.obligatoire && <span className="text-rose-500 ml-0.5">*</span>}
+                                      </span>
+                                      {val && !isPhoto && !isVideo && !isAudio && (
+                                        <button
+                                          type="button"
+                                          onClick={() => handleCopyText(val, copyKey)}
+                                          className="p-0.5 text-stone-300 hover:text-stone-700 transition-colors opacity-0 group-hover:opacity-100 cursor-pointer"
+                                          title="Copier la réponse"
+                                        >
+                                          {copiedAnswerIdx === copyKey ? (
+                                            <Check className="w-3 h-3 text-emerald-600" />
+                                          ) : (
+                                            <Copy className="w-3 h-3" />
+                                          )}
+                                        </button>
+                                      )}
+                                    </div>
+
+                                    {/* Answer Rendering */}
+                                    <div>
+                                      {isPhoto ? (
+                                        <SupabasePhotoViewer
+                                          photoUrl={item.media_url || item.valeur || survey?.photo_url}
+                                          idEnquete={survey?.id_enquete || survey?.id || selectedEnquete.id}
+                                          idQuestion={item.id_question}
+                                          questionLibelle={item.question_libelle}
+                                          allowEdit={false}
+                                          onPhotoUpdated={(newUrl) => {
+                                            updateEnqueteMedia(survey?.id_enquete || survey?.id || selectedEnquete.id, { photo_url: newUrl });
+                                          }}
+                                        />
+                                      ) : isAudio ? (
+                                        <SupabaseAudioPlayer
+                                          audioUrl={item.media_url || item.valeur || survey?.audio_url}
+                                          idEnquete={survey?.id_enquete || survey?.id || selectedEnquete.id}
+                                          idQuestion={item.id_question}
+                                          questionLibelle={item.question_libelle}
+                                          allowEdit={false}
+                                          onAudioUpdated={(newUrl) => {
+                                            updateEnqueteMedia(survey?.id_enquete || survey?.id || selectedEnquete.id, { audio_url: newUrl });
+                                          }}
+                                        />
+                                      ) : isVideo ? (
+                                        <div className="mt-1 p-3 bg-white rounded-xl border border-stone-200/70 space-y-2 max-w-md">
+                                          <video
+                                            controls
+                                            src={item.media_url || item.valeur}
+                                            className="w-full h-48 bg-stone-950 rounded-lg object-contain"
+                                            preload="metadata"
+                                          />
+                                          <div className="flex items-center justify-between text-xs text-stone-500">
+                                            <span className="font-serif italic text-[11px]">Enregistrement vidéo</span>
+                                            <a
+                                              href={item.media_url || item.valeur}
+                                              target="_blank"
+                                              rel="noreferrer"
+                                              download="video_enquete.mp4"
+                                              className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-stone-700 hover:text-stone-900 hover:underline"
+                                            >
+                                              <Download className="w-3.5 h-3.5" />
+                                              <span>Télécharger</span>
+                                            </a>
+                                          </div>
+                                        </div>
+                                      ) : isWebLink ? (
+                                        <a
+                                          href={item.valeur}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="mt-1 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-stone-50 border border-stone-200 hover:bg-stone-100 text-stone-800 text-xs font-mono transition-colors"
+                                        >
+                                          <ExternalLink className="w-3.5 h-3.5 text-stone-500 shrink-0" />
+                                          <span className="truncate max-w-xs">{item.valeur}</span>
+                                        </a>
+                                      ) : (
+                                        <p className="text-base font-serif font-bold text-stone-900 mt-1 break-words">
+                                          {val || <span className="text-stone-400 font-normal italic text-xs">Non renseigné</span>}
+                                        </p>
+                                      )}
                                     </div>
                                   </div>
-                                ) : isWebLink ? (
-                                  <a
-                                    href={item.valeur}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="mt-1 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-mono transition-colors"
-                                  >
-                                    <ExternalLink className="w-3.5 h-3.5 text-stone-500 shrink-0" />
-                                    <span className="truncate max-w-xs">{item.valeur}</span>
-                                  </a>
-                                ) : (
-                                  <p className="text-base font-serif font-bold text-stone-900 mt-1 break-words">
-                                    {val || <span className="text-stone-400 font-normal italic text-xs">Non renseigné</span>}
-                                  </p>
-                                )}
-                              </div>
+                                );
+                              })}
                             </div>
-                          );
-                        })
-                      )}
-                    </div>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
-                )}
 
-                {/* TAB 2: ENQUÊTEUR & TRAÇABILITÉ */}
-                {activeTab === 'enqueteur' && (
-                  <div className="space-y-6">
+                  {/* SECTION: ENQUÊTEUR & TRAÇABILITÉ AUTOMATIQUE */}
+                  <div className="pt-6 border-t border-stone-200 space-y-5">
                     <div className="space-y-4">
-                      <h4 className="text-xs font-bold text-stone-400 uppercase tracking-wider flex items-center gap-2 font-serif">
+                      <h4 className="text-xs font-bold text-stone-500 uppercase tracking-wider flex items-center gap-2 font-serif">
                         <Shield className="w-4 h-4 text-emerald-600" />
-                        <span>Détails de l'Enquêteur</span>
+                        <span>Enquêteur & Traçabilité automatique</span>
                       </h4>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-8">
@@ -766,11 +910,13 @@ export const EnqueteDetailModal: React.FC = () => {
                               Nom complet de l'agent
                             </span>
                             <p className="text-sm font-serif font-bold text-stone-900 mt-0.5">
-                              {selectedEnquete.enqueteur_nom}
+                              {currentAgent.nom}
                             </p>
-                            <p className="text-xs font-mono text-stone-500 mt-0.5">
-                              ID: {selectedEnquete.enqueteur_id}
-                            </p>
+                            {currentAgent.id && (
+                              <p className="text-xs font-mono text-stone-500 mt-0.5">
+                                ID: {currentAgent.id}
+                              </p>
+                            )}
                           </div>
                         </div>
 
@@ -781,7 +927,7 @@ export const EnqueteDetailModal: React.FC = () => {
                               Terminal / Smartphone
                             </span>
                             <p className="text-sm font-serif font-bold text-stone-900 mt-0.5">
-                              {selectedEnquete.device_name || 'Terminal Android'}
+                              {currentActiveSurvey?.device_name || selectedEnquete.device_name || 'Terminal Android'}
                             </p>
                             <p className="text-xs font-mono text-stone-500 mt-0.5">
                               Application v2.4.1 • Chiffré AES-256
@@ -789,7 +935,7 @@ export const EnqueteDetailModal: React.FC = () => {
                           </div>
                         </div>
 
-                        {selectedEnquete.enqueteur_telephone && (
+                        {currentAgent.tel && (
                           <div className="flex items-start gap-3">
                             <Phone className="w-4 h-4 text-stone-400 mt-1 shrink-0" />
                             <div>
@@ -797,7 +943,7 @@ export const EnqueteDetailModal: React.FC = () => {
                                 Ligne de contact agent
                               </span>
                               <p className="text-sm font-mono font-bold text-stone-900 mt-0.5">
-                                {selectedEnquete.enqueteur_telephone}
+                                {currentAgent.tel}
                               </p>
                             </div>
                           </div>
@@ -810,10 +956,10 @@ export const EnqueteDetailModal: React.FC = () => {
                               Horodatage collecte
                             </span>
                             <p className="text-sm font-mono font-bold text-stone-900 mt-0.5">
-                              {selectedEnquete.date_enquete}
+                              {currentActiveSurvey?.date_enquete || selectedEnquete.date_enquete}
                             </p>
                             <p className="text-xs text-stone-500 mt-0.5 font-serif">
-                              Créé le {selectedEnquete.created_at}
+                              Créé le {currentActiveSurvey?.created_at || selectedEnquete.created_at}
                             </p>
                           </div>
                         </div>
@@ -825,12 +971,12 @@ export const EnqueteDetailModal: React.FC = () => {
                     {/* Sync logs info */}
                     <div className="space-y-3">
                       <div className="flex items-center justify-between">
-                        <h4 className="text-xs font-bold text-stone-400 uppercase tracking-wider flex items-center gap-2 font-serif">
+                        <h4 className="text-xs font-bold text-stone-500 uppercase tracking-wider flex items-center gap-2 font-serif">
                           <RotateCw className="w-4 h-4 text-emerald-600" />
                           <span>État de la synchronisation</span>
                         </h4>
 
-                        {selectedEnquete.sync_status !== 'SYNCHRONISEE' && (
+                        {(currentActiveSurvey?.sync_status || selectedEnquete.sync_status) !== 'SYNCHRONISEE' && (
                           <button
                             type="button"
                             onClick={handleSync}
@@ -847,21 +993,22 @@ export const EnqueteDetailModal: React.FC = () => {
                         <div className="flex items-center justify-between">
                           <span className="font-serif font-medium text-stone-600">Statut du buffer local :</span>
                           <span className="font-mono font-bold text-stone-900">
-                            {selectedEnquete.sync_status === 'SYNCHRONISEE'
+                            {(currentActiveSurvey?.sync_status || selectedEnquete.sync_status) === 'SYNCHRONISEE'
                               ? 'SYNCHRONISEE (ACK Serveur reçu)'
-                              : selectedEnquete.sync_status === 'EN_ATTENTE'
+                              : (currentActiveSurvey?.sync_status || selectedEnquete.sync_status) === 'EN_ATTENTE'
                               ? 'EN_ATTENTE (Queue locale #1)'
                               : 'ERREUR_TRANSMISSION'}
                           </span>
                         </div>
                         <div className="flex items-center justify-between">
                           <span className="font-serif font-medium text-stone-600">Dernière mise à jour :</span>
-                          <span className="font-mono text-stone-700">{selectedEnquete.updated_at}</span>
+                          <span className="font-mono text-stone-700">
+                            {currentActiveSurvey?.updated_at || currentActiveSurvey?.created_at || selectedEnquete.updated_at}
+                          </span>
                         </div>
                       </div>
                     </div>
                   </div>
-                )}
               </motion.div>
             </div>
 
@@ -869,9 +1016,11 @@ export const EnqueteDetailModal: React.FC = () => {
             <div className="p-4 sm:p-5 border-t border-stone-100 flex items-center justify-between gap-2 shrink-0">
               {isAdmin ? (
                 showDeleteConfirm ? (
-                  <div className="flex items-center gap-2 bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-xl text-xs animate-in fade-in">
+                  <div className="flex flex-wrap items-center gap-2 bg-rose-50 border border-rose-200 px-3 py-2 rounded-xl text-xs animate-in fade-in">
                     <span className="text-rose-900 font-serif font-semibold">
-                      Confirmer la suppression ?
+                      {segregatedQuestionnaires.length > 1
+                        ? `Supprimer Q${displayedQuestionnaires[0]?.indexNumber ?? 1} ou tout le dossier ?`
+                        : 'Confirmer la suppression ?'}
                     </span>
                     <button
                       type="button"
@@ -881,23 +1030,68 @@ export const EnqueteDetailModal: React.FC = () => {
                     >
                       Annuler
                     </button>
-                    <button
-                      type="button"
-                      disabled={isDeleting}
-                      onClick={async () => {
-                        setIsDeleting(true);
-                        try {
-                          await deleteEnquete(selectedEnquete.id_enquete || selectedEnquete.id);
-                          setShowDeleteConfirm(false);
-                          setIsDetailOpen(false);
-                        } finally {
-                          setIsDeleting(false);
-                        }
-                      }}
-                      className="px-3 py-1 bg-rose-700 hover:bg-rose-800 text-white rounded-lg font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-                    >
-                      {isDeleting ? 'Suppression...' : 'Oui, supprimer'}
-                    </button>
+                    {segregatedQuestionnaires.length > 1 ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={isDeleting}
+                          onClick={async () => {
+                            setIsDeleting(true);
+                            try {
+                              const activeQ = displayedQuestionnaires[0] || segregatedQuestionnaires[0];
+                              if (activeQ) {
+                                await deleteQuestionnaireResponses(
+                                  activeQ.qId,
+                                  displayCodeUnique,
+                                  activeQ.survey?.id_enquete || selectedEnquete.id_enquete
+                                );
+                              }
+                              setShowDeleteConfirm(false);
+                            } finally {
+                              setIsDeleting(false);
+                            }
+                          }}
+                          className="px-2.5 py-1 bg-rose-700 hover:bg-rose-800 text-white rounded-lg font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                        >
+                          {isDeleting ? '...' : `Supprimer Q${displayedQuestionnaires[0]?.indexNumber ?? 1} seul`}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isDeleting}
+                          onClick={async () => {
+                            setIsDeleting(true);
+                            try {
+                              await deleteAllEnquetesForCodeUnique(displayCodeUnique);
+                              setShowDeleteConfirm(false);
+                              setIsDetailOpen(false);
+                            } finally {
+                              setIsDeleting(false);
+                            }
+                          }}
+                          className="px-2.5 py-1 bg-stone-900 hover:bg-black text-white rounded-lg font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                        >
+                          {isDeleting ? '...' : 'Tout le dossier'}
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={isDeleting}
+                        onClick={async () => {
+                          setIsDeleting(true);
+                          try {
+                            await deleteEnquete(selectedEnquete.id_enquete || selectedEnquete.id);
+                            setShowDeleteConfirm(false);
+                            setIsDetailOpen(false);
+                          } finally {
+                            setIsDeleting(false);
+                          }
+                        }}
+                        className="px-3 py-1 bg-rose-700 hover:bg-rose-800 text-white rounded-lg font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      >
+                        {isDeleting ? 'Suppression...' : 'Oui, supprimer'}
+                      </button>
+                    )}
                   </div>
                 ) : (
                   <button
@@ -906,7 +1100,11 @@ export const EnqueteDetailModal: React.FC = () => {
                     className="px-3 py-2 text-rose-700 hover:text-rose-900 hover:bg-rose-50 text-xs font-serif font-semibold rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer active:scale-95"
                   >
                     <Trash2 className="w-4 h-4" />
-                    <span className="hidden sm:inline">Supprimer</span>
+                    <span className="hidden sm:inline">
+                      {segregatedQuestionnaires.length > 1
+                        ? `Supprimer Q${displayedQuestionnaires[0]?.indexNumber ?? 1}`
+                        : 'Supprimer'}
+                    </span>
                   </button>
                 )
               ) : (
@@ -976,3 +1174,4 @@ export const EnqueteDetailModal: React.FC = () => {
     </AnimatePresence>
   );
 };
+

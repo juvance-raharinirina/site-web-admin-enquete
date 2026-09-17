@@ -10,6 +10,9 @@ import {
   Layers,
   Camera,
   Mic,
+  Tag,
+  Sparkles,
+  Link2,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Question, Option, EnqueteStatut, EnqueteSyncStatus, cleanQuestionLibelle } from '../../types';
@@ -20,10 +23,13 @@ export const EnqueteFormModal: React.FC = () => {
     isFormOpen,
     setIsFormOpen,
     enqueteToEdit,
+    formTargetCodeUnique,
     saveEnquete,
     questionnaires,
     users,
     currentUser,
+    uniqueCodesList,
+    enquetes,
   } = useApp();
 
   const [selectedQuestionnaireId, setSelectedQuestionnaireId] = useState<number>(2);
@@ -33,6 +39,14 @@ export const EnqueteFormModal: React.FC = () => {
   );
   const [statut, setStatut] = useState<EnqueteStatut>('TERMINEE');
   const [syncStatus, setSyncStatus] = useState<EnqueteSyncStatus>('SYNCHRONISEE');
+
+  // Code Unique linkage mode
+  const [useExistingCode, setUseExistingCode] = useState<boolean>(false);
+  const [selectedCodeUnique, setSelectedCodeUnique] = useState<string>('');
+  const [customCodeInput, setCustomCodeInput] = useState<string>('');
+
+  const isTargetCodeProvided = typeof formTargetCodeUnique === 'string' && formTargetCodeUnique.trim() !== '';
+  const targetCodeStr = isTargetCodeProvided ? formTargetCodeUnique.trim() : null;
 
   // Answers keyed by question id: { [id_question]: { valeur: string, id_option?: number | null } }
   const [answers, setAnswers] = useState<Record<number, { valeur: string; id_option?: number | null }>>({});
@@ -56,6 +70,9 @@ export const EnqueteFormModal: React.FC = () => {
       setDateEnquete(enqueteToEdit.date_enquete || new Date().toISOString().slice(0, 10));
       setStatut(enqueteToEdit.statut || 'TERMINEE');
       setSyncStatus(enqueteToEdit.sync_status || 'SYNCHRONISEE');
+      setUseExistingCode(true);
+      setSelectedCodeUnique(enqueteToEdit.code_unique || '');
+      setCustomCodeInput(enqueteToEdit.code_unique || '');
 
       const existingAnswers: Record<number, { valeur: string; id_option?: number | null }> = {};
       if (enqueteToEdit.reponses) {
@@ -67,6 +84,40 @@ export const EnqueteFormModal: React.FC = () => {
         });
       }
       setAnswers(existingAnswers);
+    } else if (targetCodeStr) {
+      // Pre-filled from an existing Enquête / Code Unique detail view!
+      const defaultQId = questionnaires[0]?.id_questionnaire || 2;
+      setSelectedQuestionnaireId(defaultQId);
+      const defaultEnqId = currentUser?.id_user || users.find((u) => u.role === 'ENQUETEUR')?.id_user || users[0]?.id_user || 1;
+      setSelectedEnqueteurId(defaultEnqId);
+      setDateEnquete(new Date().toISOString().slice(0, 10));
+      setStatut('TERMINEE');
+      setSyncStatus('SYNCHRONISEE');
+      setUseExistingCode(true);
+      setSelectedCodeUnique(targetCodeStr);
+      setCustomCodeInput(targetCodeStr);
+
+      // Find respondent info from existing survey of this code_unique
+      const existingSurvey = enquetes.find(
+        (e) => (e.code_unique || '').trim().toLowerCase() === targetCodeStr.toLowerCase()
+      );
+
+      const initialMap: Record<number, { valeur: string; id_option?: number | null }> = {};
+      questions.forEach((q) => {
+        const lbl = q.libelle.toLowerCase();
+        if (existingSurvey) {
+          if (lbl.includes('nom') && !lbl.includes('prénom') && existingSurvey.nom) {
+            initialMap[q.id_question] = { valeur: existingSurvey.nom };
+          } else if (lbl.includes('prénom') && existingSurvey.prenom) {
+            initialMap[q.id_question] = { valeur: existingSurvey.prenom };
+          } else if (lbl.includes('commune') && existingSurvey.commune) {
+            initialMap[q.id_question] = { valeur: existingSurvey.commune };
+          } else if (lbl.includes('région') && existingSurvey.region) {
+            initialMap[q.id_question] = { valeur: existingSurvey.region };
+          }
+        }
+      });
+      setAnswers(initialMap);
     } else {
       const defaultQId = questionnaires[0]?.id_questionnaire || 2;
       setSelectedQuestionnaireId(defaultQId);
@@ -75,6 +126,9 @@ export const EnqueteFormModal: React.FC = () => {
       setDateEnquete(new Date().toISOString().slice(0, 10));
       setStatut('TERMINEE');
       setSyncStatus('SYNCHRONISEE');
+      setUseExistingCode(false);
+      setSelectedCodeUnique('');
+      setCustomCodeInput('');
 
       // Pre-fill sensible defaults for standard questions
       const initialMap: Record<number, { valeur: string; id_option?: number | null }> = {};
@@ -99,9 +153,38 @@ export const EnqueteFormModal: React.FC = () => {
       setAnswers(initialMap);
     }
     setErrors({});
-  }, [enqueteToEdit, isFormOpen, questionnaires, users, currentUser]);
+  }, [enqueteToEdit, formTargetCodeUnique, isFormOpen, questionnaires, users, currentUser, enquetes]);
 
   if (!isFormOpen) return null;
+
+  // Handle selecting an existing code unique
+  const handleSelectCodeUnique = (code: string) => {
+    setSelectedCodeUnique(code);
+    setCustomCodeInput(code);
+
+    const existingSurvey = enquetes.find(
+      (e) => (e.code_unique || '').trim().toLowerCase() === code.trim().toLowerCase()
+    );
+
+    if (existingSurvey) {
+      setAnswers((prev) => {
+        const next = { ...prev };
+        questions.forEach((q) => {
+          const lbl = q.libelle.toLowerCase();
+          if (lbl.includes('nom') && !lbl.includes('prénom') && existingSurvey.nom) {
+            next[q.id_question] = { valeur: existingSurvey.nom };
+          } else if (lbl.includes('prénom') && existingSurvey.prenom) {
+            next[q.id_question] = { valeur: existingSurvey.prenom };
+          } else if (lbl.includes('commune') && existingSurvey.commune) {
+            next[q.id_question] = { valeur: existingSurvey.commune };
+          } else if (lbl.includes('région') && existingSurvey.region) {
+            next[q.id_question] = { valeur: existingSurvey.region };
+          }
+        });
+        return next;
+      });
+    }
+  };
 
   const handleTextChange = (qId: number, val: string) => {
     setAnswers((prev) => ({
@@ -152,6 +235,10 @@ export const EnqueteFormModal: React.FC = () => {
 
     setIsSubmitting(true);
 
+    const determinedCode = useExistingCode
+      ? (customCodeInput || selectedCodeUnique || formTargetCodeUnique || undefined)
+      : (customCodeInput ? customCodeInput : undefined);
+
     const success = await saveEnquete(
       {
         id_questionnaire: selectedQuestionnaireId,
@@ -159,6 +246,7 @@ export const EnqueteFormModal: React.FC = () => {
         date_enquete: dateEnquete,
         statut,
         sync_status: syncStatus,
+        code_unique: determinedCode,
       },
       answers
     );
@@ -182,10 +270,14 @@ export const EnqueteFormModal: React.FC = () => {
               <h3 className="font-bold text-slate-900 text-base">
                 {enqueteToEdit
                   ? `Modifier l'Enquête (${enqueteToEdit.code_unique})`
+                  : targetCodeStr
+                  ? `Ajouter un Questionnaire pour (${targetCodeStr})`
                   : 'Nouvelle Collecte Terrain'}
               </h3>
               <p className="text-xs text-slate-500 font-serif italic">
-                Enregistrement direct dans la base de données
+                {targetCodeStr
+                  ? 'Ce questionnaire sera automatiquement associé à ce Code Unique'
+                  : 'Enregistrement direct dans la base de données'}
               </p>
             </div>
           </div>
@@ -200,6 +292,88 @@ export const EnqueteFormModal: React.FC = () => {
 
         {/* Scrollable Form Body */}
         <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-6 overflow-y-auto text-xs flex-1">
+          {/* Code Unique & Respondent Association Banner */}
+          <div className="bg-[#1F4E79]/5 border border-[#1F4E79]/20 p-3.5 rounded-xl space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-mono uppercase tracking-wider font-bold text-[#1F4E79] flex items-center gap-1.5">
+                <Tag className="w-3.5 h-3.5" />
+                Code Unique du Répondant
+              </span>
+              {!enqueteToEdit && !targetCodeStr && (
+                <div className="flex items-center gap-1.5 bg-white p-0.5 rounded-lg border border-slate-200 text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUseExistingCode(false);
+                      setSelectedCodeUnique('');
+                      setCustomCodeInput('');
+                    }}
+                    className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
+                      !useExistingCode ? 'bg-[#1F4E79] text-white' : 'text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    Nouveau Code
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUseExistingCode(true);
+                      if (uniqueCodesList.length > 0 && !selectedCodeUnique) {
+                        handleSelectCodeUnique(uniqueCodesList[0].code_unique);
+                      }
+                    }}
+                    className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
+                      useExistingCode ? 'bg-[#1F4E79] text-white' : 'text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    Répondant existant
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {targetCodeStr ? (
+              <div className="flex items-center gap-2 bg-white px-3 py-2 rounded-lg border border-[#1F4E79]/30">
+                <Link2 className="w-4 h-4 text-[#1F4E79]" />
+                <span className="font-mono font-bold text-[#1F4E79] text-sm">{targetCodeStr}</span>
+                <span className="text-[11px] text-slate-500 ml-auto">
+                  Les réponses de ce formulaire s’afficheront automatiquement dans la vue détail de ce code.
+                </span>
+              </div>
+            ) : useExistingCode ? (
+              <div className="space-y-1.5">
+                <label className="block text-[11px] text-slate-600 font-medium">
+                  Sélectionner un répondant / ménage existant :
+                </label>
+                <select
+                  value={selectedCodeUnique}
+                  onChange={(e) => handleSelectCodeUnique(e.target.value)}
+                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-slate-800 font-mono text-xs font-semibold focus:ring-2 focus:ring-[#1F4E79]/20 focus:border-[#1F4E79] outline-none"
+                >
+                  <option value="">-- Choisir un Code Unique existant --</option>
+                  {uniqueCodesList.map((item) => (
+                    <option key={item.code_unique} value={item.code_unique}>
+                      {item.code_unique} — {item.respondent_name} ({item.questionnaires_count} questionnaire(s) déjà rempli(s))
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[11px] text-slate-500 italic">
+                  Toutes les réponses de ce nouveau questionnaire s’agrégeront automatiquement sous ce même code unique.
+                </p>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={customCodeInput}
+                  onChange={(e) => setCustomCodeInput(e.target.value.toUpperCase())}
+                  placeholder="Code unique du répondant (ex: ENQ-2026-735)"
+                  className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-slate-800 font-mono text-xs focus:ring-2 focus:ring-[#1F4E79]/20 focus:border-[#1F4E79] outline-none"
+                />
+              </div>
+            )}
+          </div>
+
           {/* Metadata Section */}
           <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/80 grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Questionnaire select */}

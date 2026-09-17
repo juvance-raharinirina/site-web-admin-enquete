@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
-  Database,
   Monitor,
   ClipboardList,
   ClipboardCheck,
@@ -186,30 +185,30 @@ export const Sidebar: React.FC = () => {
            ======================================================================= */}
         <div
           className={`pt-5 pb-4 flex items-center shrink-0 transition-all ${
-            sidebarCollapsed ? 'justify-center px-2' : 'px-4 gap-3'
+            sidebarCollapsed ? 'justify-center px-2' : 'px-4 gap-3.5'
           }`}
         >
           <button
             type="button"
             onClick={() => setActiveTab('dashboard')}
-            className="shrink-0 cursor-pointer hover:scale-105 active:scale-95 transition-transform flex items-center justify-center filter drop-shadow-sm group bg-transparent border-0 outline-hidden select-none"
+            className="shrink-0 cursor-pointer hover:scale-105 active:scale-95 transition-transform flex items-center justify-center filter drop-shadow-md group bg-transparent border-0 outline-hidden select-none"
             title="Orion SARL - Tableau de bord"
           >
             <img
               src={orionSarlLogo}
               alt="ORION SARL"
               className={`object-contain transition-all select-none ${
-                sidebarCollapsed ? 'w-11 h-11' : 'w-12 h-12'
+                sidebarCollapsed ? 'h-11 w-auto max-w-[50px]' : 'h-16 w-auto max-w-[100px]'
               }`}
             />
           </button>
 
           {!sidebarCollapsed && (
             <div className="min-w-0 flex-1 flex flex-col justify-center">
-              <h1 className="font-extrabold text-slate-900 text-base tracking-tight truncate leading-tight">
+              <h1 className="font-black text-slate-900 text-lg tracking-tight truncate leading-tight">
                 Orion
               </h1>
-              <p className="text-[11px] text-blue-700 truncate leading-tight mt-0.5 font-semibold tracking-wide">
+              <p className="text-[11px] text-blue-700 truncate leading-tight mt-0.5 font-bold tracking-wide">
                 Enquêtes de Terrain
               </p>
             </div>

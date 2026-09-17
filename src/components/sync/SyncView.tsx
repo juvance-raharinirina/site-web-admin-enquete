@@ -267,7 +267,7 @@ export const SyncView: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                paginatedEnquetes.map((item) => {
+                paginatedEnquetes.map((item, idx) => {
                   const isSync = item.sync_status === 'SYNCHRONISEE';
                   const isPending = item.sync_status === 'EN_ATTENTE';
                   const isError = item.sync_status === 'ERREUR' || item.sync_status === 'ECHEC';
@@ -275,7 +275,7 @@ export const SyncView: React.FC = () => {
 
                   return (
                     <motion.tr
-                      key={item.id_enquete}
+                      key={item.id_enquete ? `sync_enq_${item.id_enquete}` : `sync_${item.id}_${idx}`}
                       variants={staggeredRowItem}
                       className="hover:bg-stone-50/70 transition-all duration-150 cursor-pointer group"
                       onClick={() => viewEnqueteDetail(item)}

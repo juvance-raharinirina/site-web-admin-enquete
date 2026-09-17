@@ -155,13 +155,29 @@ interface AppContextType {
   setIsFormOpen: (open: boolean) => void;
   enqueteToEdit: Enquete | null;
   setEnqueteToEdit: (enquete: Enquete | null) => void;
+  formTargetCodeUnique: string | null;
+  setFormTargetCodeUnique: (code: string | null) => void;
 
   // Actions on Enquêtes
   viewEnqueteDetail: (enquete: Enquete) => void;
-  openCreateEnquete: () => void;
+  openCreateEnquete: (targetCodeUnique?: string) => void;
   openEditEnquete: (enquete: Enquete) => void;
+  getEnquetesByCodeUnique: (code: string) => Enquete[];
+  uniqueCodesList: {
+    code_unique: string;
+    respondent_name: string;
+    questionnaires_count: number;
+    questionnaires_titles: string[];
+    region?: string;
+    commune?: string;
+    telephone?: string;
+    latest_date: string;
+    enquetes: Enquete[];
+  }[];
   saveEnquete: (enqueteData: Partial<Enquete>, answersMap?: Record<number, { valeur: string; id_option?: number | null }>) => Promise<boolean>;
   deleteEnquete: (id: string | number) => Promise<boolean>;
+  deleteQuestionnaireResponses: (idQuestionnaire: number, codeUnique?: string, idEnquete?: number | string) => Promise<boolean>;
+  deleteAllEnquetesForCodeUnique: (codeUnique: string) => Promise<boolean>;
   deleteMultipleEnquetes: (ids: (string | number)[]) => Promise<boolean>;
   forceSyncEnquete: (id: string | number) => Promise<boolean>;
   retryAllSync: () => Promise<void>;
@@ -321,15 +337,36 @@ const isGenderVal = (v: string): boolean => {
 // Helper to format an Enquete item with extracted respondent fields
 function formatEnquete(raw: any): Enquete {
   const codeUnique =
-    raw.code_unique && String(raw.code_unique).trim() !== ''
+    (raw.personnes?.code_unique && String(raw.personnes.code_unique).trim()) ||
+    (raw.code_unique && String(raw.code_unique).trim() !== ''
       ? String(raw.code_unique).trim()
-      : raw.id_enquete
-      ? `ENQ-2026-${String(raw.id_enquete).padStart(3, '0')}`
-      : 'ENQ-2026-001';
+      : '');
+
+  let enqueteurNom = raw.enqueteur_nom;
+  let enqueteurTel = raw.enqueteur_telephone || raw.users?.telephone || '';
+  let enqueteurId = raw.enqueteur_id || (raw.id_enqueteur ? `USR-${raw.id_enqueteur}` : '');
+
+  if (raw.users && (raw.users.nom || raw.users.prenom)) {
+    enqueteurNom = `${raw.users.nom || ''} ${raw.users.prenom || ''}`.trim();
+  } else if (!enqueteurNom || enqueteurNom === 'Enquêteur') {
+    if (raw.id_enqueteur) {
+      const matched = FALLBACK_USERS.find((u) => Number(u.id_user) === Number(raw.id_enqueteur));
+      if (matched) {
+        enqueteurNom = `${matched.nom} ${matched.prenom}`.trim();
+        enqueteurTel = enqueteurTel || matched.telephone;
+      }
+    }
+  }
+
+  const recordId = raw.id_enquete
+    ? String(raw.id_enquete)
+    : raw.id && raw.id !== codeUnique
+    ? String(raw.id)
+    : codeUnique;
 
   const item: Enquete = {
     ...raw,
-    id: codeUnique,
+    id: recordId,
     code_unique: codeUnique,
     questionnaire_titre: raw.questionnaires?.titre || raw.questionnaire_titre || 'Enquête Terrain',
     questionnaire_id: raw.questionnaires?.id_questionnaire
@@ -338,9 +375,9 @@ function formatEnquete(raw: any): Enquete {
       ? `QST-${raw.id_questionnaire}`
       : undefined,
     id_questionnaire: raw.id_questionnaire || raw.questionnaires?.id_questionnaire,
-    enqueteur_nom: raw.users ? `${raw.users.nom} ${raw.users.prenom}`.trim() : 'Enquêteur',
-    enqueteur_telephone: raw.users?.telephone || '',
-    enqueteur_id: raw.id_enqueteur ? `USR-${raw.id_enqueteur}` : '',
+    enqueteur_nom: enqueteurNom || 'Enquêteur',
+    enqueteur_telephone: enqueteurTel || '',
+    enqueteur_id: enqueteurId || '',
   };
 
   // Extract respondent fields from the associated reponses
@@ -730,6 +767,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [enqueteToEdit, setEnqueteToEdit] = useState<Enquete | null>(null);
+  const [formTargetCodeUnique, setFormTargetCodeUnique] = useState<string | null>(null);
   const [ignoredDuplicateGroupIds, setIgnoredDuplicateGroupIds] = useState<Set<string>>(new Set());
 
   // Concurrency & Debouncing Refs
@@ -858,6 +896,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           .select(
             `
             *,
+            personnes(id_personne, code_unique),
             questionnaires(id_questionnaire, titre, version),
             users!fk_enquete_enqueteur(id_user, nom, prenom, telephone),
             reponses(
@@ -959,7 +998,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               const qstId = n.id_questionnaire ? Number(n.id_questionnaire) : null;
               const targetEnq = enqId ? (formattedEnquetes || []).find((e) => e.id_enquete === enqId) : null;
               const targetQst = qstId ? (qData || []).find((q: any) => q.id_questionnaire === qstId) : null;
-              const enqCode = targetEnq?.code_unique || n.enquete_code || (enqId ? `ENQ-2026-${String(enqId).padStart(3, '0')}` : undefined);
+              const enqCode = targetEnq?.code_unique || n.enquete_code || undefined;
               const enqueteurNom = targetEnq?.enqueteur_nom || n.enqueteur_nom || 'Enquêteur terrain';
               const qTitre = targetQst?.titre || targetEnq?.questionnaire_titre || n.questionnaire_titre || 'Recensement Ménages & Démographie';
               const respNom = targetEnq
@@ -1096,7 +1135,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (payload.eventType === 'INSERT' && payload.new) {
           const newEnq = payload.new;
           const enqId = Number(newEnq.id_enquete);
-          const code = newEnq.code_unique || (enqId ? `ENQ-2026-${String(enqId).padStart(3, '0')}` : 'ENQ-NOUVELLE');
+          const code = newEnq.code_unique || '';
 
           try {
             const qId = newEnq.id_questionnaire || 2;
@@ -1263,7 +1302,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             title: raw.titre || '📝 Notification',
             read: isRead,
             timestamp: 'À l’instant',
-            enquete_code: enqueteCode || (enqId ? `ENQ-2026-${String(enqId).padStart(3, '0')}` : undefined),
+            enquete_code: enqueteCode || undefined,
             enqueteur_nom: enqueteurNom,
             questionnaire_titre: questionnaireTitre,
             sync_status: 'SYNCHRONISEE',
@@ -1365,7 +1404,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
               for (const s of newSurveys) {
                 const enqId = Number(s.id_enquete);
-                const enqCode = s.code_unique || `ENQ-2026-${String(enqId).padStart(3, '0')}`;
+                const enqCode = s.code_unique || '';
                 const enqueteurNom = s.enqueteur_nom || 'Enquêteur terrain';
                 const qTitre = s.questionnaire_titre || 'Recensement Ménages & Démographie';
                 const isDeleted = deletedNotifIds.has(String(enqId)) || deletedNotifIds.has(`enq_${enqId}`) || deletedNotifIds.has(enqCode);
@@ -1441,7 +1480,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
               const isRead = Boolean(n.lu) || readNotifIds.has(strId);
               const enqId = n.id_enquete ? Number(n.id_enquete) : null;
-              const enqCode = n.enquete_code || (enqId ? `ENQ-2026-${String(enqId).padStart(3, '0')}` : undefined);
+              const enqCode = n.enquete_code || undefined;
 
               if (existingMap.has(numId)) {
                 const idx = updatedList.findIndex((p) => p.id_notification === numId);
@@ -1559,8 +1598,83 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [duplicateDetectionResult]
   );
 
-  // Annotate all enquetes with real-time duplicate status
+  // Group enquetes by code_unique for multi-questionnaire management
+  const uniqueCodesList = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        code_unique: string;
+        respondent_name: string;
+        questionnaires_count: number;
+        questionnaires_titles: string[];
+        region?: string;
+        commune?: string;
+        telephone?: string;
+        latest_date: string;
+        enquetes: Enquete[];
+      }
+    >();
+
+    enquetes.forEach((e) => {
+      const code = (e.code_unique || '').trim();
+      if (!code) return;
+      const existing = map.get(code);
+      const respondentName = `${e.nom || ''} ${e.prenom || ''}`.trim() || 'Enquêté';
+      const qTitle = e.questionnaire_titre || e.questionnaires?.titre || 'Questionnaire';
+
+      if (existing) {
+        existing.enquetes.push(e);
+        existing.questionnaires_count++;
+        if (!existing.questionnaires_titles.includes(qTitle)) {
+          existing.questionnaires_titles.push(qTitle);
+        }
+        if (!existing.respondent_name || existing.respondent_name === 'Enquêté') {
+          existing.respondent_name = respondentName;
+        }
+        if (!existing.region && e.region) existing.region = e.region;
+        if (!existing.commune && e.commune) existing.commune = e.commune;
+        if (!existing.telephone && e.telephone) existing.telephone = e.telephone;
+      } else {
+        map.set(code, {
+          code_unique: code,
+          respondent_name: respondentName,
+          questionnaires_count: 1,
+          questionnaires_titles: [qTitle],
+          region: e.region,
+          commune: e.commune,
+          telephone: e.telephone,
+          latest_date: e.date_enquete || e.created_at || '',
+          enquetes: [e],
+        });
+      }
+    });
+
+    return Array.from(map.values());
+  }, [enquetes]);
+
+  const getEnquetesByCodeUnique = useCallback(
+    (code: string): Enquete[] => {
+      if (!code) return [];
+      const target = code.trim().toLowerCase();
+      return enquetes.filter((e) => (e.code_unique || '').trim().toLowerCase() === target);
+    },
+    [enquetes]
+  );
+
+  // Annotate all enquetes with real-time duplicate status and multi-questionnaire metadata
   const enquetesWithDuplicateFlags = useMemo(() => {
+    // Build map of count of questionnaires per code_unique
+    const codeMap = new Map<string, { count: number; titles: string[] }>();
+    enquetes.forEach((e) => {
+      const c = (e.code_unique || '').trim();
+      if (!c) return;
+      const qTitle = e.questionnaire_titre || e.questionnaires?.titre || 'Questionnaire';
+      const prev = codeMap.get(c) || { count: 0, titles: [] };
+      prev.count++;
+      if (!prev.titles.includes(qTitle)) prev.titles.push(qTitle);
+      codeMap.set(c, prev);
+    });
+
     return enquetes.map((e) => {
       const rawKey = String(e.id_enquete || e.id || e.code_unique);
       const dupInfo =
@@ -1568,40 +1682,53 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         (e.id_enquete ? duplicateDetectionResult.duplicateMap.get(String(e.id_enquete)) : undefined) ||
         (e.code_unique ? duplicateDetectionResult.duplicateMap.get(String(e.code_unique)) : undefined);
 
+      const codeInfo = e.code_unique ? codeMap.get(e.code_unique.trim()) : undefined;
+
       return {
         ...e,
         is_duplicate: !!dupInfo,
         duplicate_reason: dupInfo?.reason,
         duplicate_group_id: dupInfo?.groupId,
         duplicate_match_type: dupInfo?.matchType,
+        total_questionnaires_for_code: codeInfo?.count || 1,
+        questionnaires_titles_for_code: codeInfo?.titles || [],
       };
     });
   }, [enquetes, duplicateDetectionResult]);
 
-  // View Enquête details
+  // View Enquête details (auto-loads all questionnaire responses for this unique code)
   const viewEnqueteDetail = async (enquete: Enquete) => {
     setSelectedEnquete(enquete);
     setIsDetailOpen(true);
 
-    if (!enquete.reponses || enquete.reponses.length === 0) {
-      const enqId =
-        enquete.id_enquete ||
-        (typeof enquete.id === 'number'
-          ? enquete.id
-          : parseInt(String(enquete.id).replace(/\D/g, ''), 10));
+    const targetCode = (enquete.code_unique || '').trim();
+    const siblingEnquetes = targetCode
+      ? enquetes.filter((e) => (e.code_unique || '').trim() === targetCode)
+      : [enquete];
 
-      if (enqId) {
+    // Pre-fetch responses for all enquetes linked to this code_unique
+    for (const sib of siblingEnquetes) {
+      const enqId =
+        sib.id_enquete ||
+        (typeof sib.id === 'number' ? sib.id : parseInt(String(sib.id).replace(/\D/g, ''), 10));
+
+      if (enqId && (!sib.reponses || sib.reponses.length === 0)) {
         try {
           const { data: repData } = await supabase
             .from('reponses')
             .select('*, questions(id_question, libelle, type, ordre), options(id_option, libelle)')
             .eq('id_enquete', enqId);
           if (repData && repData.length > 0) {
-            setSelectedEnquete((prev) =>
-              prev && (prev.id_enquete === enqId || prev.id === enquete.id)
-                ? { ...prev, reponses: repData }
-                : prev
+            setEnquetes((prev) =>
+              prev.map((item) => (item.id_enquete === enqId ? { ...item, reponses: repData } : item))
             );
+            if (sib.id_enquete === enquete.id_enquete) {
+              setSelectedEnquete((prev) =>
+                prev && (prev.id_enquete === enqId || prev.id === enquete.id)
+                  ? { ...prev, reponses: repData }
+                  : prev
+              );
+            }
           }
         } catch (e) {
           console.warn('Could not fetch responses for enquete:', e);
@@ -1610,13 +1737,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  const openCreateEnquete = () => {
+  const openCreateEnquete = (targetCodeUnique?: string | any) => {
     setEnqueteToEdit(null);
+    const validCode =
+      typeof targetCodeUnique === 'string' && targetCodeUnique.trim() !== ''
+        ? targetCodeUnique.trim()
+        : null;
+    setFormTargetCodeUnique(validCode);
     setIsFormOpen(true);
   };
 
   const openEditEnquete = (enquete: Enquete) => {
     setEnqueteToEdit(enquete);
+    setFormTargetCodeUnique(null);
     setIsFormOpen(true);
   };
 
@@ -1647,12 +1780,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         console.warn('Could not check questions:', err);
       }
 
-      if (enqueteToEdit) {
-        // UPDATE existing enquete
+      // Check if target code or target enquete exists
+      const providedCode = enqueteData.code_unique?.trim();
+      let targetExistingEnq: any = enqueteToEdit || null;
+
+      if (!targetExistingEnq && providedCode) {
+        // Look in current state
+        const stateFound = enquetes.find(
+          (e) => (e.code_unique || '').trim().toLowerCase() === providedCode.toLowerCase()
+        );
+        if (stateFound && stateFound.id_enquete) {
+          targetExistingEnq = stateFound;
+        } else {
+          // Check directly in Supabase table
+          const { data: dbFound } = await supabase
+            .from('enquetes')
+            .select('id_enquete, code_unique, id_questionnaire, id_enqueteur, statut, sync_status, date_enquete')
+            .eq('code_unique', providedCode)
+            .maybeSingle();
+
+          if (dbFound && dbFound.id_enquete) {
+            targetExistingEnq = dbFound;
+          }
+        }
+      }
+
+      if (targetExistingEnq) {
+        // UPDATE or ATTACH to existing enquete record (preserves unique code constraint)
+        const targetId = Number(targetExistingEnq.id_enquete);
         const updatePayload: Record<string, any> = {
-          statut: enqueteData.statut || enqueteToEdit.statut,
-          sync_status: enqueteData.sync_status || enqueteToEdit.sync_status,
-          date_enquete: enqueteData.date_enquete || enqueteToEdit.date_enquete,
+          statut: enqueteData.statut || targetExistingEnq.statut || 'TERMINEE',
+          sync_status: enqueteData.sync_status || targetExistingEnq.sync_status || 'SYNCHRONISEE',
+          date_enquete: enqueteData.date_enquete || targetExistingEnq.date_enquete || todayStr,
           updated_at: new Date().toISOString(),
         };
 
@@ -1666,26 +1825,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const { error: updateErr } = await supabase
           .from('enquetes')
           .update(updatePayload)
-          .eq('id_enquete', enqueteToEdit.id_enquete);
+          .eq('id_enquete', targetId);
 
         if (updateErr) {
-          console.error('Update enquete error:', updateErr);
-          return false;
+          console.warn('Update enquete warning:', updateErr);
         }
 
-        // If updated answers supplied, update or upsert reponses
+        // Update or insert responses for this existing enquete
         if (answersMap && Object.keys(answersMap).length > 0) {
           for (const [qIdStr, ans] of Object.entries(answersMap)) {
             const qId = Number(qIdStr);
             if (validQSet.size > 0 && !validQSet.has(qId)) continue;
+            if (!ans || !ans.valeur || ans.valeur.trim() === '') continue;
 
-            const safeOptId = (ans.id_option && validOptSet.has(Number(ans.id_option))) ? Number(ans.id_option) : null;
+            const safeOptId = ans.id_option && validOptSet.has(Number(ans.id_option)) ? Number(ans.id_option) : null;
 
-            // Check if response exists
+            // Check if response already exists
             const { data: existingRep } = await supabase
               .from('reponses')
               .select('id_reponse')
-              .eq('id_enquete', enqueteToEdit.id_enquete)
+              .eq('id_enquete', targetId)
               .eq('id_question', qId)
               .maybeSingle();
 
@@ -1698,29 +1857,46 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   updated_at: new Date().toISOString(),
                 })
                 .eq('id_reponse', existingRep.id_reponse);
-            } else if (ans.valeur && ans.valeur.trim() !== '') {
-              await supabase.from('reponses').insert({
-                id_enquete: enqueteToEdit.id_enquete,
+            } else {
+              const { error: insErr } = await supabase.from('reponses').insert({
+                id_enquete: targetId,
                 id_question: qId,
                 valeur: ans.valeur,
                 id_option: safeOptId,
               });
+
+              if (insErr) {
+                // Fallback without option id
+                await supabase.from('reponses').insert({
+                  id_enquete: targetId,
+                  id_question: qId,
+                  valeur: ans.valeur,
+                  id_option: null,
+                });
+              }
             }
           }
 
           // Notification pour l'administrateur
-          const code = enqueteToEdit.code_unique || `ENQ-2026-${String(enqueteToEdit.id_enquete).padStart(3, '0')}`;
-          const qObj = questionnaires.find((q) => q.id_questionnaire === (enqueteToEdit.id_questionnaire || enqueteData.id_questionnaire));
-          const qTitre = qObj?.titre || enqueteToEdit.questionnaire_titre || 'Enquête';
-          const enqueteur = users.find((u) => u.id_user === (enqueteData.id_enqueteur || enqueteToEdit.id_enqueteur));
-          const enqueteurNom = enqueteur ? `${enqueteur.prenom} ${enqueteur.nom}`.trim() : (enqueteToEdit.enqueteur_nom || 'l’enquêteur');
-          const respNom = `${enqueteToEdit.prenom || ''} ${enqueteToEdit.nom || ''}`.trim() || 'Enquêté';
+          const code = targetExistingEnq.code_unique || '';
+          const qObj = questionnaires.find(
+            (q) => q.id_questionnaire === (enqueteData.id_questionnaire || targetExistingEnq.id_questionnaire)
+          );
+          const qTitre = qObj?.titre || targetExistingEnq.questionnaire_titre || 'Enquête';
+          const enqueteur = users.find(
+            (u) => u.id_user === (enqueteData.id_enqueteur || targetExistingEnq.id_enqueteur)
+          );
+          const enqueteurNom = enqueteur
+            ? `${enqueteur.prenom} ${enqueteur.nom}`.trim()
+            : (targetExistingEnq.enqueteur_nom || 'l’enquêteur');
+          const respNom =
+            `${targetExistingEnq.prenom || ''} ${targetExistingEnq.nom || ''}`.trim() || 'Enquêté';
 
           createNotification({
-            titre: `💬 Réponses synchronisées (${code})`,
-            message: `Les réponses pour l’enquête ${code} (${respNom}) ont été synchronisées avec succès par ${enqueteurNom}.`,
+            titre: `💬 Réponses associées (${code})`,
+            message: `Les réponses pour l’enquête ${code} (${respNom}) ont été enregistrées avec succès par ${enqueteurNom}.`,
             type: 'NOUVELLE_REPONSE',
-            id_enquete: enqueteToEdit.id_enquete,
+            id_enquete: targetId,
             id_user: 2,
             enquete_code: code,
             enqueteur_nom: enqueteurNom,
@@ -1732,16 +1908,36 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           });
         }
       } else {
-        // CREATE new enquete
-        const code =
-          enqueteData.code_unique ||
-          `ENQ-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`;
+        // CREATE genuinely new enquete
+        const existingCodes = new Set(
+          enquetes.map((e) => (e.code_unique || '').trim().toLowerCase())
+        );
+
+        let code = providedCode;
+        if (!code) {
+          let candidate = `ENQ-2026-${Math.floor(100 + Math.random() * 900)}`;
+          let tries = 0;
+          while (existingCodes.has(candidate.toLowerCase()) && tries < 50) {
+            candidate = `ENQ-2026-${Math.floor(100 + Math.random() * 900)}`;
+            tries++;
+          }
+          if (existingCodes.has(candidate.toLowerCase())) {
+            candidate = `ENQ-2026-${Date.now().toString().slice(-4)}`;
+          }
+          code = candidate;
+        }
 
         const qId = enqueteData.id_questionnaire || questionnaires[0]?.id_questionnaire || 2;
-        const enqueteurId = enqueteData.id_enqueteur || users.find((u) => u.role === 'ENQUETEUR')?.id_user || users[0]?.id_user || 1;
+        const enqueteurId =
+          enqueteData.id_enqueteur ||
+          users.find((u) => u.role === 'ENQUETEUR')?.id_user ||
+          users[0]?.id_user ||
+          1;
         const dateEnq = enqueteData.date_enquete || todayStr;
 
-        const { data: insertedEnq, error: insertErr } = await supabase
+        let insertedEnq: any = null;
+
+        const { data: insData, error: insertErr } = await supabase
           .from('enquetes')
           .insert({
             code_unique: code,
@@ -1754,45 +1950,91 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           .select()
           .single();
 
-        if (insertErr || !insertedEnq) {
-          console.error('Insert enquete error:', insertErr);
+        if (insertErr) {
+          if (insertErr.code === '23505') {
+            // Duplicate code_unique constraint: attach to the existing record
+            const { data: foundRow } = await supabase
+              .from('enquetes')
+              .select('id_enquete, code_unique')
+              .eq('code_unique', code)
+              .maybeSingle();
+
+            if (foundRow && foundRow.id_enquete) {
+              insertedEnq = foundRow;
+            } else {
+              // Retry with a guaranteed unique fallback code
+              const fallbackCode = `ENQ-2026-${Date.now().toString().slice(-4)}`;
+              const { data: retryData } = await supabase
+                .from('enquetes')
+                .insert({
+                  code_unique: fallbackCode,
+                  id_questionnaire: qId,
+                  id_enqueteur: enqueteurId,
+                  date_enquete: dateEnq,
+                  statut: enqueteData.statut || 'TERMINEE',
+                  sync_status: enqueteData.sync_status || 'SYNCHRONISEE',
+                })
+                .select()
+                .single();
+              insertedEnq = retryData;
+              if (insertedEnq) code = fallbackCode;
+            }
+          } else {
+            console.error('Insert enquete error:', insertErr);
+            return false;
+          }
+        } else {
+          insertedEnq = insData;
+        }
+
+        if (!insertedEnq || !insertedEnq.id_enquete) {
+          console.error('Could not obtain target enquete record');
           return false;
         }
 
-        // Insert reponses for this new enquete
-        if (answersMap && Object.keys(answersMap).length > 0) {
-          const reponsesToInsert = Object.entries(answersMap)
-            .filter(([qIdStr, a]) => {
-              const qId = Number(qIdStr);
-              const isValidQ = validQSet.size === 0 || validQSet.has(qId);
-              return isValidQ && a.valeur && a.valeur.trim() !== '';
-            })
-            .map(([qIdStr, a]) => {
-              const qId = Number(qIdStr);
-              const safeOptId = (a.id_option && validOptSet.has(Number(a.id_option))) ? Number(a.id_option) : null;
-              return {
-                id_enquete: insertedEnq.id_enquete,
-                id_question: qId,
-                id_option: safeOptId,
-                valeur: a.valeur,
-              };
-            });
+        const newEnqId = Number(insertedEnq.id_enquete);
 
-          if (reponsesToInsert.length > 0) {
-            const { error: repErr } = await supabase.from('reponses').insert(reponsesToInsert);
-            if (repErr) {
-              console.warn('Batch reponses insert error, falling back to sequential safe insert:', repErr);
-              for (const row of reponsesToInsert) {
-                const { error: sErr } = await supabase.from('reponses').insert(row);
-                if (sErr) {
-                  // Fallback without option ID to ensure values (photos, audios, choices) are always preserved
-                  await supabase.from('reponses').insert({
-                    id_enquete: row.id_enquete,
-                    id_question: row.id_question,
-                    valeur: row.valeur,
-                    id_option: null,
-                  });
-                }
+        // Insert reponses for this enquete
+        if (answersMap && Object.keys(answersMap).length > 0) {
+          for (const [qIdStr, a] of Object.entries(answersMap)) {
+            const qIdNum = Number(qIdStr);
+            if (validQSet.size > 0 && !validQSet.has(qIdNum)) continue;
+            if (!a || !a.valeur || a.valeur.trim() === '') continue;
+
+            const safeOptId = a.id_option && validOptSet.has(Number(a.id_option)) ? Number(a.id_option) : null;
+
+            // Upsert / insert response
+            const { data: exRep } = await supabase
+              .from('reponses')
+              .select('id_reponse')
+              .eq('id_enquete', newEnqId)
+              .eq('id_question', qIdNum)
+              .maybeSingle();
+
+            if (exRep) {
+              await supabase
+                .from('reponses')
+                .update({
+                  valeur: a.valeur,
+                  id_option: safeOptId,
+                  updated_at: new Date().toISOString(),
+                })
+                .eq('id_reponse', exRep.id_reponse);
+            } else {
+              const { error: insRepErr } = await supabase.from('reponses').insert({
+                id_enquete: newEnqId,
+                id_question: qIdNum,
+                valeur: a.valeur,
+                id_option: safeOptId,
+              });
+
+              if (insRepErr) {
+                await supabase.from('reponses').insert({
+                  id_enquete: newEnqId,
+                  id_question: qIdNum,
+                  valeur: a.valeur,
+                  id_option: null,
+                });
               }
             }
           }
@@ -1827,7 +2069,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           titre: '📝 Nouvelle enquête reçue',
           message: `L’enquête ${code} a été synchronisée\npar ${enqueteurNom}.`,
           type: 'NOUVELLE_ENQUETE',
-          id_enquete: insertedEnq.id_enquete,
+          id_enquete: newEnqId,
           id_user: 2,
           enquete_code: code,
           enqueteur_nom: enqueteurNom,
@@ -1869,7 +2111,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return null;
   };
 
-  // DELETE ENQUÊTE (Strictly restricted to ADMIN, preserves data integrity)
+  // DELETE ENQUÊTE (Strictly restricted to ADMIN, preserves data integrity of other surveys)
   const deleteEnquete = async (id: string | number): Promise<boolean> => {
     // Only Admin can delete from Registre des Enquêtes
     if (!isAdmin) {
@@ -1885,60 +2127,78 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const numId = resolveEnqueteNumericId(id);
       const strId = String(id).trim();
 
-      // Find record in state for fallback code_unique matching
+      // Find record in state
       const target = enquetes.find(
-        (e) => (numId && e.id_enquete === numId) || String(e.id) === strId || e.code_unique === strId
+        (e) => (numId && e.id_enquete === numId) || String(e.id) === strId
       );
 
-      // 1. Delete associated reponses first if we have a numeric ID
-      if (numId) {
-        const { error: repErr } = await supabase.from('reponses').delete().eq('id_enquete', numId);
+      const targetNumId = numId || target?.id_enquete;
+
+      // 1. Delete associated reponses first for this specific id_enquete ONLY
+      if (targetNumId) {
+        const { error: repErr } = await supabase.from('reponses').delete().eq('id_enquete', targetNumId);
         if (repErr) console.warn('Supabase reponses delete warning:', repErr);
 
-        // 2. Delete the enquete row
-        const { error: enqErr } = await supabase.from('enquetes').delete().eq('id_enquete', numId);
+        // 2. Delete the specific enquete row ONLY
+        const { error: enqErr } = await supabase.from('enquetes').delete().eq('id_enquete', targetNumId);
         if (enqErr) {
           console.error('Delete enquete by id_enquete error:', enqErr);
-          // Try deleting by code_unique as secondary fallback
-          if (target?.code_unique) {
-            await supabase.from('enquetes').delete().eq('code_unique', target.code_unique);
-          }
         }
-      } else if (target?.code_unique || strId) {
-        // Fallback delete by code_unique
-        const codeToDelete = target?.code_unique || strId;
-        // First find id_enquete from DB if possible
+      } else if (strId) {
+        // Fallback find exact id
         const { data: foundRow } = await supabase
           .from('enquetes')
           .select('id_enquete')
-          .eq('code_unique', codeToDelete)
+          .eq('id', strId)
           .maybeSingle();
 
         if (foundRow?.id_enquete) {
           await supabase.from('reponses').delete().eq('id_enquete', foundRow.id_enquete);
           await supabase.from('enquetes').delete().eq('id_enquete', foundRow.id_enquete);
-        } else {
-          await supabase.from('enquetes').delete().eq('code_unique', codeToDelete);
         }
       }
 
-      // 3. Update local state immediately for instant UI feedback
-      setEnquetes((prev) =>
-        prev.filter((e) => {
-          if (numId && e.id_enquete === numId) return false;
-          if (e.id === strId || e.code_unique === strId) return false;
-          if (target && (e.id_enquete === target.id_enquete || e.code_unique === target.code_unique)) return false;
-          return true;
-        })
-      );
+      // 3. Update local state: remove ONLY this specific survey row
+      const remainingEnquetes = enquetes.filter((e) => {
+        if (targetNumId && e.id_enquete === targetNumId) return false;
+        if (e.id === strId) return false;
+        return true;
+      });
+      setEnquetes(remainingEnquetes);
+
+      // Check remaining surveys for this code_unique
+      const targetCode = (target?.code_unique || selectedEnquete?.code_unique || '').trim();
+      const targetPersonneId = target?.id_personne;
+      const remainingForCode = targetCode
+        ? remainingEnquetes.filter((e) => (e.code_unique || '').trim().toLowerCase() === targetCode.toLowerCase())
+        : [];
+
+      // 3b. Clean up personas / personnes table in Supabase if no remaining enquetes exist for this code_unique
+      if (targetCode) {
+        const { data: remainingCheck } = await supabase
+          .from('enquetes')
+          .select('id_enquete')
+          .eq('code_unique', targetCode)
+          .limit(1);
+
+        if (!remainingCheck || remainingCheck.length === 0) {
+          await supabase.from('personnes').delete().eq('code_unique', targetCode);
+          if (targetPersonneId) {
+            await supabase.from('personnes').delete().eq('id_personne', targetPersonneId);
+          }
+        }
+      }
 
       if (
-        (numId && selectedEnquete?.id_enquete === numId) ||
-        selectedEnquete?.id === strId ||
-        (target && selectedEnquete?.id_enquete === target.id_enquete)
+        (targetNumId && selectedEnquete?.id_enquete === targetNumId) ||
+        selectedEnquete?.id === strId
       ) {
-        setSelectedEnquete(null);
-        setIsDetailOpen(false);
+        if (remainingForCode.length > 0) {
+          setSelectedEnquete(remainingForCode[0]);
+        } else {
+          setSelectedEnquete(null);
+          setIsDetailOpen(false);
+        }
       }
 
       // 4. Refresh all state from Supabase to guarantee complete consistency
@@ -1946,7 +2206,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast({
         type: 'success',
         title: 'Enquête supprimée',
-        message: 'L’enquête a été retirée avec succès de la base de données.',
+        message: 'L’enregistrement a été supprimé avec succès.',
       });
       return true;
     } catch (e) {
@@ -1955,6 +2215,201 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         type: 'error',
         title: 'Erreur de suppression',
         message: 'Impossible de supprimer l’enquête. Veuillez réessayer.',
+      });
+      return false;
+    }
+  };
+
+  // DELETE ONLY RESPONSES FOR A SPECIFIC QUESTIONNAIRE (Leaves other questionnaires under same code_unique strictly intact)
+  const deleteQuestionnaireResponses = async (
+    idQuestionnaire: number,
+    codeUnique?: string,
+    idEnquete?: number | string
+  ): Promise<boolean> => {
+    if (!isAdmin) {
+      showToast({
+        type: 'error',
+        title: 'Action non autorisée',
+        message: 'Seul un Administrateur est autorisé à supprimer des données du Registre des Enquêtes.',
+      });
+      return false;
+    }
+
+    try {
+      const qNumId = Number(idQuestionnaire);
+      const targetCode = (codeUnique || selectedEnquete?.code_unique || '').trim();
+
+      // 1. Identify all question IDs for this questionnaire definition
+      const qDef = questionnaires.find((q) => Number(q.id_questionnaire) === qNumId);
+      const qDefQuestions = qDef?.questions || [];
+      const questionIdsForThisQ = new Set<number>(
+        qDefQuestions.map((q) => Number(q.id_question ?? (q as any).id)).filter(Boolean)
+      );
+
+      // Collect question IDs of all OTHER questionnaires (to guarantee they are never touched)
+      const otherQuestionIds = new Set<number>();
+      questionnaires
+        .filter((q) => Number(q.id_questionnaire) !== qNumId)
+        .forEach((q) => {
+          (q.questions || []).forEach((qu) => {
+            const qid = Number(qu.id_question ?? (qu as any).id);
+            if (qid) otherQuestionIds.add(qid);
+          });
+        });
+
+      // 2. Find all surveys matching this code_unique
+      const matchingSurveys = enquetes.filter(
+        (e) => (e.code_unique || '').trim().toLowerCase() === targetCode.toLowerCase()
+      );
+      const allEnqIds = Array.from(new Set(matchingSurveys.map((s) => s.id_enquete).filter(Boolean))) as number[];
+
+      if (idEnquete) {
+        const directId = resolveEnqueteNumericId(idEnquete);
+        if (directId && !allEnqIds.includes(directId)) allEnqIds.push(directId);
+      }
+
+      // 3. Delete ONLY the responses belonging to THIS questionnaire's questions from Supabase
+      if (allEnqIds.length > 0 && questionIdsForThisQ.size > 0) {
+        const qIdArray = Array.from(questionIdsForThisQ);
+        const { error: delErr } = await supabase
+          .from('reponses')
+          .delete()
+          .in('id_enquete', allEnqIds)
+          .in('id_question', qIdArray);
+
+        if (delErr) {
+          console.error('Error deleting questionnaire responses:', delErr);
+        }
+      }
+
+      // 4. Check if there are separate dedicated enquete rows for each questionnaire
+      const dedicatedEnqRow = matchingSurveys.find((s) => Number(s.id_questionnaire) === qNumId);
+      const otherEnqRows = matchingSurveys.filter((s) => Number(s.id_questionnaire) !== qNumId);
+
+      // Only delete the enquete row if it was specifically created ONLY for this questionnaire AND other questionnaires have their own row
+      if (dedicatedEnqRow?.id_enquete && otherEnqRows.length > 0) {
+        await supabase.from('enquetes').delete().eq('id_enquete', dedicatedEnqRow.id_enquete);
+      }
+
+      // 5. Update local state immediately without wiping out Q2
+      setEnquetes((prev) => {
+        return prev
+          .map((e) => {
+            const isMatch =
+              (e.code_unique || '').trim().toLowerCase() === targetCode.toLowerCase() ||
+              allEnqIds.includes(Number(e.id_enquete));
+            if (!isMatch) return e;
+
+            // If this is a dedicated row for this questionnaire and there are other rows, remove it
+            if (Number(e.id_questionnaire) === qNumId && otherEnqRows.length > 0) {
+              return null;
+            }
+
+            // Otherwise, keep the survey, but filter out responses belonging to THIS questionnaire only
+            const updatedReponses = Array.isArray(e.reponses)
+              ? e.reponses.filter((r) => {
+                  const qid = Number(r.id_question || r.questions?.id_question);
+                  if (questionIdsForThisQ.has(qid)) return false;
+                  return true;
+                })
+              : [];
+
+            return {
+              ...e,
+              reponses: updatedReponses,
+            };
+          })
+          .filter(Boolean) as Enquete[];
+      });
+
+      // 6. Update selectedEnquete: switch to other questionnaire if available or update responses
+      setSelectedEnquete((prev) => {
+        if (!prev) return null;
+        if (otherEnqRows.length > 0) {
+          return otherEnqRows[0];
+        }
+        const updatedRep = Array.isArray(prev.reponses)
+          ? prev.reponses.filter((r) => {
+              const qid = Number(r.id_question || r.questions?.id_question);
+              if (questionIdsForThisQ.has(qid)) return false;
+              return true;
+            })
+          : [];
+        return {
+          ...prev,
+          reponses: updatedRep,
+        };
+      });
+
+      // 7. Refresh state from Supabase
+      await refreshAllData();
+
+      showToast({
+        type: 'success',
+        title: 'Questionnaire supprimé',
+        message: 'Les réponses de ce questionnaire ont été supprimées. Les autres questionnaires restent intacts.',
+      });
+      return true;
+    } catch (e) {
+      console.error('deleteQuestionnaireResponses exception:', e);
+      showToast({
+        type: 'error',
+        title: 'Erreur',
+        message: 'Impossible de supprimer ce questionnaire.',
+      });
+      return false;
+    }
+  };
+
+  // DELETE ENTIRE HOUSEHOLD DOSSIER (All questionnaires for this code_unique)
+  const deleteAllEnquetesForCodeUnique = async (codeUnique: string): Promise<boolean> => {
+    if (!isAdmin) {
+      showToast({
+        type: 'error',
+        title: 'Action non autorisée',
+        message: 'Seul un Administrateur est autorisé à supprimer des données.',
+      });
+      return false;
+    }
+
+    try {
+      const code = (codeUnique || '').trim();
+      if (!code) return false;
+
+      const matched = enquetes.filter(
+        (e) => (e.code_unique || '').trim().toLowerCase() === code.toLowerCase()
+      );
+      const numIds = matched.map((e) => e.id_enquete).filter(Boolean) as number[];
+
+      if (numIds.length > 0) {
+        await supabase.from('reponses').delete().in('id_enquete', numIds);
+        await supabase.from('enquetes').delete().in('id_enquete', numIds);
+      }
+      await supabase.from('enquetes').delete().eq('code_unique', code);
+      await supabase.from('personnes').delete().eq('code_unique', code);
+
+      setEnquetes((prev) =>
+        prev.filter((e) => (e.code_unique || '').trim().toLowerCase() !== code.toLowerCase())
+      );
+
+      if ((selectedEnquete?.code_unique || '').trim().toLowerCase() === code.toLowerCase()) {
+        setSelectedEnquete(null);
+        setIsDetailOpen(false);
+      }
+
+      await refreshAllData();
+      showToast({
+        type: 'success',
+        title: 'Dossier complet supprimé',
+        message: `Toutes les enquêtes du code ${code} ont été supprimées avec succès.`,
+      });
+      return true;
+    } catch (e) {
+      console.error('deleteAllEnquetesForCodeUnique error:', e);
+      showToast({
+        type: 'error',
+        title: 'Erreur',
+        message: 'Impossible de supprimer ce dossier.',
       });
       return false;
     }
@@ -1984,6 +2439,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       }
 
+      // Collect affected codes and personnes IDs
+      const affectedCodes = new Set<string>();
+      const affectedPersonIds = new Set<number>();
+      for (const item of enquetes) {
+        if (
+          (item.id_enquete && validNumIds.includes(item.id_enquete)) ||
+          ids.some((i) => String(i) === String(item.id) || String(i) === String(item.code_unique))
+        ) {
+          if (item.code_unique && item.code_unique.trim()) {
+            affectedCodes.add(item.code_unique.trim());
+          }
+          if (item.id_personne) {
+            affectedPersonIds.add(Number(item.id_personne));
+          }
+        }
+      }
+
       // 1. Delete associated reponses in batch
       if (validNumIds.length > 0) {
         await supabase.from('reponses').delete().in('id_enquete', validNumIds);
@@ -1994,6 +2466,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // 2. Delete by code_unique if any remained
       if (codeUniques.length > 0) {
         await supabase.from('enquetes').delete().in('code_unique', codeUniques);
+      }
+
+      // 2b. Clean up personas / personnes table in Supabase for codes/personnes with no remaining enquetes
+      for (const codeVal of Array.from(affectedCodes)) {
+        const { data: remCheck } = await supabase
+          .from('enquetes')
+          .select('id_enquete')
+          .eq('code_unique', codeVal)
+          .limit(1);
+
+        if (!remCheck || remCheck.length === 0) {
+          await supabase.from('personnes').delete().eq('code_unique', codeVal);
+        }
+      }
+
+      for (const pId of Array.from(affectedPersonIds)) {
+        const { data: remCheck } = await supabase
+          .from('enquetes')
+          .select('id_enquete')
+          .eq('id_personne', pId)
+          .limit(1);
+
+        if (!remCheck || remCheck.length === 0) {
+          await supabase.from('personnes').delete().eq('id_personne', pId);
+        }
       }
 
       // 3. Clear from local state
@@ -2102,7 +2599,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // Notification pour l'administrateur
       const targetEnq = enquetes.find((e) => e.id_enquete === numId);
       const enqueteurNom = targetEnq?.enqueteur_nom || 'Jean Rakoto';
-      const code = targetEnq?.code_unique || `ENQ-2026-${String(numId).padStart(3, '0')}`;
+      const code = targetEnq?.code_unique || '';
       const qTitre = targetEnq?.questionnaire_titre || 'Questionnaire';
       const respNom = `${targetEnq?.prenom || ''} ${targetEnq?.nom || ''}`.trim() || 'Enquêté';
 
@@ -3632,12 +4129,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setIsFormOpen,
         enqueteToEdit,
         setEnqueteToEdit,
+        formTargetCodeUnique,
+        setFormTargetCodeUnique,
 
         viewEnqueteDetail,
         openCreateEnquete,
         openEditEnquete,
+        getEnquetesByCodeUnique,
+        uniqueCodesList,
         saveEnquete,
         deleteEnquete,
+        deleteQuestionnaireResponses,
+        deleteAllEnquetesForCodeUnique,
         deleteMultipleEnquetes,
         forceSyncEnquete,
         retryAllSync,

@@ -26,6 +26,7 @@ import {
   Smartphone,
   Calendar,
   SlidersHorizontal,
+  Layers,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Enquete } from '../../types';
@@ -142,8 +143,8 @@ export const EnquetesView: React.FC = () => {
     };
   }, [enquetes]);
 
-  // Filtered dataset
-  const filteredEnquetes = useMemo(() => {
+  // Filtered dataset before grouping
+  const rawFilteredEnquetes = useMemo(() => {
     return enquetes.filter((item) => {
       // Duplicate match
       if (filterDuplicatesOnly && !item.is_duplicate) {
@@ -190,6 +191,67 @@ export const EnquetesView: React.FC = () => {
       return matchSearch && matchQuestionnaire && matchEnqueteur && matchRegion && matchSync && matchDate;
     });
   }, [enquetes, localSearch, selectedQuestionnaire, selectedEnqueteur, selectedRegion, selectedSync, selectedDateRange, filterDuplicatesOnly]);
+
+  // Group by code_unique so each unique respondent code appears ONLY ONCE in the Registre des Enquêtes list
+  const filteredEnquetes = useMemo(() => {
+    const map = new Map<string, Enquete[]>();
+
+    rawFilteredEnquetes.forEach((item) => {
+      const codeKey = (item.code_unique && item.code_unique.trim() !== '')
+        ? item.code_unique.trim().toLowerCase()
+        : String(item.id || item.id_enquete || Math.random());
+
+      if (!map.has(codeKey)) {
+        map.set(codeKey, []);
+      }
+      map.get(codeKey)!.push(item);
+    });
+
+    const deduplicatedList: Enquete[] = [];
+
+    map.forEach((groupItems) => {
+      const primaryItem = groupItems[0];
+
+      const qTitlesSet = new Set<string>();
+      groupItems.forEach((it) => {
+        if (it.questionnaire_titre) {
+          qTitlesSet.add(it.questionnaire_titre);
+        }
+      });
+      const qTitlesArray = Array.from(qTitlesSet);
+
+      let overallSync = primaryItem.sync_status || 'SYNCHRONISEE';
+      if (groupItems.some((it) => it.sync_status === 'ECHEC' || it.sync_status === 'ERREUR')) {
+        overallSync = 'ECHEC';
+      } else if (groupItems.some((it) => it.sync_status === 'EN_ATTENTE')) {
+        overallSync = 'EN_ATTENTE';
+      }
+
+      const isAnyDuplicate = groupItems.some((it) => it.is_duplicate);
+
+      const nomWithFallback = groupItems.find((it) => it.nom)?.nom || primaryItem.nom;
+      const prenomWithFallback = groupItems.find((it) => it.prenom)?.prenom || primaryItem.prenom;
+      const telWithFallback = groupItems.find((it) => it.telephone)?.telephone || primaryItem.telephone;
+      const regionWithFallback = groupItems.find((it) => it.region)?.region || primaryItem.region;
+      const communeWithFallback = groupItems.find((it) => it.commune)?.commune || primaryItem.commune;
+
+      deduplicatedList.push({
+        ...primaryItem,
+        nom: nomWithFallback,
+        prenom: prenomWithFallback,
+        telephone: telWithFallback,
+        region: regionWithFallback,
+        commune: communeWithFallback,
+        sync_status: overallSync,
+        is_duplicate: isAnyDuplicate,
+        total_questionnaires_for_code: groupItems.length,
+        questionnaires_titles_for_code: qTitlesArray,
+        all_enquetes_for_code: groupItems,
+      });
+    });
+
+    return deduplicatedList;
+  }, [rawFilteredEnquetes]);
 
   // Pagination calculation
   const totalPages = Math.ceil(filteredEnquetes.length / itemsPerPage) || 1;
@@ -372,7 +434,7 @@ export const EnquetesView: React.FC = () => {
 
           <button
             type="button"
-            onClick={openCreateEnquete}
+            onClick={() => openCreateEnquete()}
             className="px-4 py-2 bg-[#1F4E79] hover:bg-[#163A5C] text-white rounded-xl text-xs font-serif font-semibold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4" />
@@ -710,7 +772,7 @@ export const EnquetesView: React.FC = () => {
             title="Aucune enquête trouvée"
             description="Aucun enregistrement ne correspond à vos filtres actuels. Réinitialisez les filtres ou créez une nouvelle fiche."
             actionLabel="Nouvelle enquête"
-            onAction={openCreateEnquete}
+            onAction={() => openCreateEnquete()}
             secondaryActionLabel="Réinitialiser les filtres"
             onSecondaryAction={handleResetFilters}
           />
@@ -750,14 +812,14 @@ export const EnquetesView: React.FC = () => {
                   animate="show"
                   className="divide-y divide-stone-200/70 text-stone-800"
                 >
-                  {paginatedList.map((item) => {
+                  {paginatedList.map((item, idx) => {
                     const isSelected = selectedIds.includes(item.id);
                     const isSync = item.sync_status === 'SYNCHRONISEE';
                     const isPending = item.sync_status === 'EN_ATTENTE';
 
                     return (
                       <motion.tr
-                        key={item.id}
+                        key={item.id_enquete ? `enq_${item.id_enquete}` : `enq_${item.id}_${idx}`}
                         variants={staggeredRowItem}
                         onClick={() => viewEnqueteDetail(item)}
                         className={`hover:bg-stone-50/70 transition-all duration-150 cursor-pointer group ${
@@ -792,6 +854,15 @@ export const EnquetesView: React.FC = () => {
                             <span className="font-mono font-semibold text-stone-600 group-hover:text-[#1F4E79] transition-colors text-xs">
                               {item.code_unique || item.id}
                             </span>
+                            {item.total_questionnaires_for_code && item.total_questionnaires_for_code > 1 && (
+                              <span
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold bg-[#1F4E79]/10 text-[#1F4E79] border border-[#1F4E79]/20"
+                                title={`Ce code unique possède ${item.total_questionnaires_for_code} questionnaires remplis : ${item.questionnaires_titles_for_code?.join(', ')}`}
+                              >
+                                <Layers className="w-2.5 h-2.5" />
+                                <span>{item.total_questionnaires_for_code} Qst</span>
+                              </span>
+                            )}
                           </div>
                         </td>
 
@@ -819,10 +890,21 @@ export const EnquetesView: React.FC = () => {
                         </td>
 
                         {/* Questionnaire */}
-                        <td className="py-3.5 px-3 hidden md:table-cell max-w-[180px]">
-                          <span className="text-stone-800 truncate block font-serif font-medium">
-                            {item.questionnaire_titre || 'Enquête terrain'}
-                          </span>
+                        <td className="py-3.5 px-3 hidden md:table-cell max-w-[200px]">
+                          {item.questionnaires_titles_for_code && item.questionnaires_titles_for_code.length > 1 ? (
+                            <div className="truncate" title={item.questionnaires_titles_for_code.join(', ')}>
+                              <span className="text-stone-900 font-serif font-semibold text-xs block truncate">
+                                {item.questionnaires_titles_for_code[0]}
+                              </span>
+                              <span className="text-[10px] font-mono text-[#1F4E79] font-medium block">
+                                +{item.questionnaires_titles_for_code.length - 1} autre(s) form.
+                              </span>
+                            </div>
+                          ) : (
+                            <span className="text-stone-800 truncate block font-serif font-medium text-xs">
+                              {item.questionnaire_titre || 'Enquête terrain'}
+                            </span>
+                          )}
                         </td>
 
                         {/* Region & Commune */}

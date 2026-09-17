@@ -173,29 +173,44 @@ export function detectDuplicates(
     });
   };
 
-  // 1. Process Code Clusters (Critique)
+  // 1. Process Code Clusters (Critique) - Only flag if multiple submissions for the EXACT SAME questionnaire
   codeClusters.forEach((list, code) => {
     if (list.length > 1) {
-      const groupId = `dup-code-${code}`;
-      if (ignoredGroupIds.has(groupId)) return;
+      // Group by questionnaire within the code cluster
+      const byQst = new Map<number | string, Enquete[]>();
+      list.forEach((e) => {
+        const qKey = e.id_questionnaire || e.questionnaires?.id_questionnaire || e.questionnaire_titre || 'DEFAULT';
+        const curr = byQst.get(qKey) || [];
+        curr.push(e);
+        byQst.set(qKey, curr);
+      });
 
-      const groupIds = list.map((e) => String(e.id_enquete || e.id || e.code_unique));
-      const pairKey = [...groupIds].sort().join('___');
-      if (processedPairKeys.has(pairKey)) return;
-      processedPairKeys.add(pairKey);
+      // Only flag if there are multiple submissions for the same questionnaire
+      byQst.forEach((qList, qKey) => {
+        if (qList.length > 1) {
+          const groupId = `dup-code-${code}-qst-${qKey}`;
+          if (ignoredGroupIds.has(groupId)) return;
 
-      const sorted = sortCluster(list);
-      groups.push({
-        id: groupId,
-        matchType: 'CODE',
-        matchValue: list[0].code_unique || code,
-        reason: `Code unique en doublon strict : ${list[0].code_unique || code}`,
-        severity: 'CRITIQUE',
-        enquetes: sorted,
-        enqueteIds: groupIds,
-        count: sorted.length,
-        primaryEnquete: sorted[0],
-        duplicateEnquetes: sorted.slice(1),
+          const groupIds = qList.map((e) => String(e.id_enquete || e.id || e.code_unique));
+          const pairKey = [...groupIds].sort().join('___');
+          if (processedPairKeys.has(pairKey)) return;
+          processedPairKeys.add(pairKey);
+
+          const sorted = sortCluster(qList);
+          const qTitle = sorted[0].questionnaire_titre || `Questionnaire #${qKey}`;
+          groups.push({
+            id: groupId,
+            matchType: 'CODE',
+            matchValue: `${sorted[0].code_unique || code} (${qTitle})`,
+            reason: `Même questionnaire (${qTitle}) soumis plusieurs fois pour le code unique ${sorted[0].code_unique || code}`,
+            severity: 'CRITIQUE',
+            enquetes: sorted,
+            enqueteIds: groupIds,
+            count: sorted.length,
+            primaryEnquete: sorted[0],
+            duplicateEnquetes: sorted.slice(1),
+          });
+        }
       });
     }
   });
