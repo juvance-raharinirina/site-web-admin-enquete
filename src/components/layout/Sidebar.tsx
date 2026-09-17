@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { NavTab } from '../../types';
+import orionSarlLogo from '../../assets/images/orion_sarl_logo.svg';
 
 interface SidebarItem {
   id: NavTab | 'logout';
@@ -184,103 +185,31 @@ export const Sidebar: React.FC = () => {
             HEADER: LOGO ORION & TITRE
            ======================================================================= */}
         <div
-          className={`pt-4 pb-3 flex items-center shrink-0 transition-all ${
+          className={`pt-5 pb-4 flex items-center shrink-0 transition-all ${
             sidebarCollapsed ? 'justify-center px-2' : 'px-4 gap-3'
           }`}
         >
           <button
             type="button"
             onClick={() => setActiveTab('dashboard')}
-            className="w-10 h-10 shrink-0 cursor-pointer hover:scale-105 active:scale-95 transition-transform flex items-center justify-center filter drop-shadow-sm group bg-transparent border-0 outline-hidden"
-            title="Orion - Tableau de bord"
+            className="shrink-0 cursor-pointer hover:scale-105 active:scale-95 transition-transform flex items-center justify-center filter drop-shadow-sm group bg-transparent border-0 outline-hidden select-none"
+            title="Orion SARL - Tableau de bord"
           >
-            <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full">
-              <defs>
-                <linearGradient id="sbOrionPlanetGrad" x1="30" y1="20" x2="170" y2="160" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#00E5FF" />
-                  <stop offset="28%" stopColor="#00B0FF" />
-                  <stop offset="60%" stopColor="#3D5AFE" />
-                  <stop offset="100%" stopColor="#7C3AED" />
-                </linearGradient>
-
-                <linearGradient id="sbOrionOrbitFront" x1="15" y1="130" x2="185" y2="50" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#00B0FF" />
-                  <stop offset="35%" stopColor="#00E5FF" />
-                  <stop offset="75%" stopColor="#38BDF8" />
-                  <stop offset="100%" stopColor="#0284C7" />
-                </linearGradient>
-
-                <linearGradient id="sbOrionOrbitBack" x1="30" y1="90" x2="170" y2="55" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#0369A1" />
-                  <stop offset="50%" stopColor="#0284C7" />
-                  <stop offset="100%" stopColor="#38BDF8" />
-                </linearGradient>
-
-                <radialGradient id="sbStarGlow" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stopColor="#00E5FF" stopOpacity="1" />
-                  <stop offset="100%" stopColor="#00E5FF" stopOpacity="0" />
-                </radialGradient>
-              </defs>
-
-              {/* Back Part of Orbit Ring (behind the planet) */}
-              <path
-                d="M 22 108 C 24 86, 56 64, 108 55 C 140 49, 168 53, 178 58"
-                stroke="url(#sbOrionOrbitBack)"
-                strokeWidth="7"
-                strokeLinecap="round"
-                opacity="0.9"
-              />
-
-              {/* Main Planet Sphere 'O' */}
-              <path
-                d="M 100 28 C 60.2 28, 28 60.2, 28 100 C 28 139.8, 60.2 172, 100 172 C 139.8 172, 172 139.8, 172 100 C 172 60.2, 139.8 28, 100 28 Z M 100 62 C 121 62, 138 79, 138 100 C 138 121, 121 138, 100 138 C 79 138, 62 121, 62 100 C 62 79, 79 62, 100 62 Z"
-                fill="url(#sbOrionPlanetGrad)"
-              />
-
-              {/* Top-left Planet Light Reflection */}
-              <path
-                d="M 46 64 C 58 42, 80 34, 100 34 C 76 40, 56 58, 50 82 C 47 75, 46 70, 46 64 Z"
-                fill="#FFFFFF"
-                fillOpacity="0.45"
-              />
-
-              {/* Front Part of Orbit Ring (wrapping prominently in front of the planet) */}
-              <path
-                d="M 18 108 C 16 118, 26 126, 48 129 C 84 133, 136 112, 180 62 C 185 57, 183 52, 176 52 C 168 52, 126 84, 82 110 C 46 130, 22 122, 18 108 Z"
-                fill="url(#sbOrionOrbitFront)"
-                stroke="#0284C7"
-                strokeWidth="1.5"
-              />
-              {/* Inner highlight line on front orbit */}
-              <path
-                d="M 22 112 C 44 127, 98 121, 174 58"
-                stroke="#FFFFFF"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                opacity="0.95"
-              />
-
-              {/* Sparkling 4-point Diamond Star on the Orbit tip */}
-              <g transform="translate(176, 54)">
-                <circle cx="0" cy="0" r="14" fill="url(#sbStarGlow)" opacity="0.75" />
-                <path
-                  d="M 0 -17 Q 1.8 -2, 17 0 Q 1.8 2, 0 17 Q -1.8 2, -17 0 Q -1.8 -2, 0 -17 Z"
-                  fill="#00E5FF"
-                />
-                <path
-                  d="M 0 -12 Q 1.2 -1.5, 12 0 Q 1.2 1.5, 0 12 Q -1.2 1.5, -12 0 Q -1.2 -1.5, 0 -12 Z"
-                  fill="#FFFFFF"
-                />
-              </g>
-            </svg>
+            <img
+              src={orionSarlLogo}
+              alt="ORION SARL"
+              className={`object-contain transition-all select-none ${
+                sidebarCollapsed ? 'w-11 h-11' : 'w-12 h-12'
+              }`}
+            />
           </button>
 
           {!sidebarCollapsed && (
             <div className="min-w-0 flex-1 flex flex-col justify-center">
-              <h1 className="font-bold text-slate-900 text-base tracking-tight truncate leading-tight">
+              <h1 className="font-extrabold text-slate-900 text-base tracking-tight truncate leading-tight">
                 Orion
               </h1>
-              <p className="text-[11px] text-slate-500 truncate leading-tight mt-0.5 font-medium">
+              <p className="text-[11px] text-blue-700 truncate leading-tight mt-0.5 font-semibold tracking-wide">
                 Enquêtes de Terrain
               </p>
             </div>

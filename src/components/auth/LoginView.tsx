@@ -22,6 +22,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../../context/AppContext';
 import loginEnqueteBg from '../../assets/images/login_enquete_terrain_bg_1789473362127.jpg';
+import orionSarlLogo from '../../assets/images/orion_sarl_logo.svg';
 import {
   modalOverlayVariants,
   modalDialogVariants,
@@ -184,146 +185,32 @@ export const LoginView: React.FC = () => {
           transition={{ duration: 0.5, ease: 'easeOut' }}
           className="flex-1 text-left max-w-lg space-y-5 lg:space-y-6"
         >
-          {/* Brand Logos (Original Orion Logo) */}
-          <div className="flex items-center gap-4 select-none">
-            {/* Orion Brand Logo */}
-            <div className="flex flex-col items-center select-none filter drop-shadow-lg transition-transform duration-200 hover:scale-105">
-              <div className="w-16 h-16 sm:w-20 sm:h-20">
-                <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full">
-                  <defs>
-                    <linearGradient id="orionPlanetGrad" x1="30" y1="20" x2="170" y2="160" gradientUnits="userSpaceOnUse">
-                      <stop offset="0%" stopColor="#00E5FF" />
-                      <stop offset="28%" stopColor="#00B0FF" />
-                      <stop offset="60%" stopColor="#3D5AFE" />
-                      <stop offset="100%" stopColor="#8B5CF6" />
-                    </linearGradient>
-
-                    <linearGradient id="orionOrbitFront" x1="15" y1="130" x2="185" y2="50" gradientUnits="userSpaceOnUse">
-                      <stop offset="0%" stopColor="#00E5FF" />
-                      <stop offset="40%" stopColor="#38BDF8" />
-                      <stop offset="80%" stopColor="#00F5FF" />
-                      <stop offset="100%" stopColor="#E0F7FA" />
-                    </linearGradient>
-
-                    <linearGradient id="orionOrbitBack" x1="30" y1="90" x2="170" y2="55" gradientUnits="userSpaceOnUse">
-                      <stop offset="0%" stopColor="#0284C7" />
-                      <stop offset="50%" stopColor="#00B0FF" />
-                      <stop offset="100%" stopColor="#38BDF8" />
-                    </linearGradient>
-
-                    <radialGradient id="starGlow" cx="50%" cy="50%" r="50%">
-                      <stop offset="0%" stopColor="#00F5FF" stopOpacity="1" />
-                      <stop offset="100%" stopColor="#00F5FF" stopOpacity="0" />
-                    </radialGradient>
-                  </defs>
-
-                  {/* Back Part of Orbit Ring */}
-                  <path
-                    d="M 22 108 C 24 86, 56 64, 108 55 C 140 49, 168 53, 178 58"
-                    stroke="url(#orionOrbitBack)"
-                    strokeWidth="6"
-                    strokeLinecap="round"
-                    opacity="0.85"
-                  />
-
-                  {/* Main Planet Sphere 'O' with depth */}
-                  <path
-                    d="M 100 28 C 60.2 28, 28 60.2, 28 100 C 28 139.8, 60.2 172, 100 172 C 139.8 172, 172 139.8, 172 100 C 172 60.2, 139.8 28, 100 28 Z M 100 62 C 121 62, 138 79, 138 100 C 138 121, 121 138, 100 138 C 79 138, 62 121, 62 100 C 62 79, 79 62, 100 62 Z"
-                    fill="url(#orionPlanetGrad)"
-                  />
-
-                  {/* Top-left Planet Light Reflection */}
-                  <path
-                    d="M 46 64 C 58 42, 80 34, 100 34 C 76 40, 56 58, 50 82 C 47 75, 46 70, 46 64 Z"
-                    fill="#FFFFFF"
-                    fillOpacity="0.45"
-                  />
-
-                  {/* Front Part of Orbit Ring */}
-                  <path
-                    d="M 18 108 C 16 118, 26 126, 48 129 C 84 133, 136 112, 180 62 C 185 57, 183 52, 176 52 C 168 52, 126 84, 82 110 C 46 130, 22 122, 18 108 Z"
-                    fill="url(#orionOrbitFront)"
-                  />
-                  {/* Inner luminous highlight */}
-                  <path
-                    d="M 22 112 C 44 127, 98 121, 174 58"
-                    stroke="#FFFFFF"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    opacity="0.9"
-                  />
-
-                  {/* Sparkling Diamond Star */}
-                  <g transform="translate(176, 54)">
-                    <circle cx="0" cy="0" r="14" fill="url(#starGlow)" opacity="0.75" />
-                    <path
-                      d="M 0 -17 Q 1.8 -2, 17 0 Q 1.8 2, 0 17 Q -1.8 2, -17 0 Q -1.8 -2, 0 -17 Z"
-                      fill="#FFFFFF"
-                      filter="drop-shadow(0 0 8px #00F5FF)"
-                    />
-                  </g>
-                </svg>
-              </div>
-            </div>
-
-            {/* Orion Brand Text */}
-            <div className="flex items-center text-white font-bold text-2xl sm:text-3xl tracking-wider">
-              <span>Or</span>
-              <span className="relative">
-                i
-                <span className="absolute -top-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-[#00E5FF] shadow-[0_0_6px_#00E5FF]" />
-              </span>
-              <span>on</span>
-            </div>
-
-            {/* Orange Survey Checklist Badge */}
-            <div className="ml-1 w-9 h-9 rounded-lg bg-gradient-to-br from-amber-400 via-orange-500 to-amber-600 p-1.5 flex flex-col justify-center gap-1 shadow-md shadow-orange-500/30 border border-orange-300/40">
-              <div className="flex items-center gap-1">
-                <div className="w-2.5 h-1 bg-white rounded-full" />
-                <Check className="w-2.5 h-2.5 text-white stroke-[3.5]" />
-              </div>
-              <div className="flex items-center gap-1">
-                <div className="w-2.5 h-1 bg-white rounded-full" />
-                <Check className="w-2.5 h-2.5 text-white stroke-[3.5]" />
-              </div>
-              <div className="flex items-center gap-1">
-                <div className="w-2.5 h-1 bg-white rounded-full" />
-                <Check className="w-2.5 h-2.5 text-white stroke-[3.5]" />
-              </div>
-            </div>
+          {/* Brand Logo (Orion SARL - Centered, sharp, high contrast and clear) */}
+          <div className="select-none flex justify-center w-full">
+            <img
+              src={orionSarlLogo}
+              alt="ORION SARL"
+              className="h-24 sm:h-28 md:h-32 w-auto object-contain select-none filter drop-shadow-[0_4px_16px_rgba(0,0,0,0.7)] hover:scale-105 transition-transform duration-200"
+            />
           </div>
 
-          {/* Main Hero Title with continuous dynamic pulse and avant/arrière animation */}
-          <div className="space-y-1 select-none relative">
-            {/* Subtle glow behind title */}
+          {/* Main Hero Title & Brand Identity - Harmonized with inner sidebar */}
+          <div className="space-y-2 select-none relative text-center lg:text-left">
+            {/* Subtle ambient glow behind title */}
             <motion.div
-              animate={{ opacity: [0.3, 0.65, 0.3], scale: [0.98, 1.05, 0.98] }}
+              animate={{ opacity: [0.25, 0.5, 0.25], scale: [0.98, 1.04, 0.98] }}
               transition={{ repeat: Infinity, duration: 4, ease: 'easeInOut' }}
-              className="absolute -inset-4 bg-radial from-cyan-500/25 via-transparent to-transparent blur-2xl pointer-events-none"
+              className="absolute -inset-4 bg-radial from-cyan-500/20 via-transparent to-transparent blur-2xl pointer-events-none"
             />
 
-            <motion.h1
-              animate={{
-                scale: [1, 1.03, 1],
-                x: [0, 6, 0],
-              }}
-              transition={{
-                repeat: Infinity,
-                duration: 3.6,
-                ease: 'easeInOut',
-              }}
-              className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.08] drop-shadow-[0_4px_16px_rgba(0,0,0,0.7)] relative z-10"
-            >
-              <span className="block text-white">
+            <div className="relative z-10">
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-[1.08] drop-shadow-[0_4px_16px_rgba(0,0,0,0.7)]">
                 Orion
-              </span>
-              <span className="block text-white">
-                Enquêtes de
-              </span>
-              <span className="block text-white">
-                Terrain
-              </span>
-            </motion.h1>
+              </h1>
+              <p className="text-xl sm:text-2xl lg:text-3xl font-bold text-sky-300 tracking-tight leading-tight mt-1 drop-shadow-[0_2px_10px_rgba(0,0,0,0.6)]">
+                Enquêtes de Terrain
+              </p>
+            </div>
           </div>
 
           {/* Tagline / Subtitle */}
@@ -331,7 +218,7 @@ export const LoginView: React.FC = () => {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.2 }}
-            className="text-white/95 text-sm sm:text-base lg:text-lg max-w-md leading-relaxed drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] font-normal"
+            className="text-white/90 text-sm sm:text-base lg:text-lg max-w-md leading-relaxed drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] font-normal text-center lg:text-left mx-auto lg:mx-0"
           >
             Plateforme de collecte de données terrain et suivi de synchronisation en temps réel.
           </motion.p>
