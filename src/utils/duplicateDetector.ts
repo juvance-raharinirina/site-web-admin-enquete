@@ -173,6 +173,43 @@ export function detectDuplicates(
     });
   };
 
+  // Helper to verify if a cluster contains REAL duplicates (different code_uniques, or same questionnaire submitted twice)
+  // Multi-questionnaires (e.g. Q1 and Q2) belonging to the same code_unique are NEVER considered duplicates!
+  const isRealDuplicateCluster = (list: Enquete[]): boolean => {
+    if (!list || list.length <= 1) return false;
+
+    const distinctCodes = new Set<string>();
+    list.forEach((e) => {
+      const code = (e.code_unique || '').trim().toLowerCase();
+      if (code) distinctCodes.add(code);
+    });
+
+    // If there are 2 or more DIFFERENT code_uniques in this cluster, it is a real duplicate across persons!
+    if (distinctCodes.size > 1) {
+      return true;
+    }
+
+    // If all items belong to the same code_unique (or code is missing):
+    // Check if the EXACT SAME questionnaire is submitted more than once
+    const qstCount = new Map<string | number, number>();
+    for (const e of list) {
+      const qKey = e.id_questionnaire || e.questionnaires?.id_questionnaire || e.questionnaire_titre || 'DEFAULT';
+      const count = (qstCount.get(qKey) || 0) + 1;
+      if (count > 1) {
+        return true; // Duplicate submission for the same questionnaire
+      }
+      qstCount.set(qKey, count);
+    }
+
+    // If code is missing on all records and count > 1
+    if (distinctCodes.size === 0 && list.length > 1) {
+      return true;
+    }
+
+    // If they all share 1 code_unique and have DIFFERENT questionnaires (e.g. Q1, Q2) -> NOT a duplicate!
+    return false;
+  };
+
   // 1. Process Code Clusters (Critique) - Only flag if multiple submissions for the EXACT SAME questionnaire
   codeClusters.forEach((list, code) => {
     if (list.length > 1) {
@@ -215,9 +252,9 @@ export function detectDuplicates(
     }
   });
 
-  // 2. Process Phone clusters (Critique / Haute)
+  // 2. Process Phone clusters (Critique / Haute) - Ignore if same code_unique with different questionnaires
   phoneClusters.forEach((list, phone) => {
-    if (list.length > 1) {
+    if (list.length > 1 && isRealDuplicateCluster(list)) {
       const groupId = `dup-tel-${phone}`;
       if (ignoredGroupIds.has(groupId)) return;
 
@@ -233,7 +270,7 @@ export function detectDuplicates(
         id: groupId,
         matchType: 'TELEPHONE',
         matchValue: displayPhone,
-        reason: `Même numéro de téléphone : ${displayPhone}`,
+        reason: `Même numéro de téléphone (${displayPhone}) détecté sur plusieurs codes ou formulaires identiques`,
         severity: 'CRITIQUE',
         enquetes: sorted,
         enqueteIds: groupIds,
@@ -244,9 +281,9 @@ export function detectDuplicates(
     }
   });
 
-  // 3. Process Name + Region clusters
+  // 3. Process Name + Region clusters - Ignore if same code_unique with different questionnaires
   nameRegionClusters.forEach((list, key) => {
-    if (list.length > 1) {
+    if (list.length > 1 && isRealDuplicateCluster(list)) {
       const [name, region] = key.split('__');
       const groupId = `dup-name-reg-${key.replace(/\s+/g, '-')}`;
       if (ignoredGroupIds.has(groupId)) return;
@@ -275,9 +312,9 @@ export function detectDuplicates(
     }
   });
 
-  // 4. Process Inverted Name tokens in same region
+  // 4. Process Inverted Name tokens in same region - Ignore if same code_unique with different questionnaires
   sortedNameRegionClusters.forEach((list, key) => {
-    if (list.length > 1) {
+    if (list.length > 1 && isRealDuplicateCluster(list)) {
       const [tokens, region] = key.split('__');
       const groupId = `dup-name-inv-${key.replace(/\s+/g, '-')}`;
       if (ignoredGroupIds.has(groupId)) return;
@@ -305,9 +342,9 @@ export function detectDuplicates(
     }
   });
 
-  // 5. Process Name + Questionnaire clusters
+  // 5. Process Name + Questionnaire clusters - Ignore if same code_unique with different questionnaires
   nameQstClusters.forEach((list, key) => {
-    if (list.length > 1) {
+    if (list.length > 1 && isRealDuplicateCluster(list)) {
       const groupId = `dup-name-qst-${key.replace(/\s+/g, '-')}`;
       if (ignoredGroupIds.has(groupId)) return;
 

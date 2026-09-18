@@ -268,6 +268,327 @@ export const FALLBACK_QUESTIONNAIRES: Questionnaire[] = [
 
 export const FALLBACK_RAW_ENQUETES = [
   {
+    "id_enquete": 601,
+    "code_unique": "ENQ-2026-601",
+    "date_enquete": "2026-09-17",
+    "statut": "TERMINEE",
+    "sync_status": "SYNCHRONISEE",
+    "id_questionnaire": 21,
+    "id_enqueteur": 4,
+    "created_at": "2026-09-17T09:15:00.000000+00:00",
+    "updated_at": "2026-09-17T09:30:00.000000+00:00",
+    "questionnaires": {
+      "titre": "Questionnaire 1 — Recensement & Démographie",
+      "version": "v1.0",
+      "id_questionnaire": 21
+    },
+    "users": {
+      "nom": "RABEMANANJARA",
+      "prenom": "Tahina",
+      "id_user": 4,
+      "telephone": "0342222222"
+    },
+    "reponses": [
+      {
+        "valeur": "RAHARINIRINA",
+        "questions": { "type": "TEXTE", "ordre": 1, "libelle": "Nom", "id_question": 116 }
+      },
+      {
+        "valeur": "Juvance",
+        "questions": { "type": "TEXTE", "ordre": 2, "libelle": "Prénom", "id_question": 117 }
+      },
+      {
+        "valeur": "0345812888",
+        "questions": { "type": "TEXTE", "ordre": 3, "libelle": "Téléphone", "id_question": 121 }
+      },
+      {
+        "valeur": "MASCULIN",
+        "questions": { "type": "CHOIX_UNIQUE", "ordre": 4, "libelle": "Sexe", "id_question": 119 }
+      },
+      {
+        "valeur": "Atsimo-Andrefana",
+        "options": { "libelle": "Atsimo-Andrefana", "id_option": 58 },
+        "questions": { "type": "CHOIX_UNIQUE", "ordre": 5, "libelle": "Région", "id_question": 122 }
+      },
+      {
+        "valeur": "Toliara I",
+        "questions": { "type": "TEXTE", "ordre": 6, "libelle": "District", "id_question": 123 }
+      },
+      {
+        "valeur": "Toliara",
+        "questions": { "type": "TEXTE", "ordre": 7, "libelle": "Commune", "id_question": 124 }
+      },
+      {
+        "valeur": "Besakoa",
+        "questions": { "type": "TEXTE", "ordre": 8, "libelle": "Village", "id_question": 125 }
+      }
+    ]
+  },
+  {
+    "id_enquete": 602,
+    "code_unique": "ENQ-2026-602",
+    "date_enquete": "2026-09-17",
+    "statut": "TERMINEE",
+    "sync_status": "SYNCHRONISEE",
+    "id_questionnaire": 21,
+    "id_enqueteur": 4,
+    "created_at": "2026-09-17T10:00:00.000000+00:00",
+    "updated_at": "2026-09-17T10:20:00.000000+00:00",
+    "questionnaires": {
+      "titre": "Questionnaire 1 — Recensement & Démographie",
+      "version": "v1.0",
+      "id_questionnaire": 21
+    },
+    "users": {
+      "nom": "RABEMANANJARA",
+      "prenom": "Tahina",
+      "id_user": 4,
+      "telephone": "0342222222"
+    },
+    "reponses": [
+      {
+        "valeur": "RAZAFY",
+        "questions": { "type": "TEXTE", "ordre": 1, "libelle": "Nom", "id_question": 116 }
+      },
+      {
+        "valeur": "Haja",
+        "questions": { "type": "TEXTE", "ordre": 2, "libelle": "Prénom", "id_question": 117 }
+      },
+      {
+        "valeur": "0321122334",
+        "questions": { "type": "TEXTE", "ordre": 3, "libelle": "Téléphone", "id_question": 121 }
+      },
+      {
+        "valeur": "FEMININ",
+        "questions": { "type": "CHOIX_UNIQUE", "ordre": 4, "libelle": "Sexe", "id_question": 119 }
+      },
+      {
+        "valeur": "Analamanga",
+        "options": { "libelle": "Analamanga", "id_option": 50 },
+        "questions": { "type": "CHOIX_UNIQUE", "ordre": 5, "libelle": "Région", "id_question": 122 }
+      },
+      {
+        "valeur": "Antananarivo-Renivohitra",
+        "questions": { "type": "TEXTE", "ordre": 6, "libelle": "District", "id_question": 123 }
+      },
+      {
+        "valeur": "Antananarivo",
+        "questions": { "type": "TEXTE", "ordre": 7, "libelle": "Commune", "id_question": 124 }
+      },
+      {
+        "valeur": "Analakely",
+        "questions": { "type": "TEXTE", "ordre": 8, "libelle": "Village", "id_question": 125 }
+      }
+    ]
+  },
+  {
+    "id_enquete": 603,
+    "code_unique": "ENQ-2026-603",
+    "date_enquete": "2026-09-17",
+    "statut": "TERMINEE",
+    "sync_status": "SYNCHRONISEE",
+    "id_questionnaire": 21,
+    "id_enqueteur": 5,
+    "created_at": "2026-09-17T11:00:00.000000+00:00",
+    "updated_at": "2026-09-17T11:15:00.000000+00:00",
+    "questionnaires": {
+      "titre": "Questionnaire 1 — Recensement & Démographie",
+      "version": "v1.0",
+      "id_questionnaire": 21
+    },
+    "users": {
+      "nom": "ANDRIANINA",
+      "prenom": "Jean",
+      "id_user": 5,
+      "telephone": "0331111111"
+    },
+    "reponses": [
+      {
+        "valeur": "SOAVINA",
+        "questions": { "type": "TEXTE", "ordre": 1, "libelle": "Nom", "id_question": 116 }
+      },
+      {
+        "valeur": "Paul",
+        "questions": { "type": "TEXTE", "ordre": 2, "libelle": "Prénom", "id_question": 117 }
+      },
+      {
+        "valeur": "0334455667",
+        "questions": { "type": "TEXTE", "ordre": 3, "libelle": "Téléphone", "id_question": 121 }
+      },
+      {
+        "valeur": "MASCULIN",
+        "questions": { "type": "CHOIX_UNIQUE", "ordre": 4, "libelle": "Sexe", "id_question": 119 }
+      },
+      {
+        "valeur": "Atsimo-Andrefana",
+        "options": { "libelle": "Atsimo-Andrefana", "id_option": 58 },
+        "questions": { "type": "CHOIX_UNIQUE", "ordre": 5, "libelle": "Région", "id_question": 122 }
+      },
+      {
+        "valeur": "Morombe",
+        "questions": { "type": "TEXTE", "ordre": 6, "libelle": "District", "id_question": 123 }
+      },
+      {
+        "valeur": "Morombe",
+        "questions": { "type": "TEXTE", "ordre": 7, "libelle": "Commune", "id_question": 124 }
+      },
+      {
+        "valeur": "Ankatsaka",
+        "questions": { "type": "TEXTE", "ordre": 8, "libelle": "Village", "id_question": 125 }
+      }
+    ]
+  },
+  {
+    "id_enquete": 604,
+    "code_unique": "ENQ-2026-604",
+    "date_enquete": "2026-09-17",
+    "statut": "TERMINEE",
+    "sync_status": "SYNCHRONISEE",
+    "id_questionnaire": 21,
+    "id_enqueteur": 5,
+    "created_at": "2026-09-17T11:45:00.000000+00:00",
+    "updated_at": "2026-09-17T12:00:00.000000+00:00",
+    "questionnaires": {
+      "titre": "Questionnaire 1 — Recensement & Démographie",
+      "version": "v1.0",
+      "id_questionnaire": 21
+    },
+    "users": {
+      "nom": "ANDRIANINA",
+      "prenom": "Jean",
+      "id_user": 5,
+      "telephone": "0331111111"
+    },
+    "reponses": [
+      {
+        "valeur": "RASOAMANANA",
+        "questions": { "type": "TEXTE", "ordre": 1, "libelle": "Nom", "id_question": 116 }
+      },
+      {
+        "valeur": "Vero",
+        "questions": { "type": "TEXTE", "ordre": 2, "libelle": "Prénom", "id_question": 117 }
+      },
+      {
+        "valeur": "0347788990",
+        "questions": { "type": "TEXTE", "ordre": 3, "libelle": "Téléphone", "id_question": 121 }
+      },
+      {
+        "valeur": "FEMININ",
+        "questions": { "type": "CHOIX_UNIQUE", "ordre": 4, "libelle": "Sexe", "id_question": 119 }
+      },
+      {
+        "valeur": "Menabe",
+        "options": { "libelle": "Menabe", "id_option": 57 },
+        "questions": { "type": "CHOIX_UNIQUE", "ordre": 5, "libelle": "Région", "id_question": 122 }
+      },
+      {
+        "valeur": "Morondava",
+        "questions": { "type": "TEXTE", "ordre": 6, "libelle": "District", "id_question": 123 }
+      },
+      {
+        "valeur": "Morondava",
+        "questions": { "type": "TEXTE", "ordre": 7, "libelle": "Commune", "id_question": 124 }
+      },
+      {
+        "valeur": "Bemanonga",
+        "questions": { "type": "TEXTE", "ordre": 8, "libelle": "Village", "id_question": 125 }
+      }
+    ]
+  },
+  {
+    "id_enquete": 735,
+    "code_unique": "ENQ-2026-735",
+    "date_enquete": "2026-09-17",
+    "statut": "TERMINEE",
+    "sync_status": "SYNCHRONISEE",
+    "id_questionnaire": 21,
+    "id_enqueteur": 4,
+    "created_at": "2026-09-17T12:00:00.000000+00:00",
+    "updated_at": "2026-09-17T12:15:00.000000+00:00",
+    "questionnaires": {
+      "titre": "Questionnaire 1 — Santé Publique",
+      "version": "v1.0",
+      "id_questionnaire": 21
+    },
+    "users": {
+      "nom": "RABEMANANJARA",
+      "prenom": "Tahina",
+      "id_user": 4,
+      "telephone": "0342222222"
+    },
+    "reponses": [
+      {
+        "valeur": "ANDRIAMALAZATSOA",
+        "questions": { "type": "TEXTE", "ordre": 1, "libelle": "Nom", "id_question": 116 }
+      },
+      {
+        "valeur": "Amm-Don",
+        "questions": { "type": "TEXTE", "ordre": 2, "libelle": "Prénom", "id_question": 117 }
+      },
+      {
+        "valeur": "0381160739",
+        "questions": { "type": "TEXTE", "ordre": 3, "libelle": "Téléphone", "id_question": 121 }
+      },
+      {
+        "valeur": "MASCULIN",
+        "questions": { "type": "CHOIX_UNIQUE", "ordre": 4, "libelle": "Sexe", "id_question": 119 }
+      },
+      {
+        "valeur": "21",
+        "questions": { "type": "TEXTE", "ordre": 5, "libelle": "Âge", "id_question": 120 }
+      },
+      {
+        "valeur": "Atsimo-Andrefana",
+        "options": { "libelle": "Atsimo-Andrefana", "id_option": 58 },
+        "questions": { "type": "CHOIX_UNIQUE", "ordre": 6, "libelle": "Région", "id_question": 122 }
+      },
+      {
+        "valeur": "Toliara II",
+        "questions": { "type": "TEXTE", "ordre": 7, "libelle": "District", "id_question": 123 }
+      },
+      {
+        "valeur": "Saint-Augustin",
+        "questions": { "type": "TEXTE", "ordre": 8, "libelle": "Commune", "id_question": 124 }
+      },
+      {
+        "valeur": "Sarodrano",
+        "questions": { "type": "TEXTE", "ordre": 9, "libelle": "Village", "id_question": 125 }
+      }
+    ]
+  },
+  {
+    "id_enquete": 736,
+    "code_unique": "ENQ-2026-735",
+    "date_enquete": "2026-09-17",
+    "statut": "TERMINEE",
+    "sync_status": "SYNCHRONISEE",
+    "id_questionnaire": 27,
+    "id_enqueteur": 4,
+    "created_at": "2026-09-17T12:20:00.000000+00:00",
+    "updated_at": "2026-09-17T12:35:00.000000+00:00",
+    "questionnaires": {
+      "titre": "Questionnaire 2 — Agriculture & Élevage",
+      "version": "v1.0",
+      "id_questionnaire": 27
+    },
+    "users": {
+      "nom": "RABEMANANJARA",
+      "prenom": "Tahina",
+      "id_user": 4,
+      "telephone": "0342222222"
+    },
+    "reponses": [
+      {
+        "valeur": "Culture maraîchère et pêche côtière",
+        "questions": { "type": "TEXTE", "ordre": 1, "libelle": "Activité principale agricole", "id_question": 190 }
+      },
+      {
+        "valeur": "2 hectares irrigués",
+        "questions": { "type": "TEXTE", "ordre": 2, "libelle": "Superficie exploitée", "id_question": 191 }
+      }
+    ]
+  },
+  {
     "id_enquete": 143,
     "code_unique": "ENQ-2026-278",
     "date_enquete": "2026-09-17",

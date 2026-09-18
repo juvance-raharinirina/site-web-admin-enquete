@@ -28,11 +28,12 @@ import {
   SlidersHorizontal,
   Layers,
 } from 'lucide-react';
-import { useApp } from '../../context/AppContext';
+import { useApp, getQ1Survey } from '../../context/AppContext';
 import { Enquete } from '../../types';
 import { formatRespondentName } from '../../utils/formatters';
 import { ActionMenu } from '../common/ActionMenu';
 import { ConfirmDeleteModal } from '../common/ConfirmDeleteModal';
+import { DeleteEnqueteModal } from './DeleteEnqueteModal';
 import { TableSkeleton } from '../common/SkeletonLoader';
 import { EmptyState } from '../common/EmptyState';
 import { AnimatedTablePagination } from '../common/AnimatedTablePagination';
@@ -46,11 +47,14 @@ export const EnquetesView: React.FC = () => {
     viewEnqueteDetail,
     openEditEnquete,
     deleteEnquete,
+    deleteAllEnquetesForCodeUnique,
     deleteMultipleEnquetes,
     openCreateEnquete,
     forceSyncEnquete,
     selectedQuestionnaireFilter,
     setSelectedQuestionnaireFilter,
+    selectedRegionFilter,
+    setSelectedRegionFilter,
     isAdmin,
     isEnqueteur,
     isLoading,
@@ -90,17 +94,23 @@ export const EnquetesView: React.FC = () => {
 
   // Auto-open filters if any filter is active
   useEffect(() => {
-    if (activeFiltersCount > 0 || selectedQuestionnaireFilter) {
+    if (activeFiltersCount > 0 || selectedQuestionnaireFilter || selectedRegionFilter) {
       setShowFilters(true);
     }
-  }, [activeFiltersCount, selectedQuestionnaireFilter]);
+  }, [activeFiltersCount, selectedQuestionnaireFilter, selectedRegionFilter]);
 
-  // Sync with global filter if navigated from QuestionnairesView
+  // Sync with global filter if navigated from QuestionnairesView or Dashboard Region Chart
   useEffect(() => {
     if (selectedQuestionnaireFilter) {
       setSelectedQuestionnaire(selectedQuestionnaireFilter);
     }
   }, [selectedQuestionnaireFilter]);
+
+  useEffect(() => {
+    if (selectedRegionFilter) {
+      setSelectedRegion(selectedRegionFilter);
+    }
+  }, [selectedRegionFilter]);
 
   // Multi selection
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -109,43 +119,119 @@ export const EnquetesView: React.FC = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
 
-  // Dynamic lists for filters
-  const dynamicRegions = useMemo(() => {
-    const list = Array.from(new Set(enquetes.map((e) => e.region).filter(Boolean)));
-    return ['TOUS', ...list.sort()];
+  // Group ALL enquetes by code_unique so each unique person/dossier appears ONLY ONCE
+  // All fields (Répondant, Questionnaire, Enquêteur, Région, Commune, Date) are sourced strictly from QST 1.
+  const allEnquetesDossiers = useMemo(() => {
+    const map = new Map<string, Enquete[]>();
+
+    enquetes.forEach((item) => {
+      let codeKey = '';
+      if (item.code_unique && item.code_unique.trim() !== '') {
+        codeKey = item.code_unique.trim().toLowerCase();
+      } else if (item.id_personne) {
+        codeKey = `personne_${item.id_personne}`;
+      } else {
+        codeKey = String(item.id || item.id_enquete || Math.random());
+      }
+
+      if (!map.has(codeKey)) {
+        map.set(codeKey, []);
+      }
+      map.get(codeKey)!.push(item);
+    });
+
+    const dossiers: Enquete[] = [];
+
+    map.forEach((groupItems) => {
+      // Find Q1 (Questionnaire 1) strictly
+      const q1 = getQ1Survey(groupItems);
+
+      const qTitlesSet = new Set<string>();
+      groupItems.forEach((it) => {
+        const t = it.questionnaire_titre || it.questionnaires?.titre;
+        if (t) qTitlesSet.add(t);
+      });
+      const qTitlesArray = Array.from(qTitlesSet);
+
+      let overallSync = q1.sync_status || 'SYNCHRONISEE';
+      if (groupItems.some((it) => it.sync_status === 'ECHEC' || it.sync_status === 'ERREUR')) {
+        overallSync = 'ECHEC';
+      } else if (groupItems.some((it) => it.sync_status === 'EN_ATTENTE')) {
+        overallSync = 'EN_ATTENTE';
+      }
+
+      dossiers.push({
+        ...q1,
+        // Fields strictly from Q1
+        nom: q1.nom || 'Enquêté',
+        prenom: q1.prenom || '',
+        telephone: q1.telephone || '',
+        region: q1.region || '',
+        district: q1.district || '',
+        commune: q1.commune || '',
+        village: q1.village || '',
+        sexe: q1.sexe,
+        age: q1.age,
+        date_naissance: q1.date_naissance,
+        enqueteur_nom: q1.enqueteur_nom || 'Enquêteur',
+        enqueteur_telephone: q1.enqueteur_telephone || '',
+        questionnaire_titre: q1.questionnaire_titre || 'Enquête Terrain',
+        questionnaire_id: q1.questionnaire_id,
+        id_questionnaire: q1.id_questionnaire,
+        date_enquete: q1.date_enquete,
+        sync_status: overallSync,
+        is_duplicate: false, // Valid multiple questionnaires for 1 code_unique are not duplicates
+        total_questionnaires_for_code: groupItems.length,
+        questionnaires_titles_for_code: qTitlesArray,
+        all_enquetes_for_code: groupItems,
+      });
+    });
+
+    return dossiers;
   }, [enquetes]);
 
-  const dynamicEnqueteurs = useMemo(() => {
-    const list = Array.from(new Set(enquetes.map((e) => e.enqueteur_nom).filter(Boolean)));
+  // Dynamic lists for filters based on unique dossiers
+  const dynamicRegions = useMemo(() => {
+    const list = Array.from(new Set(allEnquetesDossiers.map((e) => e.region).filter(Boolean)));
     return ['TOUS', ...list.sort()];
-  }, [enquetes]);
+  }, [allEnquetesDossiers]);
+
+  const dynamicEnqueteurs = useMemo(() => {
+    const list = Array.from(new Set(allEnquetesDossiers.map((e) => e.enqueteur_nom).filter(Boolean)));
+    return ['TOUS', ...list.sort()];
+  }, [allEnquetesDossiers]);
 
   const dynamicQuestionnaires = useMemo(() => {
     return questionnaires;
   }, [questionnaires]);
 
+  // Total count of unique respondent dossiers in the database
+  const totalUniqueEnquetesCount = useMemo(() => {
+    return allEnquetesDossiers.length;
+  }, [allEnquetesDossiers]);
+
   // Dynamic counts for filters
   const regionCounts = useMemo(() => {
     const map: Record<string, number> = {};
-    enquetes.forEach((e) => {
+    allEnquetesDossiers.forEach((e) => {
       if (e.region) {
         map[e.region] = (map[e.region] || 0) + 1;
       }
     });
     return map;
-  }, [enquetes]);
+  }, [allEnquetesDossiers]);
 
   const syncCounts = useMemo(() => {
     return {
-      SYNCHRONISEE: enquetes.filter((e) => e.sync_status === 'SYNCHRONISEE').length,
-      EN_ATTENTE: enquetes.filter((e) => e.sync_status === 'EN_ATTENTE').length,
-      ECHEC: enquetes.filter((e) => e.sync_status === 'ECHEC').length,
+      SYNCHRONISEE: allEnquetesDossiers.filter((e) => e.sync_status === 'SYNCHRONISEE').length,
+      EN_ATTENTE: allEnquetesDossiers.filter((e) => e.sync_status === 'EN_ATTENTE').length,
+      ECHEC: allEnquetesDossiers.filter((e) => e.sync_status === 'ECHEC').length,
     };
-  }, [enquetes]);
+  }, [allEnquetesDossiers]);
 
-  // Filtered dataset before grouping
-  const rawFilteredEnquetes = useMemo(() => {
-    return enquetes.filter((item) => {
+  // Filtered dataset of unique dossiers
+  const filteredEnquetes = useMemo(() => {
+    return allEnquetesDossiers.filter((item) => {
       // Duplicate match
       if (filterDuplicatesOnly && !item.is_duplicate) {
         return false;
@@ -162,18 +248,30 @@ export const EnquetesView: React.FC = () => {
         (item.id && item.id.toLowerCase().includes(query)) ||
         (item.code_unique && item.code_unique.toLowerCase().includes(query)) ||
         (item.commune && item.commune.toLowerCase().includes(query)) ||
+        (item.region && item.region.toLowerCase().includes(query)) ||
         (item.questionnaire_titre && item.questionnaire_titre.toLowerCase().includes(query)) ||
+        (item.questionnaires_titles_for_code &&
+          item.questionnaires_titles_for_code.some((t) => t.toLowerCase().includes(query))) ||
         (item.enqueteur_nom && item.enqueteur_nom.toLowerCase().includes(query));
 
       // Questionnaire match
       const matchQuestionnaire =
         selectedQuestionnaire === 'TOUS' ||
         item.questionnaire_id === selectedQuestionnaire ||
-        (item.id_questionnaire && String(item.id_questionnaire) === selectedQuestionnaire);
+        (item.id_questionnaire && String(item.id_questionnaire) === selectedQuestionnaire) ||
+        (item.all_enquetes_for_code &&
+          item.all_enquetes_for_code.some(
+            (e) =>
+              e.questionnaire_id === selectedQuestionnaire ||
+              (e.id_questionnaire && String(e.id_questionnaire) === selectedQuestionnaire)
+          ));
 
       // Enqueteur match
       const matchEnqueteur =
-        selectedEnqueteur === 'TOUS' || item.enqueteur_nom === selectedEnqueteur;
+        selectedEnqueteur === 'TOUS' ||
+        item.enqueteur_nom === selectedEnqueteur ||
+        (item.all_enquetes_for_code &&
+          item.all_enquetes_for_code.some((e) => e.enqueteur_nom === selectedEnqueteur));
 
       // Region match
       const matchRegion = selectedRegion === 'TOUS' || item.region === selectedRegion;
@@ -190,68 +288,16 @@ export const EnquetesView: React.FC = () => {
 
       return matchSearch && matchQuestionnaire && matchEnqueteur && matchRegion && matchSync && matchDate;
     });
-  }, [enquetes, localSearch, selectedQuestionnaire, selectedEnqueteur, selectedRegion, selectedSync, selectedDateRange, filterDuplicatesOnly]);
-
-  // Group by code_unique so each unique respondent code appears ONLY ONCE in the Registre des Enquêtes list
-  const filteredEnquetes = useMemo(() => {
-    const map = new Map<string, Enquete[]>();
-
-    rawFilteredEnquetes.forEach((item) => {
-      const codeKey = (item.code_unique && item.code_unique.trim() !== '')
-        ? item.code_unique.trim().toLowerCase()
-        : String(item.id || item.id_enquete || Math.random());
-
-      if (!map.has(codeKey)) {
-        map.set(codeKey, []);
-      }
-      map.get(codeKey)!.push(item);
-    });
-
-    const deduplicatedList: Enquete[] = [];
-
-    map.forEach((groupItems) => {
-      const primaryItem = groupItems[0];
-
-      const qTitlesSet = new Set<string>();
-      groupItems.forEach((it) => {
-        if (it.questionnaire_titre) {
-          qTitlesSet.add(it.questionnaire_titre);
-        }
-      });
-      const qTitlesArray = Array.from(qTitlesSet);
-
-      let overallSync = primaryItem.sync_status || 'SYNCHRONISEE';
-      if (groupItems.some((it) => it.sync_status === 'ECHEC' || it.sync_status === 'ERREUR')) {
-        overallSync = 'ECHEC';
-      } else if (groupItems.some((it) => it.sync_status === 'EN_ATTENTE')) {
-        overallSync = 'EN_ATTENTE';
-      }
-
-      const isAnyDuplicate = groupItems.some((it) => it.is_duplicate);
-
-      const nomWithFallback = groupItems.find((it) => it.nom)?.nom || primaryItem.nom;
-      const prenomWithFallback = groupItems.find((it) => it.prenom)?.prenom || primaryItem.prenom;
-      const telWithFallback = groupItems.find((it) => it.telephone)?.telephone || primaryItem.telephone;
-      const regionWithFallback = groupItems.find((it) => it.region)?.region || primaryItem.region;
-      const communeWithFallback = groupItems.find((it) => it.commune)?.commune || primaryItem.commune;
-
-      deduplicatedList.push({
-        ...primaryItem,
-        nom: nomWithFallback,
-        prenom: prenomWithFallback,
-        telephone: telWithFallback,
-        region: regionWithFallback,
-        commune: communeWithFallback,
-        sync_status: overallSync,
-        is_duplicate: isAnyDuplicate,
-        total_questionnaires_for_code: groupItems.length,
-        questionnaires_titles_for_code: qTitlesArray,
-        all_enquetes_for_code: groupItems,
-      });
-    });
-
-    return deduplicatedList;
-  }, [rawFilteredEnquetes]);
+  }, [
+    allEnquetesDossiers,
+    localSearch,
+    selectedQuestionnaire,
+    selectedEnqueteur,
+    selectedRegion,
+    selectedSync,
+    selectedDateRange,
+    filterDuplicatesOnly,
+  ]);
 
   // Pagination calculation
   const totalPages = Math.ceil(filteredEnquetes.length / itemsPerPage) || 1;
@@ -305,7 +351,11 @@ export const EnquetesView: React.FC = () => {
     if (!enqueteToDelete) return;
     setIsDeleting(true);
     try {
-      await deleteEnquete(enqueteToDelete.id_enquete || enqueteToDelete.id);
+      if (enqueteToDelete.code_unique && enqueteToDelete.code_unique.trim()) {
+        await deleteAllEnquetesForCodeUnique(enqueteToDelete.code_unique);
+      } else {
+        await deleteEnquete(enqueteToDelete.id_enquete || enqueteToDelete.id);
+      }
       setEnqueteToDelete(null);
     } catch (e) {
       console.error(e);
@@ -402,7 +452,7 @@ export const EnquetesView: React.FC = () => {
               Registre des Enquêtes
             </h1>
             <span className="px-2 py-0.5 rounded-full bg-[#EAF2F8] border border-[#1F4E79]/20 text-[#1F4E79] font-mono text-xs font-semibold">
-              {enquetes.length}
+              {totalUniqueEnquetesCount}
             </span>
           </div>
           <p className="text-xs sm:text-sm text-stone-500 font-serif italic mt-0.5">
@@ -647,7 +697,9 @@ export const EnquetesView: React.FC = () => {
           <div className="flex flex-wrap items-center gap-1.5 font-serif">
             <span className="font-mono text-stone-700 font-semibold text-[11px]">
               {filteredEnquetes.length} {filteredEnquetes.length <= 1 ? 'enquête' : 'enquêtes'}{' '}
-              {filteredEnquetes.length !== enquetes.length ? `sur ${enquetes.length}` : 'au total'}
+              {filteredEnquetes.length !== totalUniqueEnquetesCount
+                ? `sur ${totalUniqueEnquetesCount}`
+                : 'au total'}
             </span>
 
             {localSearch.trim() && (
@@ -850,20 +902,9 @@ export const EnquetesView: React.FC = () => {
 
                         {/* Code Unique */}
                         <td className="py-3.5 px-3">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-mono font-semibold text-stone-600 group-hover:text-[#1F4E79] transition-colors text-xs">
-                              {item.code_unique || item.id}
-                            </span>
-                            {item.total_questionnaires_for_code && item.total_questionnaires_for_code > 1 && (
-                              <span
-                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold bg-[#1F4E79]/10 text-[#1F4E79] border border-[#1F4E79]/20"
-                                title={`Ce code unique possède ${item.total_questionnaires_for_code} questionnaires remplis : ${item.questionnaires_titles_for_code?.join(', ')}`}
-                              >
-                                <Layers className="w-2.5 h-2.5" />
-                                <span>{item.total_questionnaires_for_code} Qst</span>
-                              </span>
-                            )}
-                          </div>
+                          <span className="font-mono font-bold text-stone-700 group-hover:text-[#1F4E79] transition-colors text-xs">
+                            {item.code_unique || item.id}
+                          </span>
                         </td>
 
                         {/* Respondent details - clean Nom & Prenom without repetition */}
@@ -890,21 +931,10 @@ export const EnquetesView: React.FC = () => {
                         </td>
 
                         {/* Questionnaire */}
-                        <td className="py-3.5 px-3 hidden md:table-cell max-w-[200px]">
-                          {item.questionnaires_titles_for_code && item.questionnaires_titles_for_code.length > 1 ? (
-                            <div className="truncate" title={item.questionnaires_titles_for_code.join(', ')}>
-                              <span className="text-stone-900 font-serif font-semibold text-xs block truncate">
-                                {item.questionnaires_titles_for_code[0]}
-                              </span>
-                              <span className="text-[10px] font-mono text-[#1F4E79] font-medium block">
-                                +{item.questionnaires_titles_for_code.length - 1} autre(s) form.
-                              </span>
-                            </div>
-                          ) : (
-                            <span className="text-stone-800 truncate block font-serif font-medium text-xs">
-                              {item.questionnaire_titre || 'Enquête terrain'}
-                            </span>
-                          )}
+                        <td className="py-3.5 px-3 hidden md:table-cell max-w-[220px]">
+                          <span className="text-stone-800 truncate block font-serif font-medium text-xs">
+                            {item.questionnaire_titre || (item.questionnaires_titles_for_code && item.questionnaires_titles_for_code[0]) || 'Enquête terrain'}
+                          </span>
                         </td>
 
                         {/* Region & Commune */}
@@ -1030,14 +1060,10 @@ export const EnquetesView: React.FC = () => {
         )}
       </div>
 
-      {/* Confirmation Modal for Single Deletion */}
-      <ConfirmDeleteModal
+      {/* Confirmation Modal for Single Deletion (Allows selecting Q1 vs Q2 vs All) */}
+      <DeleteEnqueteModal
         isOpen={Boolean(enqueteToDelete)}
-        title="Supprimer l'enquête terrain"
-        itemName={enqueteToDelete ? `${enqueteToDelete.code_unique || enqueteToDelete.id} • ${enqueteToDelete.nom} ${enqueteToDelete.prenom}` : undefined}
-        description="Cette action est irréversible et supprimera définitivement cette fiche et toutes ses réponses associées de la base de données Supabase."
-        isLoading={isDeleting}
-        onConfirm={confirmSingleDelete}
+        enquete={enqueteToDelete}
         onClose={() => setEnqueteToDelete(null)}
       />
 

@@ -179,6 +179,7 @@ export type EnqueteSyncStatus = 'EN_ATTENTE' | 'SYNCHRONISEE' | 'ERREUR' | 'ECHE
 export interface Enquete {
   id_enquete: number;
   code_unique: string;
+  id_personne?: number | string;
   id_questionnaire: number;
   id_enqueteur: number;
   date_enquete: string; // YYYY-MM-DD

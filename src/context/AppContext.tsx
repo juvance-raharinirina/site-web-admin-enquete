@@ -147,6 +147,8 @@ interface AppContextType {
   setSearchQuery: (q: string) => void;
   selectedQuestionnaireFilter: string | null;
   setSelectedQuestionnaireFilter: (id: string | null) => void;
+  selectedRegionFilter: string | null;
+  setSelectedRegionFilter: (region: string | null) => void;
   selectedEnquete: Enquete | null;
   setSelectedEnquete: (enquete: Enquete | null) => void;
   isDetailOpen: boolean;
@@ -316,6 +318,46 @@ function isMediaUrlOrData(str?: string | null): boolean {
   );
 }
 
+export const MADAGASCAR_REGIONS: string[] = [
+  'Analamanga',
+  'Vakinankaratra',
+  'Itasy',
+  'Bongolava',
+  'Haute Matsiatra',
+  'Matsiatra Ambony',
+  'Amoron\'i Mania',
+  'Vatovavy',
+  'Fitovinany',
+  'Vatovavy-Fitovinany',
+  'Atsimo-Atsinanana',
+  'Ihorombe',
+  'Atsinanana',
+  'Analanjirofo',
+  'Alaotra-Mangoro',
+  'Boeny',
+  'Sofia',
+  'Betsiboka',
+  'Melaky',
+  'Atsimo-Andrefana',
+  'Androy',
+  'Anosy',
+  'Menabe',
+  'Diana',
+  'Sava',
+];
+
+export function findMatchingMadagascarRegion(str?: string | null): string | null {
+  if (!str) return null;
+  const clean = str.trim().toLowerCase();
+  if (clean === '' || clean === 'non spécifié' || clean === 'non specifie') return null;
+  for (const reg of MADAGASCAR_REGIONS) {
+    if (clean === reg.toLowerCase() || clean.includes(reg.toLowerCase()) || reg.toLowerCase().includes(clean)) {
+      return reg;
+    }
+  }
+  return null;
+}
+
 const isGenderVal = (v: string): boolean => {
   if (!v) return false;
   const s = v.trim().toLowerCase();
@@ -327,6 +369,8 @@ const isGenderVal = (v: string): boolean => {
     s === 'homme' ||
     s === 'f' ||
     s === 'm' ||
+    s === 'vavy' ||
+    s === 'lahy' ||
     s.startsWith('f ') ||
     s.startsWith('m ') ||
     s.includes('féminin') ||
@@ -334,8 +378,209 @@ const isGenderVal = (v: string): boolean => {
   );
 };
 
-// Helper to format an Enquete item with extracted respondent fields
-function formatEnquete(raw: any): Enquete {
+export function normalizeSexe(val?: string | null): string {
+  if (!val) return '';
+  const s = val.trim().toUpperCase();
+  if (
+    s === 'MASCULIN' ||
+    s === 'HOMME' ||
+    s === 'M' ||
+    s.startsWith('MASC') ||
+    s.startsWith('LAHY')
+  ) {
+    return 'M';
+  }
+  if (
+    s === 'FEMININ' ||
+    s === 'FÉMININ' ||
+    s === 'FEMME' ||
+    s === 'F' ||
+    s.startsWith('FEM') ||
+    s.startsWith('VAVY')
+  ) {
+    return 'F';
+  }
+  return val.trim();
+}
+
+export function calculateAge(dateNaissance?: string | null, directAge?: number | string | null): number | null {
+  if (dateNaissance) {
+    const s = String(dateNaissance).trim();
+    let d: Date | null = null;
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+      d = new Date(s);
+    } else if (/^\d{2}\/\d{2}\/\d{4}/.test(s)) {
+      const parts = s.split('/');
+      d = new Date(`${parts[2]}-${parts[1]}-${parts[0]}`);
+    } else if (/^\d{2}-\d{2}-\d{4}/.test(s)) {
+      const parts = s.split('-');
+      d = new Date(`${parts[2]}-${parts[1]}-${parts[0]}`);
+    }
+    if (d && !isNaN(d.getTime())) {
+      const today = new Date();
+      let calculated = today.getFullYear() - d.getFullYear();
+      const m = today.getMonth() - d.getMonth();
+      if (m < 0 || (m === 0 && today.getDate() < d.getDate())) {
+        calculated--;
+      }
+      if (calculated >= 0 && calculated <= 125) {
+        return calculated;
+      }
+    }
+  }
+
+  if (directAge !== undefined && directAge !== null && String(directAge).trim() !== '') {
+    const num = Number(directAge);
+    if (!isNaN(num) && num >= 0 && num <= 125) {
+      return Math.round(num);
+    }
+  }
+
+  return null;
+}
+
+export function isExplicitQst1Indicator(qLib: string): boolean {
+  const lbl = (qLib || '').toLowerCase();
+  return (
+    lbl.includes('qst1') ||
+    lbl.includes('qst 1') ||
+    lbl.includes('question 1') ||
+    lbl.startsWith('q1:') ||
+    lbl.startsWith('q1 -') ||
+    lbl.startsWith('q1 —') ||
+    lbl.startsWith('q1.') ||
+    lbl.startsWith('q1 ') ||
+    lbl.includes('informations personnelles') ||
+    lbl.includes('information personnelle') ||
+    lbl.includes('info personnelle') ||
+    lbl.includes('fiche d\'identification') ||
+    lbl.includes('identification du ménage') ||
+    lbl.includes('identification de l\'enquêté')
+  );
+}
+
+export function isActivityOrGeneralQuestion(qLib: string): boolean {
+  const lbl = (qLib || '').toLowerCase();
+  return (
+    lbl.includes('exercez') ||
+    lbl.includes('activité') ||
+    lbl.includes('activite') ||
+    lbl.includes('travail') ||
+    lbl.includes('emploi') ||
+    lbl.includes('projet') ||
+    lbl.includes('intervention') ||
+    lbl.includes('champs') ||
+    lbl.includes('parcelle') ||
+    lbl.includes('bureau') ||
+    lbl.includes('marché') ||
+    lbl.includes('marche') ||
+    lbl.includes('culture') ||
+    lbl.includes('production') ||
+    lbl.includes('vente') ||
+    lbl.includes('revenu') ||
+    lbl.includes('dépense') ||
+    lbl.includes('depense') ||
+    lbl.includes('observation') ||
+    lbl.includes('complément') ||
+    lbl.includes('complement') ||
+    /^q([2-9]|\d{2,})\b/i.test(lbl) ||
+    /^question\s*([2-9]|\d{2,})\b/i.test(lbl)
+  );
+}
+
+export function parseCompositeQst1(rawText?: string | null): Partial<Enquete> | null {
+  if (!rawText || typeof rawText !== 'string') return null;
+  const trimmed = rawText.trim();
+  if (!trimmed) return null;
+
+  // 1. JSON parsing
+  if ((trimmed.startsWith('{') && trimmed.endsWith('}')) || (trimmed.startsWith('[') && trimmed.endsWith(']'))) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      const obj = Array.isArray(parsed) ? parsed[0] : parsed;
+      if (obj && typeof obj === 'object') {
+        const result: Partial<Enquete> = {};
+        for (const [k, v] of Object.entries(obj)) {
+          const key = k.toLowerCase().trim();
+          const strVal = String(v ?? '').trim();
+          if (!strVal || strVal === '...') continue;
+
+          if (key === 'code_unique' || key === 'code') result.code_unique = strVal;
+          else if (key === 'nom') result.nom = strVal;
+          else if (key === 'prenom' || key === 'prénom') result.prenom = strVal;
+          else if (key === 'telephone' || key === 'téléphone' || key === 'tel') result.telephone = strVal;
+          else if (key === 'sexe' || key === 'genre') result.sexe = normalizeSexe(strVal);
+          else if (key === 'date_naissance' || key === 'date de naissance') result.date_naissance = strVal;
+          else if (key === 'age' || key === 'âge') result.age = strVal;
+          else if (key === 'region' || key === 'région') result.region = findMatchingMadagascarRegion(strVal) || strVal;
+          else if (key === 'district') result.district = strVal;
+          else if (key === 'commune') result.commune = strVal;
+          else if (key === 'village') result.village = strVal;
+          else if (key === 'adresse' || key === 'quartier') result.adresse = strVal;
+        }
+        if (Object.keys(result).length > 0) return result;
+      }
+    } catch {}
+  }
+
+  // 2. Multi-line structured key-value parsing
+  const lines = trimmed.split(/\r?\n/);
+  const result: Partial<Enquete> = {};
+  let count = 0;
+
+  for (const line of lines) {
+    const match = line.match(/^\s*([^:=—–-]+)\s*[:=—–-]\s*(.*)$/);
+    if (!match) continue;
+    const rawKey = match[1].toLowerCase().trim();
+    const strVal = match[2].trim();
+    if (!strVal || strVal === '...') continue;
+
+    if (rawKey.includes('code') && (rawKey.includes('unique') || rawKey === 'code')) {
+      result.code_unique = strVal;
+      count++;
+    } else if (rawKey === 'nom' || rawKey.includes('nom de famille')) {
+      result.nom = strVal;
+      count++;
+    } else if (rawKey === 'prénom' || rawKey === 'prenom' || rawKey.includes('prénom')) {
+      result.prenom = strVal;
+      count++;
+    } else if (rawKey.includes('téléphone') || rawKey.includes('telephone') || rawKey === 'tel' || rawKey.includes('contact')) {
+      result.telephone = strVal;
+      count++;
+    } else if (rawKey.includes('sexe') || rawKey.includes('genre')) {
+      result.sexe = normalizeSexe(strVal);
+      count++;
+    } else if (rawKey.includes('date') && rawKey.includes('naissance')) {
+      result.date_naissance = strVal;
+      count++;
+    } else if (rawKey === 'âge' || rawKey === 'age') {
+      result.age = strVal;
+      count++;
+    } else if (rawKey.includes('région') || rawKey.includes('region') || rawKey.includes('faritra')) {
+      result.region = findMatchingMadagascarRegion(strVal) || strVal;
+      count++;
+    } else if (rawKey.includes('district') || rawKey.includes('distrika')) {
+      result.district = strVal;
+      count++;
+    } else if (rawKey.includes('commune') || rawKey.includes('kaominina')) {
+      result.commune = strVal;
+      count++;
+    } else if (rawKey.includes('village') || rawKey.includes('tanàna') || rawKey.includes('tanana')) {
+      result.village = strVal;
+      count++;
+    } else if (rawKey.includes('adresse') || rawKey.includes('quartier') || rawKey.includes('fokontany')) {
+      result.adresse = strVal;
+      count++;
+    }
+  }
+
+  if (count > 0) return result;
+  return null;
+}
+
+// Helper to format an Enquete item with extracted respondent fields strictly from Qst1
+export function formatEnquete(raw: any): Enquete {
+  // Respect raw code_unique strictly from database/mobile - never modify or override
   const codeUnique =
     (raw.personnes?.code_unique && String(raw.personnes.code_unique).trim()) ||
     (raw.code_unique && String(raw.code_unique).trim() !== ''
@@ -378,15 +623,51 @@ function formatEnquete(raw: any): Enquete {
     enqueteur_nom: enqueteurNom || 'Enquêteur',
     enqueteur_telephone: enqueteurTel || '',
     enqueteur_id: enqueteurId || '',
+    region: '',
+    sexe: '',
+    telephone: '',
+    nom: '',
+    prenom: '',
   };
 
-  // Extract respondent fields from the associated reponses
+  // STEP 1: Check for composite Qst1 block response (structured text or JSON)
   if (Array.isArray(raw.reponses)) {
     for (const rep of raw.reponses) {
       const qLib = (rep.questions?.libelle || rep.question_libelle || '').toLowerCase();
       const val = (rep.valeur || '').trim();
-      const repType = rep.questions?.type || rep.type || '';
+      const ordre = rep.questions?.ordre ?? rep.ordre;
 
+      if (isExplicitQst1Indicator(qLib) || ((ordre === 1 || ordre === 0) && (val.includes(':') || val.includes('{')))) {
+        const parsed = parseCompositeQst1(val);
+        if (parsed) {
+          if (parsed.nom) item.nom = parsed.nom;
+          if (parsed.prenom) item.prenom = parsed.prenom;
+          if (parsed.telephone) item.telephone = parsed.telephone;
+          if (parsed.sexe) item.sexe = parsed.sexe;
+          if (parsed.date_naissance) item.date_naissance = parsed.date_naissance;
+          if (parsed.age) item.age = parsed.age;
+          if (parsed.region) item.region = parsed.region;
+          if (parsed.district) item.district = parsed.district;
+          if (parsed.commune) item.commune = parsed.commune;
+          if (parsed.village) item.village = parsed.village;
+          if (parsed.adresse) item.adresse = parsed.adresse;
+          if (parsed.code_unique && !item.code_unique) item.code_unique = parsed.code_unique;
+        }
+      }
+    }
+  }
+
+  // STEP 2: Extract respondent fields from individual Qst1 responses
+  if (Array.isArray(raw.reponses)) {
+    for (const rep of raw.reponses) {
+      const qLib = (rep.questions?.libelle || rep.question_libelle || '').toLowerCase();
+      const val = (rep.valeur || '').trim();
+      const optLabel = (rep.options?.libelle || '').trim();
+      const effectiveVal = optLabel && (val === '' || !isNaN(Number(val))) ? optLabel : val || optLabel;
+      const repType = rep.questions?.type || rep.type || '';
+      const ordre = rep.questions?.ordre ?? rep.ordre;
+
+      // Media responses
       if (
         qLib.includes('video') ||
         qLib.includes('vidéo') ||
@@ -421,77 +702,128 @@ function formatEnquete(raw: any): Enquete {
       ) {
         item.audio_url = val;
         item.has_audio = true;
-      } else if (qLib.includes('nom') && qLib.includes('prénom')) {
-        if (!isMediaUrlOrData(val) && !isGenderVal(val)) {
-          const parts = val.split(/\s+/);
-          if (parts.length > 1) {
-            item.nom = parts[0];
-            item.prenom = parts.slice(1).join(' ');
-          } else {
-            item.nom = val;
-          }
-        }
-      } else if (qLib.includes('nom') && !qLib.includes('prénom')) {
-        if (!isMediaUrlOrData(val) && !isGenderVal(val)) item.nom = val;
-      } else if (qLib.includes('prénom')) {
-        if (!isMediaUrlOrData(val) && !isGenderVal(val)) item.prenom = val;
-      } else if (qLib.includes('sexe') || qLib.includes('genre')) {
-        const sLower = val.toLowerCase();
-        item.sexe = sLower.includes('m') && !sLower.includes('f') ? 'M' : sLower.includes('f') ? 'F' : val;
-      } else if (qLib.includes('âge') || qLib.includes('age')) {
-        if (!isMediaUrlOrData(val)) item.age = val;
-      } else if (qLib.includes('naissance')) {
-        if (!isMediaUrlOrData(val)) item.date_naissance = val;
-      } else if (qLib.includes('téléphone') || qLib.includes('telephone')) {
-        if (!isMediaUrlOrData(val)) item.telephone = val;
-      } else if (qLib.includes('région') || qLib.includes('region')) {
-        if (!isMediaUrlOrData(val)) item.region = val;
-      } else if (qLib.includes('district')) {
-        if (!isMediaUrlOrData(val)) item.district = val;
-      } else if (qLib.includes('commune')) {
-        if (!isMediaUrlOrData(val)) item.commune = val;
-      } else if (qLib.includes('village') || qLib.includes('fokontany')) {
-        if (!isMediaUrlOrData(val)) item.village = val;
       } else if (qLib.includes('observation')) {
         item.observations = val;
       }
-    }
-  }
 
-  // If sexe was not captured from questions, check if any response has gender value
-  if (!item.sexe && Array.isArray(raw.reponses)) {
-    for (const rep of raw.reponses) {
-      const v = (rep.valeur || '').trim();
-      if (isGenderVal(v)) {
-        item.sexe = v.toLowerCase().includes('f') ? 'F' : 'M';
-        break;
+      // Qst1 / Personal Information boundary check:
+      // Must be an explicit Qst1 question, or in the initial personal info sequence (ordre <= 10) AND not an activity question
+      const isExplicitQ1 = isExplicitQst1Indicator(qLib);
+      const isNotActivity = !isActivityOrGeneralQuestion(qLib);
+      const isOrderValid = ordre === undefined || ordre === null || Number(ordre) <= 10;
+      const isQst1Question = isExplicitQ1 || (isNotActivity && isOrderValid);
+
+      if (isQst1Question) {
+        // NOM & PRENOM
+        if (qLib.includes('nom') && qLib.includes('prénom')) {
+          if (!isMediaUrlOrData(val) && !isGenderVal(val)) {
+            const parts = val.split(/\s+/);
+            if (parts.length > 1) {
+              if (!item.nom) item.nom = parts[0];
+              if (!item.prenom) item.prenom = parts.slice(1).join(' ');
+            } else {
+              if (!item.nom) item.nom = val;
+            }
+          }
+        } else if ((qLib.includes('nom') || qLib.includes('anarana')) && !qLib.includes('prénom') && !qLib.includes('enqueteur') && !qLib.includes('agent') && !qLib.includes('organisation')) {
+          if (!isMediaUrlOrData(val) && !isGenderVal(val) && !item.nom) item.nom = val;
+        } else if (qLib.includes('prénom') || qLib.includes('prenom') || qLib.includes('fanampin')) {
+          if (!isMediaUrlOrData(val) && !isGenderVal(val) && !item.prenom) item.prenom = val;
+        }
+
+        // SEXE (from Qst1 only)
+        if (qLib.includes('sexe') || qLib.includes('genre') || qLib.includes('lahy na vavy')) {
+          item.sexe = normalizeSexe(effectiveVal);
+        }
+
+        // AGE (from Qst1 only)
+        if (qLib.includes('âge') || qLib.includes('age') || qLib.includes('taona')) {
+          if (!isMediaUrlOrData(val)) item.age = val;
+        }
+
+        // DATE DE NAISSANCE (from Qst1 only)
+        if (qLib.includes('naissance') || qLib.includes('teraka')) {
+          if (!isMediaUrlOrData(val)) item.date_naissance = val;
+        }
+
+        // TELEPHONE (from Qst1 only)
+        if (qLib.includes('téléphone') || qLib.includes('telephone') || qLib.includes('finday') || qLib.includes('tel')) {
+          if (!isMediaUrlOrData(val) && !item.telephone) item.telephone = val;
+        }
+
+        // REGION (Mandatory: from Qst1 only - strictly exclude thematic/activity questions)
+        if (
+          qLib === 'région' ||
+          qLib === 'region' ||
+          qLib === 'faritra' ||
+          qLib.startsWith('région') ||
+          qLib.startsWith('region') ||
+          qLib.startsWith('faritra') ||
+          qLib.includes('région de résidence') ||
+          qLib.includes('region de residence')
+        ) {
+          const regMatch = findMatchingMadagascarRegion(effectiveVal) || effectiveVal;
+          if (!isMediaUrlOrData(regMatch) && !item.region) {
+            item.region = regMatch;
+          }
+        }
+
+        // DISTRICT, COMMUNE, VILLAGE, ADRESSE
+        if (qLib.includes('district') || qLib.includes('distrika')) {
+          if (!isMediaUrlOrData(effectiveVal) && !item.district) item.district = effectiveVal;
+        } else if (qLib.includes('commune') || qLib.includes('kaominina')) {
+          if (!isMediaUrlOrData(effectiveVal) && !item.commune) item.commune = effectiveVal;
+        } else if (qLib.includes('village') || qLib.includes('fokontany') || qLib.includes('tanàna') || qLib.includes('tanana')) {
+          if (!isMediaUrlOrData(effectiveVal) && !item.village) item.village = effectiveVal;
+        } else if (qLib.includes('adresse') || qLib.includes('fonenana') || qLib.includes('quartier')) {
+          if (!isMediaUrlOrData(effectiveVal) && !item.adresse) item.adresse = effectiveVal;
+        }
       }
     }
   }
 
-  // Sensible fallbacks if reponse question names differ: only pick genuine text values (never audio/video/media URLs or gender words)
-  const textAnswers = (raw.reponses || [])
-    .filter((r: any) => r.valeur && !isMediaUrlOrData(r.valeur) && !isGenderVal(r.valeur))
-    .map((r: any) => r.valeur.trim());
+  // Derive region from district, commune, village or address if region was not explicitly filled
+  if (!item.region || item.region.trim() === '' || item.region === 'Non spécifié') {
+    const locText = `${item.district || ''} ${item.commune || ''} ${item.village || ''} ${item.adresse || ''}`.toLowerCase();
+    if (locText.includes('toliara') || locText.includes('betioky') || locText.includes('ampanihy') || locText.includes('morombe') || locText.includes('sakaraha') || locText.includes('ankazoabo')) {
+      item.region = 'Atsimo-Andrefana';
+    } else if (locText.includes('antananarivo') || locText.includes('tananarive') || locText.includes('ambohidratrimo') || locText.includes('andramasina') || locText.includes('anjozorobe') || locText.includes('ankazobe') || locText.includes('manjakandriana')) {
+      item.region = 'Analamanga';
+    } else if (locText.includes('morondava') || locText.includes('mahabo') || locText.includes('miandrivazo') || locText.includes('belo')) {
+      item.region = 'Menabe';
+    } else if (locText.includes('mahajanga') || locText.includes('majunga') || locText.includes('marovoay') || locText.includes('ambato-boeni') || locText.includes('mitsinjo')) {
+      item.region = 'Boeny';
+    } else if (locText.includes('antsirabe') || locText.includes('ambatolampy') || locText.includes('betafo') || locText.includes('faratsiho')) {
+      item.region = 'Vakinankaratra';
+    } else if (locText.includes('toamasina') || locText.includes('tamatave') || locText.includes('brickaville') || locText.includes('vatomandry')) {
+      item.region = 'Atsinanana';
+    } else if (locText.includes('antsiranana') || locText.includes('diego') || locText.includes('ambilobe') || locText.includes('ambanja') || locText.includes('nosy be')) {
+      item.region = 'Diana';
+    } else if (locText.includes('fianarantsoa') || locText.includes('ambalavao') || locText.includes('ikalamavony')) {
+      item.region = 'Matsiatra Ambony';
+    } else if (locText.includes('taolagnaro') || locText.includes('fort-dauphin') || locText.includes('amboasary') || locText.includes('betroka')) {
+      item.region = 'Anosy';
+    } else if (locText.includes('ambovombe') || locText.includes('bekily') || locText.includes('beloha') || locText.includes('tsihombe')) {
+      item.region = 'Androy';
+    }
+  }
 
-  if (!item.nom && textAnswers.length > 0) {
-    item.nom = textAnswers[0];
-  }
-  if (!item.prenom && textAnswers.length > 1) {
-    item.prenom = textAnswers[1];
-  }
-  if (!item.nom) {
-    item.nom = raw.code_unique || `Enquêté #${raw.id_enquete || item.id}`;
+  // STEP 3: Derive age strictly from Qst1 date_naissance or Qst1 direct age
+  const calculatedAge = calculateAge(item.date_naissance, item.age);
+  if (calculatedAge !== null) {
+    item.age = calculatedAge;
+  } else if (!item.age) {
+    item.age = undefined;
   }
 
   // Double check: if item.prenom is accidentally a gender word, move it to item.sexe and clear prenom
   if (item.prenom && isGenderVal(item.prenom)) {
-    if (!item.sexe) item.sexe = item.prenom.toLowerCase().includes('f') ? 'F' : 'M';
+    if (!item.sexe) item.sexe = normalizeSexe(item.prenom);
     item.prenom = '';
   }
   if (item.nom && isGenderVal(item.nom)) {
-    if (!item.sexe) item.sexe = item.nom.toLowerCase().includes('f') ? 'F' : 'M';
-    item.nom = raw.code_unique || `Enquêté #${raw.id_enquete || item.id}`;
+    if (!item.sexe) item.sexe = normalizeSexe(item.nom);
+    item.nom = '';
   }
 
   // Deduplicate and clean up words between nom and prenom so prenom is never repeated twice
@@ -509,6 +841,11 @@ function formatEnquete(raw: any): Enquete {
     }
   }
 
+  // Default fallback for respondent name if not provided in Qst1
+  if (!item.nom) {
+    item.nom = raw.code_unique || `Enquêté #${raw.id_enquete || item.id}`;
+  }
+
   // Ensure media presence boolean flags are strictly accurate
   item.has_photo = Boolean(item.photo_url && item.photo_url.trim().length > 0);
   item.has_audio = Boolean(item.audio_url && item.audio_url.trim().length > 0);
@@ -516,7 +853,160 @@ function formatEnquete(raw: any): Enquete {
   return item;
 }
 
-export const FALLBACK_ENQUETES: Enquete[] = (FALLBACK_RAW_ENQUETES as any[]).map(formatEnquete);
+/**
+ * Helper to determine Questionnaire 1 (QST 1) from a group of surveys of the same respondent/code_unique.
+ * Sourced strictly so that Répondant, Questionnaire, Enquêteur, Localisation, etc., are drawn from QST 1.
+ */
+export function getQ1Survey(surveys: Enquete[]): Enquete {
+  if (!surveys || surveys.length === 0) return {} as Enquete;
+  if (surveys.length === 1) return surveys[0];
+
+  // 1. Survey with confirmed Qst1 personal info (has explicit nom != 'Enquêté' & valid region)
+  const withPersonalInfo = surveys.find(
+    (s) =>
+      s.nom &&
+      s.nom !== 'Enquêté' &&
+      !s.nom.startsWith('Enquêté #') &&
+      s.region &&
+      s.region !== 'Non spécifié'
+  );
+  if (withPersonalInfo) return withPersonalInfo;
+
+  // 2. Explicit QST 1 (id_questionnaire === 1 or 21, or questionnaire_id === 'QST-1' or 'QST-21')
+  const q1Explicit = surveys.find((s) => {
+    const qIdNum = Number(s.id_questionnaire || (s.questionnaire_id ? s.questionnaire_id.replace(/\D/g, '') : 0));
+    return qIdNum === 1 || qIdNum === 21;
+  });
+  if (q1Explicit) return q1Explicit;
+
+  // 3. By title keywords: terrain, recensement, démographie, principal, q1, qst 1 (excluding q2, complément)
+  const q1ByTitle = surveys.find((s) => {
+    const tit = (s.questionnaire_titre || s.questionnaires?.titre || '').toLowerCase();
+    return (
+      (tit.includes('terrain') ||
+        tit.includes('recensement') ||
+        tit.includes('démographie') ||
+        tit.includes('demographie') ||
+        tit.includes('principal') ||
+        tit.includes('qst 1') ||
+        tit.includes('q1') ||
+        tit.includes('questionnaire 1') ||
+        tit.includes('santé') ||
+        tit.includes('sante')) &&
+      !tit.includes('q2') &&
+      !tit.includes('complément') &&
+      !tit.includes('complement')
+    );
+  });
+  if (q1ByTitle) return q1ByTitle;
+
+  // 4. Lowest questionnaire ID or earliest created
+  const sortedByQId = [...surveys].sort((a, b) => {
+    const idA = Number(a.id_questionnaire || (a.questionnaire_id ? a.questionnaire_id.replace(/\D/g, '') : 999999)) || 999999;
+    const idB = Number(b.id_questionnaire || (b.questionnaire_id ? b.questionnaire_id.replace(/\D/g, '') : 999999)) || 999999;
+    if (idA !== idB) return idA - idB;
+    return (a.id_enquete || 0) - (b.id_enquete || 0);
+  });
+
+  return sortedByQId[0] || surveys[0];
+}
+
+/**
+ * Ensures respondent personal info (Region, District, Commune, Nom, Prenom, Sexe, Age, Telephone, Enquêteur, etc.)
+ * is sourced from Questionnaire 1 (Q1) and synchronized across all questionnaires belonging to the same code_unique.
+ */
+export function syncPersonInfoFromQ1(items: Enquete[]): Enquete[] {
+  if (!items || items.length === 0) return items;
+
+  // Group by code_unique
+  const groups = new Map<string, Enquete[]>();
+  items.forEach((item) => {
+    let code = (item.code_unique || '').trim().toLowerCase();
+    if (!code && item.id_personne) code = `personne_${item.id_personne}`;
+    if (!code) code = String(item.id || item.id_enquete || '');
+    if (!code) return;
+    const list = groups.get(code) || [];
+    list.push(item);
+    groups.set(code, list);
+  });
+
+  // For each group, locate Q1 survey
+  const personaMap = new Map<string, Partial<Enquete>>();
+  groups.forEach((surveys, code) => {
+    const q1 = getQ1Survey(surveys);
+
+    let nom = q1.nom && q1.nom !== 'Enquêté' && !q1.nom.startsWith('Enquêté #') ? q1.nom : '';
+    let prenom = q1.prenom || '';
+    let region = q1.region && q1.region !== 'Non spécifié' ? q1.region : '';
+    let district = q1.district || '';
+    let commune = q1.commune || '';
+    let village = q1.village || '';
+    let telephone = q1.telephone || '';
+    let sexe = q1.sexe;
+    let age = q1.age;
+    let date_naissance = q1.date_naissance;
+    let enqueteur_nom = q1.enqueteur_nom && q1.enqueteur_nom !== 'Enquêteur' ? q1.enqueteur_nom : '';
+    let enqueteur_telephone = q1.enqueteur_telephone || '';
+
+    // If any field is still missing on Q1, fallback to other surveys in group
+    for (const s of surveys) {
+      if (!nom && s.nom && s.nom !== 'Enquêté' && !s.nom.startsWith('Enquêté #')) nom = s.nom;
+      if (!prenom && s.prenom) prenom = s.prenom;
+      if (!region && s.region && s.region !== 'Non spécifié') region = s.region;
+      if (!commune && s.commune) commune = s.commune;
+      if (!district && s.district) district = s.district;
+      if (!village && s.village) village = s.village;
+      if (!telephone && s.telephone) telephone = s.telephone;
+      if (!age && s.age) age = s.age;
+      if (!sexe && s.sexe) sexe = s.sexe;
+      if (!date_naissance && s.date_naissance) date_naissance = s.date_naissance;
+      if (!enqueteur_nom && s.enqueteur_nom && s.enqueteur_nom !== 'Enquêteur') enqueteur_nom = s.enqueteur_nom;
+      if (!enqueteur_telephone && s.enqueteur_telephone) enqueteur_telephone = s.enqueteur_telephone;
+    }
+
+    personaMap.set(code, {
+      nom: nom || q1.nom,
+      prenom: prenom || q1.prenom,
+      region: region || q1.region,
+      district: district || q1.district,
+      commune: commune || q1.commune,
+      village: village || q1.village,
+      telephone: telephone || q1.telephone,
+      sexe: sexe || q1.sexe,
+      age: age || q1.age,
+      date_naissance: date_naissance || q1.date_naissance,
+      enqueteur_nom: enqueteur_nom || q1.enqueteur_nom,
+      enqueteur_telephone: enqueteur_telephone || q1.enqueteur_telephone,
+    });
+  });
+
+  // Apply Q1 persona info across all surveys
+  return items.map((item) => {
+    let code = (item.code_unique || '').trim().toLowerCase();
+    if (!code && item.id_personne) code = `personne_${item.id_personne}`;
+    if (!code) code = String(item.id || item.id_enquete || '');
+    if (!code || !personaMap.has(code)) return item;
+    const persona = personaMap.get(code)!;
+
+    return {
+      ...item,
+      nom: persona.nom || item.nom,
+      prenom: persona.prenom || item.prenom,
+      sexe: persona.sexe || item.sexe,
+      age: persona.age || item.age,
+      date_naissance: persona.date_naissance || item.date_naissance,
+      telephone: persona.telephone || item.telephone,
+      region: persona.region || item.region,
+      district: persona.district || item.district,
+      commune: persona.commune || item.commune,
+      village: persona.village || item.village,
+      enqueteur_nom: persona.enqueteur_nom || item.enqueteur_nom,
+      enqueteur_telephone: persona.enqueteur_telephone || item.enqueteur_telephone,
+    };
+  });
+}
+
+export const FALLBACK_ENQUETES: Enquete[] = syncPersonInfoFromQ1((FALLBACK_RAW_ENQUETES as any[]).map(formatEnquete));
 
 /**
  * Checks if an error is a transient network or fetch error (e.g. "TypeError: Failed to fetch")
@@ -700,7 +1190,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const cached = localStorage.getItem('orion_enquetes_cache');
       if (cached) {
         const parsed = JSON.parse(cached);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const withRegions = parsed.filter((p) => p && p.region && p.region.trim() !== '' && p.region !== 'Non spécifié');
+          if (withRegions.length > 0) {
+            return syncPersonInfoFromQ1(parsed);
+          }
+        }
       }
     } catch {}
     return FALLBACK_ENQUETES;
@@ -763,6 +1258,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Search and Modal Selection States
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedQuestionnaireFilter, setSelectedQuestionnaireFilter] = useState<string | null>(null);
+  const [selectedRegionFilter, setSelectedRegionFilter] = useState<string | null>(null);
   const [selectedEnquete, setSelectedEnquete] = useState<Enquete | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -963,7 +1459,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           if (cached) {
             const parsed = JSON.parse(cached);
             if (Array.isArray(parsed) && parsed.length > 0) {
-              formattedEnquetes = parsed;
+              formattedEnquetes = syncPersonInfoFromQ1(parsed);
               setEnquetes(formattedEnquetes);
             }
           }
@@ -973,11 +1469,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setEnquetes(formattedEnquetes);
         }
       } else if (enqData) {
-        formattedEnquetes = enqData.map(formatEnquete);
-        setEnquetes(formattedEnquetes);
-        try {
-          localStorage.setItem('orion_enquetes_cache', JSON.stringify(formattedEnquetes));
-        } catch {}
+        if (Array.isArray(enqData) && enqData.length > 0) {
+          formattedEnquetes = syncPersonInfoFromQ1(enqData.map(formatEnquete));
+          setEnquetes(formattedEnquetes);
+          try {
+            localStorage.setItem('orion_enquetes_cache', JSON.stringify(formattedEnquetes));
+          } catch {}
+        } else {
+          // If Supabase table currently returns 0 records, maintain the reference fallback surveys
+          formattedEnquetes = FALLBACK_ENQUETES;
+          setEnquetes(formattedEnquetes);
+        }
       }
 
       // 4. Fetch notifications from Supabase (table public.notifications) + generate from synchronized enquetes
@@ -1542,21 +2044,83 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return () => clearInterval(pollTimer);
   }, [scheduleDebouncedRefresh, showToast]);
 
-  // Computed stats from real Supabase data
+  // Computed stats from real Supabase data (1 Code Unique = 1 Enquête/Dossier)
   const now = new Date();
   const todayStr = now.toISOString().slice(0, 10);
   const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
   const yesterdayStr = yesterday.toISOString().slice(0, 10);
 
-  const totalEnquetes = enquetes.length;
+  // Group enquetes by code_unique so 1 unique code = 1 survey dossier
+  const uniqueEnquetesDossiers = useMemo(() => {
+    const groups = new Map<string, Enquete[]>();
+    enquetes.forEach((e) => {
+      let codeKey = '';
+      if (e.code_unique && e.code_unique.trim() !== '') {
+        codeKey = e.code_unique.trim().toLowerCase();
+      } else if (e.id_personne) {
+        codeKey = `personne_${e.id_personne}`;
+      } else {
+        codeKey = String(e.id || e.id_enquete || Math.random());
+      }
+
+      const list = groups.get(codeKey) || [];
+      list.push(e);
+      groups.set(codeKey, list);
+    });
+
+    const dossiers: Enquete[] = [];
+    groups.forEach((surveys) => {
+      // Find Q1 strictly
+      const q1 = getQ1Survey(surveys);
+
+      // Check overall sync status
+      let overallSync: Enquete['sync_status'] = q1.sync_status || 'SYNCHRONISEE';
+      if (surveys.some((s) => s.sync_status === 'ECHEC' || s.sync_status === 'ERREUR')) {
+        overallSync = 'ECHEC';
+      } else if (surveys.some((s) => s.sync_status === 'EN_ATTENTE')) {
+        overallSync = 'EN_ATTENTE';
+      }
+
+      const qTitles = Array.from(new Set(surveys.map((s) => s.questionnaire_titre || s.questionnaires?.titre || 'Questionnaire')));
+
+      dossiers.push({
+        ...q1,
+        nom: q1.nom || 'Enquêté',
+        prenom: q1.prenom || '',
+        telephone: q1.telephone || '',
+        region: q1.region || '',
+        district: q1.district || '',
+        commune: q1.commune || '',
+        village: q1.village || '',
+        sexe: q1.sexe,
+        age: q1.age,
+        date_naissance: q1.date_naissance,
+        enqueteur_nom: q1.enqueteur_nom || 'Enquêteur',
+        enqueteur_telephone: q1.enqueteur_telephone || '',
+        questionnaire_titre: q1.questionnaire_titre || 'Enquête Terrain',
+        questionnaire_id: q1.questionnaire_id,
+        id_questionnaire: q1.id_questionnaire,
+        date_enquete: q1.date_enquete,
+        sync_status: overallSync,
+        is_duplicate: false,
+        total_questionnaires_for_code: surveys.length,
+        questionnaires_titles_for_code: qTitles,
+        all_enquetes_for_code: surveys,
+      });
+    });
+
+    return dossiers;
+  }, [enquetes]);
+
+  const totalEnquetes = uniqueEnquetesDossiers.length;
   const totalQuestionnaires = questionnaires.length;
-  const enquetesToday = enquetes.filter(
+  const enquetesToday = uniqueEnquetesDossiers.filter(
     (e) => e.date_enquete?.startsWith(todayStr) || e.created_at?.startsWith(todayStr)
   ).length;
-  const enquetesYesterday = enquetes.filter(
+  const enquetesYesterday = uniqueEnquetesDossiers.filter(
     (e) => e.date_enquete?.startsWith(yesterdayStr) || e.created_at?.startsWith(yesterdayStr)
   ).length;
-  const nonSynchronisees = enquetes.filter((e) => e.sync_status !== 'SYNCHRONISEE').length;
+  const nonSynchronisees = uniqueEnquetesDossiers.filter((e) => e.sync_status !== 'SYNCHRONISEE').length;
   const totalUsers = users.length;
 
   // Ignore or validate a duplicate group
@@ -1600,56 +2164,57 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Group enquetes by code_unique for multi-questionnaire management
   const uniqueCodesList = useMemo(() => {
-    const map = new Map<
-      string,
-      {
-        code_unique: string;
-        respondent_name: string;
-        questionnaires_count: number;
-        questionnaires_titles: string[];
-        region?: string;
-        commune?: string;
-        telephone?: string;
-        latest_date: string;
-        enquetes: Enquete[];
-      }
-    >();
+    const map = new Map<string, Enquete[]>();
 
     enquetes.forEach((e) => {
       const code = (e.code_unique || '').trim();
       if (!code) return;
-      const existing = map.get(code);
-      const respondentName = `${e.nom || ''} ${e.prenom || ''}`.trim() || 'Enquêté';
-      const qTitle = e.questionnaire_titre || e.questionnaires?.titre || 'Questionnaire';
-
-      if (existing) {
-        existing.enquetes.push(e);
-        existing.questionnaires_count++;
-        if (!existing.questionnaires_titles.includes(qTitle)) {
-          existing.questionnaires_titles.push(qTitle);
-        }
-        if (!existing.respondent_name || existing.respondent_name === 'Enquêté') {
-          existing.respondent_name = respondentName;
-        }
-        if (!existing.region && e.region) existing.region = e.region;
-        if (!existing.commune && e.commune) existing.commune = e.commune;
-        if (!existing.telephone && e.telephone) existing.telephone = e.telephone;
-      } else {
-        map.set(code, {
-          code_unique: code,
-          respondent_name: respondentName,
-          questionnaires_count: 1,
-          questionnaires_titles: [qTitle],
-          region: e.region,
-          commune: e.commune,
-          telephone: e.telephone,
-          latest_date: e.date_enquete || e.created_at || '',
-          enquetes: [e],
-        });
-      }
+      const list = map.get(code) || [];
+      list.push(e);
+      map.set(code, list);
     });
 
-    return Array.from(map.values());
+    return Array.from(map.entries()).map(([code, surveys]) => {
+      const q1 =
+        surveys.find((s) => Number(s.id_questionnaire) === 1) ||
+        surveys.find((s) => (s.questionnaire_titre || '').toLowerCase().includes('recensement') || (s.questionnaire_titre || '').toLowerCase().includes('terrain')) ||
+        surveys.find((s) => s.region && s.region.trim() !== '' && s.region !== 'Non spécifié') ||
+        surveys[0];
+
+      let respondentName = `${q1?.nom || ''} ${q1?.prenom || ''}`.trim();
+      let region = q1?.region;
+      let commune = q1?.commune;
+      let telephone = q1?.telephone;
+
+      for (const s of surveys) {
+        if ((!respondentName || respondentName === 'Enquêté') && (s.nom || s.prenom)) {
+          respondentName = `${s.nom || ''} ${s.prenom || ''}`.trim();
+        }
+        if ((!region || region === 'Non spécifié') && s.region && s.region !== 'Non spécifié') {
+          region = s.region;
+        }
+        if (!commune && s.commune) commune = s.commune;
+        if (!telephone && s.telephone) telephone = s.telephone;
+      }
+
+      const qTitles = Array.from(new Set(surveys.map((s) => s.questionnaire_titre || s.questionnaires?.titre || 'Questionnaire')));
+      const latestDate = surveys.reduce((acc, cur) => {
+        const curDate = cur.date_enquete || cur.created_at || '';
+        return curDate > acc ? curDate : acc;
+      }, '');
+
+      return {
+        code_unique: code,
+        respondent_name: respondentName || 'Enquêté',
+        questionnaires_count: surveys.length,
+        questionnaires_titles: qTitles,
+        region: region || '',
+        commune: commune || '',
+        telephone: telephone || '',
+        latest_date: latestDate || q1?.date_enquete || '',
+        enquetes: surveys,
+      };
+    });
   }, [enquetes]);
 
   const getEnquetesByCodeUnique = useCallback(
@@ -4121,6 +4686,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setSearchQuery,
         selectedQuestionnaireFilter,
         setSelectedQuestionnaireFilter,
+        selectedRegionFilter,
+        setSelectedRegionFilter,
         selectedEnquete,
         setSelectedEnquete,
         isDetailOpen,

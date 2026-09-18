@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { regionStatsData, evolutionDaysData } from '../../data/initialData';
-import { useApp } from '../../context/AppContext';
-import { ChevronDown, ArrowRight } from 'lucide-react';
+import { useApp, FALLBACK_ENQUETES } from '../../context/AppContext';
+import { ChevronDown, ArrowRight, MapPin, RefreshCw, Loader2 } from 'lucide-react';
 
 export const Sparkline: React.FC<{ data: number[]; color: string }> = ({ data, color }) => {
   const width = 110;
@@ -33,41 +33,82 @@ export const Sparkline: React.FC<{ data: number[]; color: string }> = ({ data, c
 };
 
 export const RegionDonutChart: React.FC = () => {
-  const { setActiveTab, stats, enquetes } = useApp();
+  const {
+    setActiveTab,
+    uniqueEnquetesDossiers,
+    enquetes,
+    setSelectedRegionFilter,
+    isLoading,
+    refreshAllData,
+  } = useApp();
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
-  const total = stats.totalEnquetes;
+  // Resilient dossiers resolution: unique respondents from Q1, fallback to raw enquetes, or reference surveys
+  const dossiers = React.useMemo(() => {
+    if (uniqueEnquetesDossiers && uniqueEnquetesDossiers.length > 0) {
+      return uniqueEnquetesDossiers;
+    }
+    if (enquetes && enquetes.length > 0) {
+      return enquetes;
+    }
+    return FALLBACK_ENQUETES;
+  }, [uniqueEnquetesDossiers, enquetes]);
+
+  const total = dossiers.length;
   const radius = 68;
-  const strokeWidth = 24;
+  const strokeWidth = 22;
   const circumference = 2 * Math.PI * radius;
 
-  // Real region aggregation based on actual enquetes data structure
+  // Real region aggregation based on actual unique respondent dossiers (person info from Q1)
   const regionStats = React.useMemo(() => {
     const regionColors: Record<string, string> = {
       'Analamanga': '#1F4E79',
-      'Atsimo-Andrefana': '#14B8A6',
-      'Atsinanana': '#163A5C',
-      'Vakinankaratra': '#F59E0B',
-      'Boeny': '#0D9488',
+      'Atsimo-Andrefana': '#0D9488',
+      'Atsinanana': '#2563EB',
+      'Vakinankaratra': '#D97706',
+      'Boeny': '#0284C7',
       'Menabe': '#16A34A',
-      'Diana': '#0284C7',
-      'Sava': '#DC2626',
-      'Itasy': '#8B5CF6',
-      'Haute Matsiatra': '#EC4899',
+      'Diana': '#06B6D4',
+      'Sava': '#E11D48',
+      'Itasy': '#7C3AED',
+      'Haute Matsiatra': '#DB2777',
+      'Matsiatra Ambony': '#DB2777',
+      'Amoron\'i Mania': '#9333EA',
+      'Alaotra-Mangoro': '#4F46E5',
+      'Analanjirofo': '#059669',
+      'Bongolava': '#EA580C',
+      'Sofia': '#3B82F6',
+      'Betsiboka': '#8B5CF6',
+      'Melaky': '#0891B2',
+      'Androy': '#BE123C',
+      'Anosy': '#4338CA',
+      'Ihorombe': '#CA8A04',
+      'Atsimo-Atsinanana': '#14B8A6',
+      'Vatovavy': '#10B981',
+      'Fitovinany': '#6366F1',
       'Non spécifié': '#94A3B8',
     };
-    const defaultColors = ['#1F4E79', '#14B8A6', '#163A5C', '#F59E0B', '#0D9488', '#16A34A', '#0284C7', '#DC2626', '#8B5CF6', '#EC4899'];
+    const defaultColors = [
+      '#1F4E79',
+      '#0D9488',
+      '#2563EB',
+      '#D97706',
+      '#0284C7',
+      '#16A34A',
+      '#7C3AED',
+      '#E11D48',
+      '#4F46E5',
+      '#059669',
+    ];
 
-    if (enquetes.length === 0) {
-      return regionStatsData.map((item) => ({
-        ...item,
-        count: 0,
-        percentage: 0,
-      }));
+    if (dossiers.length === 0) {
+      return [];
     }
 
     const counts: Record<string, number> = {};
-    enquetes.forEach((e) => {
+
+    dossiers.forEach((e) => {
       const reg = (e.region || '').trim() || 'Non spécifié';
       counts[reg] = (counts[reg] || 0) + 1;
     });
@@ -85,7 +126,7 @@ export const RegionDonutChart: React.FC = () => {
         color,
       };
     });
-  }, [enquetes, total]);
+  }, [dossiers, total]);
 
   let cumulativeAngle = -90; // Start at top
 
@@ -98,25 +139,60 @@ export const RegionDonutChart: React.FC = () => {
 
     return {
       ...item,
+      fraction,
       strokeDasharray,
       rotation,
       idx,
     };
   });
 
+  const handleRegionClick = (regionName: string) => {
+    if (setSelectedRegionFilter) {
+      setSelectedRegionFilter(regionName);
+    }
+    setActiveTab('enquetes');
+  };
+
+  const handleManualRefresh = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setIsRefreshing(true);
+    try {
+      if (refreshAllData) {
+        await refreshAllData();
+      }
+    } finally {
+      setTimeout(() => setIsRefreshing(false), 600);
+    }
+  };
+
   return (
     <div className="bg-white rounded-xl p-5 border border-stone-200 shadow-2xs flex flex-col justify-between h-full">
       <div>
-        <div className="flex items-center justify-between mb-5">
-          <h3 className="font-serif font-bold text-stone-900 text-base tracking-tight">Enquêtes par région</h3>
-          <span className="text-[11px] font-mono text-stone-700 bg-stone-100 px-2 py-0.5 rounded-md border border-stone-200 font-semibold">
-            {regionStats.length} zone{regionStats.length > 1 ? 's' : ''}
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <h3 className="font-serif font-bold text-stone-900 text-base tracking-tight">Enquêtes par région</h3>
+              <button
+                onClick={handleManualRefresh}
+                disabled={isRefreshing || isLoading}
+                title="Actualiser les données depuis Supabase"
+                className="p-1 rounded-md text-stone-400 hover:text-[#1F4E79] hover:bg-stone-100 transition-colors cursor-pointer"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing || isLoading ? 'animate-spin text-[#1F4E79]' : ''}`} />
+              </button>
+            </div>
+            <p className="text-[11px] text-stone-500 font-serif italic mt-0.5">
+              Répartition territoriale des {total.toLocaleString('fr-FR')} fiche{total > 1 ? 's' : ''}
+            </p>
+          </div>
+          <span className="text-[11px] font-mono text-stone-700 bg-stone-100 px-2.5 py-1 rounded-md border border-stone-200 font-semibold shadow-2xs">
+            {regionStats.filter((r) => r.count > 0).length} région{regionStats.filter((r) => r.count > 0).length > 1 ? 's' : ''}
           </span>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-center gap-6">
+        <div className="flex flex-col sm:flex-row items-center gap-5 mt-2">
           {/* Donut SVG */}
-          <div className="relative w-40 h-40 shrink-0 flex items-center justify-center">
+          <div className="relative w-44 h-44 shrink-0 flex items-center justify-center">
             <svg viewBox="0 0 180 180" className="w-full h-full transform -rotate-90">
               <circle
                 cx="90"
@@ -126,65 +202,128 @@ export const RegionDonutChart: React.FC = () => {
                 stroke="#F1F5F9"
                 strokeWidth={strokeWidth}
               />
-              {total > 0 && segments.map((seg) => (
+              {total > 0 && segments.length === 1 && segments[0].count > 0 && (
                 <circle
-                  key={seg.name}
                   cx="90"
                   cy="90"
                   r={radius}
                   fill="none"
-                  stroke={seg.color}
-                  strokeWidth={hoveredIdx === seg.idx ? strokeWidth + 3 : strokeWidth}
-                  strokeDasharray={seg.strokeDasharray}
-                  strokeDashoffset={0}
-                  transform={`rotate(${seg.rotation} 90 90)`}
+                  stroke={segments[0].color}
+                  strokeWidth={hoveredIdx === 0 ? strokeWidth + 4 : strokeWidth}
                   className="transition-all duration-200 cursor-pointer"
-                  onMouseEnter={() => setHoveredIdx(seg.idx)}
+                  onMouseEnter={() => setHoveredIdx(0)}
                   onMouseLeave={() => setHoveredIdx(null)}
+                  onClick={() => handleRegionClick(segments[0].name)}
                 />
-              ))}
+              )}
+              {total > 0 &&
+                segments.length > 1 &&
+                segments.map((seg) => {
+                  if (seg.count <= 0) return null;
+                  return (
+                    <circle
+                      key={seg.name}
+                      cx="90"
+                      cy="90"
+                      r={radius}
+                      fill="none"
+                      stroke={seg.color}
+                      strokeWidth={hoveredIdx === seg.idx ? strokeWidth + 4 : strokeWidth}
+                      strokeDasharray={seg.strokeDasharray}
+                      strokeDashoffset={0}
+                      transform={`rotate(${seg.rotation} 90 90)`}
+                      className="transition-all duration-200 cursor-pointer hover:opacity-90"
+                      onMouseEnter={() => setHoveredIdx(seg.idx)}
+                      onMouseLeave={() => setHoveredIdx(null)}
+                      onClick={() => handleRegionClick(seg.name)}
+                    />
+                  );
+                })}
             </svg>
 
             {/* Center text */}
-            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-              <span className="text-xl font-serif font-bold text-stone-900 tracking-tight font-mono">
-                {hoveredIdx !== null ? regionStats[hoveredIdx]?.count.toLocaleString('fr-FR') : total.toLocaleString('fr-FR')}
+            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none select-none">
+              <span className="text-2xl font-serif font-bold text-stone-900 tracking-tight font-mono">
+                {hoveredIdx !== null && regionStats[hoveredIdx]
+                  ? regionStats[hoveredIdx].count.toLocaleString('fr-FR')
+                  : total.toLocaleString('fr-FR')}
               </span>
-              <span className="text-[10px] font-medium text-stone-500 uppercase tracking-wider font-mono truncate max-w-[110px] text-center px-1">
-                {hoveredIdx !== null ? regionStats[hoveredIdx]?.name : 'Total'}
+              <span className="text-[10px] font-semibold text-stone-500 uppercase tracking-wider font-mono truncate max-w-[120px] text-center px-1">
+                {hoveredIdx !== null && regionStats[hoveredIdx] ? regionStats[hoveredIdx].name : 'Total Enquêtes'}
               </span>
+              {hoveredIdx !== null && regionStats[hoveredIdx] && (
+                <span className="text-[10px] font-mono font-bold text-[#1F4E79] mt-0.5">
+                  {regionStats[hoveredIdx].percentage}%
+                </span>
+              )}
             </div>
           </div>
 
-          {/* Right Legend */}
-          <div className="flex-1 space-y-1.5 w-full max-h-48 overflow-y-auto pr-1">
-            {regionStats.map((item, idx) => (
-              <div
-                key={item.name}
-                onMouseEnter={() => setHoveredIdx(idx)}
-                onMouseLeave={() => setHoveredIdx(null)}
-                className={`flex items-center justify-between text-xs py-1 px-2 rounded-lg cursor-pointer transition-colors ${
-                  hoveredIdx === idx ? 'bg-stone-50 font-semibold' : 'hover:bg-stone-50/60'
-                }`}
-              >
-                <div className="flex items-center gap-2 min-w-0">
-                  <span
-                    className="w-2.5 h-2.5 rounded-full shrink-0"
-                    style={{ backgroundColor: item.color }}
-                  />
-                  <span className="text-stone-700 font-serif truncate">{item.name}</span>
-                </div>
-                <div className="flex items-center gap-1.5 font-mono shrink-0 ml-2">
-                  <span className="font-semibold text-stone-900">{item.count}</span>
-                  <span className="text-stone-500 text-[11px]">({item.percentage}%)</span>
-                </div>
+          {/* Right Legend with interactive selection and mini visual indicators */}
+          <div className="flex-1 space-y-2 w-full max-h-52 overflow-y-auto pr-1">
+            {isLoading && dossiers.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-6 text-center text-stone-500 font-serif italic text-xs">
+                <Loader2 className="w-5 h-5 text-[#1F4E79] animate-spin mb-1" />
+                <span>Chargement des régions...</span>
               </div>
-            ))}
+            ) : regionStats.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-6 text-center text-stone-500 font-serif italic text-xs">
+                <MapPin className="w-5 h-5 text-stone-400 mb-1" />
+                <span>Aucune région enregistrée pour le moment</span>
+              </div>
+            ) : (
+              regionStats.map((item, idx) => {
+              const isHovered = hoveredIdx === idx;
+              return (
+                <div
+                  key={item.name}
+                  onMouseEnter={() => setHoveredIdx(idx)}
+                  onMouseLeave={() => setHoveredIdx(null)}
+                  onClick={() => handleRegionClick(item.name)}
+                  title={`${item.name} : ${item.count} enquête${item.count > 1 ? 's' : ''} (${item.percentage}%) — Cliquer pour filtrer`}
+                  className={`group flex flex-col gap-1 p-2 rounded-lg cursor-pointer border transition-all duration-150 ${
+                    isHovered
+                      ? 'bg-stone-50 border-stone-300 shadow-2xs scale-[1.01]'
+                      : 'bg-white border-transparent hover:bg-stone-50/70 hover:border-stone-200'
+                  }`}
+                >
+                  <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className="w-2.5 h-2.5 rounded-full shrink-0 shadow-2xs ring-1 ring-black/10"
+                        style={{ backgroundColor: item.color }}
+                      />
+                      <span className="text-stone-800 font-serif font-medium truncate group-hover:text-[#1F4E79] transition-colors">
+                        {item.name}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 font-mono shrink-0 ml-2">
+                      <span className="font-bold text-stone-900">{item.count}</span>
+                      <span className="text-stone-500 text-[11px] font-medium">({item.percentage}%)</span>
+                    </div>
+                  </div>
+
+                  {/* Mini visual distribution bar */}
+                  <div className="w-full bg-stone-100 h-1.5 rounded-full overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all duration-300"
+                      style={{
+                        width: `${Math.max(item.percentage, item.count > 0 ? 4 : 0)}%`,
+                        backgroundColor: item.color,
+                      }}
+                    />
+                  </div>
+                </div>
+              );
+            }))}
           </div>
         </div>
       </div>
 
-      <div className="mt-5 pt-3.5 border-t border-stone-200 flex justify-end">
+      <div className="mt-4 pt-3 border-t border-stone-200 flex items-center justify-between">
+        <span className="text-[11px] text-stone-500 font-serif italic">
+          Cliquez sur une région pour filtrer
+        </span>
         <button
           onClick={() => setActiveTab('rapports')}
           className="text-xs font-serif font-semibold text-[#1F4E79] hover:text-[#163A5C] flex items-center gap-1.5 transition-colors cursor-pointer"
@@ -217,19 +356,35 @@ export const EvolutionLineChart: React.FC = () => {
       const isoStr = targetDate.toISOString().slice(0, 10);
       const label = `${dayStr}/${monthStr}`;
 
-      // In a multi-day range (for 30j and 90j), calculate surveys within the window
+      // In a multi-day range (for 30j and 90j), calculate unique respondents within the window
       let count = 0;
       if (timeframe === '7j') {
-        count = enquetes.filter(
-          (e) => e.date_enquete?.startsWith(isoStr) || e.created_at?.startsWith(isoStr)
-        ).length;
+        const dayCodes = new Set<string>();
+        enquetes.forEach((e) => {
+          if (e.date_enquete?.startsWith(isoStr) || e.created_at?.startsWith(isoStr)) {
+            const key =
+              e.code_unique && e.code_unique.trim() !== ''
+                ? e.code_unique.trim().toLowerCase()
+                : String(e.id || e.id_enquete);
+            dayCodes.add(key);
+          }
+        });
+        count = dayCodes.size;
       } else {
         const windowSizeDays = Math.max(1, Math.round(daysBack / numPoints));
         const windowStart = new Date(targetDate.getTime() - (windowSizeDays - 1) * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-        count = enquetes.filter((e) => {
+        const windowCodes = new Set<string>();
+        enquetes.forEach((e) => {
           const d = e.date_enquete || e.created_at?.slice(0, 10) || '';
-          return d >= windowStart && d <= isoStr;
-        }).length;
+          if (d >= windowStart && d <= isoStr) {
+            const key =
+              e.code_unique && e.code_unique.trim() !== ''
+                ? e.code_unique.trim().toLowerCase()
+                : String(e.id || e.id_enquete);
+            windowCodes.add(key);
+          }
+        });
+        count = windowCodes.size;
       }
 
       pointsList.push({

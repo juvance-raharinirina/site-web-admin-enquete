@@ -23,7 +23,7 @@ import { Sparkline, RegionDonutChart, EvolutionLineChart } from './Charts';
 import { Enquete } from '../../types';
 import { formatRespondentName } from '../../utils/formatters';
 import { ActionMenu } from '../common/ActionMenu';
-import { ConfirmDeleteModal } from '../common/ConfirmDeleteModal';
+import { DeleteEnqueteModal } from '../enquetes/DeleteEnqueteModal';
 import { AnimatedTablePagination } from '../common/AnimatedTablePagination';
 import { AnimatedCounter } from '../common/AnimatedCounter';
 import { staggeredContainer, staggeredRowItem, staggeredCardItem } from '../../utils/motionVariants';
@@ -32,11 +32,13 @@ export const DashboardView: React.FC = () => {
   const {
     stats,
     enquetes,
+    uniqueEnquetesDossiers,
     users,
     setActiveTab,
     viewEnqueteDetail,
     openEditEnquete,
     deleteEnquete,
+    deleteAllEnquetesForCodeUnique,
     isAdmin,
   } = useApp();
 
@@ -45,18 +47,27 @@ export const DashboardView: React.FC = () => {
   const [enqueteToDelete, setEnqueteToDelete] = useState<Enquete | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
+  // Deduplicated enquetes: 1 Code Unique = 1 Enquête dossier (sourced from Q1)
+  const deduplicatedEnquetes = React.useMemo(() => {
+    return uniqueEnquetesDossiers && uniqueEnquetesDossiers.length > 0 ? uniqueEnquetesDossiers : enquetes;
+  }, [uniqueEnquetesDossiers, enquetes]);
+
   const confirmDelete = async () => {
     if (!enqueteToDelete) return;
     setIsDeleting(true);
     try {
-      await deleteEnquete(enqueteToDelete.id_enquete || enqueteToDelete.id || '');
+      if (enqueteToDelete.code_unique && enqueteToDelete.code_unique.trim()) {
+        await deleteAllEnquetesForCodeUnique(enqueteToDelete.code_unique);
+      } else {
+        await deleteEnquete(enqueteToDelete.id_enquete || enqueteToDelete.id || '');
+      }
       setEnqueteToDelete(null);
     } finally {
       setIsDeleting(false);
     }
   };
 
-  // Compute real 7-day sparklines from actual enquetes data
+  // Compute real 7-day sparklines from actual enquetes data (counting distinct respondents)
   const { totalSparkline, todaySparkline, syncSparkline, dupSparkline, todayDiffStr, isPositiveToday } =
     React.useMemo(() => {
       const now = new Date();
@@ -66,11 +77,24 @@ export const DashboardView: React.FC = () => {
       for (let i = 6; i >= 0; i--) {
         const d = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
         const iso = d.toISOString().slice(0, 10);
-        const dayEnqs = enquetes.filter(
-          (e) => e.date_enquete?.startsWith(iso) || e.created_at?.startsWith(iso)
-        );
-        dailyCounts.push(dayEnqs.length);
-        dailySyncPending.push(dayEnqs.filter((e) => e.sync_status !== 'SYNCHRONISEE').length);
+        const dayCodes = new Set<string>();
+        const dayPendingCodes = new Set<string>();
+
+        enquetes.forEach((e) => {
+          if (e.date_enquete?.startsWith(iso) || e.created_at?.startsWith(iso)) {
+            const key =
+              e.code_unique && e.code_unique.trim() !== ''
+                ? e.code_unique.trim().toLowerCase()
+                : String(e.id || e.id_enquete);
+            dayCodes.add(key);
+            if (e.sync_status !== 'SYNCHRONISEE') {
+              dayPendingCodes.add(key);
+            }
+          }
+        });
+
+        dailyCounts.push(dayCodes.size);
+        dailySyncPending.push(dayPendingCodes.size);
       }
 
       // Cumulative sparkline for total surveys
@@ -111,16 +135,40 @@ export const DashboardView: React.FC = () => {
       type: 'success' | 'warning' | 'info';
     }[] = [];
 
-    // 1. Latest collected survey
-    if (enquetes.length > 0) {
-      const latest = enquetes[0];
+    const formatDateFR = (d?: string) => {
+      if (!d) return 'Récent';
+      if (/^\d{4}-\d{2}-\d{2}/.test(d)) {
+        const [y, m, day] = d.slice(0, 10).split('-');
+        return `${day}/${m}/${y}`;
+      }
+      return d;
+    };
+
+    // 1. Latest collected survey (strictly sourced from Qst1)
+    if (deduplicatedEnquetes.length > 0) {
+      const latest = deduplicatedEnquetes[0];
+      const respName = formatRespondentName(latest.nom, latest.prenom);
+      const regLabel = latest.region && latest.region !== 'Non spécifié' ? `Région ${latest.region}` : 'Région non spécifiée';
       list.push({
         id: 'act-latest-enq',
         title: 'Nouvelle fiche enregistrée',
-        subtitle: `${latest.nom || 'Enquête'} ${latest.prenom || ''} • Région ${latest.region || 'Terrain'}`,
-        time: latest.date_enquete || 'Récent',
+        subtitle: `${respName !== '—' ? respName : 'Enquête'} • ${regLabel}`,
+        time: formatDateFR(latest.date_enquete || latest.created_at),
         type: 'success',
       });
+
+      if (deduplicatedEnquetes.length > 1) {
+        const prev = deduplicatedEnquetes[1];
+        const prevName = formatRespondentName(prev.nom, prev.prenom);
+        const prevReg = prev.region && prev.region !== 'Non spécifié' ? `Région ${prev.region}` : 'Région non spécifiée';
+        list.push({
+          id: 'act-prev-enq',
+          title: 'Nouvelle fiche enregistrée',
+          subtitle: `${prevName !== '—' ? prevName : 'Enquête'} • ${prevReg}`,
+          time: formatDateFR(prev.date_enquete || prev.created_at),
+          type: 'success',
+        });
+      }
     }
 
     // 2. Synchronisation real state
@@ -163,16 +211,16 @@ export const DashboardView: React.FC = () => {
     }
 
     return list;
-  }, [enquetes, stats]);
+  }, [deduplicatedEnquetes, stats]);
 
   // Pagination for recent surveys (automatic threshold at 10)
   const paginatedEnquetes = React.useMemo(() => {
-    if (enquetes.length <= 10) return enquetes;
-    return enquetes.slice(
+    if (deduplicatedEnquetes.length <= 10) return deduplicatedEnquetes;
+    return deduplicatedEnquetes.slice(
       (currentPage - 1) * itemsPerPage,
       currentPage * itemsPerPage
     );
-  }, [enquetes, currentPage, itemsPerPage]);
+  }, [deduplicatedEnquetes, currentPage, itemsPerPage]);
 
   return (
     <div className="space-y-6 pb-12 animate-in fade-in duration-200">
@@ -380,7 +428,7 @@ export const DashboardView: React.FC = () => {
             onClick={() => setActiveTab('enquetes')}
             className="text-xs font-serif font-semibold text-[#1F4E79] hover:text-[#163A5C] flex items-center gap-1.5 transition-colors cursor-pointer"
           >
-            <span>Voir toutes les enquêtes ({enquetes.length})</span>
+            <span>Voir toutes les enquêtes ({stats.totalEnquetes})</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -390,7 +438,7 @@ export const DashboardView: React.FC = () => {
           <table className="w-full text-left border-collapse text-sm">
             <thead>
               <tr className="border-b border-stone-200 bg-stone-50/70 text-stone-500 text-[11px] font-serif uppercase tracking-wider font-semibold">
-                <th className="py-3 px-4">ID</th>
+                <th className="py-3 px-4">Code Unique</th>
                 <th className="py-3 px-4">Nom & Prénom</th>
                 <th className="py-3 px-4">Téléphone</th>
                 <th className="py-3 px-4">Région</th>
@@ -406,88 +454,92 @@ export const DashboardView: React.FC = () => {
               animate="show"
               className="divide-y divide-stone-200/70 text-stone-800"
             >
-              {paginatedEnquetes.map((item, idx) => (
-                <motion.tr
-                  key={item.id_enquete ? `dash_enq_${item.id_enquete}` : `dash_${item.id}_${idx}`}
-                  variants={staggeredRowItem}
-                  onClick={() => viewEnqueteDetail(item)}
-                  className="cursor-pointer hover:bg-stone-50/70 transition-all duration-150 group"
-                >
-                  <td className="py-3.5 px-4 font-mono text-xs font-semibold text-stone-500 group-hover:text-[#1F4E79] transition-colors">
-                    {item.id}
-                  </td>
-                  <td className="py-3.5 px-4 font-serif font-semibold text-stone-900">
-                    {formatRespondentName(item.nom, item.prenom)}
-                  </td>
-                  <td className="py-3.5 px-4 text-stone-600 font-mono text-xs">
-                    {item.telephone}
-                  </td>
-                  <td className="py-3.5 px-4">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-stone-100 text-stone-800 text-xs font-serif border border-stone-200">
-                      {item.region}
-                    </span>
-                  </td>
-                  <td className="py-3.5 px-4 text-stone-600 text-xs font-mono">
-                    {item.date_enquete}
-                  </td>
-                  <td className="py-3.5 px-4 text-stone-700 text-xs font-serif">
-                    {item.enqueteur_nom}
-                  </td>
-                  <td className="py-3.5 px-4">
-                    <span
-                      className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-mono font-semibold border ${
-                        item.sync_status === 'SYNCHRONISEE'
-                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                          : item.sync_status === 'EN_ATTENTE'
-                          ? 'bg-amber-50 text-amber-800 border-amber-200'
-                          : 'bg-rose-50 text-rose-800 border-rose-200'
-                      }`}
-                    >
-                      {item.sync_status === 'SYNCHRONISEE' ? 'Synchronisée' : item.sync_status === 'EN_ATTENTE' ? 'En attente' : 'Échec'}
-                    </span>
-                  </td>
-                  <td className="py-3.5 px-4 text-right">
-                    <div
-                      className="inline-flex items-center justify-end"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <ActionMenu
-                        id={`dashboard-enquete-menu-${item.id}`}
-                        items={[
-                          {
-                            label: 'Voir détail',
-                            icon: <Eye className="w-4 h-4" />,
-                            onClick: () => viewEnqueteDetail(item),
-                          },
-                          {
-                            label: 'Modifier la fiche',
-                            icon: <Edit2 className="w-4 h-4" />,
-                            onClick: () => openEditEnquete(item),
-                          },
-                          {
-                            label: 'Copier l’identifiant',
-                            icon: <Copy className="w-4 h-4" />,
-                            onClick: () => navigator.clipboard.writeText(item.id),
-                            dividerBefore: true,
-                          },
-                          {
-                            label: isAdmin ? 'Supprimer' : 'Supprimer (Admin requis)',
-                            icon: <Trash2 className="w-4 h-4" />,
-                            onClick: () => {
-                              if (isAdmin) setEnqueteToDelete(item);
+              {paginatedEnquetes.map((item, idx) => {
+                const displayCode = item.code_unique || item.id;
+
+                return (
+                  <motion.tr
+                    key={item.id_enquete ? `dash_enq_${item.id_enquete}` : `dash_${item.id}_${idx}`}
+                    variants={staggeredRowItem}
+                    onClick={() => viewEnqueteDetail(item)}
+                    className="cursor-pointer hover:bg-stone-50/70 transition-all duration-150 group"
+                  >
+                    <td className="py-3.5 px-4 font-mono text-xs font-semibold text-stone-700 group-hover:text-[#1F4E79] transition-colors">
+                      {displayCode}
+                    </td>
+                    <td className="py-3.5 px-4 font-serif font-semibold text-stone-900">
+                      {formatRespondentName(item.nom, item.prenom)}
+                    </td>
+                    <td className="py-3.5 px-4 text-stone-600 font-mono text-xs">
+                      {item.telephone}
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-stone-100 text-stone-800 text-xs font-serif border border-stone-200">
+                        {item.region}
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-4 text-stone-600 text-xs font-mono">
+                      {item.date_enquete}
+                    </td>
+                    <td className="py-3.5 px-4 text-stone-700 text-xs font-serif">
+                      {item.enqueteur_nom}
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <span
+                        className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-mono font-semibold border ${
+                          item.sync_status === 'SYNCHRONISEE'
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                            : item.sync_status === 'EN_ATTENTE'
+                            ? 'bg-amber-50 text-amber-800 border-amber-200'
+                            : 'bg-rose-50 text-rose-800 border-rose-200'
+                        }`}
+                      >
+                        {item.sync_status === 'SYNCHRONISEE' ? 'Synchronisée' : item.sync_status === 'EN_ATTENTE' ? 'En attente' : 'Échec'}
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-4 text-right">
+                      <div
+                        className="inline-flex items-center justify-end"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <ActionMenu
+                          id={`dashboard-enquete-menu-${item.id}`}
+                          items={[
+                            {
+                              label: 'Voir détail',
+                              icon: <Eye className="w-4 h-4" />,
+                              onClick: () => viewEnqueteDetail(item),
                             },
-                            variant: 'danger' as const,
-                            disabled: !isAdmin,
-                            dividerBefore: true,
-                          },
-                        ]}
-                        align="right"
-                        label={`Actions pour ${item.id}`}
-                      />
-                    </div>
-                  </td>
-                </motion.tr>
-              ))}
+                            {
+                              label: 'Modifier la fiche',
+                              icon: <Edit2 className="w-4 h-4" />,
+                              onClick: () => openEditEnquete(item),
+                            },
+                            {
+                              label: 'Copier le code unique',
+                              icon: <Copy className="w-4 h-4" />,
+                              onClick: () => navigator.clipboard.writeText(String(displayCode)),
+                              dividerBefore: true,
+                            },
+                            {
+                              label: isAdmin ? 'Supprimer' : 'Supprimer (Admin requis)',
+                              icon: <Trash2 className="w-4 h-4" />,
+                              onClick: () => {
+                                if (isAdmin) setEnqueteToDelete(item);
+                              },
+                              variant: 'danger' as const,
+                              disabled: !isAdmin,
+                              dividerBefore: true,
+                            },
+                          ]}
+                          align="right"
+                          label={`Actions pour ${displayCode}`}
+                        />
+                      </div>
+                    </td>
+                  </motion.tr>
+                );
+              })}
             </motion.tbody>
           </table>
         </div>
@@ -495,7 +547,7 @@ export const DashboardView: React.FC = () => {
         {/* Animated Pagination (Automatically displayed when > 10 rows) */}
         <AnimatedTablePagination
           currentPage={currentPage}
-          totalItems={enquetes.length}
+          totalItems={deduplicatedEnquetes.length}
           itemsPerPage={itemsPerPage}
           onPageChange={setCurrentPage}
           onItemsPerPageChange={setItemsPerPage}
@@ -506,14 +558,10 @@ export const DashboardView: React.FC = () => {
         />
       </div>
 
-      {/* Confirmation Modal for Enquête Deletion */}
-      <ConfirmDeleteModal
+      {/* Confirmation Modal for Enquête Deletion (Choice of Q1 vs Q2 vs All) */}
+      <DeleteEnqueteModal
         isOpen={Boolean(enqueteToDelete)}
-        title="Supprimer l'enquête"
-        itemName={enqueteToDelete ? `${enqueteToDelete.id} • ${enqueteToDelete.nom} ${enqueteToDelete.prenom}` : undefined}
-        description="Cette action est irréversible et supprimera également toutes les réponses associées dans la base de données."
-        isLoading={isDeleting}
-        onConfirm={confirmDelete}
+        enquete={enqueteToDelete}
         onClose={() => setEnqueteToDelete(null)}
       />
     </div>

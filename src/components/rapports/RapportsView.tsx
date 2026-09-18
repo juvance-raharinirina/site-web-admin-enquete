@@ -18,7 +18,7 @@ import { regionStatsData } from '../../data/initialData';
 import { ActionMenu, ActionMenuItem } from '../common/ActionMenu';
 
 export const RapportsView: React.FC = () => {
-  const { enquetes, users, stats } = useApp();
+  const { enquetes, uniqueEnquetesDossiers, users, stats, setActiveTab, setSelectedRegionFilter } = useApp();
 
   const handleExportJSON = () => {
     const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(enquetes, null, 2));
@@ -30,11 +30,16 @@ export const RapportsView: React.FC = () => {
     downloadAnchor.remove();
   };
 
+  // Deduplicated enquetes: 1 Code Unique = 1 Enquête respondent (derived from Q1)
+  const deduplicatedEnquetes = React.useMemo(() => {
+    return uniqueEnquetesDossiers && uniqueEnquetesDossiers.length > 0 ? uniqueEnquetesDossiers : enquetes;
+  }, [uniqueEnquetesDossiers, enquetes]);
+
   // Real territorial coverage
   const { distinctRegions, distinctDistricts } = React.useMemo(() => {
     const regions = new Set<string>();
     const districts = new Set<string>();
-    enquetes.forEach((e) => {
+    deduplicatedEnquetes.forEach((e) => {
       if (e.region?.trim()) regions.add(e.region.trim());
       if (e.district?.trim()) districts.add(e.district.trim());
       if (e.commune?.trim()) districts.add(e.commune.trim());
@@ -43,11 +48,11 @@ export const RapportsView: React.FC = () => {
       distinctRegions: Array.from(regions),
       distinctDistricts: Array.from(districts),
     };
-  }, [enquetes]);
+  }, [deduplicatedEnquetes]);
 
   // Real age distribution
   const ageStats = React.useMemo(() => {
-    const validAges = enquetes
+    const validAges = deduplicatedEnquetes
       .map((e) => Number(e.age))
       .filter((a) => !isNaN(a) && a >= 1 && a <= 120);
     if (validAges.length === 0) return { avg: null, min: null, max: null };
@@ -57,13 +62,13 @@ export const RapportsView: React.FC = () => {
       min: Math.min(...validAges),
       max: Math.max(...validAges),
     };
-  }, [enquetes]);
+  }, [deduplicatedEnquetes]);
 
   // Real gender distribution
   const genderStats = React.useMemo(() => {
     let f = 0;
     let m = 0;
-    enquetes.forEach((e) => {
+    deduplicatedEnquetes.forEach((e) => {
       const s = (e.sexe || '').trim().toUpperCase();
       if (s.startsWith('F')) f++;
       else if (s.startsWith('M') || s.startsWith('H')) m++;
@@ -77,14 +82,14 @@ export const RapportsView: React.FC = () => {
       f,
       m,
     };
-  }, [enquetes]);
+  }, [deduplicatedEnquetes]);
 
   // Real data integrity rate
   const integrityRate = React.useMemo(() => {
-    if (enquetes.length === 0) return '100.0%';
-    const rate = Math.max(0, ((enquetes.length - stats.doublonsDetectes) / enquetes.length) * 100);
+    if (deduplicatedEnquetes.length === 0) return '100.0%';
+    const rate = Math.max(0, ((deduplicatedEnquetes.length - stats.doublonsDetectes) / deduplicatedEnquetes.length) * 100);
     return `${rate.toFixed(1)}%`;
-  }, [enquetes.length, stats.doublonsDetectes]);
+  }, [deduplicatedEnquetes.length, stats.doublonsDetectes]);
 
   // Real regional breakdown
   const regionalBreakdown = React.useMemo(() => {
@@ -103,27 +108,27 @@ export const RapportsView: React.FC = () => {
     };
     const defaultColors = ['#10b981', '#0ea5e9', '#6366f1', '#f59e0b', '#ec4899', '#8b5cf6', '#14b8a6', '#f43f5e', '#84cc16'];
 
-    if (enquetes.length === 0) {
-      return regionStatsData;
+    if (deduplicatedEnquetes.length === 0) {
+      return [];
     }
 
     const counts: Record<string, number> = {};
-    enquetes.forEach((e) => {
+    deduplicatedEnquetes.forEach((e) => {
       const reg = (e.region || '').trim() || 'Non spécifié';
       counts[reg] = (counts[reg] || 0) + 1;
     });
 
     const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
-    const total = enquetes.length;
+    const total = deduplicatedEnquetes.length;
     return entries.map(([name, count], idx) => ({
       name,
       count,
       percentage: total > 0 ? Math.round((count / total) * 100) : 0,
       color: regionColors[name] || defaultColors[idx % defaultColors.length],
     }));
-  }, [enquetes]);
+  }, [deduplicatedEnquetes]);
 
-  // Real surveyor productivity calculation from actual enquetes & users
+  // Real surveyor productivity calculation from actual enquetes & users (1 unique respondent code = 1 survey)
   const rankedSurveyors = React.useMemo(() => {
     const enqueteurs = users.filter((u) => u.role === 'ENQUETEUR');
     return enqueteurs
@@ -139,9 +144,16 @@ export const RapportsView: React.FC = () => {
           return idMatch || nameMatch;
         });
 
-        const fiches = userEnquetes.length || usr.enquetes_count || 0;
+        // Count unique respondent dossiers for this surveyor
+        const surveyorCodes = new Set<string>();
+        userEnquetes.forEach((e) => {
+          const codeKey = (e.code_unique || '').trim().toLowerCase() || String(e.id_enquete || e.id);
+          surveyorCodes.add(codeKey);
+        });
+
+        const fiches = surveyorCodes.size || usr.enquetes_count || 0;
         const synced = userEnquetes.filter((e) => e.sync_status === 'SYNCHRONISEE').length;
-        const syncRate = fiches > 0 ? Math.round((synced / fiches) * 100) : 100;
+        const syncRate = userEnquetes.length > 0 ? Math.round((synced / userEnquetes.length) * 100) : 100;
 
         return {
           usr,
@@ -232,18 +244,26 @@ export const RapportsView: React.FC = () => {
             Répartition par Région & Taux d’achèvement
           </h3>
 
-          <div className="space-y-3.5">
+          <div className="space-y-2.5">
             {regionalBreakdown.map((r) => (
-              <div key={r.name} className="space-y-1">
-                <div className="flex justify-between text-xs font-serif text-stone-800">
-                  <span className="font-semibold">{r.name}</span>
-                  <span className="font-mono text-stone-600">{r.count} enquêtes ({r.percentage}%)</span>
+              <div
+                key={r.name}
+                onClick={() => {
+                  if (setSelectedRegionFilter) setSelectedRegionFilter(r.name);
+                  setActiveTab('enquetes');
+                }}
+                className="group p-2 rounded-lg hover:bg-stone-50 transition-all cursor-pointer border border-transparent hover:border-stone-200"
+                title={`Voir les enquêtes pour la région ${r.name}`}
+              >
+                <div className="flex justify-between text-xs font-serif text-stone-800 mb-1.5">
+                  <span className="font-semibold group-hover:text-[#1F4E79] transition-colors">{r.name}</span>
+                  <span className="font-mono text-stone-600 font-medium">{r.count} enquêtes ({r.percentage}%)</span>
                 </div>
                 <div className="w-full h-2 bg-stone-100 rounded-full overflow-hidden">
                   <div
                     className="h-full rounded-full transition-all duration-500"
                     style={{
-                      width: `${r.percentage}%`,
+                      width: `${Math.max(r.percentage, r.count > 0 ? 4 : 0)}%`,
                       backgroundColor: r.color,
                     }}
                   />

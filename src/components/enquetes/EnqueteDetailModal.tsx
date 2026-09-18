@@ -47,6 +47,7 @@ export const EnqueteDetailModal: React.FC = () => {
     questionnaires,
     selectedEnquete,
     setSelectedEnquete,
+    viewEnqueteDetail,
     isDetailOpen,
     setIsDetailOpen,
     openEditEnquete,
@@ -136,27 +137,47 @@ export const EnqueteDetailModal: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isDetailOpen, selectedEnquete, enquetes, previewPhotoUrl]);
 
-  // Find index of current survey among all surveys
+  // Find index of current survey among all unique survey dossiers
+  const uniqueEnquetesList = useMemo(() => {
+    const map = new Map<string, Enquete>();
+    enquetes.forEach((e) => {
+      const codeKey =
+        e.code_unique && e.code_unique.trim() !== ''
+          ? e.code_unique.trim().toLowerCase()
+          : String(e.id || e.id_enquete || Math.random());
+      if (!map.has(codeKey)) {
+        map.set(codeKey, e);
+      }
+    });
+    return Array.from(map.values());
+  }, [enquetes]);
+
+  const currentCode = (selectedEnquete?.code_unique || '').trim().toLowerCase();
   const currentIndex = selectedEnquete
-    ? enquetes.findIndex((e) => e.id === selectedEnquete.id)
+    ? uniqueEnquetesList.findIndex(
+        (e) =>
+          (currentCode && (e.code_unique || '').trim().toLowerCase() === currentCode) ||
+          e.id === selectedEnquete.id ||
+          (e.id_enquete && selectedEnquete.id_enquete && e.id_enquete === selectedEnquete.id_enquete)
+      )
     : -1;
-  const totalCount = enquetes.length;
+  const totalCount = uniqueEnquetesList.length || 1;
 
   const handlePrev = () => {
-    if (totalCount === 0) return;
+    if (totalCount === 0 || uniqueEnquetesList.length === 0) return;
     if (currentIndex > 0) {
-      setSelectedEnquete(enquetes[currentIndex - 1]);
+      viewEnqueteDetail(uniqueEnquetesList[currentIndex - 1]);
     } else if (currentIndex === 0) {
-      setSelectedEnquete(enquetes[totalCount - 1]);
+      viewEnqueteDetail(uniqueEnquetesList[uniqueEnquetesList.length - 1]);
     }
   };
 
   const handleNext = () => {
-    if (totalCount === 0) return;
-    if (currentIndex < totalCount - 1) {
-      setSelectedEnquete(enquetes[currentIndex + 1]);
-    } else if (currentIndex === totalCount - 1) {
-      setSelectedEnquete(enquetes[0]);
+    if (totalCount === 0 || uniqueEnquetesList.length === 0) return;
+    if (currentIndex < uniqueEnquetesList.length - 1) {
+      viewEnqueteDetail(uniqueEnquetesList[currentIndex + 1]);
+    } else if (currentIndex === uniqueEnquetesList.length - 1) {
+      viewEnqueteDetail(uniqueEnquetesList[0]);
     }
   };
 
@@ -621,43 +642,23 @@ export const EnqueteDetailModal: React.FC = () => {
               </div>
             </div>
 
-            {/* Questionnaire Selector Tabs (Shown if 2 or more questionnaires exist for this code) */}
+            {/* Questionnaire Dropdown Selector (Shown if 2 or more questionnaires exist for this code) */}
             {segregatedQuestionnaires.length > 1 && (
-              <div className="flex items-center justify-between gap-3 px-6 py-2.5 border-b border-stone-200 shrink-0 bg-stone-50/80 overflow-x-auto">
-                <div className="flex items-center gap-1.5 overflow-x-auto py-0.5">
-                  {segregatedQuestionnaires.map((qItem) => {
-                    const isActive = String(qItem.qId) === String(activeQuestionnaireId);
-                    return (
-                      <button
-                        key={qItem.qId}
-                        type="button"
-                        onClick={() => setSelectedQuestionnaireId(String(qItem.qId))}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-serif font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap active:scale-95 ${
-                          isActive
-                            ? 'bg-[#1F4E79] text-white shadow-xs'
-                            : 'bg-white text-stone-700 hover:bg-stone-200/80 border border-stone-200'
-                        }`}
-                      >
-                        <FileText className={`w-3.5 h-3.5 ${isActive ? 'text-white' : 'text-stone-500'}`} />
-                        <span>
-                          Q{qItem.indexNumber} : {qItem.title}
-                        </span>
-                        <span
-                          className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full ${
-                            isActive ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-600'
-                          }`}
-                        >
-                          {qItem.answeredCount}/{qItem.totalCount}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="text-xs font-serif text-stone-500 hidden sm:flex items-center gap-2 shrink-0">
-                  <span className="font-mono text-[11px] text-stone-600 bg-white px-2.5 py-1 rounded-md border border-stone-200">
-                    {displayedQuestionnaires[0]?.answeredCount ?? 0}/{displayedQuestionnaires[0]?.totalCount ?? 0} réponses
-                  </span>
+              <div className="px-6 py-2 border-b border-stone-200 shrink-0 bg-stone-50/80 flex items-center">
+                <div className="relative inline-block w-auto min-w-[200px] max-w-[280px]">
+                  <select
+                    id="questionnaire-selector"
+                    value={activeQuestionnaireId}
+                    onChange={(e) => setSelectedQuestionnaireId(e.target.value)}
+                    aria-label="Questionnaire"
+                    className="w-full bg-white border border-stone-300 hover:border-stone-400 focus:border-[#1F4E79] rounded-lg py-1 pl-3 pr-7 text-xs font-serif font-semibold text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#1F4E79]/20 cursor-pointer shadow-2xs transition-colors truncate"
+                  >
+                    {segregatedQuestionnaires.map((qItem) => (
+                      <option key={qItem.qId} value={String(qItem.qId)}>
+                        Q{qItem.indexNumber} : {qItem.title}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
             )}
