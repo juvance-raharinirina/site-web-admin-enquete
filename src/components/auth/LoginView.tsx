@@ -51,6 +51,26 @@ export const LoginView: React.FC = () => {
     else setGreeting('Bonsoir');
   }, []);
 
+  // Load remembered credentials on component mount
+  useEffect(() => {
+    try {
+      const savedCredentials = localStorage.getItem('orion_remembered_credentials');
+      if (savedCredentials) {
+        const parsed = JSON.parse(savedCredentials);
+        if (parsed.email) setEmail(parsed.email);
+        if (parsed.password) setPassword(parsed.password);
+        setRememberMe(true);
+      } else {
+        const rememberFlag = localStorage.getItem('orion_remember_me');
+        if (rememberFlag === 'false') {
+          setRememberMe(false);
+        }
+      }
+    } catch (err) {
+      console.warn('Erreur chargement identifiants sauvegardés:', err);
+    }
+  }, []);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (loading || isSuccess) return;
@@ -98,6 +118,26 @@ export const LoginView: React.FC = () => {
         try {
           sessionStorage.setItem('orion_auth_user', JSON.stringify(matchedDbUser));
         } catch {}
+      }
+
+      // Handle "Se souvenir de moi" persistence
+      if (rememberMe) {
+        try {
+          localStorage.setItem(
+            'orion_remembered_credentials',
+            JSON.stringify({ email: cleanEmail, password: cleanPassword })
+          );
+          localStorage.setItem('orion_remember_me', 'true');
+        } catch (err) {
+          console.warn('Erreur sauvegarde identifiants:', err);
+        }
+      } else {
+        try {
+          localStorage.removeItem('orion_remembered_credentials');
+          localStorage.setItem('orion_remember_me', 'false');
+        } catch (err) {
+          console.warn('Erreur suppression identifiants:', err);
+        }
       }
 
       // Smooth success feedback

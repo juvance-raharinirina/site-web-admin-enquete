@@ -600,8 +600,9 @@ export const Topbar: React.FC = () => {
               <span className="font-semibold text-[#0F172A] text-xs leading-tight">
                 {isAdmin ? 'Administrateur' : 'Enquêteur Terrain'}
               </span>
-              <span className="text-[10px] text-[#64748B] leading-tight">
-                {isAdmin ? 'Accès complet' : 'Mode saisie'}
+              <span className="text-[10px] text-emerald-600 font-medium leading-tight flex items-center gap-1 mt-0.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                <span>Connecté</span>
               </span>
             </div>
             <ChevronDown className="w-3.5 h-3.5 text-[#64748B] ml-0.5 transition-transform duration-150 ease-out" style={{ transform: profileOpen ? 'rotate(180deg)' : 'none' }} />
