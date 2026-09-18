@@ -60,8 +60,6 @@ export const LoginView: React.FC = () => {
 
     if (!cleanEmail || !cleanPassword) {
       setError('Veuillez renseigner votre adresse email et votre mot de passe pour vous connecter.');
-      setShakeError(true);
-      setTimeout(() => setShakeError(false), 350);
       return;
     }
 
@@ -87,8 +85,6 @@ export const LoginView: React.FC = () => {
       if (!matchesAuthCredentials && !matchedDbUser) {
         setLoading(false);
         setError('Adresse email ou mot de passe incorrect. Accès refusé.');
-        setShakeError(true);
-        setTimeout(() => setShakeError(false), 350);
         return;
       }
 
@@ -96,8 +92,6 @@ export const LoginView: React.FC = () => {
         if (matchedDbUser.statut === 'INACTIF' || matchedDbUser.statut === 'SUSPENDU') {
           setLoading(false);
           setError('Ce compte utilisateur est actuellement désactivé. Veuillez contacter un administrateur.');
-          setShakeError(true);
-          setTimeout(() => setShakeError(false), 350);
           return;
         }
         setCurrentUser(matchedDbUser);
@@ -128,11 +122,7 @@ export const LoginView: React.FC = () => {
       </div>
 
       {/* Main Container: Split Two-Column Card matching user image */}
-      <div
-        className={`w-full max-w-4xl lg:max-w-[940px] bg-white rounded-3xl sm:rounded-[32px] shadow-[0_25px_70px_rgba(0,0,0,0.38)] overflow-hidden flex flex-col md:flex-row relative z-10 border border-white/20 transition-all duration-300 ${
-          shakeError ? 'animate-gentle-shake' : ''
-        }`}
-      >
+      <div className="w-full max-w-4xl lg:max-w-[940px] bg-white rounded-3xl sm:rounded-[32px] shadow-[0_25px_70px_rgba(0,0,0,0.38)] overflow-hidden flex flex-col md:flex-row relative z-10 border border-white/20">
         {/* ========================================================================= */}
         {/* LEFT COLUMN: Fluid Organic Waves + Floating 3D Spheres + Orion Logo */}
         {/* ========================================================================= */}
@@ -381,41 +371,21 @@ export const LoginView: React.FC = () => {
                   )}
                 </AnimatePresence>
 
-                {/* Error Banner */}
-                <AnimatePresence mode="wait">
-                  {error && (
-                    <motion.div
-                      initial={{ opacity: 0, height: 0, y: -6 }}
-                      animate={{ opacity: 1, height: 'auto', y: 0 }}
-                      exit={{ opacity: 0, height: 0, y: -6 }}
-                      transition={{ duration: 0.2, ease: 'easeOut' }}
-                      role="alert"
-                      className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2.5"
-                    >
-                      <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-                      <span className="flex-1 text-xs leading-snug">{error}</span>
-                      <button
-                        type="button"
-                        onClick={() => setError(null)}
-                        className="text-rose-400 hover:text-rose-700 p-0.5 cursor-pointer"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-
                 {/* Login Form with sleek bottom-underline fields */}
                 <form onSubmit={handleSubmit} className="space-y-5" noValidate>
                   
-                  {/* Email Field with Underline Style */}
+                  {/* Email Field with Underline Style & Inline Error Placeholder */}
                   <div className="space-y-1">
-                    <label
-                      htmlFor="login-email"
-                      className="block text-[11px] sm:text-xs font-semibold text-slate-400 tracking-wider uppercase"
-                    >
-                      Adresse e-mail
-                    </label>
+                    <div className="flex items-center justify-between">
+                      <label
+                        htmlFor="login-email"
+                        className={`block text-[11px] sm:text-xs font-semibold tracking-wider uppercase transition-colors ${
+                          error ? 'text-rose-600' : 'text-slate-400'
+                        }`}
+                      >
+                        Adresse e-mail
+                      </label>
+                    </div>
                     <div className="relative group">
                       <input
                         id="login-email"
@@ -427,13 +397,29 @@ export const LoginView: React.FC = () => {
                           setEmail(e.target.value);
                           if (error) setError(null);
                         }}
-                        placeholder="nom@exemple.com"
+                        placeholder={error ? error : "nom@exemple.com"}
                         disabled={loading || isSuccess}
-                        className="w-full py-2 bg-transparent border-b-2 border-slate-200 text-slate-900 text-sm placeholder:text-slate-300 focus:outline-none focus:border-[#0080ff] transition-all disabled:opacity-60"
+                        className={`w-full py-2 bg-transparent border-b-2 text-sm transition-all disabled:opacity-60 focus:outline-none ${
+                          error
+                            ? 'border-rose-500 text-rose-900 placeholder:text-rose-500 font-medium'
+                            : 'border-slate-200 text-slate-900 placeholder:text-slate-300 focus:border-[#0080ff]'
+                        }`}
                       />
-                      {/* Interactive blue/purple underline accent */}
-                      <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-[#0080ff] to-[#a855f7] scale-x-0 group-focus-within:scale-x-100 transition-transform duration-200 origin-left" />
+                      {/* Interactive underline accent */}
+                      <div
+                        className={`absolute bottom-0 left-0 right-0 h-0.5 transition-transform duration-200 origin-left ${
+                          error
+                            ? 'bg-rose-500 scale-x-100'
+                            : 'bg-gradient-to-r from-[#0080ff] to-[#a855f7] scale-x-0 group-focus-within:scale-x-100'
+                        }`}
+                      />
                     </div>
+                    {error && (
+                      <p className="text-[11px] font-medium text-rose-600 flex items-center gap-1 pt-1 leading-tight">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0 text-rose-600" />
+                        <span>{error}</span>
+                      </p>
+                    )}
                   </div>
 
                   {/* Password Field with Underline Style & Eye Toggle */}
