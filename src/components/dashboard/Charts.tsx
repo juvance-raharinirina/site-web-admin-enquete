@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { regionStatsData, evolutionDaysData } from '../../data/initialData';
-import { useApp, FALLBACK_ENQUETES } from '../../context/AppContext';
+import { useApp, FALLBACK_ENQUETES, isQuestionnaire1, isQuestionnaire2 } from '../../context/AppContext';
 import { ChevronDown, ArrowRight, MapPin, RefreshCw, Loader2 } from 'lucide-react';
 
 export const Sparkline: React.FC<{ data: number[]; color: string }> = ({ data, color }) => {
@@ -44,15 +44,10 @@ export const RegionDonutChart: React.FC = () => {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // Resilient dossiers resolution: unique respondents from Q1, fallback to raw enquetes, or reference surveys
+  // Resilient dossiers resolution: strictly from Questionnaire 1 (Info personnelle) and excluding Questionnaire 2
   const dossiers = React.useMemo(() => {
-    if (uniqueEnquetesDossiers && uniqueEnquetesDossiers.length > 0) {
-      return uniqueEnquetesDossiers;
-    }
-    if (enquetes && enquetes.length > 0) {
-      return enquetes;
-    }
-    return FALLBACK_ENQUETES;
+    const list = uniqueEnquetesDossiers && uniqueEnquetesDossiers.length > 0 ? uniqueEnquetesDossiers : (enquetes && enquetes.length > 0 ? enquetes : FALLBACK_ENQUETES);
+    return (list || []).filter((e) => isQuestionnaire1(e) && !isQuestionnaire2(e));
   }, [uniqueEnquetesDossiers, enquetes]);
 
   const total = dossiers.length;

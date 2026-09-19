@@ -18,7 +18,7 @@ import {
   Loader2,
   AlertCircle,
 } from 'lucide-react';
-import { useApp } from '../../context/AppContext';
+import { useApp, isQuestionnaire1, isQuestionnaire2 } from '../../context/AppContext';
 import { Sparkline, RegionDonutChart, EvolutionLineChart } from './Charts';
 import { Enquete } from '../../types';
 import { formatRespondentName } from '../../utils/formatters';
@@ -47,9 +47,10 @@ export const DashboardView: React.FC = () => {
   const [enqueteToDelete, setEnqueteToDelete] = useState<Enquete | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Deduplicated enquetes: 1 Code Unique = 1 Enquête dossier (sourced from Q1)
+  // Deduplicated enquetes: 1 Code Unique = 1 Enquête dossier (sourced strictly from Q1 personal info)
   const deduplicatedEnquetes = React.useMemo(() => {
-    return uniqueEnquetesDossiers && uniqueEnquetesDossiers.length > 0 ? uniqueEnquetesDossiers : enquetes;
+    const list = uniqueEnquetesDossiers && uniqueEnquetesDossiers.length > 0 ? uniqueEnquetesDossiers : enquetes;
+    return (list || []).filter((e) => isQuestionnaire1(e) && !isQuestionnaire2(e));
   }, [uniqueEnquetesDossiers, enquetes]);
 
   const confirmDelete = async () => {

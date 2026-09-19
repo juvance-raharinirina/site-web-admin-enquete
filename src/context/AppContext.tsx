@@ -578,6 +578,114 @@ export function parseCompositeQst1(rawText?: string | null): Partial<Enquete> | 
   return null;
 }
 
+export function isQuestionnaire2(raw: any): boolean {
+  if (!raw) return false;
+  const qIdNum = Number(raw.id_questionnaire || (raw.questionnaire_id ? String(raw.questionnaire_id).replace(/\D/g, '') : 0));
+  const tit = (raw.questionnaire_titre || raw.questionnaires?.titre || raw.title || raw.titre || '').toLowerCase();
+  
+  // Explicit IDs for Questionnaire 2 / thematic / secondary questionnaires
+  if (qIdNum === 8 || qIdNum === 27 || qIdNum === 22 || qIdNum === 2 || qIdNum === 28 || qIdNum === 29 || qIdNum === 30) {
+    return true;
+  }
+
+  // Keywords in title
+  if (
+    tit.includes('questionnaire 2') ||
+    tit.includes('q2') ||
+    tit.includes('qst 2') ||
+    tit.includes('qst2') ||
+    tit.includes(' gt') ||
+    tit.includes('complément') ||
+    tit.includes('complement') ||
+    tit.includes('activité') ||
+    tit.includes('activite') ||
+    tit.includes('agricole') ||
+    tit.includes('agriculture') ||
+    tit.includes('thématique') ||
+    tit.includes('thematique') ||
+    tit.includes('fambolena') ||
+    tit.includes('fiompiana') ||
+    tit.includes('fidiram-bola') ||
+    tit.includes('fahasalamana') ||
+    tit.includes('fanabeazana')
+  ) {
+    return true;
+  }
+
+  // Check if questions / reponses exist and DO NOT have personal identification questions (Nom, Sexe)
+  if (Array.isArray(raw.questions) && raw.questions.length > 0) {
+    const hasNom = raw.questions.some((q: any) => (q.libelle || '').toLowerCase().includes('nom'));
+    const hasSexe = raw.questions.some((q: any) => (q.libelle || '').toLowerCase().includes('sexe'));
+    if (!hasNom && !hasSexe) return true;
+  }
+
+  if (Array.isArray(raw.reponses) && raw.reponses.length > 0) {
+    const hasNom = raw.reponses.some((r: any) => (r.questions?.libelle || r.question_libelle || '').toLowerCase().includes('nom'));
+    const hasSexe = raw.reponses.some((r: any) => (r.questions?.libelle || r.question_libelle || '').toLowerCase().includes('sexe'));
+    if (!hasNom && !hasSexe) return true;
+  }
+
+  // If questionnaire ID is not 5, not 21, not 1, and title has no Q1 personal indicators
+  if (qIdNum > 0 && qIdNum !== 5 && qIdNum !== 21 && qIdNum !== 1) {
+    if (
+      !tit.includes('questionnaire 1') &&
+      !tit.includes('q1') &&
+      !tit.includes('recensement') &&
+      !tit.includes('démographie') &&
+      !tit.includes('demographie') &&
+      !tit.includes('personnelle') &&
+      !tit.includes('identification')
+    ) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+export function isQuestionnaire1(raw: any): boolean {
+  if (!raw) return false;
+  if (isQuestionnaire2(raw)) return false;
+  const qIdNum = Number(raw.id_questionnaire || (raw.questionnaire_id ? String(raw.questionnaire_id).replace(/\D/g, '') : 0));
+  const tit = (raw.questionnaire_titre || raw.questionnaires?.titre || raw.title || raw.titre || '').toLowerCase();
+
+  if (qIdNum === 5 || qIdNum === 21 || qIdNum === 1) return true;
+  if (
+    tit.includes('questionnaire 1') ||
+    tit.includes('q1') ||
+    tit.includes('qst 1') ||
+    tit.includes('qst1') ||
+    tit.includes('recensement') ||
+    tit.includes('démographie') ||
+    tit.includes('demographie') ||
+    tit.includes('information personnelle') ||
+    tit.includes('informations personnelles') ||
+    tit.includes('info personnelle') ||
+    tit.includes('fiche d\'identification')
+  ) {
+    return true;
+  }
+
+  // Check if questions / reponses contain personal fields
+  if (Array.isArray(raw.reponses) && raw.reponses.length > 0) {
+    const hasPersonal = raw.reponses.some((r: any) => {
+      const qLib = (r.questions?.libelle || r.question_libelle || '').toLowerCase();
+      return qLib.includes('nom') || qLib.includes('prénom') || qLib.includes('sexe') || qLib.includes('naissance');
+    });
+    if (hasPersonal) return true;
+  }
+
+  if (Array.isArray(raw.questions) && raw.questions.length > 0) {
+    const hasPersonal = raw.questions.some((q: any) => {
+      const qLib = (q.libelle || '').toLowerCase();
+      return qLib.includes('nom') || qLib.includes('prénom') || qLib.includes('sexe') || qLib.includes('naissance');
+    });
+    if (hasPersonal) return true;
+  }
+
+  return false;
+}
+
 // Helper to format an Enquete item with extracted respondent fields strictly from Qst1
 export function formatEnquete(raw: any): Enquete {
   // Respect raw code_unique strictly from database/mobile - never modify or override
@@ -609,11 +717,13 @@ export function formatEnquete(raw: any): Enquete {
     ? String(raw.id)
     : codeUnique;
 
+  const isQ2 = isQuestionnaire2(raw);
+
   const item: Enquete = {
     ...raw,
     id: recordId,
     code_unique: codeUnique,
-    questionnaire_titre: raw.questionnaires?.titre || raw.questionnaire_titre || 'Enquête Terrain',
+    questionnaire_titre: raw.questionnaires?.titre || raw.questionnaire_titre || (isQ2 ? 'Questionnaire 2 — Activités & Compléments' : 'Questionnaire 1 — Recensement & Démographie'),
     questionnaire_id: raw.questionnaires?.id_questionnaire
       ? `QST-${raw.questionnaires.id_questionnaire}`
       : raw.id_questionnaire
@@ -630,220 +740,218 @@ export function formatEnquete(raw: any): Enquete {
     prenom: '',
   };
 
-  // STEP 1: Check for composite Qst1 block response (structured text or JSON)
-  if (Array.isArray(raw.reponses)) {
-    for (const rep of raw.reponses) {
-      const qLib = (rep.questions?.libelle || rep.question_libelle || '').toLowerCase();
-      const val = (rep.valeur || '').trim();
-      const ordre = rep.questions?.ordre ?? rep.ordre;
+  // If this is Questionnaire 2, DO NOT extract personal info from its responses.
+  // Personal info belongs strictly to Questionnaire 1 ("Questionnaire 1 ilay info personnel iany").
+  if (!isQ2) {
+    // STEP 1: Check for composite Qst1 block response (structured text or JSON)
+    if (Array.isArray(raw.reponses)) {
+      for (const rep of raw.reponses) {
+        const qLib = (rep.questions?.libelle || rep.question_libelle || '').toLowerCase();
+        const val = (rep.valeur || '').trim();
+        const ordre = rep.questions?.ordre ?? rep.ordre;
 
-      if (isExplicitQst1Indicator(qLib) || ((ordre === 1 || ordre === 0) && (val.includes(':') || val.includes('{')))) {
-        const parsed = parseCompositeQst1(val);
-        if (parsed) {
-          if (parsed.nom) item.nom = parsed.nom;
-          if (parsed.prenom) item.prenom = parsed.prenom;
-          if (parsed.telephone) item.telephone = parsed.telephone;
-          if (parsed.sexe) item.sexe = parsed.sexe;
-          if (parsed.date_naissance) item.date_naissance = parsed.date_naissance;
-          if (parsed.age) item.age = parsed.age;
-          if (parsed.region) item.region = parsed.region;
-          if (parsed.district) item.district = parsed.district;
-          if (parsed.commune) item.commune = parsed.commune;
-          if (parsed.village) item.village = parsed.village;
-          if (parsed.adresse) item.adresse = parsed.adresse;
-          if (parsed.code_unique && !item.code_unique) item.code_unique = parsed.code_unique;
+        if (isExplicitQst1Indicator(qLib) || ((ordre === 1 || ordre === 0) && (val.includes(':') || val.includes('{')))) {
+          const parsed = parseCompositeQst1(val);
+          if (parsed) {
+            if (parsed.nom) item.nom = parsed.nom;
+            if (parsed.prenom) item.prenom = parsed.prenom;
+            if (parsed.telephone) item.telephone = parsed.telephone;
+            if (parsed.sexe) item.sexe = parsed.sexe;
+            if (parsed.date_naissance) item.date_naissance = parsed.date_naissance;
+            if (parsed.age) item.age = parsed.age;
+            if (parsed.region) item.region = parsed.region;
+            if (parsed.district) item.district = parsed.district;
+            if (parsed.commune) item.commune = parsed.commune;
+            if (parsed.village) item.village = parsed.village;
+            if (parsed.adresse) item.adresse = parsed.adresse;
+            if (parsed.code_unique && !item.code_unique) item.code_unique = parsed.code_unique;
+          }
         }
       }
     }
-  }
 
-  // STEP 2: Extract respondent fields from individual Qst1 responses
-  if (Array.isArray(raw.reponses)) {
-    for (const rep of raw.reponses) {
-      const qLib = (rep.questions?.libelle || rep.question_libelle || '').toLowerCase();
-      const val = (rep.valeur || '').trim();
-      const optLabel = (rep.options?.libelle || '').trim();
-      const effectiveVal = optLabel && (val === '' || !isNaN(Number(val))) ? optLabel : val || optLabel;
-      const repType = rep.questions?.type || rep.type || '';
-      const ordre = rep.questions?.ordre ?? rep.ordre;
+    // STEP 2: Extract respondent fields from individual Qst1 responses
+    if (Array.isArray(raw.reponses)) {
+      for (const rep of raw.reponses) {
+        const qLib = (rep.questions?.libelle || rep.question_libelle || '').toLowerCase();
+        const val = (rep.valeur || '').trim();
+        const optLabel = (rep.options?.libelle || '').trim();
+        const effectiveVal = optLabel && (val === '' || !isNaN(Number(val))) ? optLabel : val || optLabel;
+        const repType = rep.questions?.type || rep.type || '';
+        const ordre = rep.questions?.ordre ?? rep.ordre;
 
-      // Media responses
-      if (
-        qLib.includes('video') ||
-        qLib.includes('vidéo') ||
-        qLib.includes('horonan-tsary') ||
-        repType === 'VIDEO' ||
-        val.startsWith('data:video') ||
-        /\.(mp4|webm|mkv|avi|mov)(\?.*)?$/i.test(val)
-      ) {
-        item.video_url = val;
-      } else if (
-        qLib.includes('photo') ||
-        qLib.includes('sary') ||
-        repType === 'PHOTO' ||
-        val.startsWith('data:image') ||
-        /\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(val) ||
-        (val.startsWith('http') && (val.includes('photo') || val.includes('image'))) ||
-        val.startsWith('/data/user/') ||
-        val.startsWith('/storage/emulated/') ||
-        val.startsWith('file:///')
-      ) {
-        item.photo_url = val;
-        item.has_photo = true;
-      } else if (
-        qLib.includes('audio') ||
-        qLib.includes('voix') ||
-        qLib.includes('feo') ||
-        repType === 'AUDIO' ||
-        val.startsWith('data:audio') ||
-        /\.(webm|mp3|wav|ogg|m4a|aac|flac|3gp)(\?.*)?$/i.test(val) ||
-        (val.startsWith('http') && (val.includes('audio') || val.includes('voice'))) ||
-        (val.startsWith('/data/user/') && (val.includes('audio') || val.includes('voice') || val.includes('feo')))
-      ) {
-        item.audio_url = val;
-        item.has_audio = true;
-      } else if (qLib.includes('observation')) {
-        item.observations = val;
-      }
+        // Media responses
+        if (
+          qLib.includes('video') ||
+          qLib.includes('vidéo') ||
+          qLib.includes('horonan-tsary') ||
+          repType === 'VIDEO' ||
+          val.startsWith('data:video') ||
+          /\.(mp4|webm|mkv|avi|mov)(\?.*)?$/i.test(val)
+        ) {
+          item.video_url = val;
+        } else if (
+          qLib.includes('photo') ||
+          qLib.includes('sary') ||
+          repType === 'PHOTO' ||
+          val.startsWith('data:image') ||
+          /\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(val) ||
+          (val.startsWith('http') && (val.includes('photo') || val.includes('image'))) ||
+          val.startsWith('/data/user/') ||
+          val.startsWith('/storage/emulated/') ||
+          val.startsWith('file:///')
+        ) {
+          item.photo_url = val;
+          item.has_photo = true;
+        } else if (
+          qLib.includes('audio') ||
+          qLib.includes('voix') ||
+          qLib.includes('feo') ||
+          repType === 'AUDIO' ||
+          val.startsWith('data:audio') ||
+          /\.(webm|mp3|wav|ogg|m4a|aac|flac|3gp)(\?.*)?$/i.test(val) ||
+          (val.startsWith('http') && (val.includes('audio') || val.includes('voice'))) ||
+          (val.startsWith('/data/user/') && (val.includes('audio') || val.includes('voice') || val.includes('feo')))
+        ) {
+          item.audio_url = val;
+          item.has_audio = true;
+        } else if (qLib.includes('observation')) {
+          item.observations = val;
+        }
 
-      // Qst1 / Personal Information boundary check:
-      // Must be an explicit Qst1 question, or in the initial personal info sequence (ordre <= 10) AND not an activity question
-      const isExplicitQ1 = isExplicitQst1Indicator(qLib);
-      const isNotActivity = !isActivityOrGeneralQuestion(qLib);
-      const isOrderValid = ordre === undefined || ordre === null || Number(ordre) <= 10;
-      const isQst1Question = isExplicitQ1 || (isNotActivity && isOrderValid);
+        // Qst1 / Personal Information boundary check:
+        const isExplicitQ1 = isExplicitQst1Indicator(qLib);
+        const isNotActivity = !isActivityOrGeneralQuestion(qLib);
+        const isOrderValid = ordre === undefined || ordre === null || Number(ordre) <= 10;
+        const isQst1Question = isExplicitQ1 || (isNotActivity && isOrderValid);
 
-      if (isQst1Question) {
-        // NOM & PRENOM
-        if (qLib.includes('nom') && qLib.includes('prénom')) {
-          if (!isMediaUrlOrData(val) && !isGenderVal(val)) {
-            const parts = val.split(/\s+/);
-            if (parts.length > 1) {
-              if (!item.nom) item.nom = parts[0];
-              if (!item.prenom) item.prenom = parts.slice(1).join(' ');
-            } else {
-              if (!item.nom) item.nom = val;
+        if (isQst1Question) {
+          // NOM & PRENOM
+          if (qLib.includes('nom') && qLib.includes('prénom')) {
+            if (!isMediaUrlOrData(val) && !isGenderVal(val)) {
+              const parts = val.split(/\s+/);
+              if (parts.length > 1) {
+                if (!item.nom) item.nom = parts[0];
+                if (!item.prenom) item.prenom = parts.slice(1).join(' ');
+              } else {
+                if (!item.nom) item.nom = val;
+              }
+            }
+          } else if ((qLib.includes('nom') || qLib.includes('anarana')) && !qLib.includes('prénom') && !qLib.includes('enqueteur') && !qLib.includes('agent') && !qLib.includes('organisation')) {
+            if (!isMediaUrlOrData(val) && !isGenderVal(val) && !item.nom) item.nom = val;
+          } else if (qLib.includes('prénom') || qLib.includes('prenom') || qLib.includes('fanampin')) {
+            if (!isMediaUrlOrData(val) && !isGenderVal(val) && !item.prenom) item.prenom = val;
+          }
+
+          // SEXE (from Qst1 only)
+          if (qLib.includes('sexe') || qLib.includes('genre') || qLib.includes('lahy na vavy')) {
+            item.sexe = normalizeSexe(effectiveVal);
+          }
+
+          // AGE (from Qst1 only)
+          if (qLib.includes('âge') || qLib.includes('age') || qLib.includes('taona')) {
+            if (!isMediaUrlOrData(val)) item.age = val;
+          }
+
+          // DATE DE NAISSANCE (from Qst1 only)
+          if (qLib.includes('naissance') || qLib.includes('teraka')) {
+            if (!isMediaUrlOrData(val)) item.date_naissance = val;
+          }
+
+          // TELEPHONE (from Qst1 only)
+          if (qLib.includes('téléphone') || qLib.includes('telephone') || qLib.includes('finday') || qLib.includes('tel')) {
+            if (!isMediaUrlOrData(val) && !item.telephone) item.telephone = val;
+          }
+
+          // REGION (Mandatory: from Qst1 only)
+          if (
+            qLib === 'région' ||
+            qLib === 'region' ||
+            qLib === 'faritra' ||
+            qLib.startsWith('région') ||
+            qLib.startsWith('region') ||
+            qLib.startsWith('faritra') ||
+            qLib.includes('région de résidence') ||
+            qLib.includes('region de residence')
+          ) {
+            const regMatch = findMatchingMadagascarRegion(effectiveVal) || effectiveVal;
+            if (!isMediaUrlOrData(regMatch) && !item.region) {
+              item.region = regMatch;
             }
           }
-        } else if ((qLib.includes('nom') || qLib.includes('anarana')) && !qLib.includes('prénom') && !qLib.includes('enqueteur') && !qLib.includes('agent') && !qLib.includes('organisation')) {
-          if (!isMediaUrlOrData(val) && !isGenderVal(val) && !item.nom) item.nom = val;
-        } else if (qLib.includes('prénom') || qLib.includes('prenom') || qLib.includes('fanampin')) {
-          if (!isMediaUrlOrData(val) && !isGenderVal(val) && !item.prenom) item.prenom = val;
-        }
 
-        // SEXE (from Qst1 only)
-        if (qLib.includes('sexe') || qLib.includes('genre') || qLib.includes('lahy na vavy')) {
-          item.sexe = normalizeSexe(effectiveVal);
-        }
-
-        // AGE (from Qst1 only)
-        if (qLib.includes('âge') || qLib.includes('age') || qLib.includes('taona')) {
-          if (!isMediaUrlOrData(val)) item.age = val;
-        }
-
-        // DATE DE NAISSANCE (from Qst1 only)
-        if (qLib.includes('naissance') || qLib.includes('teraka')) {
-          if (!isMediaUrlOrData(val)) item.date_naissance = val;
-        }
-
-        // TELEPHONE (from Qst1 only)
-        if (qLib.includes('téléphone') || qLib.includes('telephone') || qLib.includes('finday') || qLib.includes('tel')) {
-          if (!isMediaUrlOrData(val) && !item.telephone) item.telephone = val;
-        }
-
-        // REGION (Mandatory: from Qst1 only - strictly exclude thematic/activity questions)
-        if (
-          qLib === 'région' ||
-          qLib === 'region' ||
-          qLib === 'faritra' ||
-          qLib.startsWith('région') ||
-          qLib.startsWith('region') ||
-          qLib.startsWith('faritra') ||
-          qLib.includes('région de résidence') ||
-          qLib.includes('region de residence')
-        ) {
-          const regMatch = findMatchingMadagascarRegion(effectiveVal) || effectiveVal;
-          if (!isMediaUrlOrData(regMatch) && !item.region) {
-            item.region = regMatch;
+          // DISTRICT, COMMUNE, VILLAGE, ADRESSE
+          if (qLib.includes('district') || qLib.includes('distrika')) {
+            if (!isMediaUrlOrData(effectiveVal) && !item.district) item.district = effectiveVal;
+          } else if (qLib.includes('commune') || qLib.includes('kaominina')) {
+            if (!isMediaUrlOrData(effectiveVal) && !item.commune) item.commune = effectiveVal;
+          } else if (qLib.includes('village') || qLib.includes('fokontany') || qLib.includes('tanàna') || qLib.includes('tanana')) {
+            if (!isMediaUrlOrData(effectiveVal) && !item.village) item.village = effectiveVal;
+          } else if (qLib.includes('adresse') || qLib.includes('fonenana') || qLib.includes('quartier')) {
+            if (!isMediaUrlOrData(effectiveVal) && !item.adresse) item.adresse = effectiveVal;
           }
-        }
-
-        // DISTRICT, COMMUNE, VILLAGE, ADRESSE
-        if (qLib.includes('district') || qLib.includes('distrika')) {
-          if (!isMediaUrlOrData(effectiveVal) && !item.district) item.district = effectiveVal;
-        } else if (qLib.includes('commune') || qLib.includes('kaominina')) {
-          if (!isMediaUrlOrData(effectiveVal) && !item.commune) item.commune = effectiveVal;
-        } else if (qLib.includes('village') || qLib.includes('fokontany') || qLib.includes('tanàna') || qLib.includes('tanana')) {
-          if (!isMediaUrlOrData(effectiveVal) && !item.village) item.village = effectiveVal;
-        } else if (qLib.includes('adresse') || qLib.includes('fonenana') || qLib.includes('quartier')) {
-          if (!isMediaUrlOrData(effectiveVal) && !item.adresse) item.adresse = effectiveVal;
         }
       }
     }
-  }
 
-  // Derive region from district, commune, village or address if region was not explicitly filled
-  if (!item.region || item.region.trim() === '' || item.region === 'Non spécifié') {
-    const locText = `${item.district || ''} ${item.commune || ''} ${item.village || ''} ${item.adresse || ''}`.toLowerCase();
-    if (locText.includes('toliara') || locText.includes('betioky') || locText.includes('ampanihy') || locText.includes('morombe') || locText.includes('sakaraha') || locText.includes('ankazoabo')) {
-      item.region = 'Atsimo-Andrefana';
-    } else if (locText.includes('antananarivo') || locText.includes('tananarive') || locText.includes('ambohidratrimo') || locText.includes('andramasina') || locText.includes('anjozorobe') || locText.includes('ankazobe') || locText.includes('manjakandriana')) {
-      item.region = 'Analamanga';
-    } else if (locText.includes('morondava') || locText.includes('mahabo') || locText.includes('miandrivazo') || locText.includes('belo')) {
-      item.region = 'Menabe';
-    } else if (locText.includes('mahajanga') || locText.includes('majunga') || locText.includes('marovoay') || locText.includes('ambato-boeni') || locText.includes('mitsinjo')) {
-      item.region = 'Boeny';
-    } else if (locText.includes('antsirabe') || locText.includes('ambatolampy') || locText.includes('betafo') || locText.includes('faratsiho')) {
-      item.region = 'Vakinankaratra';
-    } else if (locText.includes('toamasina') || locText.includes('tamatave') || locText.includes('brickaville') || locText.includes('vatomandry')) {
-      item.region = 'Atsinanana';
-    } else if (locText.includes('antsiranana') || locText.includes('diego') || locText.includes('ambilobe') || locText.includes('ambanja') || locText.includes('nosy be')) {
-      item.region = 'Diana';
-    } else if (locText.includes('fianarantsoa') || locText.includes('ambalavao') || locText.includes('ikalamavony')) {
-      item.region = 'Matsiatra Ambony';
-    } else if (locText.includes('taolagnaro') || locText.includes('fort-dauphin') || locText.includes('amboasary') || locText.includes('betroka')) {
-      item.region = 'Anosy';
-    } else if (locText.includes('ambovombe') || locText.includes('bekily') || locText.includes('beloha') || locText.includes('tsihombe')) {
-      item.region = 'Androy';
+    // Derive region from district, commune, village or address if region was not explicitly filled
+    if (!item.region || item.region.trim() === '' || item.region === 'Non spécifié') {
+      const locText = `${item.district || ''} ${item.commune || ''} ${item.village || ''} ${item.adresse || ''}`.toLowerCase();
+      if (locText.includes('toliara') || locText.includes('betioky') || locText.includes('ampanihy') || locText.includes('morombe') || locText.includes('sakaraha') || locText.includes('ankazoabo')) {
+        item.region = 'Atsimo-Andrefana';
+      } else if (locText.includes('antananarivo') || locText.includes('tananarive') || locText.includes('ambohidratrimo') || locText.includes('andramasina') || locText.includes('anjozorobe') || locText.includes('ankazobe') || locText.includes('manjakandriana')) {
+        item.region = 'Analamanga';
+      } else if (locText.includes('morondava') || locText.includes('mahabo') || locText.includes('miandrivazo') || locText.includes('belo')) {
+        item.region = 'Menabe';
+      } else if (locText.includes('mahajanga') || locText.includes('majunga') || locText.includes('marovoay') || locText.includes('ambato-boeni') || locText.includes('mitsinjo')) {
+        item.region = 'Boeny';
+      } else if (locText.includes('antsirabe') || locText.includes('ambatolampy') || locText.includes('betafo') || locText.includes('faratsiho')) {
+        item.region = 'Vakinankaratra';
+      } else if (locText.includes('toamasina') || locText.includes('tamatave') || locText.includes('brickaville') || locText.includes('vatomandry')) {
+        item.region = 'Atsinanana';
+      } else if (locText.includes('antsiranana') || locText.includes('diego') || locText.includes('ambilobe') || locText.includes('ambanja') || locText.includes('nosy be')) {
+        item.region = 'Diana';
+      } else if (locText.includes('fianarantsoa') || locText.includes('ambalavao') || locText.includes('ikalamavony')) {
+        item.region = 'Matsiatra Ambony';
+      } else if (locText.includes('taolagnaro') || locText.includes('fort-dauphin') || locText.includes('amboasary') || locText.includes('betroka')) {
+        item.region = 'Anosy';
+      } else if (locText.includes('ambovombe') || locText.includes('bekily') || locText.includes('beloha') || locText.includes('tsihombe')) {
+        item.region = 'Androy';
+      }
     }
-  }
 
-  // STEP 3: Derive age strictly from Qst1 date_naissance or Qst1 direct age
-  const calculatedAge = calculateAge(item.date_naissance, item.age);
-  if (calculatedAge !== null) {
-    item.age = calculatedAge;
-  } else if (!item.age) {
-    item.age = undefined;
-  }
+    // STEP 3: Derive age strictly from Qst1 date_naissance or Qst1 direct age
+    const calculatedAge = calculateAge(item.date_naissance, item.age);
+    if (calculatedAge !== null) {
+      item.age = calculatedAge;
+    } else if (!item.age) {
+      item.age = undefined;
+    }
 
-  // Double check: if item.prenom is accidentally a gender word, move it to item.sexe and clear prenom
-  if (item.prenom && isGenderVal(item.prenom)) {
-    if (!item.sexe) item.sexe = normalizeSexe(item.prenom);
-    item.prenom = '';
-  }
-  if (item.nom && isGenderVal(item.nom)) {
-    if (!item.sexe) item.sexe = normalizeSexe(item.nom);
-    item.nom = '';
-  }
-
-  // Deduplicate and clean up words between nom and prenom so prenom is never repeated twice
-  if (item.nom && item.prenom) {
-    const nomWords = item.nom.trim().split(/\s+/);
-    const prenomWords = item.prenom.trim().split(/\s+/);
-    const prenomWordSet = new Set(prenomWords.map((w) => w.toLowerCase()));
-
-    const filteredNomWords = nomWords.filter((w) => !prenomWordSet.has(w.toLowerCase()));
-    if (filteredNomWords.length > 0 && filteredNomWords.length < nomWords.length) {
-      item.nom = filteredNomWords.join(' ');
-    } else if (filteredNomWords.length === 0 && nomWords.length > 0) {
-      item.nom = item.prenom;
+    // Double check: if item.prenom is accidentally a gender word, move it to item.sexe and clear prenom
+    if (item.prenom && isGenderVal(item.prenom)) {
+      if (!item.sexe) item.sexe = normalizeSexe(item.prenom);
       item.prenom = '';
     }
-  }
+    if (item.nom && isGenderVal(item.nom)) {
+      if (!item.sexe) item.sexe = normalizeSexe(item.nom);
+      item.nom = '';
+    }
 
-  // Default fallback for respondent name if not provided in Qst1
-  if (!item.nom) {
-    item.nom = raw.code_unique || `Enquêté #${raw.id_enquete || item.id}`;
+    // Deduplicate and clean up words between nom and prenom so prenom is never repeated twice
+    if (item.nom && item.prenom) {
+      const nomWords = item.nom.trim().split(/\s+/);
+      const prenomWords = item.prenom.trim().split(/\s+/);
+      const prenomWordSet = new Set(prenomWords.map((w) => w.toLowerCase()));
+
+      const filteredNomWords = nomWords.filter((w) => !prenomWordSet.has(w.toLowerCase()));
+      if (filteredNomWords.length > 0 && filteredNomWords.length < nomWords.length) {
+        item.nom = filteredNomWords.join(' ');
+      } else if (filteredNomWords.length === 0 && nomWords.length > 0) {
+        item.nom = item.prenom;
+        item.prenom = '';
+      }
+    }
   }
 
   // Ensure media presence boolean flags are strictly accurate
@@ -861,8 +969,12 @@ export function getQ1Survey(surveys: Enquete[]): Enquete {
   if (!surveys || surveys.length === 0) return {} as Enquete;
   if (surveys.length === 1) return surveys[0];
 
-  // 1. Survey with confirmed Qst1 personal info (has explicit nom != 'Enquêté' & valid region)
-  const withPersonalInfo = surveys.find(
+  // 1. Explicitly filter for non-Q2 / Q1 surveys first
+  const q1Candidates = surveys.filter((s) => isQuestionnaire1(s) && !isQuestionnaire2(s));
+  const pool = q1Candidates.length > 0 ? q1Candidates : surveys;
+
+  // 2. Survey with confirmed Qst1 personal info (has explicit nom != 'Enquêté' & valid region)
+  const withPersonalInfo = pool.find(
     (s) =>
       s.nom &&
       s.nom !== 'Enquêté' &&
@@ -872,15 +984,15 @@ export function getQ1Survey(surveys: Enquete[]): Enquete {
   );
   if (withPersonalInfo) return withPersonalInfo;
 
-  // 2. Explicit QST 1 (id_questionnaire === 1 or 21, or questionnaire_id === 'QST-1' or 'QST-21')
-  const q1Explicit = surveys.find((s) => {
+  // 3. Explicit QST 1 (id_questionnaire === 1, 5, or 21, or questionnaire_id === 'QST-1', 'QST-5', 'QST-21')
+  const q1Explicit = pool.find((s) => {
     const qIdNum = Number(s.id_questionnaire || (s.questionnaire_id ? s.questionnaire_id.replace(/\D/g, '') : 0));
-    return qIdNum === 1 || qIdNum === 21;
+    return qIdNum === 1 || qIdNum === 5 || qIdNum === 21;
   });
   if (q1Explicit) return q1Explicit;
 
-  // 3. By title keywords: terrain, recensement, démographie, principal, q1, qst 1 (excluding q2, complément)
-  const q1ByTitle = surveys.find((s) => {
+  // 4. By title keywords: terrain, recensement, démographie, principal, q1, qst 1 (excluding q2, complément)
+  const q1ByTitle = pool.find((s) => {
     const tit = (s.questionnaire_titre || s.questionnaires?.titre || '').toLowerCase();
     return (
       (tit.includes('terrain') ||
@@ -900,15 +1012,15 @@ export function getQ1Survey(surveys: Enquete[]): Enquete {
   });
   if (q1ByTitle) return q1ByTitle;
 
-  // 4. Lowest questionnaire ID or earliest created
-  const sortedByQId = [...surveys].sort((a, b) => {
+  // 5. Lowest questionnaire ID or earliest created
+  const sortedByQId = [...pool].sort((a, b) => {
     const idA = Number(a.id_questionnaire || (a.questionnaire_id ? a.questionnaire_id.replace(/\D/g, '') : 999999)) || 999999;
     const idB = Number(b.id_questionnaire || (b.questionnaire_id ? b.questionnaire_id.replace(/\D/g, '') : 999999)) || 999999;
     if (idA !== idB) return idA - idB;
     return (a.id_enquete || 0) - (b.id_enquete || 0);
   });
 
-  return sortedByQId[0] || surveys[0];
+  return sortedByQId[0] || pool[0] || surveys[0];
 }
 
 /**
@@ -948,8 +1060,9 @@ export function syncPersonInfoFromQ1(items: Enquete[]): Enquete[] {
     let enqueteur_nom = q1.enqueteur_nom && q1.enqueteur_nom !== 'Enquêteur' ? q1.enqueteur_nom : '';
     let enqueteur_telephone = q1.enqueteur_telephone || '';
 
-    // If any field is still missing on Q1, fallback to other surveys in group
-    for (const s of surveys) {
+    // If any field is still missing on Q1, fallback strictly to other Q1 surveys in group
+    const q1Candidates = surveys.filter((s) => isQuestionnaire1(s) && !isQuestionnaire2(s));
+    for (const s of q1Candidates) {
       if (!nom && s.nom && s.nom !== 'Enquêté' && !s.nom.startsWith('Enquêté #')) nom = s.nom;
       if (!prenom && s.prenom) prenom = s.prenom;
       if (!region && s.region && s.region !== 'Non spécifié') region = s.region;
@@ -2070,6 +2183,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const dossiers: Enquete[] = [];
     groups.forEach((surveys) => {
+      // Sourced strictly from Questionnaire 1 (Info personnelle).
+      // Standalone Questionnaire 2 entries must NOT be counted as separate respondent dossiers.
+      const q1Candidates = surveys.filter((s) => isQuestionnaire1(s) && !isQuestionnaire2(s));
+      if (q1Candidates.length === 0) {
+        return;
+      }
+
       // Find Q1 strictly
       const q1 = getQ1Survey(surveys);
 

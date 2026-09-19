@@ -13,7 +13,7 @@ import {
   Mail,
   Copy,
 } from 'lucide-react';
-import { useApp } from '../../context/AppContext';
+import { useApp, isQuestionnaire1, isQuestionnaire2 } from '../../context/AppContext';
 import { regionStatsData } from '../../data/initialData';
 import { ActionMenu, ActionMenuItem } from '../common/ActionMenu';
 
@@ -30,9 +30,10 @@ export const RapportsView: React.FC = () => {
     downloadAnchor.remove();
   };
 
-  // Deduplicated enquetes: 1 Code Unique = 1 Enquête respondent (derived from Q1)
+  // Deduplicated enquetes: 1 Code Unique = 1 Enquête respondent (derived strictly from Q1 personal info)
   const deduplicatedEnquetes = React.useMemo(() => {
-    return uniqueEnquetesDossiers && uniqueEnquetesDossiers.length > 0 ? uniqueEnquetesDossiers : enquetes;
+    const list = uniqueEnquetesDossiers && uniqueEnquetesDossiers.length > 0 ? uniqueEnquetesDossiers : enquetes;
+    return (list || []).filter((e) => isQuestionnaire1(e) && !isQuestionnaire2(e));
   }, [uniqueEnquetesDossiers, enquetes]);
 
   // Real territorial coverage
@@ -40,7 +41,7 @@ export const RapportsView: React.FC = () => {
     const regions = new Set<string>();
     const districts = new Set<string>();
     deduplicatedEnquetes.forEach((e) => {
-      if (e.region?.trim()) regions.add(e.region.trim());
+      if (e.region?.trim() && e.region !== 'Non spécifié') regions.add(e.region.trim());
       if (e.district?.trim()) districts.add(e.district.trim());
       if (e.commune?.trim()) districts.add(e.commune.trim());
     });
@@ -64,17 +65,18 @@ export const RapportsView: React.FC = () => {
     };
   }, [deduplicatedEnquetes]);
 
-  // Real gender distribution
+  // Real gender distribution (strictly from Questionnaire 1)
   const genderStats = React.useMemo(() => {
     let f = 0;
     let m = 0;
     deduplicatedEnquetes.forEach((e) => {
+      if (isQuestionnaire2(e)) return;
       const s = (e.sexe || '').trim().toUpperCase();
       if (s.startsWith('F')) f++;
       else if (s.startsWith('M') || s.startsWith('H')) m++;
     });
     const total = f + m;
-    if (total === 0) return { fPct: 50, mPct: 50, f: 0, m: 0 };
+    if (total === 0) return { fPct: 0, mPct: 0, f: 0, m: 0 };
     const fPct = Math.round((f / total) * 100);
     return {
       fPct,

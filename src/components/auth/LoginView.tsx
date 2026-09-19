@@ -11,16 +11,234 @@ import {
   Info,
   Phone,
   CheckCircle2,
-  KeyRound,
+  ShieldCheck,
+  MapPin,
+  TrendingUp,
+  Globe,
+  LogIn,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../../context/AppContext';
-import orionSarlLogo from '../../assets/images/orion_sarl_logo.svg';
 import {
   modalOverlayVariants,
   modalDialogVariants,
 } from '../../utils/motionVariants';
 import { ForgotPasswordRecovery } from './ForgotPasswordRecovery';
+
+// Stylized 3D Glassmorphic architectural Orion house logo matching reference image
+const OrionArchitecturalLogo: React.FC<{ className?: string }> = ({ className = 'w-40 sm:w-48 md:w-56 h-auto' }) => (
+  <div className="relative flex items-center justify-center">
+    {/* Ambient radial glow halo behind the 3D logo */}
+    <div className="absolute inset-0 -m-6 bg-sky-300/30 rounded-full blur-2xl pointer-events-none" />
+
+    <svg
+      viewBox="0 0 340 240"
+      className={`${className} relative z-1 drop-shadow-[0_12px_24px_rgba(0,18,60,0.45)] transition-transform duration-300 hover:scale-105`}
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <defs>
+        {/* Soft radial backdrop halo */}
+        <radialGradient id="haloGlow" cx="48%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.45" />
+          <stop offset="60%" stopColor="#0284c7" stopOpacity="0.15" />
+          <stop offset="100%" stopColor="#0369a1" stopOpacity="0" />
+        </radialGradient>
+
+        {/* 3D Tubular Metallic White-to-Silver Gradient for Main Beams */}
+        <linearGradient id="beamGradWhite3D" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="30%" stopColor="#f8fafc" />
+          <stop offset="70%" stopColor="#cbd5e1" />
+          <stop offset="100%" stopColor="#94a3b8" />
+        </linearGradient>
+
+        {/* 3D Vertical Mast Column Gradient */}
+        <linearGradient id="verticalColGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="#e2e8f0" />
+          <stop offset="35%" stopColor="#ffffff" />
+          <stop offset="70%" stopColor="#f1f5f9" />
+          <stop offset="100%" stopColor="#94a3b8" />
+        </linearGradient>
+
+        {/* Translucent Ice-Blue Glass Facet Gradients */}
+        <linearGradient id="iceGlassFacet1" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#e0f2fe" stopOpacity="0.45" />
+          <stop offset="50%" stopColor="#38bdf8" stopOpacity="0.25" />
+          <stop offset="100%" stopColor="#0284c7" stopOpacity="0.4" />
+        </linearGradient>
+
+        <linearGradient id="iceGlassFacet2" x1="100%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#bae6fd" stopOpacity="0.35" />
+          <stop offset="60%" stopColor="#0369a1" stopOpacity="0.3" />
+          <stop offset="100%" stopColor="#1e40af" stopOpacity="0.45" />
+        </linearGradient>
+
+        {/* Dynamic 3D Liquid Glass Ribbon Swoosh Gradient */}
+        <linearGradient id="ribbonGlassGrad" x1="0%" y1="0%" x2="100%" y2="60%">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.85" />
+          <stop offset="25%" stopColor="#a5f3fc" stopOpacity="0.65" />
+          <stop offset="60%" stopColor="#7dd3fc" stopOpacity="0.4" />
+          <stop offset="85%" stopColor="#c084fc" stopOpacity="0.5" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="0.75" />
+        </linearGradient>
+
+        <linearGradient id="ribbonHighlight" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" />
+          <stop offset="50%" stopColor="#e0f2fe" stopOpacity="0.9" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="0.3" />
+        </linearGradient>
+
+        {/* 3D Drop Shadow filter */}
+        <filter id="glass3DShadow" x="-20%" y="-20%" width="140%" height="140%">
+          <feDropShadow dx="0" dy="6" stdDeviation="6" floodColor="#021438" floodOpacity="0.45" />
+        </filter>
+      </defs>
+
+      {/* Background Soft Glow */}
+      <circle cx="160" cy="115" r="105" fill="url(#haloGlow)" />
+
+      {/* ========================================================= */}
+      {/* 1. Translucent 3D Glass Facets & Wall Panels (Backdrop) */}
+      {/* ========================================================= */}
+      {/* Left house interior glass facet */}
+      <polygon
+        points="98,62 42,114 62,114 62,170 128,170 128,150 90,150 90,126 128,126 150,126 150,62"
+        fill="url(#iceGlassFacet1)"
+        stroke="#7dd3fc"
+        strokeWidth="1"
+        strokeOpacity="0.4"
+      />
+
+      {/* Central tall tower glass facet */}
+      <polygon
+        points="150,22 174,52 174,178 150,178"
+        fill="url(#iceGlassFacet2)"
+        stroke="#bae6fd"
+        strokeWidth="1"
+        strokeOpacity="0.5"
+      />
+
+      {/* Right triangular roof truss glass facet */}
+      <polygon
+        points="150,82 174,82 270,162 174,178 150,122"
+        fill="url(#iceGlassFacet1)"
+        stroke="#38bdf8"
+        strokeWidth="1"
+        strokeOpacity="0.35"
+      />
+
+      {/* Interior specular glass reflection sheen lines */}
+      <line x1="80" y1="85" x2="115" y2="155" stroke="white" strokeWidth="2.5" strokeOpacity="0.5" strokeLinecap="round" />
+      <line x1="162" y1="40" x2="162" y2="160" stroke="white" strokeWidth="1.5" strokeOpacity="0.6" strokeLinecap="round" />
+      <line x1="185" y1="110" x2="230" y2="165" stroke="white" strokeWidth="2" strokeOpacity="0.4" strokeLinecap="round" />
+
+      {/* ========================================================= */}
+      {/* 2. 3D Architectural White Tubular Beams (Deep Layer)    */}
+      {/* ========================================================= */}
+      <g filter="url(#glass3DShadow)">
+        {/* Soft shadow under-beams for volumetric depth */}
+        <line x1="98" y1="64" x2="42" y2="116" stroke="#0f2b5c" strokeWidth="13" opacity="0.35" />
+        <line x1="98" y1="64" x2="270" y2="164" stroke="#0f2b5c" strokeWidth="12" opacity="0.35" />
+        <line x1="150" y1="22" x2="150" y2="180" stroke="#0f2b5c" strokeWidth="9" opacity="0.35" />
+
+        {/* Tall vertical spire / mast (extends high above the roof apex) */}
+        <line x1="150" y1="20" x2="150" y2="178" stroke="url(#verticalColGrad)" strokeWidth="8.5" />
+        {/* White specular highlight along mast */}
+        <line x1="149" y1="22" x2="149" y2="176" stroke="white" strokeWidth="2.5" strokeOpacity="0.9" />
+
+        {/* Second vertical beam */}
+        <line x1="174" y1="52" x2="174" y2="178" stroke="url(#verticalColGrad)" strokeWidth="8" />
+        <line x1="173" y1="54" x2="173" y2="176" stroke="white" strokeWidth="2" strokeOpacity="0.85" />
+
+        {/* Top crossbar connecting vertical masts */}
+        <line x1="134" y1="80" x2="190" y2="80" stroke="url(#beamGradWhite3D)" strokeWidth="7" />
+        <line x1="136" y1="79" x2="188" y2="79" stroke="white" strokeWidth="2" strokeOpacity="0.85" />
+
+        {/* Left House Pitch / Roof with Overhang */}
+        <line x1="98" y1="62" x2="42" y2="114" stroke="url(#beamGradWhite3D)" strokeWidth="12" />
+        <line x1="96" y1="60" x2="44" y2="112" stroke="white" strokeWidth="3.5" strokeOpacity="0.95" />
+
+        {/* Left vertical wall */}
+        <line x1="62" y1="108" x2="62" y2="170" stroke="url(#beamGradWhite3D)" strokeWidth="11" strokeLinecap="square" />
+        <line x1="61" y1="110" x2="61" y2="168" stroke="white" strokeWidth="3" strokeOpacity="0.9" strokeLinecap="square" />
+
+        {/* Left horizontal floor foundation */}
+        <line x1="56" y1="170" x2="128" y2="170" stroke="url(#beamGradWhite3D)" strokeWidth="11" strokeLinecap="square" />
+        <line x1="58" y1="169" x2="126" y2="169" stroke="white" strokeWidth="3" strokeOpacity="0.9" strokeLinecap="square" />
+
+        {/* Interior L-shaped structural room */}
+        <path
+          d="M 90 126 L 90 168 L 130 168 L 130 150"
+          fill="none"
+          stroke="url(#beamGradWhite3D)"
+          strokeWidth="8.5"
+          strokeLinejoin="miter"
+          strokeLinecap="square"
+        />
+        <path
+          d="M 89 127 L 89 167 L 129 167 L 129 151"
+          fill="none"
+          stroke="white"
+          strokeWidth="2.5"
+          strokeOpacity="0.9"
+          strokeLinejoin="miter"
+          strokeLinecap="square"
+        />
+
+        {/* Main long right roof slope */}
+        <line x1="98" y1="62" x2="270" y2="162" stroke="url(#beamGradWhite3D)" strokeWidth="11.5" />
+        <line x1="100" y1="60" x2="268" y2="160" stroke="white" strokeWidth="3.5" strokeOpacity="0.95" />
+
+        {/* Lower secondary roof truss */}
+        <line x1="150" y1="122" x2="270" y2="178" stroke="url(#beamGradWhite3D)" strokeWidth="7.5" />
+        <line x1="152" y1="121" x2="268" y2="177" stroke="white" strokeWidth="2.2" strokeOpacity="0.85" />
+
+        {/* Long horizontal crossbar beam */}
+        <line x1="116" y1="150" x2="280" y2="150" stroke="url(#beamGradWhite3D)" strokeWidth="7.5" />
+        <line x1="118" y1="149" x2="278" y2="149" stroke="white" strokeWidth="2.2" strokeOpacity="0.85" />
+
+        {/* Lower horizontal foundation ground beam */}
+        <line x1="130" y1="170" x2="280" y2="170" stroke="url(#beamGradWhite3D)" strokeWidth="8.5" />
+        <line x1="132" y1="169" x2="278" y2="169" stroke="white" strokeWidth="2.5" strokeOpacity="0.9" />
+      </g>
+
+      {/* ========================================================= */}
+      {/* 3. Dynamic 3D Translucent Glass Ribbon Swoosh Wave       */}
+      {/* ========================================================= */}
+      {/* Flowing liquid glass swoosh wrapping across base right */}
+      <g className="filter drop-shadow-[0_4px_10px_rgba(0,0,0,0.3)]">
+        {/* Soft back translucent ribbon body */}
+        <path
+          d="M 105 186 C 145 168, 195 166, 235 178 C 265 186, 290 180, 310 162 C 290 188, 250 198, 210 192 C 165 185, 130 198, 105 186 Z"
+          fill="url(#ribbonGlassGrad)"
+          opacity="0.88"
+        />
+
+        {/* Front glowing ribbon wave crest */}
+        <path
+          d="M 120 184 C 160 166, 215 170, 255 182 C 280 189, 298 184, 312 168"
+          stroke="url(#ribbonHighlight)"
+          strokeWidth="3.5"
+          fill="none"
+          strokeLinecap="round"
+        />
+
+        {/* Secondary softer swoosh trail */}
+        <path
+          d="M 140 192 C 180 180, 230 182, 275 194 C 295 198, 310 190, 318 178"
+          stroke="white"
+          strokeWidth="1.5"
+          strokeOpacity="0.6"
+          fill="none"
+          strokeLinecap="round"
+        />
+      </g>
+    </svg>
+  </div>
+);
 
 export const LoginView: React.FC = () => {
   const {
@@ -38,18 +256,9 @@ export const LoginView: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
-  const [shakeError, setShakeError] = useState(false);
   const [showForgotModal, setShowForgotModal] = useState(false);
   const [authView, setAuthView] = useState<'LOGIN' | 'FORGOT_PASSWORD'>('LOGIN');
   const [recoverySuccessMessage, setRecoverySuccessMessage] = useState<string | null>(null);
-
-  // Dynamic greeting in French based on current time
-  const [greeting, setGreeting] = useState('Bonjour');
-  useEffect(() => {
-    const hour = new Date().getHours();
-    if (hour >= 5 && hour < 18) setGreeting('Bonjour');
-    else setGreeting('Bonsoir');
-  }, []);
 
   // Load remembered credentials on component mount
   useEffect(() => {
@@ -152,197 +361,161 @@ export const LoginView: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center p-4 sm:p-6 lg:p-10 bg-gradient-to-br from-[#7e22ce] via-[#9333ea] to-[#c026d3] relative selection:bg-blue-600 selection:text-white overflow-x-hidden">
+    <div className="min-h-screen w-full flex items-center justify-center p-4 sm:p-6 lg:p-10 bg-gradient-to-br from-[#4e43e7] via-[#5d46ec] to-[#713be2] relative selection:bg-blue-600 selection:text-white overflow-x-hidden">
       
-      {/* Background ambient radial glowing orbs */}
+      {/* Background ambient lighting accents matching reference */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden select-none">
-        <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-fuchsia-400/25 blur-3xl" />
-        <div className="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-blue-500/20 blur-3xl" />
-        <div className="absolute top-1/2 left-1/3 w-80 h-80 rounded-full bg-purple-300/15 blur-2xl" />
+        <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-blue-300/20 blur-3xl" />
+        <div className="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-purple-400/25 blur-3xl" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[850px] h-[850px] rounded-full bg-indigo-400/15 blur-3xl" />
+        {/* Subtle diagonal ambient light ray */}
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,rgba(255,255,255,0.15),transparent_70%)]" />
       </div>
 
-      {/* Main Container: Split Two-Column Card matching user image */}
-      <div className="w-full max-w-4xl lg:max-w-[940px] bg-white rounded-3xl sm:rounded-[32px] shadow-[0_25px_70px_rgba(0,0,0,0.38)] overflow-hidden flex flex-col md:flex-row relative z-10 border border-white/20">
+      {/* Main Container: Split Two-Column Card matching reference image */}
+      <div className="w-full max-w-4xl lg:max-w-[960px] bg-white rounded-3xl sm:rounded-[32px] shadow-[0_25px_65px_-12px_rgba(25,12,85,0.42)] overflow-hidden flex flex-col md:flex-row relative z-10 border border-white/30">
+        
         {/* ========================================================================= */}
-        {/* LEFT COLUMN: Fluid Organic Waves + Floating 3D Spheres + Orion Logo */}
+        {/* LEFT COLUMN: Deep Electric Royal Blue with Orion 3D Branding & Waves      */}
         {/* ========================================================================= */}
-        <div className="md:w-1/2 relative bg-[#0088ff] overflow-hidden flex flex-col justify-between min-h-[380px] md:min-h-[520px] select-none">
+        <div className="md:w-1/2 relative bg-gradient-to-b from-[#0082f6] via-[#006ee9] to-[#004ebd] overflow-hidden flex flex-col justify-between min-h-[480px] md:min-h-[560px] select-none text-white">
           
-          {/* Layered Abstract Fluid Waves (SVG vector artwork) */}
-          <div className="absolute inset-0 z-0 pointer-events-none">
+          {/* Architectural background watermark visible on the right behind Bienvenue */}
+          <div className="absolute -right-6 top-1/3 -translate-y-1/4 w-80 h-80 opacity-15 pointer-events-none text-white">
+            <svg viewBox="0 0 320 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M 98 62 L 42 114 L 62 114 L 62 170 L 128 170" stroke="#002b75" strokeWidth="18" strokeLinecap="round" />
+              <line x1="98" y1="62" x2="270" y2="162" stroke="#002b75" strokeWidth="18" strokeLinecap="round" />
+              <line x1="150" y1="20" x2="150" y2="178" stroke="#002b75" strokeWidth="14" strokeLinecap="round" />
+              <line x1="174" y1="52" x2="174" y2="178" stroke="#002b75" strokeWidth="14" strokeLinecap="round" />
+              <line x1="130" y1="170" x2="280" y2="170" stroke="#002b75" strokeWidth="14" strokeLinecap="round" />
+            </svg>
+          </div>
+
+          {/* Top Brand Logo Banner */}
+          <div className="relative z-10 pt-7 pb-1 px-6 flex flex-col items-center justify-center text-center">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.4 }}
+              className="flex flex-col items-center"
+            >
+              <OrionArchitecturalLogo className="w-36 sm:w-44 md:w-52 h-auto" />
+              <span className="text-2xl sm:text-[28px] md:text-3xl font-black tracking-[0.24em] text-white leading-tight drop-shadow-[0_3px_10px_rgba(0,18,60,0.45)] mt-2">
+                ORION SARL
+              </span>
+              <div className="flex items-center justify-center gap-3 mt-2">
+                <span className="w-8 h-[2px] bg-white/85 rounded-full" />
+                <span className="text-[11px] sm:text-xs font-bold text-white tracking-[0.26em] uppercase leading-none">
+                  ENQUÊTES TERRAIN
+                </span>
+                <span className="w-8 h-[2px] bg-white/85 rounded-full" />
+              </div>
+            </motion.div>
+          </div>
+
+          {/* Center Welcome Typography */}
+          <div className="relative z-10 px-6 py-2 text-center my-auto">
+            <motion.h1
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45 }}
+              className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-white tracking-tight leading-tight drop-shadow-[0_2px_12px_rgba(0,18,60,0.35)]"
+            >
+              Bienvenue
+            </motion.h1>
+            <motion.p
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, delay: 0.1 }}
+              className="text-sm sm:text-base text-white/95 font-normal mt-1.5 drop-shadow-[0_1px_6px_rgba(0,18,60,0.25)]"
+            >
+              Connectez-vous à votre compte
+            </motion.p>
+            {/* Cyan to violet gradient accent pill bar */}
+            <div className="w-12 h-1 bg-gradient-to-r from-[#00d5ff] via-[#3b82f6] to-[#8b5cf6] rounded-full mx-auto mt-3 shadow-xs" />
+          </div>
+
+          {/* Three Feature Badges */}
+          <div className="relative z-10 grid grid-cols-3 gap-2 px-4 sm:px-6 pt-2 pb-16 text-left">
+            {/* Feature 1: Fiable */}
+            <div className="flex items-start gap-2 border-r border-white/20 pr-1 sm:pr-2">
+              <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5 text-[#38bdf8] shrink-0 mt-0.5 drop-shadow" />
+              <div>
+                <h3 className="text-xs sm:text-[13px] font-bold text-white leading-tight">Fiable</h3>
+                <p className="text-[9px] sm:text-[10px] text-sky-100/85 leading-tight mt-0.5 font-normal">
+                  Vos données<br />en sécurité
+                </p>
+              </div>
+            </div>
+
+            {/* Feature 2: Sur le terrain */}
+            <div className="flex items-start gap-2 border-r border-white/20 pr-1 sm:pr-2">
+              <MapPin className="w-4 h-4 sm:w-5 sm:h-5 text-[#38bdf8] shrink-0 mt-0.5 drop-shadow" />
+              <div>
+                <h3 className="text-xs sm:text-[13px] font-bold text-white leading-tight">Sur le terrain</h3>
+                <p className="text-[9px] sm:text-[10px] text-sky-100/85 leading-tight mt-0.5 font-normal">
+                  Des enquêtes<br />plus efficaces
+                </p>
+              </div>
+            </div>
+
+            {/* Feature 3: Ensemble */}
+            <div className="flex items-start gap-2">
+              <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 text-[#38bdf8] shrink-0 mt-0.5 drop-shadow" />
+              <div>
+                <h3 className="text-xs sm:text-[13px] font-bold text-white leading-tight">Ensemble</h3>
+                <p className="text-[9px] sm:text-[10px] text-sky-100/85 leading-tight mt-0.5 font-normal">
+                  Pour un meilleur<br />impact
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom Wave Vector Artwork with White Curve & Purple Wave */}
+          <div className="absolute bottom-0 left-0 right-0 h-32 pointer-events-none z-0 overflow-hidden">
             <svg
-              className="w-full h-full object-cover"
-              viewBox="0 0 500 600"
+              viewBox="0 0 500 130"
               preserveAspectRatio="none"
+              className="w-full h-full"
               xmlns="http://www.w3.org/2000/svg"
             >
               <defs>
-                {/* Main Blue-to-Purple Wave Gradients */}
-                <linearGradient id="waveGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#00b4d8" />
-                  <stop offset="40%" stopColor="#0077b6" />
-                  <stop offset="100%" stopColor="#7209b7" />
+                <linearGradient id="purpleBottomWave" x1="0%" y1="0%" x2="100%" y2="50%">
+                  <stop offset="0%" stopColor="#3b0764" />
+                  <stop offset="35%" stopColor="#7e22ce" />
+                  <stop offset="70%" stopColor="#a855f7" />
+                  <stop offset="100%" stopColor="#c026d3" />
                 </linearGradient>
-
-                <linearGradient id="waveGrad2" x1="0%" y1="20%" x2="100%" y2="80%">
-                  <stop offset="0%" stopColor="#0096c7" stopOpacity="0.9" />
-                  <stop offset="60%" stopColor="#3a0ca3" stopOpacity="0.95" />
-                  <stop offset="100%" stopColor="#b5179e" />
-                </linearGradient>
-
-                <linearGradient id="waveGrad3" x1="10%" y1="0%" x2="90%" y2="100%">
-                  <stop offset="0%" stopColor="#4361ee" />
-                  <stop offset="50%" stopColor="#7209b7" />
-                  <stop offset="100%" stopColor="#f72585" />
-                </linearGradient>
-
-                <linearGradient id="waveGradTop" x1="0%" y1="0%" x2="100%" y2="60%">
-                  <stop offset="0%" stopColor="#00b4d8" />
-                  <stop offset="100%" stopColor="#0077b6" />
-                </linearGradient>
-
-                {/* Sphere Gradients */}
-                <radialGradient id="sphereGrad1" cx="35%" cy="35%" r="65%">
-                  <stop offset="0%" stopColor="#38bdf8" />
-                  <stop offset="45%" stopColor="#0284c7" />
-                  <stop offset="85%" stopColor="#4f46e5" />
-                  <stop offset="100%" stopColor="#9333ea" />
-                </radialGradient>
-
-                <radialGradient id="sphereGrad2" cx="30%" cy="30%" r="70%">
-                  <stop offset="0%" stopColor="#60a5fa" />
-                  <stop offset="40%" stopColor="#3b82f6" />
-                  <stop offset="75%" stopColor="#6366f1" />
-                  <stop offset="100%" stopColor="#a855f7" />
-                </radialGradient>
-
-                <radialGradient id="sphereGrad3" cx="35%" cy="35%" r="65%">
-                  <stop offset="0%" stopColor="#22d3ee" />
-                  <stop offset="55%" stopColor="#6366f1" />
-                  <stop offset="100%" stopColor="#d946ef" />
-                </radialGradient>
               </defs>
 
-              {/* Background solid blue */}
-              <rect width="500" height="600" fill="#0072d2" />
-
-              {/* Top Cyan/Blue Wave */}
+              {/* Purple Wave on Bottom Right */}
               <path
-                d="M 0,0 L 500,0 L 500,160 C 420,130 350,220 220,180 C 120,150 40,240 0,220 Z"
-                fill="url(#waveGradTop)"
-                opacity="0.9"
+                d="M 110,130 C 190,85 270,72 360,90 C 420,102 465,85 500,70 L 500,130 Z"
+                fill="url(#purpleBottomWave)"
               />
 
-              {/* Central Dynamic Flowing Curves */}
+              {/* White Curve on Bottom Left */}
               <path
-                d="M 0,130 C 90,190 180,140 280,210 C 390,290 460,200 500,240 L 500,480 C 420,530 320,440 200,490 C 90,535 40,580 0,600 Z"
-                fill="url(#waveGrad1)"
-              />
-
-              {/* Purple-Magenta Flowing Accent Wave */}
-              <path
-                d="M 0,260 C 100,320 180,260 260,340 C 350,430 430,340 500,380 L 500,560 C 440,520 360,570 280,520 C 180,460 80,530 0,550 Z"
-                fill="url(#waveGrad2)"
-                opacity="0.9"
-              />
-
-              {/* Deep Indigo/Purple Under-Wave */}
-              <path
-                d="M 0,340 C 80,310 160,390 260,370 C 370,350 430,460 500,440 L 500,600 L 0,600 Z"
-                fill="url(#waveGrad3)"
-                opacity="0.85"
-              />
-
-              {/* Bottom White Sculpted Wave matching reference image */}
-              <path
-                d="M 0,430 C 60,430 110,515 200,515 C 310,515 410,600 500,600 L 0,600 Z"
+                d="M 0,68 C 65,68 130,105 210,110 C 290,115 370,130 500,130 L 0,130 Z"
                 fill="#ffffff"
               />
             </svg>
           </div>
 
-          {/* Floating 3D Glowing Spheres (animated with subtle hovering float) */}
-          {/* Sphere 1: Upper center */}
-          <motion.div
-            animate={{ y: [0, -8, 0], x: [0, 4, 0] }}
-            transition={{ repeat: Infinity, duration: 5, ease: 'easeInOut' }}
-            className="absolute top-[18%] left-[30%] w-16 h-16 rounded-full shadow-[0_12px_28px_rgba(0,0,0,0.35)] z-1 pointer-events-none"
-            style={{
-              background: 'radial-gradient(circle at 35% 35%, #67e8f9 0%, #0284c7 45%, #6366f1 80%, #a855f7 100%)',
-            }}
-          />
-
-          {/* Sphere 2: Lower-left prominent sphere */}
-          <motion.div
-            animate={{ y: [0, 10, 0], x: [0, -5, 0] }}
-            transition={{ repeat: Infinity, duration: 6, ease: 'easeInOut', delay: 0.5 }}
-            className="absolute bottom-[24%] left-[16%] w-24 h-24 rounded-full shadow-[0_16px_36px_rgba(0,0,0,0.4)] z-1 pointer-events-none"
-            style={{
-              background: 'radial-gradient(circle at 30% 30%, #38bdf8 0%, #1d4ed8 50%, #4338ca 75%, #9333ea 100%)',
-            }}
-          />
-
-          {/* Sphere 3: Lower-right small sphere */}
-          <motion.div
-            animate={{ y: [0, -6, 0], x: [0, 5, 0] }}
-            transition={{ repeat: Infinity, duration: 4.2, ease: 'easeInOut', delay: 1 }}
-            className="absolute bottom-[28%] right-[16%] w-10 h-10 rounded-full shadow-[0_8px_20px_rgba(0,0,0,0.3)] z-1 pointer-events-none"
-            style={{
-              background: 'radial-gradient(circle at 35% 35%, #a5f3fc 0%, #06b6d4 40%, #7c3aed 80%, #d946ef 100%)',
-            }}
-          />
-
-          {/* Top Brand Logo Banner - Topmost Centered without background or border */}
-          <div className="relative z-10 pt-3 sm:pt-4 pb-1 px-4 flex items-center justify-center">
-            <div className="flex items-center gap-3.5 hover:scale-105 transition-transform">
-              <img
-                src={orionSarlLogo}
-                alt="Orion SARL Logo"
-                className="h-12 sm:h-15 w-auto object-contain brightness-0 invert filter drop-shadow-[0_3px_10px_rgba(0,0,0,0.4)]"
-              />
-              <div className="flex flex-col text-left">
-                <span className="text-base sm:text-lg font-black tracking-tight text-white leading-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]">
-                  ORION SARL
-                </span>
-                <span className="text-[10px] sm:text-[11px] font-bold text-sky-200 tracking-wider leading-tight mt-0.5 drop-shadow-[0_1px_4px_rgba(0,0,0,0.4)]">
-                  ENQUÊTES TERRAIN
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Center Welcome Typography - Centered */}
-          <div className="relative z-10 px-8 sm:px-10 py-6 text-center my-auto">
-            <motion.h1
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
-              className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)]"
-            >
-              Bienvenue
-            </motion.h1>
-            <motion.p
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.15 }}
-              className="text-sm sm:text-base text-white/90 font-medium tracking-wide mt-1.5 drop-shadow-[0_1px_6px_rgba(0,0,0,0.3)]"
-            >
-              Connectez-vous à votre compte
-            </motion.p>
-          </div>
-
-          {/* Bottom Clean White Curved Section with Domain */}
-          <div className="relative z-10 px-8 py-5 text-center mt-auto">
-            <p className="text-[11px] sm:text-xs font-bold tracking-[0.25em] text-slate-600 uppercase">
+          {/* Domain on Bottom Left White Crest */}
+          <div className="relative z-10 px-6 sm:px-8 pb-3.5 pt-1 flex items-center gap-2 mt-auto">
+            <Globe className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#0f2e6e] shrink-0" />
+            <span className="text-[10px] sm:text-[11px] font-black tracking-[0.22em] text-[#0f2e6e] uppercase">
               WWW.ORION-ENQUETES.MG
-            </p>
+            </span>
           </div>
+
         </div>
 
         {/* ========================================================================= */}
-        {/* RIGHT COLUMN: Clean White Login Form with Minimalist Underlines */}
+        {/* RIGHT COLUMN: Clean White Login Form matching reference image             */}
         {/* ========================================================================= */}
-        <div className="md:w-1/2 bg-white p-8 sm:p-10 lg:p-12 flex flex-col justify-center relative">
+        <div className="md:w-1/2 bg-white p-8 sm:p-10 lg:p-12 xl:p-14 flex flex-col justify-center relative">
           
           <AnimatePresence mode="wait">
             {authView === 'FORGOT_PASSWORD' ? (
@@ -371,22 +544,20 @@ export const LoginView: React.FC = () => {
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: 20 }}
                 transition={{ duration: 0.25 }}
-                className="space-y-6 sm:space-y-7"
+                className="space-y-6"
               >
-                {/* Header Greetings */}
-                <div className="space-y-1">
-                  <p className="text-sm sm:text-base font-medium text-slate-700">
+                {/* Header Greetings: Bonjour ! Bon retour */}
+                <div>
+                  <p className="text-sm sm:text-base font-semibold text-[#0f172a]">
                     Bonjour !
                   </p>
-                  <h2 className="text-xl sm:text-2xl font-bold text-[#a855f7] tracking-tight leading-tight">
-                    {greeting}
+                  <h2 className="text-3xl sm:text-4xl font-black tracking-tight mt-1 leading-tight">
+                    <span className="text-[#0f172a]">Bon </span>
+                    <span className="text-[#2563eb]">retour</span>
                   </h2>
-                  <div className="pt-1">
-                    <p className="text-sm sm:text-base font-semibold">
-                      <span className="text-[#a855f7]">Connexion</span>{' '}
-                      <span className="text-slate-800">à votre compte</span>
-                    </p>
-                  </div>
+                  <p className="text-sm text-[#64748b] font-normal mt-1">
+                    Connexion à votre compte
+                  </p>
                 </div>
 
                 {/* Password recovery success banner */}
@@ -411,22 +582,27 @@ export const LoginView: React.FC = () => {
                   )}
                 </AnimatePresence>
 
-                {/* Login Form with sleek bottom-underline fields */}
+                {/* Login Form with Underline / Standard Input Fields */}
                 <form onSubmit={handleSubmit} className="space-y-5" noValidate>
                   
-                  {/* Email Field with Underline Style & Inline Error Placeholder */}
+                  {/* Email Field with Underline / Standard Style */}
                   <div className="space-y-1">
-                    <div className="flex items-center justify-between">
-                      <label
-                        htmlFor="login-email"
-                        className={`block text-[11px] sm:text-xs font-semibold tracking-wider uppercase transition-colors ${
-                          error ? 'text-rose-600' : 'text-slate-400'
+                    <label
+                      htmlFor="login-email"
+                      className={`block text-[11px] font-bold uppercase tracking-wider transition-colors ${
+                        error ? 'text-rose-600' : 'text-[#1e293b]'
+                      }`}
+                    >
+                      ADRESSE E-MAIL
+                    </label>
+                    <div className="relative group flex items-center">
+                      <Mail
+                        className={`w-4 h-4 shrink-0 mr-2.5 transition-colors ${
+                          error
+                            ? 'text-rose-500'
+                            : 'text-[#64748b] group-focus-within:text-[#2563eb]'
                         }`}
-                      >
-                        Adresse e-mail
-                      </label>
-                    </div>
-                    <div className="relative group">
+                      />
                       <input
                         id="login-email"
                         type="email"
@@ -437,40 +613,41 @@ export const LoginView: React.FC = () => {
                           setEmail(e.target.value);
                           if (error) setError(null);
                         }}
-                        placeholder={error ? error : "nom@exemple.com"}
+                        placeholder="nom@exemple.com"
                         disabled={loading || isSuccess}
-                        className={`w-full py-2 bg-transparent border-b-2 text-sm transition-all disabled:opacity-60 focus:outline-none ${
+                        className={`w-full py-2.5 bg-transparent border-0 border-b-2 text-sm text-[#0f172a] placeholder:text-slate-400 focus:outline-none transition-colors disabled:opacity-60 ${
                           error
-                            ? 'border-rose-500 text-rose-900 placeholder:text-rose-500 font-medium'
-                            : 'border-slate-200 text-slate-900 placeholder:text-slate-300 focus:border-[#0080ff]'
+                            ? 'border-rose-500 focus:border-rose-600'
+                            : 'border-slate-200 focus:border-[#2563eb]'
                         }`}
                       />
-                      {/* Interactive underline accent */}
+                      {/* Animated bottom focus underline */}
                       <div
-                        className={`absolute bottom-0 left-0 right-0 h-0.5 transition-transform duration-200 origin-left ${
-                          error
-                            ? 'bg-rose-500 scale-x-100'
-                            : 'bg-gradient-to-r from-[#0080ff] to-[#a855f7] scale-x-0 group-focus-within:scale-x-100'
+                        className={`absolute bottom-0 left-0 right-0 h-0.5 scale-x-0 group-focus-within:scale-x-100 transition-transform duration-200 origin-left pointer-events-none ${
+                          error ? 'bg-rose-600' : 'bg-[#2563eb]'
                         }`}
                       />
                     </div>
-                    {error && (
-                      <p className="text-[11px] font-medium text-rose-600 flex items-center gap-1 pt-1 leading-tight">
-                        <AlertCircle className="w-3.5 h-3.5 shrink-0 text-rose-600" />
-                        <span>{error}</span>
-                      </p>
-                    )}
                   </div>
 
-                  {/* Password Field with Underline Style & Eye Toggle */}
+                  {/* Password Field with Underline / Standard Style & Eye Toggle */}
                   <div className="space-y-1">
                     <label
                       htmlFor="login-password"
-                      className="block text-[11px] sm:text-xs font-semibold text-slate-400 tracking-wider uppercase"
+                      className={`block text-[11px] font-bold uppercase tracking-wider transition-colors ${
+                        error ? 'text-rose-600' : 'text-[#1e293b]'
+                      }`}
                     >
-                      Mot de passe
+                      MOT DE PASSE
                     </label>
-                    <div className="relative group">
+                    <div className="relative group flex items-center">
+                      <Lock
+                        className={`w-4 h-4 shrink-0 mr-2.5 transition-colors ${
+                          error
+                            ? 'text-rose-500'
+                            : 'text-[#64748b] group-focus-within:text-[#2563eb]'
+                        }`}
+                      />
                       <input
                         id="login-password"
                         type={showPassword ? 'text' : 'password'}
@@ -481,15 +658,22 @@ export const LoginView: React.FC = () => {
                           setPassword(e.target.value);
                           if (error) setError(null);
                         }}
-                        placeholder="••••••••"
+                        placeholder="•••••••••"
                         disabled={loading || isSuccess}
-                        className="w-full py-2 pr-9 bg-transparent border-b-2 border-slate-200 text-slate-900 text-sm placeholder:text-slate-300 focus:outline-none focus:border-[#0080ff] transition-all disabled:opacity-60"
+                        className={`w-full py-2.5 pr-8 bg-transparent border-0 border-b-2 text-sm text-[#0f172a] placeholder:text-slate-400 focus:outline-none transition-colors disabled:opacity-60 tracking-wider ${
+                          error
+                            ? 'border-rose-500 focus:border-rose-600'
+                            : 'border-slate-200 focus:border-[#2563eb]'
+                        }`}
                       />
-                      {/* Eye Icon Toggle */}
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-0 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+                        className={`absolute right-0 top-1/2 -translate-y-1/2 p-1 transition-colors cursor-pointer ${
+                          error
+                            ? 'text-rose-500 hover:text-rose-700'
+                            : 'text-[#64748b] hover:text-[#2563eb]'
+                        }`}
                         title={showPassword ? 'Masquer' : 'Afficher'}
                       >
                         {showPassword ? (
@@ -498,21 +682,40 @@ export const LoginView: React.FC = () => {
                           <Eye className="w-4 h-4" />
                         )}
                       </button>
-                      {/* Interactive blue/purple underline accent */}
-                      <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-[#0080ff] to-[#a855f7] scale-x-0 group-focus-within:scale-x-100 transition-transform duration-200 origin-left" />
+                      {/* Animated bottom focus underline */}
+                      <div
+                        className={`absolute bottom-0 left-0 right-0 h-0.5 scale-x-0 group-focus-within:scale-x-100 transition-transform duration-200 origin-left pointer-events-none ${
+                          error ? 'bg-rose-600' : 'bg-[#2563eb]'
+                        }`}
+                      />
                     </div>
+
+                    {/* Inline Error Message directly inside the input group */}
+                    <AnimatePresence>
+                      {error && (
+                        <motion.div
+                          initial={{ opacity: 0, y: -4 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -4 }}
+                          className="flex items-center gap-1.5 text-xs text-rose-600 font-medium pt-1.5 select-none"
+                        >
+                          <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                          <span>{error}</span>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
 
-                  {/* Checkbox "Remember" & Link "Forgot Password ?" */}
-                  <div className="flex items-center justify-between text-xs pt-1">
-                    <label className="flex items-center gap-2 cursor-pointer select-none text-slate-600 hover:text-slate-800">
+                  {/* Checkbox "Se souvenir de moi" & "Mot de passe oublié ?" */}
+                  <div className="flex items-center justify-between pt-1">
+                    <label className="flex items-center gap-2 cursor-pointer select-none">
                       <input
                         type="checkbox"
                         checked={rememberMe}
                         onChange={(e) => setRememberMe(e.target.checked)}
-                        className="w-3.5 h-3.5 rounded border-slate-300 text-[#0080ff] focus:ring-[#0080ff] cursor-pointer"
+                        className="w-4 h-4 rounded border-slate-300 text-[#2563eb] focus:ring-[#2563eb] cursor-pointer"
                       />
-                      <span className="text-[11px] sm:text-xs text-slate-500 font-medium">Se souvenir de moi</span>
+                      <span className="text-xs text-[#1e293b] font-medium">Se souvenir de moi</span>
                     </label>
 
                     <button
@@ -522,7 +725,7 @@ export const LoginView: React.FC = () => {
                         setRecoverySuccessMessage(null);
                         setAuthView('FORGOT_PASSWORD');
                       }}
-                      className="text-[11px] sm:text-xs text-slate-500 hover:text-[#a855f7] font-medium transition-colors cursor-pointer"
+                      className="text-xs font-semibold text-[#2563eb] hover:text-[#1d4ed8] transition-colors cursor-pointer"
                     >
                       Mot de passe oublié ?
                     </button>
@@ -534,12 +737,12 @@ export const LoginView: React.FC = () => {
                       id="login-submit-btn"
                       type="submit"
                       disabled={loading || isSuccess}
-                      className="w-full py-3 sm:py-3.5 bg-gradient-to-r from-[#0080ff] via-[#6366f1] to-[#a855f7] hover:from-[#0070e0] hover:to-[#9333ea] active:scale-[0.99] text-white font-bold text-xs sm:text-sm tracking-widest uppercase rounded-lg sm:rounded-xl transition-all duration-200 shadow-md shadow-blue-500/25 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed"
+                      className="w-full py-3.5 bg-gradient-to-r from-[#0066ff] via-[#0b6eff] to-[#3a5bf5] hover:from-[#0055e0] hover:to-[#2e4ee6] active:scale-[0.99] text-white font-bold text-xs sm:text-sm tracking-wider uppercase rounded-xl shadow-[0_10px_25px_-5px_rgba(0,102,255,0.45)] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed"
                     >
                       {loading ? (
                         <>
                           <Loader2 className="w-4 h-4 animate-spin text-white" />
-                          <span>CHARGEMENT...</span>
+                          <span>CONNEXION EN COURS...</span>
                         </>
                       ) : isSuccess ? (
                         <>
@@ -547,20 +750,25 @@ export const LoginView: React.FC = () => {
                           <span>SUCCÈS !</span>
                         </>
                       ) : (
-                        <span>SE CONNECTER</span>
+                        <>
+                          <LogIn className="w-4 h-4 text-white stroke-[2.5]" />
+                          <span>SE CONNECTER</span>
+                        </>
                       )}
                     </button>
                   </div>
 
-                  {/* Create Account Link */}
-                  <div className="text-center pt-2">
+                  {/* Divider with "Créer un compte" */}
+                  <div className="flex items-center justify-center gap-4 pt-3">
+                    <div className="flex-1 h-px bg-slate-200" />
                     <button
                       type="button"
                       onClick={() => setShowForgotModal(true)}
-                      className="text-xs text-slate-600 hover:text-[#a855f7] font-medium hover:underline transition-colors cursor-pointer"
+                      className="text-xs font-semibold text-[#2563eb] hover:text-[#1d4ed8] hover:underline transition-colors cursor-pointer whitespace-nowrap"
                     >
                       Créer un compte
                     </button>
+                    <div className="flex-1 h-px bg-slate-200" />
                   </div>
 
                 </form>
@@ -594,7 +802,7 @@ export const LoginView: React.FC = () => {
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-slate-900 font-bold text-sm">
-                  <Info className="w-4 h-4 text-[#0080ff]" />
+                  <Info className="w-4 h-4 text-blue-600" />
                   <span>Assistance & Inscription</span>
                 </div>
                 <button
@@ -608,7 +816,7 @@ export const LoginView: React.FC = () => {
               </div>
 
               <p className="text-xs text-slate-600 leading-relaxed">
-                Pour créer un compte enquêteur ou réinitialiser votre accès, veuillez vous rapprocher de l'administrateur système ou du bureau de coordination.
+                Pour créer un compte enquêteur ou obtenir des accès à la plateforme Orion SARL, veuillez contacter l'administrateur système ou le bureau de coordination.
               </p>
 
               <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-2">
@@ -634,7 +842,7 @@ export const LoginView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowForgotModal(false)}
-                className="w-full py-2.5 bg-gradient-to-r from-[#0080ff] to-[#a855f7] hover:opacity-90 active:scale-95 text-white text-xs font-semibold rounded-lg transition-all duration-200 cursor-pointer"
+                className="w-full py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:opacity-90 active:scale-95 text-white text-xs font-semibold rounded-lg transition-all duration-200 cursor-pointer"
               >
                 Fermer
               </button>
