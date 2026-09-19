@@ -690,20 +690,24 @@ export const LoginView: React.FC = () => {
                       />
                     </div>
 
-                    {/* Inline Error Message directly inside the input group */}
-                    <AnimatePresence>
-                      {error && (
-                        <motion.div
-                          initial={{ opacity: 0, y: -4 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: -4 }}
-                          className="flex items-center gap-1.5 text-xs text-rose-600 font-medium pt-1.5 select-none"
-                        >
-                          <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
-                          <span>{error}</span>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
+                    {/* Zero-Layout-Shift Fixed-Height Slot for Error Message */}
+                    <div className="h-6 flex items-center select-none overflow-hidden" aria-live="polite">
+                      <AnimatePresence>
+                        {error && (
+                          <motion.div
+                            key="login-field-error"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.15 }}
+                            className="flex items-center gap-1.5 text-xs text-rose-600 font-medium leading-none"
+                          >
+                            <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                            <span>{error}</span>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
                   </div>
 
                   {/* Checkbox "Se souvenir de moi" & "Mot de passe oublié ?" */}
