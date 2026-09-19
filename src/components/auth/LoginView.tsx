@@ -373,12 +373,29 @@ export const LoginView: React.FC = () => {
       </div>
 
       {/* Main Container: Split Two-Column Card matching reference image */}
-      <div className="w-full max-w-4xl lg:max-w-[960px] bg-white rounded-3xl sm:rounded-[32px] shadow-[0_25px_65px_-12px_rgba(25,12,85,0.42)] overflow-hidden flex flex-col md:flex-row relative z-10 border border-white/30">
+      <motion.div
+        initial={{ opacity: 0, y: 18 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{
+          duration: 0.7,
+          ease: [0.16, 1, 0.3, 1], // Smooth organic deceleration
+        }}
+        className="w-full max-w-4xl lg:max-w-[960px] bg-white rounded-3xl sm:rounded-[32px] shadow-[0_25px_65px_-12px_rgba(25,12,85,0.42)] overflow-hidden flex flex-col md:flex-row relative z-10 border border-white/30"
+      >
         
         {/* ========================================================================= */}
         {/* LEFT COLUMN: Deep Electric Royal Blue with Orion 3D Branding & Waves      */}
         {/* ========================================================================= */}
-        <div className="md:w-1/2 relative bg-gradient-to-b from-[#0082f6] via-[#006ee9] to-[#004ebd] overflow-hidden flex flex-col justify-between min-h-[480px] md:min-h-[560px] select-none text-white">
+        <motion.div
+          initial={{ opacity: 0, x: -35 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{
+            duration: 0.65,
+            delay: 0.1,
+            ease: [0.22, 1, 0.36, 1],
+          }}
+          className="md:w-1/2 relative bg-gradient-to-b from-[#0082f6] via-[#006ee9] to-[#004ebd] overflow-hidden flex flex-col justify-between min-h-[480px] md:min-h-[560px] select-none text-white"
+        >
           
           {/* Subtle wavy crest in upper section (floating wave contour) */}
           <motion.div
@@ -559,9 +576,13 @@ export const LoginView: React.FC = () => {
           {/* Top Brand Logo Banner */}
           <div className="relative z-10 pt-7 pb-1 px-6 flex flex-col items-center justify-center text-center">
             <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
+              initial={{ opacity: 0, scale: 0.82 }}
               animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.4 }}
+              transition={{
+                duration: 0.75,
+                delay: 0.25,
+                ease: [0.16, 1, 0.3, 1], // Smooth organic zoom
+              }}
               className="flex flex-col items-center"
             >
               <OrionArchitecturalLogo className="w-36 sm:w-44 md:w-52 h-auto" />
@@ -721,12 +742,21 @@ export const LoginView: React.FC = () => {
             </span>
           </div>
 
-        </div>
+        </motion.div>
 
         {/* ========================================================================= */}
         {/* RIGHT COLUMN: Clean White Login Form matching reference image             */}
         {/* ========================================================================= */}
-        <div className="md:w-1/2 bg-white p-8 sm:p-10 lg:p-12 xl:p-14 flex flex-col justify-center relative">
+        <motion.div
+          initial={{ opacity: 0, x: 35 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{
+            duration: 0.65,
+            delay: 0.12,
+            ease: [0.22, 1, 0.36, 1],
+          }}
+          className="md:w-1/2 bg-white p-8 sm:p-10 lg:p-12 xl:p-14 flex flex-col justify-center relative"
+        >
           
           <AnimatePresence mode="wait">
             {authView === 'FORGOT_PASSWORD' ? (
@@ -995,8 +1025,8 @@ export const LoginView: React.FC = () => {
             )}
           </AnimatePresence>
 
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
 
       {/* Support / Technical Assistance Modal */}
       <AnimatePresence>
