@@ -380,8 +380,173 @@ export const LoginView: React.FC = () => {
         {/* ========================================================================= */}
         <div className="md:w-1/2 relative bg-gradient-to-b from-[#0082f6] via-[#006ee9] to-[#004ebd] overflow-hidden flex flex-col justify-between min-h-[480px] md:min-h-[560px] select-none text-white">
           
+          {/* Subtle wavy crest in upper section (floating wave contour) */}
+          <motion.div
+            className="absolute -top-6 left-0 right-0 h-28 pointer-events-none opacity-25 z-0"
+            animate={{
+              y: [0, 6, 0],
+              scaleY: [1, 1.08, 1],
+            }}
+            transition={{
+              duration: 12,
+              repeat: Infinity,
+              ease: 'easeInOut',
+            }}
+          >
+            <svg viewBox="0 0 500 100" preserveAspectRatio="none" className="w-full h-full">
+              <path
+                d="M 0,35 C 130,65 260,15 380,45 C 440,60 480,35 500,40 L 500,0 L 0,0 Z"
+                fill="rgba(255, 255, 255, 0.4)"
+              />
+            </svg>
+          </motion.div>
+
+          {/* Soft ambient glowing mist (atmospheric lighting) */}
+          <motion.div
+            className="absolute top-1/4 -left-12 w-64 h-64 rounded-full bg-cyan-300/20 blur-3xl pointer-events-none z-0"
+            animate={{
+              scale: [1, 1.2, 1],
+              x: [-6, 12, -6],
+              y: [-8, 8, -8],
+              opacity: [0.35, 0.6, 0.35],
+            }}
+            transition={{
+              duration: 11,
+              repeat: Infinity,
+              ease: 'easeInOut',
+            }}
+          />
+          <motion.div
+            className="absolute bottom-1/4 -right-12 w-64 h-64 rounded-full bg-purple-500/20 blur-3xl pointer-events-none z-0"
+            animate={{
+              scale: [1, 1.15, 1],
+              x: [8, -10, 8],
+              y: [6, -8, 6],
+              opacity: [0.3, 0.55, 0.3],
+            }}
+            transition={{
+              duration: 13,
+              repeat: Infinity,
+              ease: 'easeInOut',
+            }}
+          />
+
+          {/* ===================================================================== */}
+          {/* FLOATING BUBBLES & GLOWING 3D SPHERES (Inspired by reference image)   */}
+          {/* ===================================================================== */}
+          
+          {/* Bubble 1: Large Central Luminous Glowing Orb (Pearl Core + Blue Aura) */}
+          <motion.div
+            className="absolute top-[36%] left-4 w-12 h-12 rounded-full pointer-events-none z-0"
+            style={{
+              background: 'radial-gradient(circle at 35% 30%, #ffffff 0%, #e0f2fe 30%, #7dd3fc 60%, #2563eb 95%)',
+              boxShadow: '0 0 28px 6px rgba(56, 189, 248, 0.55), inset 0 2px 4px rgba(255,255,255,0.9), inset 0 -4px 8px rgba(30, 58, 138, 0.45)',
+            }}
+            animate={{
+              y: [0, -18, 0],
+              x: [0, 9, 0],
+              scale: [1, 1.06, 1],
+            }}
+            transition={{
+              duration: 8,
+              repeat: Infinity,
+              ease: 'easeInOut',
+            }}
+          />
+
+          {/* Bubble 2: Medium Translucent Glass Orb (Upper Right) */}
+          <motion.div
+            className="absolute top-[20%] right-7 w-9 h-9 rounded-full pointer-events-none z-0 border border-white/60 backdrop-blur-[1px]"
+            style={{
+              background: 'radial-gradient(circle at 30% 30%, rgba(255,255,255,0.75) 0%, rgba(186,230,253,0.45) 45%, rgba(147,197,253,0.15) 100%)',
+              boxShadow: '0 0 18px 3px rgba(125, 211, 252, 0.45), inset 0 1px 3px rgba(255,255,255,0.8)',
+            }}
+            animate={{
+              y: [0, 16, 0],
+              x: [0, -8, 0],
+              scale: [1, 0.94, 1],
+            }}
+            transition={{
+              duration: 9.5,
+              repeat: Infinity,
+              ease: 'easeInOut',
+              delay: 0.8,
+            }}
+          />
+
+          {/* Bubble 3: Violet-Tinted Luminous Sphere (Lower Right Above Waves) */}
+          <motion.div
+            className="absolute bottom-[36%] right-8 w-7 h-7 rounded-full pointer-events-none z-0"
+            style={{
+              background: 'radial-gradient(circle at 35% 30%, #ffffff 0%, #ddd6fe 35%, #a855f7 75%, #6b21a8 100%)',
+              boxShadow: '0 0 20px 4px rgba(168, 85, 247, 0.5), inset 0 2px 4px rgba(255,255,255,0.85), inset 0 -3px 6px rgba(88, 28, 135, 0.4)',
+            }}
+            animate={{
+              y: [0, -14, 0],
+              x: [0, 6, 0],
+              scale: [1, 1.08, 1],
+            }}
+            transition={{
+              duration: 7.5,
+              repeat: Infinity,
+              ease: 'easeInOut',
+              delay: 1.6,
+            }}
+          />
+
+          {/* Bubble 4: Micro Floating Pearl 1 (Upper Left near logo) */}
+          <motion.div
+            className="absolute top-[13%] left-8 w-4 h-4 rounded-full pointer-events-none z-0"
+            style={{
+              background: 'radial-gradient(circle at 35% 30%, #ffffff 0%, #bae6fd 60%, #38bdf8 100%)',
+              boxShadow: '0 0 12px 2px rgba(56, 189, 248, 0.65)',
+            }}
+            animate={{
+              y: [0, -10, 0],
+              x: [0, 6, 0],
+              opacity: [0.65, 0.95, 0.65],
+            }}
+            transition={{
+              duration: 6.5,
+              repeat: Infinity,
+              ease: 'easeInOut',
+              delay: 2.2,
+            }}
+          />
+
+          {/* Bubble 5: Micro Floating Pearl 2 (Lower Left) */}
+          <motion.div
+            className="absolute bottom-[28%] left-10 w-3 h-3 rounded-full pointer-events-none z-0"
+            style={{
+              background: 'radial-gradient(circle at 35% 30%, #ffffff 0%, #e9d5ff 60%, #c084fc 100%)',
+              boxShadow: '0 0 10px 2px rgba(192, 132, 252, 0.6)',
+            }}
+            animate={{
+              y: [0, 9, 0],
+              x: [0, -5, 0],
+              opacity: [0.55, 0.9, 0.55],
+            }}
+            transition={{
+              duration: 7,
+              repeat: Infinity,
+              ease: 'easeInOut',
+              delay: 1.1,
+            }}
+          />
+
           {/* Architectural background watermark visible on the right behind Bienvenue */}
-          <div className="absolute -right-6 top-1/3 -translate-y-1/4 w-80 h-80 opacity-15 pointer-events-none text-white">
+          <motion.div
+            animate={{
+              y: [0, -8, 0],
+              rotate: [0, 0.8, 0],
+            }}
+            transition={{
+              duration: 14,
+              repeat: Infinity,
+              ease: 'easeInOut',
+            }}
+            className="absolute -right-6 top-1/3 -translate-y-1/4 w-80 h-80 opacity-15 pointer-events-none text-white"
+          >
             <svg viewBox="0 0 320 220" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path d="M 98 62 L 42 114 L 62 114 L 62 170 L 128 170" stroke="#002b75" strokeWidth="18" strokeLinecap="round" />
               <line x1="98" y1="62" x2="270" y2="162" stroke="#002b75" strokeWidth="18" strokeLinecap="round" />
@@ -389,7 +554,7 @@ export const LoginView: React.FC = () => {
               <line x1="174" y1="52" x2="174" y2="178" stroke="#002b75" strokeWidth="14" strokeLinecap="round" />
               <line x1="130" y1="170" x2="280" y2="170" stroke="#002b75" strokeWidth="14" strokeLinecap="round" />
             </svg>
-          </div>
+          </motion.div>
 
           {/* Top Brand Logo Banner */}
           <div className="relative z-10 pt-7 pb-1 px-6 flex flex-col items-center justify-center text-center">
@@ -471,7 +636,7 @@ export const LoginView: React.FC = () => {
             </div>
           </div>
 
-          {/* Bottom Wave Vector Artwork with White Curve & Purple Wave */}
+          {/* Bottom Wave Vector Artwork with Undulating Multi-Layered Motion */}
           <div className="absolute bottom-0 left-0 right-0 h-32 pointer-events-none z-0 overflow-hidden">
             <svg
               viewBox="0 0 500 130"
@@ -486,19 +651,65 @@ export const LoginView: React.FC = () => {
                   <stop offset="70%" stopColor="#a855f7" />
                   <stop offset="100%" stopColor="#c026d3" />
                 </linearGradient>
+                <linearGradient id="cyanWaveGlow" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.38" />
+                  <stop offset="60%" stopColor="#818cf8" stopOpacity="0.22" />
+                  <stop offset="100%" stopColor="#c084fc" stopOpacity="0.35" />
+                </linearGradient>
               </defs>
 
-              {/* Purple Wave on Bottom Right */}
-              <path
-                d="M 110,130 C 190,85 270,72 360,90 C 420,102 465,85 500,70 L 500,130 Z"
-                fill="url(#purpleBottomWave)"
+              {/* Luminous undulating secondary wave layer */}
+              <motion.path
+                d="M 50,130 C 150,78 260,62 370,82 C 430,94 470,72 500,58 L 500,130 Z"
+                fill="url(#cyanWaveGlow)"
+                animate={{
+                  y: [0, -7, 0],
+                  x: [5, -5, 5],
+                  opacity: [0.35, 0.65, 0.35],
+                }}
+                transition={{
+                  duration: 8.5,
+                  repeat: Infinity,
+                  ease: 'easeInOut',
+                }}
               />
 
-              {/* White Curve on Bottom Left */}
-              <path
-                d="M 0,68 C 65,68 130,105 210,110 C 290,115 370,130 500,130 L 0,130 Z"
-                fill="#ffffff"
-              />
+              {/* Purple Wave on Bottom Right with gentle undulating drift */}
+              <motion.g
+                animate={{
+                  y: [0, -5, 0],
+                  x: [-4, 4, -4],
+                }}
+                transition={{
+                  duration: 9.5,
+                  repeat: Infinity,
+                  ease: 'easeInOut',
+                }}
+              >
+                <path
+                  d="M 110,130 C 190,85 270,72 360,90 C 420,102 465,85 500,70 L 500,130 Z"
+                  fill="url(#purpleBottomWave)"
+                />
+              </motion.g>
+
+              {/* White Curve on Bottom Left with smooth counter-undulation */}
+              <motion.g
+                animate={{
+                  y: [0, 3.5, 0],
+                  x: [3, -3, 3],
+                }}
+                transition={{
+                  duration: 11,
+                  repeat: Infinity,
+                  ease: 'easeInOut',
+                  delay: 0.5,
+                }}
+              >
+                <path
+                  d="M 0,68 C 65,68 130,105 210,110 C 290,115 370,130 500,130 L 0,130 Z"
+                  fill="#ffffff"
+                />
+              </motion.g>
             </svg>
           </div>
 
@@ -586,21 +797,21 @@ export const LoginView: React.FC = () => {
                 <form onSubmit={handleSubmit} className="space-y-5" noValidate>
                   
                   {/* Email Field with Underline / Standard Style */}
-                  <div className="space-y-1">
+                  <div className="space-y-1 group">
                     <label
                       htmlFor="login-email"
-                      className={`block text-[11px] font-bold uppercase tracking-wider transition-colors ${
-                        error ? 'text-rose-600' : 'text-[#1e293b]'
+                      className={`block text-[11px] font-bold uppercase tracking-wider transition-colors duration-300 ${
+                        error ? 'text-rose-600' : 'text-[#1e293b] group-focus-within:text-[#2563eb]'
                       }`}
                     >
                       ADRESSE E-MAIL
                     </label>
-                    <div className="relative group flex items-center">
+                    <div className="relative flex items-center">
                       <Mail
-                        className={`w-4 h-4 shrink-0 mr-2.5 transition-colors ${
+                        className={`w-4 h-4 shrink-0 mr-2.5 transition-colors duration-300 ${
                           error
                             ? 'text-rose-500'
-                            : 'text-[#64748b] group-focus-within:text-[#2563eb]'
+                            : 'text-[#64748b] group-focus-within:text-[#4f46e5]'
                         }`}
                       />
                       <input
@@ -615,37 +826,39 @@ export const LoginView: React.FC = () => {
                         }}
                         placeholder="nom@exemple.com"
                         disabled={loading || isSuccess}
-                        className={`w-full py-2.5 bg-transparent border-0 border-b-2 text-sm text-[#0f172a] placeholder:text-slate-400 focus:outline-none transition-colors disabled:opacity-60 ${
+                        className={`w-full py-2.5 bg-transparent border-0 border-b-2 text-sm text-[#0f172a] placeholder:text-slate-400 focus:outline-none focus:border-transparent transition-colors disabled:opacity-60 ${
                           error
                             ? 'border-rose-500 focus:border-rose-600'
-                            : 'border-slate-200 focus:border-[#2563eb]'
+                            : 'border-slate-200'
                         }`}
                       />
-                      {/* Animated bottom focus underline */}
+                      {/* Animated bottom focus underline: miova moramora ho bleu/violet */}
                       <div
-                        className={`absolute bottom-0 left-0 right-0 h-0.5 scale-x-0 group-focus-within:scale-x-100 transition-transform duration-200 origin-left pointer-events-none ${
-                          error ? 'bg-rose-600' : 'bg-[#2563eb]'
+                        className={`absolute bottom-0 left-0 right-0 h-[2px] transition-all duration-300 ease-out pointer-events-none ${
+                          error
+                            ? 'bg-rose-600 opacity-100 scale-x-100'
+                            : 'bg-gradient-to-r from-[#2563eb] via-[#4f46e5] to-[#9333ea] opacity-0 scale-x-95 group-focus-within:opacity-100 group-focus-within:scale-x-100 shadow-[0_1px_8px_rgba(99,102,241,0.45)]'
                         }`}
                       />
                     </div>
                   </div>
 
                   {/* Password Field with Underline / Standard Style & Eye Toggle */}
-                  <div className="space-y-1">
+                  <div className="space-y-1 group">
                     <label
                       htmlFor="login-password"
-                      className={`block text-[11px] font-bold uppercase tracking-wider transition-colors ${
-                        error ? 'text-rose-600' : 'text-[#1e293b]'
+                      className={`block text-[11px] font-bold uppercase tracking-wider transition-colors duration-300 ${
+                        error ? 'text-rose-600' : 'text-[#1e293b] group-focus-within:text-[#2563eb]'
                       }`}
                     >
                       MOT DE PASSE
                     </label>
-                    <div className="relative group flex items-center">
+                    <div className="relative flex items-center">
                       <Lock
-                        className={`w-4 h-4 shrink-0 mr-2.5 transition-colors ${
+                        className={`w-4 h-4 shrink-0 mr-2.5 transition-colors duration-300 ${
                           error
                             ? 'text-rose-500'
-                            : 'text-[#64748b] group-focus-within:text-[#2563eb]'
+                            : 'text-[#64748b] group-focus-within:text-[#4f46e5]'
                         }`}
                       />
                       <input
@@ -660,19 +873,19 @@ export const LoginView: React.FC = () => {
                         }}
                         placeholder="•••••••••"
                         disabled={loading || isSuccess}
-                        className={`w-full py-2.5 pr-8 bg-transparent border-0 border-b-2 text-sm text-[#0f172a] placeholder:text-slate-400 focus:outline-none transition-colors disabled:opacity-60 tracking-wider ${
+                        className={`w-full py-2.5 pr-8 bg-transparent border-0 border-b-2 text-sm text-[#0f172a] placeholder:text-slate-400 focus:outline-none focus:border-transparent transition-colors disabled:opacity-60 tracking-wider ${
                           error
                             ? 'border-rose-500 focus:border-rose-600'
-                            : 'border-slate-200 focus:border-[#2563eb]'
+                            : 'border-slate-200'
                         }`}
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className={`absolute right-0 top-1/2 -translate-y-1/2 p-1 transition-colors cursor-pointer ${
+                        className={`absolute right-0 top-1/2 -translate-y-1/2 p-1 transition-colors duration-300 cursor-pointer ${
                           error
                             ? 'text-rose-500 hover:text-rose-700'
-                            : 'text-[#64748b] hover:text-[#2563eb]'
+                            : 'text-[#64748b] hover:text-[#4f46e5]'
                         }`}
                         title={showPassword ? 'Masquer' : 'Afficher'}
                       >
@@ -682,10 +895,12 @@ export const LoginView: React.FC = () => {
                           <Eye className="w-4 h-4" />
                         )}
                       </button>
-                      {/* Animated bottom focus underline */}
+                      {/* Animated bottom focus underline: miova moramora ho bleu/violet */}
                       <div
-                        className={`absolute bottom-0 left-0 right-0 h-0.5 scale-x-0 group-focus-within:scale-x-100 transition-transform duration-200 origin-left pointer-events-none ${
-                          error ? 'bg-rose-600' : 'bg-[#2563eb]'
+                        className={`absolute bottom-0 left-0 right-0 h-[2px] transition-all duration-300 ease-out pointer-events-none ${
+                          error
+                            ? 'bg-rose-600 opacity-100 scale-x-100'
+                            : 'bg-gradient-to-r from-[#2563eb] via-[#4f46e5] to-[#9333ea] opacity-0 scale-x-95 group-focus-within:opacity-100 group-focus-within:scale-x-100 shadow-[0_1px_8px_rgba(99,102,241,0.45)]'
                         }`}
                       />
                     </div>
