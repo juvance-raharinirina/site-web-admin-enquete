@@ -361,27 +361,164 @@ export const LoginView: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center p-4 sm:p-6 lg:p-10 bg-gradient-to-br from-[#4e43e7] via-[#5d46ec] to-[#713be2] relative selection:bg-blue-600 selection:text-white overflow-x-hidden">
+    <div className="min-h-screen w-full flex flex-col items-center justify-center p-4 sm:p-6 lg:p-10 bg-gradient-to-r from-[#004ceb] via-[#1a1194] to-[#5b0cae] relative selection:bg-blue-600 selection:text-white overflow-hidden">
       
-      {/* Background ambient lighting accents matching reference */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden select-none">
-        <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-blue-300/20 blur-3xl" />
-        <div className="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-purple-400/25 blur-3xl" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[850px] h-[850px] rounded-full bg-indigo-400/15 blur-3xl" />
-        {/* Subtle diagonal ambient light ray */}
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,rgba(255,255,255,0.15),transparent_70%)]" />
+      {/* ========================================================================= */}
+      {/* VIBRANT 3D BACKGROUND MATCHING REFERENCE IMAGE                            */}
+      {/* ========================================================================= */}
+      <div className="absolute inset-0 pointer-events-none overflow-hidden select-none z-0">
+        {/* Left Electric Blue & Cyan Aura */}
+        <div className="absolute -top-32 -left-32 w-[600px] h-[600px] rounded-full bg-[radial-gradient(circle_at_center,#00b4d8_0%,#0077b6_40%,#023e8a_70%,transparent_100%)] opacity-40 blur-3xl" />
+        <div className="absolute top-1/4 -left-20 w-[450px] h-[450px] rounded-full bg-[radial-gradient(circle_at_center,#00f0ff_0%,#0066ff_50%,transparent_80%)] opacity-35 blur-2xl" />
+
+        {/* Right Electric Violet & Magenta Aura */}
+        <div className="absolute top-1/3 -right-28 w-[650px] h-[650px] rounded-full bg-[radial-gradient(circle_at_center,#a855f7_0%,#7e22ce_40%,#581c87_70%,transparent_100%)] opacity-45 blur-3xl" />
+        <div className="absolute -bottom-32 right-1/4 w-[500px] h-[500px] rounded-full bg-[radial-gradient(circle_at_center,#d946ef_0%,#9333ea_50%,transparent_80%)] opacity-30 blur-3xl" />
+
+        {/* Center Deep Ultramarine Depth Layer */}
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[1200px] h-[900px] bg-[radial-gradient(ellipse_at_center,#180b74_0%,#090538_70%,transparent_100%)] opacity-60 blur-3xl" />
+
+        {/* Sweeping Translucent Luminous Curved Waves / Light Arcs */}
+        <svg
+          className="absolute inset-0 w-full h-full preserve-3d"
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 1440 900"
+          preserveAspectRatio="none"
+        >
+          <defs>
+            {/* Left Cyan-Blue Glowing Wave Gradient */}
+            <linearGradient id="bg-left-arc" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#00f0ff" stopOpacity="0.45" />
+              <stop offset="50%" stopColor="#0066ff" stopOpacity="0.25" />
+              <stop offset="100%" stopColor="#1e1b4b" stopOpacity="0" />
+            </linearGradient>
+
+            {/* Left Neon Cyan Sharp Edge Stroke */}
+            <linearGradient id="bg-left-stroke" x1="0%" y1="0%" x2="100%" y2="80%">
+              <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.9" />
+              <stop offset="60%" stopColor="#0284c7" stopOpacity="0.5" />
+              <stop offset="100%" stopColor="#0369a1" stopOpacity="0" />
+            </linearGradient>
+
+            {/* Right Purple-Pink Sweeping Wave Gradient */}
+            <linearGradient id="bg-right-arc" x1="100%" y1="100%" x2="0%" y2="0%">
+              <stop offset="0%" stopColor="#e879f9" stopOpacity="0.38" />
+              <stop offset="45%" stopColor="#a855f7" stopOpacity="0.22" />
+              <stop offset="100%" stopColor="#3b82f6" stopOpacity="0" />
+            </linearGradient>
+
+            {/* Right Neon Violet Stroke */}
+            <linearGradient id="bg-right-stroke" x1="100%" y1="100%" x2="0%" y2="20%">
+              <stop offset="0%" stopColor="#f472b6" stopOpacity="0.85" />
+              <stop offset="50%" stopColor="#c084fc" stopOpacity="0.6" />
+              <stop offset="100%" stopColor="#818cf8" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+
+          {/* Left Large Sweeping Arc */}
+          <path
+            d="M -120,-60 Q 220,240 180,680 T -80,1050"
+            fill="none"
+            stroke="url(#bg-left-stroke)"
+            strokeWidth="3.5"
+            className="filter drop-shadow-[0_0_16px_rgba(56,189,248,0.7)]"
+          />
+          <path
+            d="M -150,-100 Q 260,260 210,720 L -150,950 Z"
+            fill="url(#bg-left-arc)"
+          />
+
+          {/* Left Secondary Soft Wave */}
+          <path
+            d="M -100,520 Q 140,640 280,900 L -100,900 Z"
+            fill="url(#bg-left-arc)"
+            opacity="0.6"
+          />
+
+          {/* Right Sweeping Diagonal Wave Ribbon */}
+          <path
+            d="M 1550,420 Q 1200,640 1020,950"
+            fill="none"
+            stroke="url(#bg-right-stroke)"
+            strokeWidth="4"
+            className="filter drop-shadow-[0_0_20px_rgba(232,121,249,0.75)]"
+          />
+          <path
+            d="M 1580,450 Q 1220,660 1050,950 L 1580,950 Z"
+            fill="url(#bg-right-arc)"
+          />
+
+          {/* Right Secondary Upper Wave Ribbon */}
+          <path
+            d="M 1500,200 Q 1280,380 1150,600"
+            fill="none"
+            stroke="url(#bg-right-stroke)"
+            strokeWidth="2"
+            opacity="0.45"
+          />
+        </svg>
+
+        {/* FLOATING 3D BLUE SPHERE 1 (Left - Outside the card, matching reference image) */}
+        <motion.div
+          animate={{
+            y: [0, -14, 0],
+            x: [0, 6, 0],
+            rotate: [0, 4, 0],
+          }}
+          transition={{
+            duration: 6.5,
+            repeat: Infinity,
+            ease: 'easeInOut',
+          }}
+          className="absolute left-[3%] sm:left-[5%] lg:left-[7%] xl:left-[8%] top-[38%] w-16 h-16 sm:w-20 sm:h-20 rounded-full z-10 pointer-events-none hidden md:block"
+          style={{
+            background: 'radial-gradient(circle at 35% 30%, #38bdf8 0%, #0284c7 35%, #0044cc 70%, #03154f 100%)',
+            boxShadow: '0 0 35px 8px rgba(0, 162, 255, 0.45), inset 0 3px 6px rgba(255,255,255,0.85), inset 0 -6px 14px rgba(2, 20, 80, 0.85)',
+          }}
+        >
+          {/* Specular Glint */}
+          <div className="absolute top-2 left-3 w-5 h-3 bg-white/70 rounded-full blur-[1px] transform -rotate-45" />
+        </motion.div>
+
+        {/* FLOATING 3D BLUE SPHERE 2 (Right - Upper outside the card, matching reference image) */}
+        <motion.div
+          animate={{
+            y: [0, 15, 0],
+            x: [0, -6, 0],
+            rotate: [0, -4, 0],
+          }}
+          transition={{
+            duration: 7.2,
+            repeat: Infinity,
+            ease: 'easeInOut',
+            delay: 0.5,
+          }}
+          className="absolute right-[4%] sm:right-[6%] lg:right-[8%] xl:right-[9%] top-[18%] w-14 h-14 sm:w-16 sm:h-16 rounded-full z-10 pointer-events-none hidden md:block"
+          style={{
+            background: 'radial-gradient(circle at 35% 30%, #60a5fa 0%, #2563eb 42%, #1d1880 78%, #0b073c 100%)',
+            boxShadow: '0 0 32px 8px rgba(99, 102, 241, 0.5), inset 0 2px 5px rgba(255,255,255,0.8), inset 0 -5px 12px rgba(10, 8, 48, 0.9)',
+          }}
+        >
+          {/* Specular Glint */}
+          <div className="absolute top-1.5 left-2.5 w-4 h-2.5 bg-white/70 rounded-full blur-[1px] transform -rotate-45" />
+        </motion.div>
       </div>
 
       {/* Main Container: Split Two-Column Card matching reference image */}
-      <motion.div
-        initial={{ opacity: 0, y: 18 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{
-          duration: 0.7,
-          ease: [0.16, 1, 0.3, 1], // Smooth organic deceleration
-        }}
-        className="w-full max-w-4xl lg:max-w-[960px] bg-white rounded-3xl sm:rounded-[32px] shadow-[0_25px_65px_-12px_rgba(25,12,85,0.42)] overflow-hidden flex flex-col md:flex-row relative z-10 border border-white/30"
-      >
+      <div className="relative z-10 w-full max-w-4xl lg:max-w-[960px] flex flex-col items-center">
+        
+        {/* Soft Floor Reflection / Luminous Mirror Glow under the Card */}
+        <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 w-[90%] h-16 bg-gradient-to-r from-[#0055ff]/35 via-[#7000ff]/30 to-[#d946ef]/25 blur-2xl rounded-full pointer-events-none" />
+
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{
+            duration: 0.7,
+            ease: [0.16, 1, 0.3, 1], // Smooth organic deceleration
+          }}
+          className="w-full bg-white rounded-3xl sm:rounded-[32px] shadow-[0_25px_65px_-12px_rgba(15,8,65,0.55),0_0_1px_1px_rgba(255,255,255,0.25)] overflow-hidden flex flex-col md:flex-row relative z-10 border border-white/40"
+        >
         
         {/* ========================================================================= */}
         {/* LEFT COLUMN: Deep Electric Royal Blue with Orion 3D Branding & Waves      */}
@@ -1103,6 +1240,7 @@ export const LoginView: React.FC = () => {
 
         </motion.div>
       </motion.div>
+      </div>
 
       {/* Support / Technical Assistance Modal */}
       <AnimatePresence>
