@@ -583,7 +583,10 @@ export const LoginView: React.FC = () => {
                 delay: 0.25,
                 ease: [0.16, 1, 0.3, 1], // Smooth organic zoom
               }}
-              className="flex flex-col items-center"
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.98 }}
+              className="flex flex-col items-center cursor-pointer select-none transition-transform duration-200"
+              title="ORION SARL - Ingénierie & Enquêtes"
             >
               <OrionArchitecturalLogo className="w-36 sm:w-44 md:w-52 h-auto" />
               <span className="text-2xl sm:text-[28px] md:text-3xl font-black tracking-[0.24em] text-white leading-tight drop-shadow-[0_3px_10px_rgba(0,18,60,0.45)] mt-2">
@@ -912,18 +915,29 @@ export const LoginView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className={`absolute right-0 top-1/2 -translate-y-1/2 p-1 transition-colors duration-300 cursor-pointer ${
+                        className={`absolute right-0 top-1/2 -translate-y-1/2 p-1.5 transition-colors duration-200 cursor-pointer overflow-hidden ${
                           error
                             ? 'text-rose-500 hover:text-rose-700'
                             : 'text-[#64748b] hover:text-[#4f46e5]'
                         }`}
                         title={showPassword ? 'Masquer' : 'Afficher'}
+                        aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
                       >
-                        {showPassword ? (
-                          <EyeOff className="w-4 h-4" />
-                        ) : (
-                          <Eye className="w-4 h-4" />
-                        )}
+                        <AnimatePresence mode="wait" initial={false}>
+                          <motion.div
+                            key={showPassword ? 'eye-off' : 'eye'}
+                            initial={{ opacity: 0, rotate: -25, scale: 0.8 }}
+                            animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                            exit={{ opacity: 0, rotate: 25, scale: 0.8 }}
+                            transition={{ duration: 0.18, ease: 'easeInOut' }}
+                          >
+                            {showPassword ? (
+                              <EyeOff className="w-4 h-4" />
+                            ) : (
+                              <Eye className="w-4 h-4" />
+                            )}
+                          </motion.div>
+                        </AnimatePresence>
                       </button>
                       {/* Animated bottom focus underline: miova moramora ho bleu/violet */}
                       <div
@@ -935,16 +949,22 @@ export const LoginView: React.FC = () => {
                       />
                     </div>
 
-                    {/* Zero-Layout-Shift Fixed-Height Slot for Error Message */}
+                    {/* Zero-Layout-Shift Fixed-Height Slot for Error Message with 300ms shake */}
                     <div className="h-6 flex items-center select-none overflow-hidden" aria-live="polite">
-                      <AnimatePresence>
+                      <AnimatePresence mode="wait">
                         {error && (
                           <motion.div
                             key="login-field-error"
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            transition={{ duration: 0.15 }}
+                            initial={{ opacity: 0, x: 0 }}
+                            animate={{
+                              opacity: 1,
+                              x: [0, -5, 5, -3, 3, -1, 1, 0],
+                            }}
+                            exit={{ opacity: 0, y: -2 }}
+                            transition={{
+                              x: { duration: 0.3, ease: 'easeInOut' },
+                              opacity: { duration: 0.15 },
+                            }}
                             className="flex items-center gap-1.5 text-xs text-rose-600 font-medium leading-none"
                           >
                             <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
@@ -957,14 +977,39 @@ export const LoginView: React.FC = () => {
 
                   {/* Checkbox "Se souvenir de moi" & "Mot de passe oublié ?" */}
                   <div className="flex items-center justify-between pt-1">
-                    <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <label className="flex items-center gap-2 cursor-pointer select-none group">
                       <input
                         type="checkbox"
                         checked={rememberMe}
                         onChange={(e) => setRememberMe(e.target.checked)}
-                        className="w-4 h-4 rounded border-slate-300 text-[#2563eb] focus:ring-[#2563eb] cursor-pointer"
+                        className="sr-only"
                       />
-                      <span className="text-xs text-[#1e293b] font-medium">Se souvenir de moi</span>
+                      <motion.div
+                        whileTap={{ scale: 0.88 }}
+                        animate={{
+                          scale: rememberMe ? [0.92, 1.08, 1] : 1,
+                          backgroundColor: rememberMe ? '#2563eb' : '#ffffff',
+                          borderColor: rememberMe ? '#2563eb' : '#cbd5e1',
+                        }}
+                        transition={{ duration: 0.2 }}
+                        className="w-4 h-4 rounded border flex items-center justify-center transition-colors group-hover:border-[#2563eb]"
+                      >
+                        <AnimatePresence>
+                          {rememberMe && (
+                            <motion.div
+                              initial={{ opacity: 0, scale: 0.3 }}
+                              animate={{ opacity: 1, scale: 1 }}
+                              exit={{ opacity: 0, scale: 0.3 }}
+                              transition={{ duration: 0.15, ease: 'easeOut' }}
+                            >
+                              <Check className="w-3 h-3 text-white stroke-[3.5]" />
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </motion.div>
+                      <span className="text-xs text-[#1e293b] font-medium transition-colors group-hover:text-[#2563eb]">
+                        Se souvenir de moi
+                      </span>
                     </label>
 
                     <button
@@ -974,37 +1019,68 @@ export const LoginView: React.FC = () => {
                         setRecoverySuccessMessage(null);
                         setAuthView('FORGOT_PASSWORD');
                       }}
-                      className="text-xs font-semibold text-[#2563eb] hover:text-[#1d4ed8] transition-colors cursor-pointer"
+                      className="text-xs font-semibold text-[#2563eb] hover:opacity-80 hover:underline underline-offset-4 transition-all duration-200 cursor-pointer"
                     >
                       Mot de passe oublié ?
                     </button>
                   </div>
 
-                  {/* SUBMIT Gradient Button */}
+                  {/* SUBMIT Gradient Button with Hover Rise + Light Shadow + Tap Scale 0.97 + Smooth Loading/Success Transitions */}
                   <div className="pt-2">
-                    <button
+                    <motion.button
                       id="login-submit-btn"
                       type="submit"
                       disabled={loading || isSuccess}
-                      className="w-full py-3.5 bg-gradient-to-r from-[#0066ff] via-[#0b6eff] to-[#3a5bf5] hover:from-[#0055e0] hover:to-[#2e4ee6] active:scale-[0.99] text-white font-bold text-xs sm:text-sm tracking-wider uppercase rounded-xl shadow-[0_10px_25px_-5px_rgba(0,102,255,0.45)] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed"
+                      whileHover={!loading && !isSuccess ? { y: -1.5 } : undefined}
+                      whileTap={!loading && !isSuccess ? { scale: 0.97 } : undefined}
+                      className="w-full py-3.5 bg-gradient-to-r from-[#0066ff] via-[#0b6eff] to-[#3a5bf5] hover:from-[#0055e0] hover:to-[#2e4ee6] text-white font-bold text-xs sm:text-sm tracking-wider uppercase rounded-xl shadow-[0_10px_25px_-5px_rgba(0,102,255,0.45)] hover:shadow-[0_14px_30px_-4px_rgba(0,102,255,0.55)] transition-shadow duration-200 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed disabled:transform-none"
                     >
-                      {loading ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin text-white" />
-                          <span>CONNEXION EN COURS...</span>
-                        </>
-                      ) : isSuccess ? (
-                        <>
-                          <Check className="w-4 h-4 text-white stroke-[2.8]" />
-                          <span>SUCCÈS !</span>
-                        </>
-                      ) : (
-                        <>
-                          <LogIn className="w-4 h-4 text-white stroke-[2.5]" />
-                          <span>SE CONNECTER</span>
-                        </>
-                      )}
-                    </button>
+                      <AnimatePresence mode="wait">
+                        {loading ? (
+                          <motion.div
+                            key="btn-loading"
+                            initial={{ opacity: 0, y: 3 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -3 }}
+                            transition={{ duration: 0.15 }}
+                            className="flex items-center justify-center gap-2"
+                          >
+                            <Loader2 className="w-4 h-4 animate-spin text-white" />
+                            <span>CONNEXION EN COURS...</span>
+                          </motion.div>
+                        ) : isSuccess ? (
+                          <motion.div
+                            key="btn-success"
+                            initial={{ opacity: 0, scale: 0.88, y: 3 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -3 }}
+                            transition={{ duration: 0.22, ease: 'easeOut' }}
+                            className="flex items-center justify-center gap-2"
+                          >
+                            <motion.div
+                              initial={{ scale: 0, rotate: -45 }}
+                              animate={{ scale: 1, rotate: 0 }}
+                              transition={{ type: 'spring', stiffness: 500, damping: 20 }}
+                            >
+                              <Check className="w-4 h-4 text-white stroke-[3.2]" />
+                            </motion.div>
+                            <span>SUCCÈS !</span>
+                          </motion.div>
+                        ) : (
+                          <motion.div
+                            key="btn-idle"
+                            initial={{ opacity: 0, y: 3 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -3 }}
+                            transition={{ duration: 0.15 }}
+                            className="flex items-center justify-center gap-2"
+                          >
+                            <LogIn className="w-4 h-4 text-white stroke-[2.5]" />
+                            <span>SE CONNECTER</span>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </motion.button>
                   </div>
 
                   {/* Divider with "Créer un compte" */}
@@ -1013,7 +1089,7 @@ export const LoginView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setShowForgotModal(true)}
-                      className="text-xs font-semibold text-[#2563eb] hover:text-[#1d4ed8] hover:underline transition-colors cursor-pointer whitespace-nowrap"
+                      className="text-xs font-semibold text-[#2563eb] hover:opacity-80 hover:underline underline-offset-4 transition-all duration-200 cursor-pointer whitespace-nowrap"
                     >
                       Créer un compte
                     </button>
@@ -1088,13 +1164,15 @@ export const LoginView: React.FC = () => {
                 </div>
               </div>
 
-              <button
+              <motion.button
                 type="button"
                 onClick={() => setShowForgotModal(false)}
-                className="w-full py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:opacity-90 active:scale-95 text-white text-xs font-semibold rounded-lg transition-all duration-200 cursor-pointer"
+                whileHover={{ y: -1.5 }}
+                whileTap={{ scale: 0.97 }}
+                className="w-full py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-md hover:shadow-lg text-white text-xs font-semibold rounded-lg transition-all duration-200 cursor-pointer"
               >
                 Fermer
-              </button>
+              </motion.button>
             </motion.div>
           </motion.div>
         )}
