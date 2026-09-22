@@ -128,12 +128,12 @@ export const DeleteEnqueteModal: React.FC<DeleteEnqueteModalProps> = ({
             className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs cursor-pointer"
           />
 
-          {/* Dialog Card */}
+          {/* Dialog Card: fade + scale(0.96 -> 1) */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 10 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 10 }}
-            transition={{ duration: 0.2 }}
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.96 }}
+            transition={{ duration: 0.18, ease: [0.25, 1, 0.5, 1] }}
             className="relative w-full max-w-lg bg-white rounded-xl shadow-2xl border border-slate-200 p-5 sm:p-6 z-10 overflow-hidden my-8"
           >
             {/* Header */}
@@ -161,145 +161,103 @@ export const DeleteEnqueteModal: React.FC<DeleteEnqueteModalProps> = ({
             </div>
 
             {/* Content Body */}
-            <div className="py-4 space-y-4">
+            <div className="py-3 space-y-3">
               {hasMultipleQuestionnaires ? (
-                <>
-                  <p className="text-xs font-medium text-slate-700">
-                    Ce dossier contient <span className="font-bold text-slate-900">{linkedSurveys.length} questionnaires</span>.
-                    Choisissez le questionnaire précis à supprimer ou supprimez l'ensemble du dossier :
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold text-slate-700">
+                    Sélectionnez l'élément à supprimer :
                   </p>
 
-                  {/* Options List */}
-                  <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                  {/* Options List: QST1, QST2... and Tout le dossier */}
+                  <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
                     {linkedSurveys.map((survey, index) => {
                       const surveyKey = String(survey.id_enquete || survey.id || index);
                       const isSelected = selectedTarget === surveyKey;
-                      const qIdNum = Number(survey.id_questionnaire || index + 1);
-                      const qBadge = `Q${qIdNum}`;
+                      const qstCode = `QST${index + 1}`;
                       const qTitle =
                         survey.questionnaire_titre ||
                         survey.questionnaires?.titre ||
-                        (questionnaires.find((q) => Number(q.id_questionnaire) === qIdNum)?.titre) ||
+                        (questionnaires.find((q) => Number(q.id_questionnaire) === Number(survey.id_questionnaire))?.titre) ||
                         `Questionnaire ${index + 1}`;
 
-                      const responseCount = Array.isArray(survey.reponses) ? survey.reponses.length : 0;
-                      const surveyDate = survey.date_enquete || survey.created_at?.slice(0, 10) || 'Date non précisée';
-
                       return (
-                        <div
+                        <label
                           key={surveyKey}
                           onClick={() => setSelectedTarget(surveyKey)}
-                          className={`p-3 rounded-lg border transition-all cursor-pointer flex items-start gap-3 ${
+                          className={`btn-interactive flex items-center justify-between px-3 py-2 rounded-lg border transition-all cursor-pointer ${
                             isSelected
-                              ? 'border-rose-500 bg-rose-50/50 ring-1 ring-rose-500/20 shadow-xs'
-                              : 'border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50/70'
+                              ? 'border-rose-500 bg-rose-50/80 text-rose-950 font-semibold shadow-xs'
+                              : 'border-slate-200 hover:border-slate-300 bg-slate-50/60 hover:bg-white text-slate-800'
                           }`}
                         >
-                          <div className="pt-0.5 shrink-0">
+                          <div className="flex items-center gap-2.5 min-w-0">
                             <input
                               type="radio"
                               name="delete_target"
                               checked={isSelected}
                               onChange={() => setSelectedTarget(surveyKey)}
-                              className="w-4 h-4 text-rose-600 border-slate-300 focus:ring-rose-500 cursor-pointer"
+                              className="w-4 h-4 text-rose-600 border-slate-300 focus:ring-rose-500 cursor-pointer radio-inner-transition"
                             />
+                            <span className="px-2 py-0.5 text-xs font-mono font-bold rounded-md bg-white border border-slate-200 text-[#1F4E79] shadow-2xs">
+                              {qstCode}
+                            </span>
+                            <span className="text-xs truncate font-medium text-slate-700">
+                              {qTitle}
+                            </span>
                           </div>
-
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="px-1.5 py-0.5 text-[11px] font-bold rounded bg-[#1F4E79]/10 text-[#1F4E79] border border-[#1F4E79]/20">
-                                {qBadge}
-                              </span>
-                              <span className="text-xs font-semibold text-slate-800 truncate">
-                                {qTitle}
-                              </span>
-                            </div>
-
-                            <div className="mt-1 flex items-center gap-3 text-[11px] text-slate-500">
-                              <span>📅 {surveyDate}</span>
-                              {responseCount > 0 && <span>📝 {responseCount} réponses</span>}
-                              {survey.enqueteur_nom && (
-                                <span className="truncate">👤 {survey.enqueteur_nom}</span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
+                        </label>
                       );
                     })}
 
                     {/* Option to delete all */}
-                    <div
+                    <label
                       onClick={() => setSelectedTarget('all')}
-                      className={`p-3 rounded-lg border transition-all cursor-pointer flex items-start gap-3 ${
+                      className={`btn-interactive flex items-center justify-between px-3 py-2 rounded-lg border transition-all cursor-pointer ${
                         selectedTarget === 'all'
-                          ? 'border-rose-600 bg-rose-50 ring-1 ring-rose-600/30 shadow-xs'
-                          : 'border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50/70'
+                          ? 'border-rose-600 bg-rose-50 text-rose-950 font-semibold shadow-xs'
+                          : 'border-slate-200 hover:border-slate-300 bg-slate-50/60 hover:bg-white text-slate-800'
                       }`}
                     >
-                      <div className="pt-0.5 shrink-0">
+                      <div className="flex items-center gap-2.5 min-w-0">
                         <input
                           type="radio"
                           name="delete_target"
                           checked={selectedTarget === 'all'}
                           onChange={() => setSelectedTarget('all')}
-                          className="w-4 h-4 text-rose-600 border-slate-300 focus:ring-rose-500 cursor-pointer"
+                          className="w-4 h-4 text-rose-600 border-slate-300 focus:ring-rose-500 cursor-pointer radio-inner-transition"
                         />
+                        <span className="px-2 py-0.5 text-xs font-mono font-bold rounded-md bg-rose-100 text-rose-700 border border-rose-200">
+                          TOUT
+                        </span>
+                        <span className="text-xs font-semibold text-rose-900 truncate">
+                          Tout le dossier ({linkedSurveys.map((_, i) => `QST${i + 1}`).join(', ')})
+                        </span>
                       </div>
-
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="px-1.5 py-0.5 text-[11px] font-bold rounded bg-rose-100 text-rose-700 border border-rose-200">
-                            TOUT LE DOSSIER
-                          </span>
-                          <span className="text-xs font-bold text-rose-900">
-                            Supprimer tous les {linkedSurveys.length} questionnaires
-                          </span>
-                        </div>
-                        <p className="mt-1 text-[11px] text-rose-600 leading-tight">
-                          Supprime définitivement la fiche entière et l'ensemble de ses questionnaires (Q1, Q2...).
-                        </p>
-                      </div>
-                    </div>
+                    </label>
                   </div>
-
-                  {/* Consequence note */}
-                  <div className="p-2.5 rounded-md bg-slate-50 border border-slate-200 text-[11px] text-slate-600">
-                    {selectedTarget === 'all' ? (
-                      <span className="text-rose-700 font-medium">
-                        ⚠️ Attention : Tout le dossier et les {linkedSurveys.length} questionnaires associés seront définitivement effacés.
-                      </span>
-                    ) : (
-                      <span>
-                        💡 <strong className="text-slate-800">Précision :</strong> Seul le questionnaire sélectionné sera supprimé. Les autres questionnaires enregistrés pour ce répondant resteront strictement intacts.
-                      </span>
-                    )}
-                  </div>
-                </>
+                </div>
               ) : (
-                <div className="space-y-3">
-                  <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                <div className="space-y-2">
+                  <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
                     <div className="flex items-center gap-2 text-xs font-semibold text-slate-800">
                       <FileText className="w-4 h-4 text-[#1F4E79]" />
                       <span>{enquete.questionnaire_titre || 'Enquête Terrain'}</span>
                     </div>
-                    <p className="mt-1 text-xs text-slate-500">
-                      Date : {enquete.date_enquete || 'Non précisée'} • Région : {enquete.region || 'Non spécifiée'}
-                    </p>
                   </div>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    Cette action est définitive et supprimera cet enregistrement ainsi que toutes ses réponses associées dans la base de données.
+                    Cette enquête ainsi que toutes les réponses associées seront définitivement supprimées.
                   </p>
                 </div>
               )}
             </div>
 
             {/* Footer Buttons */}
-            <div className="flex items-center justify-end gap-3 border-t border-slate-100 pt-4">
+            <div className="flex items-center justify-end gap-2.5 border-t border-slate-100 pt-3.5">
               <button
                 type="button"
                 onClick={onClose}
                 disabled={isDeleting}
-                className="px-4 py-2 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 active:scale-95 border border-slate-300 rounded-lg transition-all duration-200 ease-out cursor-pointer disabled:opacity-50"
+                className="btn-interactive px-3.5 py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition-all cursor-pointer disabled:opacity-50"
               >
                 Annuler
               </button>
@@ -308,20 +266,26 @@ export const DeleteEnqueteModal: React.FC<DeleteEnqueteModalProps> = ({
                 type="button"
                 onClick={handleConfirm}
                 disabled={isDeleting}
-                className="px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 active:bg-rose-800 active:scale-95 rounded-lg shadow-xs transition-all duration-200 ease-out flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                className="btn-interactive px-4 py-1.5 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg shadow-xs transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 group"
               >
                 {isDeleting ? (
                   <>
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>Suppression en cours...</span>
+                    <span>Suppression...</span>
                   </>
                 ) : (
                   <>
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 className="w-3.5 h-3.5 group-hover:scale-[1.08] transition-transform duration-150 text-white" />
                     <span>
                       {selectedTarget === 'all'
                         ? 'Supprimer tout le dossier'
-                        : `Supprimer ce questionnaire`}
+                        : (() => {
+                            const foundIndex = linkedSurveys.findIndex(
+                              (s) => String(s.id_enquete || s.id) === selectedTarget
+                            );
+                            const qstName = foundIndex >= 0 ? `QST${foundIndex + 1}` : 'ce questionnaire';
+                            return `Supprimer ${qstName}`;
+                          })()}
                     </span>
                   </>
                 )}

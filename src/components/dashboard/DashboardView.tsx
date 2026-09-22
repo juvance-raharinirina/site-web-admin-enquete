@@ -26,7 +26,13 @@ import { ActionMenu } from '../common/ActionMenu';
 import { DeleteEnqueteModal } from '../enquetes/DeleteEnqueteModal';
 import { AnimatedTablePagination } from '../common/AnimatedTablePagination';
 import { AnimatedCounter } from '../common/AnimatedCounter';
-import { staggeredContainer, staggeredRowItem, staggeredCardItem } from '../../utils/motionVariants';
+import {
+  dashboardContainerVariants,
+  progressiveSectionVariants,
+  staggeredContainer,
+  staggeredRowItem,
+  staggeredCardItem,
+} from '../../utils/motionVariants';
 
 export const DashboardView: React.FC = () => {
   const {
@@ -224,20 +230,23 @@ export const DashboardView: React.FC = () => {
   }, [deduplicatedEnquetes, currentPage, itemsPerPage]);
 
   return (
-    <div className="space-y-6 pb-12 animate-in fade-in duration-200">
+    <motion.div
+      variants={dashboardContainerVariants}
+      initial="hidden"
+      animate="visible"
+      className="space-y-6 pb-12"
+    >
       {/* Top Banner */}
-      <div>
+      <motion.div variants={progressiveSectionVariants}>
         <h1 className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 tracking-tight">Vue d’ensemble</h1>
         <p className="text-xs sm:text-sm text-stone-500 font-serif italic mt-0.5">
           Suivi centralisé en temps réel de la collecte terrain
         </p>
-      </div>
+      </motion.div>
 
       {/* 4 KPI Stat Cards */}
       <motion.div
         variants={staggeredContainer}
-        initial="hidden"
-        animate="show"
         className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
       >
         {/* Card 1: Total Enquêtes */}
@@ -360,7 +369,7 @@ export const DashboardView: React.FC = () => {
       </motion.div>
 
       {/* Middle Row: Donut Chart, Line Chart, Recent Activities */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <motion.div variants={progressiveSectionVariants} className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Enquêtes par région (4 cols) */}
         <div className="lg:col-span-4 h-full">
           <RegionDonutChart />
@@ -409,17 +418,17 @@ export const DashboardView: React.FC = () => {
           <div className="mt-6 pt-4 border-t border-stone-200">
             <button
               onClick={() => setActiveTab('synchronisation')}
-              className="text-xs font-serif font-semibold text-[#1F4E79] hover:text-[#163A5C] flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="text-xs font-serif font-semibold text-[#1F4E79] hover:text-[#163A5C] flex items-center gap-1.5 transition-colors cursor-pointer group"
             >
-              <span>Voir le journal de synchronisation</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <span className="link-animated">Voir le journal de synchronisation</span>
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform duration-150" />
             </button>
           </div>
         </div>
-      </div>
+      </motion.div>
 
       {/* Bottom Table: Dernières enquêtes - Placed Directly Without Background Border */}
-      <div className="w-full">
+      <motion.div variants={progressiveSectionVariants} className="w-full">
         <div className="pb-4 flex items-center justify-between">
           <div>
             <h3 className="font-serif font-bold text-stone-900 text-lg tracking-tight">Dernières enquêtes</h3>
@@ -427,10 +436,10 @@ export const DashboardView: React.FC = () => {
           </div>
           <button
             onClick={() => setActiveTab('enquetes')}
-            className="text-xs font-serif font-semibold text-[#1F4E79] hover:text-[#163A5C] flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="text-xs font-serif font-semibold text-[#1F4E79] hover:text-[#163A5C] flex items-center gap-1.5 transition-colors cursor-pointer group"
           >
-            <span>Voir toutes les enquêtes ({stats.totalEnquetes})</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <span className="link-animated">Voir toutes les enquêtes ({stats.totalEnquetes})</span>
+            <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform duration-150" />
           </button>
         </div>
 
@@ -557,7 +566,7 @@ export const DashboardView: React.FC = () => {
           threshold={10}
           className="mt-2"
         />
-      </div>
+      </motion.div>
 
       {/* Confirmation Modal for Enquête Deletion (Choice of Q1 vs Q2 vs All) */}
       <DeleteEnqueteModal
@@ -565,6 +574,6 @@ export const DashboardView: React.FC = () => {
         enquete={enqueteToDelete}
         onClose={() => setEnqueteToDelete(null)}
       />
-    </div>
+    </motion.div>
   );
 };

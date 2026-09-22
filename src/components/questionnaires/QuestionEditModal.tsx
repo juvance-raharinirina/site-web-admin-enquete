@@ -314,42 +314,6 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
             </div>
           )}
 
-          {/* Quick presets for common Question Types */}
-          <div className="flex items-center gap-1.5 pb-1 overflow-x-auto text-[11px]">
-            <span className="text-slate-400 shrink-0 font-medium">Raccourcis :</span>
-            <button
-              type="button"
-              onClick={() => {
-                setType('PHOTO');
-                setLibelle('Photo du ménage ou justificatif');
-              }}
-              className="px-2.5 py-1 bg-[#EAF2F8] text-[#1F4E79] border border-[#1F4E79]/20 hover:bg-[#EAF2F8]/80 rounded-lg font-medium shrink-0 flex items-center gap-1 cursor-pointer transition-colors"
-            >
-              <Camera className="w-3 h-3 text-[#1F4E79]" />
-              <span>📸 Champ Photo</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setType('AUDIO');
-                setLibelle('Déclaration vocale / Témoignage');
-              }}
-              className="px-2.5 py-1 bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 rounded-lg font-medium shrink-0 flex items-center gap-1 cursor-pointer transition-colors"
-            >
-              <Mic className="w-3 h-3 text-rose-600" />
-              <span>🎙️ Champ Voix</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setType('TEXTE');
-                setLibelle('Nom');
-              }}
-              className="px-2.5 py-1 bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 rounded-lg font-medium shrink-0 cursor-pointer transition-colors"
-            >
-              Texte court
-            </button>
-          </div>
 
           {/* Libellé de la question * */}
           <div>

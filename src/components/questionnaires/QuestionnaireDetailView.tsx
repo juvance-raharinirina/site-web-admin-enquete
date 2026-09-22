@@ -588,28 +588,12 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
               </div>
             </div>
 
-            {/* Quick Actions Bar for Dynamic Types */}
+            {/* Actions Bar for Questions */}
             <div className="px-6 py-3 bg-slate-50/50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
               <div className="flex items-center gap-2 text-slate-600">
-                <span className="font-semibold text-slate-800">Ajout rapide de champs :</span>
+                <span className="font-semibold text-slate-800">Gestion des champs du questionnaire</span>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleQuickAddPhoto}
-                  className="px-3 py-1.5 bg-[#EAF2F8] text-[#1F4E79] border border-[#1F4E79]/20 hover:bg-[#EAF2F8]/80 rounded-xl font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
-                >
-                  <Camera className="w-3.5 h-3.5 text-[#1F4E79]" />
-                  <span>📸 Ajouter Photo</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleQuickAddAudio}
-                  className="px-3 py-1.5 bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 rounded-xl font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
-                >
-                  <Mic className="w-3.5 h-3.5 text-rose-600" />
-                  <span>🎙️ Ajouter Voix</span>
-                </button>
                 <button
                   type="button"
                   onClick={() => {
@@ -619,7 +603,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
                   className="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-semibold text-xs flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Autre champ</span>
+                  <span>Ajouter une question</span>
                 </button>
               </div>
             </div>

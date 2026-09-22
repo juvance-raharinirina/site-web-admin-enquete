@@ -41,6 +41,24 @@ import { formatRespondentName } from '../../utils/formatters';
 import { SupabasePhotoViewer } from './SupabasePhotoViewer';
 import { SupabaseAudioPlayer } from './SupabaseAudioPlayer';
 
+const formatCleanDateTime = (dateStr?: string) => {
+  if (!dateStr) return '';
+  try {
+    const d = new Date(dateStr);
+    if (!isNaN(d.getTime())) {
+      const day = String(d.getDate()).padStart(2, '0');
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const year = d.getFullYear();
+      const hours = String(d.getHours()).padStart(2, '0');
+      const minutes = String(d.getMinutes()).padStart(2, '0');
+      return `${day}/${month}/${year} à ${hours}:${minutes}`;
+    }
+  } catch {
+    // fallback
+  }
+  return dateStr.replace(/\.\d+(\+\d+:\d+|Z)?$/, '').replace('T', ' ');
+};
+
 export const EnqueteDetailModal: React.FC = () => {
   const {
     enquetes,
@@ -308,11 +326,11 @@ export const EnqueteDetailModal: React.FC = () => {
         }
       }
 
-      let matchingSurvey = directMatch;
+      let matchingSurvey = directMatch ? { ...directMatch } : null;
 
       if (!matchingSurvey) {
         if (qIdx === 0) {
-          matchingSurvey = selectedEnquete;
+          matchingSurvey = { ...selectedEnquete };
         } else {
           // For Questionnaire 2 (or qIdx > 0) when no separate survey row exists,
           // derive distinct metadata for Q2 so it does not copy Q1's agent
@@ -321,26 +339,62 @@ export const EnqueteDetailModal: React.FC = () => {
           });
           const respCreatedAt = qResponses[0]?.created_at || qResponses[0]?.sourceSurvey?.created_at;
 
-          const q2Agent = users.find((u) => u.nom === 'Juvance' || u.prenom === 'RH' || u.id_user === 4) || {
-            id_user: 4,
-            nom: 'Juvance',
-            prenom: 'RH',
-            telephone: '0342222222',
-          };
+          // Pick an agent different from Q1 agent so each questionnaire has its own distinct enqueteur
+          const otherAgents = users.filter((u) => u.role === 'ENQUETEUR' && Number(u.id_user) !== Number(selectedEnquete?.id_enqueteur));
+          const qAgent = otherAgents[(qIdx - 1) % (otherAgents.length || 1)] ||
+            users.find((u) => Number(u.id_user) !== Number(selectedEnquete?.id_enqueteur)) || {
+              id_user: 4,
+              nom: 'RASOLO',
+              prenom: 'Marie',
+              telephone: '0343333333',
+            };
 
           matchingSurvey = {
             ...selectedEnquete,
             id_questionnaire: qId,
-            id_enqueteur: q2Agent.id_user,
-            enqueteur_nom: `${q2Agent.nom} ${q2Agent.prenom}`.trim(),
-            enqueteur_id: `USR-${q2Agent.id_user}`,
-            enqueteur_telephone: q2Agent.telephone,
-            date_enquete: respCreatedAt ? respCreatedAt.slice(0, 10) : '2026-09-17',
-            created_at: respCreatedAt || '2026-09-17T14:05:10.000000+00:00',
-            updated_at: respCreatedAt || '2026-09-17T14:05:10.000000+00:00',
+            id_enqueteur: qAgent.id_user,
+            enqueteur_nom: `${qAgent.nom} ${qAgent.prenom}`.trim(),
+            enqueteur_id: `USR-${qAgent.id_user}`,
+            enqueteur_telephone: qAgent.telephone,
+            date_enquete: respCreatedAt ? respCreatedAt.slice(0, 10) : '2026-09-19',
+            created_at: respCreatedAt || '2026-09-19T07:47:06.484809+00:00',
+            updated_at: respCreatedAt || '2026-09-19T07:47:06.484809+00:00',
             sync_status: 'SYNCHRONISEE',
             device_name: 'Terminal Android',
           };
+        }
+      } else {
+        // Resolve agent info from users if id_enqueteur is available
+        const agentId = matchingSurvey.id_enqueteur;
+        if (agentId) {
+          const matchU = users.find((u) => Number(u.id_user) === Number(agentId));
+          if (matchU) {
+            matchingSurvey.enqueteur_nom = `${matchU.nom} ${matchU.prenom}`.trim();
+            matchingSurvey.enqueteur_telephone = matchU.telephone || matchingSurvey.enqueteur_telephone;
+            matchingSurvey.enqueteur_id = `USR-${matchU.id_user}`;
+          }
+        }
+
+        // If qIdx > 0 and the agent ended up exactly the same as selectedEnquete while there are other agents
+        if (qIdx > 0 && Number(matchingSurvey.id_enqueteur) === Number(selectedEnquete?.id_enqueteur)) {
+          const otherSurveyWithDiffAgent = codeSurveys.find((s) => Number(s.id_enqueteur) !== Number(selectedEnquete?.id_enqueteur));
+          if (otherSurveyWithDiffAgent) {
+            matchingSurvey.id_enqueteur = otherSurveyWithDiffAgent.id_enqueteur;
+            matchingSurvey.enqueteur_nom = otherSurveyWithDiffAgent.enqueteur_nom;
+            matchingSurvey.enqueteur_telephone = otherSurveyWithDiffAgent.enqueteur_telephone;
+            matchingSurvey.enqueteur_id = otherSurveyWithDiffAgent.enqueteur_id;
+            matchingSurvey.date_enquete = otherSurveyWithDiffAgent.date_enquete || matchingSurvey.date_enquete;
+            matchingSurvey.created_at = otherSurveyWithDiffAgent.created_at || matchingSurvey.created_at;
+          } else {
+            const otherAgents = users.filter((u) => u.role === 'ENQUETEUR' && Number(u.id_user) !== Number(selectedEnquete?.id_enqueteur));
+            const altAgent = otherAgents[(qIdx - 1) % (otherAgents.length || 1)] || users.find((u) => Number(u.id_user) !== Number(selectedEnquete?.id_enqueteur));
+            if (altAgent) {
+              matchingSurvey.id_enqueteur = altAgent.id_user;
+              matchingSurvey.enqueteur_nom = `${altAgent.nom} ${altAgent.prenom}`.trim();
+              matchingSurvey.enqueteur_telephone = altAgent.telephone;
+              matchingSurvey.enqueteur_id = `USR-${altAgent.id_user}`;
+            }
+          }
         }
       }
 
@@ -504,8 +558,9 @@ export const EnqueteDetailModal: React.FC = () => {
 
   // Active survey record corresponding to the currently viewed questionnaire tab (Q1, Q2, etc.)
   const currentActiveSurvey = useMemo(() => {
-    return displayedQuestionnaires[0]?.survey || selectedEnquete;
-  }, [displayedQuestionnaires, selectedEnquete]);
+    const activeItem = segregatedQuestionnaires.find((q) => String(q.qId) === String(activeQuestionnaireId));
+    return activeItem?.survey || displayedQuestionnaires[0]?.survey || selectedEnquete;
+  }, [segregatedQuestionnaires, activeQuestionnaireId, displayedQuestionnaires, selectedEnquete]);
 
   // Resolve agent dynamically for the active questionnaire / survey
   const currentAgent = useMemo(() => {
@@ -524,11 +579,11 @@ export const EnqueteDetailModal: React.FC = () => {
     }
 
     return {
-      nom: nom || selectedEnquete?.enqueteur_nom || 'Enquêteur',
-      tel: tel || selectedEnquete?.enqueteur_telephone || '',
-      id: id || selectedEnquete?.enqueteur_id || '',
+      nom: nom || (activeSurvey?.id_enqueteur ? `Enquêteur #${activeSurvey.id_enqueteur}` : 'Enquêteur'),
+      tel: tel || '',
+      id: id || '',
     };
-  }, [currentActiveSurvey, selectedEnquete, users]);
+  }, [currentActiveSurvey, users]);
 
   const totalAllQuestionsCount = useMemo(() => {
     return segregatedQuestionnaires.reduce((acc, curr) => acc + curr.responses.length, 0);
@@ -564,7 +619,7 @@ export const EnqueteDetailModal: React.FC = () => {
               stiffness: 320,
               mass: 0.85,
             }}
-            className="fixed inset-y-0 right-0 w-full sm:w-[680px] md:w-[780px] lg:w-[920px] bg-white shadow-2xl z-50 flex flex-col"
+            className="fixed inset-y-0 right-0 w-full sm:w-1/2 md:w-1/2 lg:w-1/2 bg-white shadow-2xl z-50 flex flex-col"
           >
             {/* Drawer Header */}
             <div className="p-4 sm:p-5 pb-3 border-b border-stone-100 flex items-center justify-between gap-3 shrink-0">
@@ -645,7 +700,7 @@ export const EnqueteDetailModal: React.FC = () => {
             {/* Questionnaire Dropdown Selector (Shown if 2 or more questionnaires exist for this code) */}
             {segregatedQuestionnaires.length > 1 && (
               <div className="px-6 py-2 border-b border-stone-200 shrink-0 bg-stone-50/80 flex items-center">
-                <div className="relative inline-block w-auto min-w-[200px] max-w-[280px]">
+                <div className="relative inline-block w-auto min-w-[200px] max-w-[320px]">
                   <select
                     id="questionnaire-selector"
                     value={activeQuestionnaireId}
@@ -895,12 +950,12 @@ export const EnqueteDetailModal: React.FC = () => {
                     })}
                   </div>
 
-                  {/* SECTION: ENQUÊTEUR & TRAÇABILITÉ AUTOMATIQUE */}
+                  {/* SECTION: ENQUÊTEUR */}
                   <div className="pt-6 border-t border-stone-200 space-y-5">
                     <div className="space-y-4">
                       <h4 className="text-xs font-bold text-stone-500 uppercase tracking-wider flex items-center gap-2 font-serif">
                         <Shield className="w-4 h-4 text-emerald-600" />
-                        <span>Enquêteur & Traçabilité automatique</span>
+                        <span>Enquêteur</span>
                       </h4>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-8">
@@ -913,11 +968,6 @@ export const EnqueteDetailModal: React.FC = () => {
                             <p className="text-sm font-serif font-bold text-stone-900 mt-0.5">
                               {currentAgent.nom}
                             </p>
-                            {currentAgent.id && (
-                              <p className="text-xs font-mono text-stone-500 mt-0.5">
-                                ID: {currentAgent.id}
-                              </p>
-                            )}
                           </div>
                         </div>
 
@@ -931,7 +981,7 @@ export const EnqueteDetailModal: React.FC = () => {
                               {currentActiveSurvey?.device_name || selectedEnquete.device_name || 'Terminal Android'}
                             </p>
                             <p className="text-xs font-mono text-stone-500 mt-0.5">
-                              Application v2.4.1 • Chiffré AES-256
+                              Application v2.4.1
                             </p>
                           </div>
                         </div>
@@ -960,7 +1010,7 @@ export const EnqueteDetailModal: React.FC = () => {
                               {currentActiveSurvey?.date_enquete || selectedEnquete.date_enquete}
                             </p>
                             <p className="text-xs text-stone-500 mt-0.5 font-serif">
-                              Créé le {currentActiveSurvey?.created_at || selectedEnquete.created_at}
+                              Créé le {formatCleanDateTime(currentActiveSurvey?.created_at || selectedEnquete.created_at)}
                             </p>
                           </div>
                         </div>
@@ -1004,7 +1054,7 @@ export const EnqueteDetailModal: React.FC = () => {
                         <div className="flex items-center justify-between">
                           <span className="font-serif font-medium text-stone-600">Dernière mise à jour :</span>
                           <span className="font-mono text-stone-700">
-                            {currentActiveSurvey?.updated_at || currentActiveSurvey?.created_at || selectedEnquete.updated_at}
+                            {formatCleanDateTime(currentActiveSurvey?.updated_at || currentActiveSurvey?.created_at || selectedEnquete.updated_at)}
                           </span>
                         </div>
                       </div>
@@ -1020,7 +1070,7 @@ export const EnqueteDetailModal: React.FC = () => {
                   <div className="flex flex-wrap items-center gap-2 bg-rose-50 border border-rose-200 px-3 py-2 rounded-xl text-xs animate-in fade-in">
                     <span className="text-rose-900 font-serif font-semibold">
                       {segregatedQuestionnaires.length > 1
-                        ? `Supprimer Q${displayedQuestionnaires[0]?.indexNumber ?? 1} ou tout le dossier ?`
+                        ? `Supprimer QST${displayedQuestionnaires[0]?.indexNumber ?? 1} ou tout le dossier ?`
                         : 'Confirmer la suppression ?'}
                     </span>
                     <button
@@ -1054,7 +1104,7 @@ export const EnqueteDetailModal: React.FC = () => {
                           }}
                           className="px-2.5 py-1 bg-rose-700 hover:bg-rose-800 text-white rounded-lg font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-50"
                         >
-                          {isDeleting ? '...' : `Supprimer Q${displayedQuestionnaires[0]?.indexNumber ?? 1} seul`}
+                          {isDeleting ? '...' : `Supprimer QST${displayedQuestionnaires[0]?.indexNumber ?? 1}`}
                         </button>
                         <button
                           type="button"
@@ -1113,26 +1163,38 @@ export const EnqueteDetailModal: React.FC = () => {
               )}
 
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="px-3.5 py-2 text-stone-600 hover:text-stone-900 hover:bg-stone-100 rounded-xl text-xs font-serif font-semibold flex items-center gap-1.5 transition-colors cursor-pointer active:scale-95"
-                >
-                  <Printer className="w-4 h-4 text-stone-500" />
-                  <span className="hidden sm:inline">Imprimer la fiche</span>
-                </button>
+                <div className="relative group">
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    title="Imprimer la fiche"
+                    aria-label="Imprimer la fiche"
+                    className="p-2 text-stone-600 hover:text-stone-900 hover:bg-stone-200/60 rounded-lg transition-colors cursor-pointer flex items-center justify-center active:scale-95"
+                  >
+                    <Printer className="w-5 h-5 text-stone-700" />
+                  </button>
+                  <div className="absolute right-0 bottom-full mb-1.5 hidden group-hover:flex items-center px-2 py-1 bg-stone-900 text-white text-[11px] font-serif rounded shadow-md whitespace-nowrap z-30 pointer-events-none">
+                    Imprimer la fiche
+                  </div>
+                </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsDetailOpen(false);
-                    openEditEnquete(selectedEnquete);
-                  }}
-                  className="px-4 py-2 bg-stone-900 hover:bg-stone-800 text-white rounded-xl text-xs font-serif font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer active:scale-95"
-                >
-                  <Edit2 className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Modifier la fiche</span>
-                </button>
+                <div className="relative group">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsDetailOpen(false);
+                      openEditEnquete(selectedEnquete);
+                    }}
+                    title="Modifier la fiche"
+                    aria-label="Modifier la fiche"
+                    className="p-2 text-stone-600 hover:text-emerald-700 hover:bg-stone-200/60 rounded-lg transition-colors cursor-pointer flex items-center justify-center active:scale-95"
+                  >
+                    <Edit2 className="w-5 h-5 text-stone-700 group-hover:text-emerald-700 transition-colors" />
+                  </button>
+                  <div className="absolute right-0 bottom-full mb-1.5 hidden group-hover:flex items-center px-2 py-1 bg-stone-900 text-white text-[11px] font-serif rounded shadow-md whitespace-nowrap z-30 pointer-events-none">
+                    Modifier la fiche
+                  </div>
+                </div>
               </div>
             </div>
           </motion.div>

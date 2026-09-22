@@ -193,40 +193,40 @@ export const SyncView: React.FC = () => {
         <div className="flex items-center gap-2 overflow-x-auto">
           <button
             onClick={() => setFilterStatus('TOUS')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-serif font-semibold cursor-pointer transition-all duration-150 ease-out active:scale-95 ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-serif font-medium cursor-pointer transition-all duration-150 ease-out active:scale-95 ${
               filterStatus === 'TOUS'
-                ? 'bg-[#1F4E79] text-white shadow-xs'
-                : 'bg-white hover:bg-stone-50 hover:text-[#1F4E79] text-stone-600 border border-stone-200'
+                ? 'bg-[#1F4E79] text-white font-semibold shadow-xs'
+                : 'bg-stone-100/80 hover:bg-stone-200/80 hover:text-[#1F4E79] text-stone-700 border border-stone-200/80'
             }`}
           >
             Toutes ({enquetes.length})
           </button>
           <button
             onClick={() => setFilterStatus('SYNCHRONISEE')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-serif font-semibold cursor-pointer transition-all duration-200 ease-out active:scale-95 ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-serif font-medium cursor-pointer transition-all duration-200 ease-out active:scale-95 ${
               filterStatus === 'SYNCHRONISEE'
-                ? 'bg-emerald-700 text-white shadow-[0_2px_8px_rgba(5,150,105,0.3)]'
-                : 'bg-white hover:bg-emerald-50 hover:text-emerald-800 text-stone-600 border border-stone-200'
+                ? 'bg-emerald-700 text-white font-semibold shadow-[0_2px_8px_rgba(5,150,105,0.3)]'
+                : 'bg-stone-100/80 hover:bg-emerald-100/80 hover:text-emerald-800 text-stone-700 border border-stone-200/80'
             }`}
           >
             Synchronisées ({successCount})
           </button>
           <button
             onClick={() => setFilterStatus('EN_ATTENTE')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-serif font-semibold cursor-pointer transition-all duration-200 ease-out active:scale-95 ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-serif font-medium cursor-pointer transition-all duration-200 ease-out active:scale-95 ${
               filterStatus === 'EN_ATTENTE'
-                ? 'bg-amber-600 text-white shadow-[0_2px_8px_rgba(245,158,11,0.3)]'
-                : 'bg-white hover:bg-amber-50 hover:text-amber-800 text-stone-600 border border-stone-200'
+                ? 'bg-amber-600 text-white font-semibold shadow-[0_2px_8px_rgba(245,158,11,0.3)]'
+                : 'bg-stone-100/80 hover:bg-amber-100/80 hover:text-amber-800 text-stone-700 border border-stone-200/80'
             }`}
           >
             En attente ({pendingCount})
           </button>
           <button
             onClick={() => setFilterStatus('ERREUR')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-serif font-semibold cursor-pointer transition-all duration-200 ease-out active:scale-95 ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-serif font-medium cursor-pointer transition-all duration-200 ease-out active:scale-95 ${
               filterStatus === 'ERREUR'
-                ? 'bg-rose-600 text-white shadow-[0_2px_8px_rgba(225,29,72,0.3)]'
-                : 'bg-white hover:bg-rose-50 hover:text-rose-800 text-stone-600 border border-stone-200'
+                ? 'bg-rose-600 text-white font-semibold shadow-[0_2px_8px_rgba(225,29,72,0.3)]'
+                : 'bg-stone-100/80 hover:bg-rose-100/80 hover:text-rose-800 text-stone-700 border border-stone-200/80'
             }`}
           >
             En erreur ({errorCount})
@@ -319,12 +319,12 @@ export const SyncView: React.FC = () => {
                       {/* Sync Status Badge */}
                       <td className="py-3.5 px-4">
                         <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-mono font-semibold border ${
+                          className={`inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold ${
                             isSync
-                              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                              ? 'text-emerald-700'
                               : isPending
-                              ? 'bg-amber-50 text-amber-800 border-amber-200'
-                              : 'bg-rose-50 text-rose-800 border-rose-200'
+                              ? 'px-2.5 py-1 rounded-md border bg-amber-50 text-amber-800 border-amber-200'
+                              : 'px-2.5 py-1 rounded-md border bg-rose-50 text-rose-800 border-rose-200'
                           }`}
                         >
                           {isSync ? (

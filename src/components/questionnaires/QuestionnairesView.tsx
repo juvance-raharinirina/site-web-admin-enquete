@@ -300,20 +300,20 @@ export const QuestionnairesView: React.FC = () => {
           {/* Search & Filter Bar - Placed Directly Without Background Card Border */}
           <div className="w-full space-y-2.5">
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-              {/* Search input */}
-              <div className="relative flex-1 min-w-0 max-w-md">
+              {/* Search input with Pro Underline style */}
+              <div className="relative flex-1 min-w-0 max-w-md group">
+                <Search className="w-4 h-4 text-stone-400 group-focus-within:text-[#1F4E79] absolute left-0 top-1/2 -translate-y-1/2 transition-colors pointer-events-none" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Rechercher par titre ou description..."
-                  className="w-full pl-9 pr-8 py-2 bg-white hover:bg-stone-50 focus:bg-white border border-stone-200 focus:border-[#1F4E79] rounded-xl text-xs sm:text-sm text-stone-900 placeholder:text-stone-400 focus:outline-hidden focus:ring-2 focus:ring-[#1F4E79]/20 transition-all shadow-xs"
+                  className="w-full pl-6 pr-8 py-2 bg-transparent border-b-2 border-stone-200 focus:border-[#1F4E79] text-xs sm:text-sm text-stone-900 placeholder:text-stone-400 font-serif focus:outline-none transition-colors"
                 />
-                <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 {searchQuery && (
                   <button
                     onClick={() => setSearchQuery('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 p-0.5 rounded cursor-pointer"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 p-1 cursor-pointer transition-colors"
                     title="Effacer"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -340,10 +340,10 @@ export const QuestionnairesView: React.FC = () => {
                         type="button"
                         id={`filter-status-${item.id.toLowerCase()}`}
                         onClick={() => setSelectedStatusFilter(item.id)}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-serif font-semibold transition-all cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-serif font-medium transition-all cursor-pointer ${
                           isActive
-                            ? 'bg-[#1F4E79] text-white shadow-xs ring-1 ring-[#1F4E79]'
-                            : 'bg-white hover:bg-stone-50 hover:text-[#1F4E79] text-stone-600 border border-stone-200'
+                            ? 'bg-[#1F4E79] text-white font-semibold shadow-xs'
+                            : 'bg-stone-100/80 hover:bg-stone-200/80 text-stone-700 border border-stone-200/80'
                         }`}
                       >
                         {item.dot && (
@@ -358,7 +358,7 @@ export const QuestionnairesView: React.FC = () => {
                           className={`text-[10.5px] px-1.5 py-0.2 rounded-full font-mono font-medium ${
                             isActive
                               ? 'bg-white/20 text-white'
-                              : 'bg-stone-100 text-stone-600 group-hover:bg-[#EAF2F8]'
+                              : 'bg-stone-200/90 text-stone-700'
                           }`}
                         >
                           {item.count}
@@ -477,8 +477,8 @@ export const QuestionnairesView: React.FC = () => {
 
                           {/* Titre */}
                           <td className="py-3.5 px-4">
-                            <div className="flex items-start gap-3">
-                              <div className="w-8 h-8 rounded-lg bg-[#EAF2F8] text-[#1F4E79] border border-[#1F4E79]/20 flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
+                            <div className="flex items-start gap-2.5">
+                              <div className="flex items-center justify-center shrink-0 mt-0.5">
                                 <FileText className="w-4 h-4 text-[#1F4E79]" />
                               </div>
                               <div>

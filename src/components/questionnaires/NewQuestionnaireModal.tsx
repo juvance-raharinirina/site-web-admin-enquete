@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { X, ClipboardCheck, Plus, Sparkles, Loader2 } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
 import { Questionnaire, QuestionnaireStatus } from '../../types';
 import { initialStandardQuestions } from '../../data/initialData';
 import { useApp } from '../../context/AppContext';
@@ -75,8 +76,25 @@ export const NewQuestionnaireModal: React.FC<NewQuestionnaireModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
+      {/* Backdrop */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.15 }}
+        onClick={!isSubmitting ? onClose : undefined}
+        className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs cursor-pointer"
+      />
+
+      {/* Dialog Card: fade + scale(0.96 -> 1) */}
+      <motion.div
+        initial={{ opacity: 0, scale: 0.96 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.96 }}
+        transition={{ duration: 0.18, ease: [0.25, 1, 0.5, 1] }}
+        className="relative bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden flex flex-col z-10 my-8"
+      >
         {/* Header */}
         <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
           <div className="flex items-center gap-2.5">
@@ -93,8 +111,9 @@ export const NewQuestionnaireModal: React.FC<NewQuestionnaireModalProps> = ({
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-200/60 transition-colors cursor-pointer"
+            className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-200/60 transition-all duration-100 active:scale-[0.95] cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -118,7 +137,7 @@ export const NewQuestionnaireModal: React.FC<NewQuestionnaireModalProps> = ({
               value={titre}
               onChange={(e) => setTitre(e.target.value)}
               placeholder="ex: Enquête Terrain"
-              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-medium text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900"
+              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-medium text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 transition-all duration-150"
               required
               autoFocus
             />
@@ -134,7 +153,7 @@ export const NewQuestionnaireModal: React.FC<NewQuestionnaireModalProps> = ({
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Collecte des informations sur les personnes..."
               rows={3}
-              className="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900"
+              className="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 transition-all duration-150"
             />
           </div>
 
@@ -149,7 +168,7 @@ export const NewQuestionnaireModal: React.FC<NewQuestionnaireModalProps> = ({
                 value={version}
                 onChange={(e) => setVersion(e.target.value)}
                 placeholder="1.0"
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900"
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 transition-all duration-150"
               />
             </div>
 
@@ -161,7 +180,7 @@ export const NewQuestionnaireModal: React.FC<NewQuestionnaireModalProps> = ({
               <select
                 value={statut}
                 onChange={(e) => setStatut(e.target.value as QuestionnaireStatus)}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 cursor-pointer font-medium"
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 cursor-pointer font-medium transition-all duration-150"
               >
                 <option value="BROUILLON">🟠 Brouillon (En cours d'édition)</option>
                 <option value="PUBLIE">🟢 Publié (Actif sur le terrain)</option>
@@ -172,16 +191,16 @@ export const NewQuestionnaireModal: React.FC<NewQuestionnaireModalProps> = ({
 
           {/* Preset Standard Fields */}
           <div className="pt-2">
-            <label className="flex items-start gap-2.5 p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-emerald-950 cursor-pointer hover:bg-emerald-50 transition-colors">
+            <label className="flex items-start gap-2.5 p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-emerald-950 cursor-pointer hover:bg-emerald-50 transition-colors group">
               <input
                 type="checkbox"
                 checked={preloadStandardQuestions}
                 onChange={(e) => setPreloadStandardQuestions(e.target.checked)}
-                className="mt-0.5 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                className="mt-0.5 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer transition-transform duration-100 active:scale-90"
               />
               <div>
                 <span className="font-semibold block text-xs flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                  <Sparkles className="w-3.5 h-3.5 text-emerald-600 group-hover:scale-110 transition-transform" />
                   Initialiser avec les questions standard terrain
                 </span>
                 <span className="text-[11px] text-emerald-800 font-normal leading-tight block mt-0.5">
@@ -197,14 +216,14 @@ export const NewQuestionnaireModal: React.FC<NewQuestionnaireModalProps> = ({
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-4 py-2 border border-slate-300 text-slate-700 hover:bg-slate-100 rounded-xl font-medium transition-colors cursor-pointer disabled:opacity-50"
+              className="btn-interactive px-4 py-2 border border-slate-300 text-slate-700 hover:bg-slate-100 rounded-xl font-medium transition-all cursor-pointer disabled:opacity-50"
             >
               Annuler
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+              className="btn-add-interactive px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold flex items-center gap-2 shadow-xs transition-all cursor-pointer disabled:opacity-50 group"
             >
               {isSubmitting ? (
                 <>
@@ -213,14 +232,14 @@ export const NewQuestionnaireModal: React.FC<NewQuestionnaireModalProps> = ({
                 </>
               ) : (
                 <>
-                  <Plus className="w-4 h-4 text-emerald-200" />
+                  <Plus className="w-4 h-4 text-emerald-200 group-hover:scale-[1.08] transition-transform" />
                   <span>Créer le questionnaire</span>
                 </>
               )}
             </button>
           </div>
         </form>
-      </div>
+      </motion.div>
     </div>
   );
 };

@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { formatRelativeTime } from '../../utils/formatters';
+import { AdminAvatar } from '../common/AdminAvatar';
 
 export const Topbar: React.FC = () => {
   const {
@@ -49,6 +50,7 @@ export const Topbar: React.FC = () => {
     enquetes,
     viewEnqueteDetail,
     setIsAuthenticated,
+    triggerLogout,
     authCredentials,
     setIsCredentialsModalOpen,
     currentRole,
@@ -142,8 +144,11 @@ export const Topbar: React.FC = () => {
   };
 
   return (
-    <header
+    <motion.header
       id="app-topbar"
+      initial={{ opacity: 0, y: -10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
       className="h-16 bg-white border-b border-[#E2E8F0] px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30 shadow-[0_1px_3px_0_rgba(0,0,0,0.02)] transition-colors"
     >
       {/* Left: Sidebar Toggle & Title (#0F172A) */}
@@ -274,9 +279,15 @@ export const Topbar: React.FC = () => {
             {unreadCount > 0 && (
               <span className="absolute -top-0.5 -right-0.5 flex h-4.5 w-4.5">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-4.5 w-4.5 bg-[#DC2626] text-white text-[10px] font-bold items-center justify-center font-mono ring-2 ring-white shadow-xs">
+                <motion.span
+                  key={`badge-count-${unreadCount}`}
+                  initial={{ opacity: 0, scale: 0.6 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.2, type: 'spring', damping: 20, stiffness: 450 }}
+                  className="relative inline-flex rounded-full h-4.5 w-4.5 bg-[#DC2626] text-white text-[10px] font-bold items-center justify-center font-mono ring-2 ring-white shadow-xs"
+                >
                   {unreadCount > 99 ? '99+' : unreadCount}
-                </span>
+                </motion.span>
               </span>
             )}
           </motion.button>
@@ -284,10 +295,10 @@ export const Topbar: React.FC = () => {
           <AnimatePresence>
             {notifOpen && (
               <motion.div
-                initial={{ opacity: 0, scale: 0.95, y: -8 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.96, y: -6 }}
-                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                initial={{ opacity: 0, y: -4, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -4, scale: 0.98 }}
+                transition={{ duration: 0.15, ease: [0.25, 1, 0.5, 1] }}
                 className="absolute right-0 top-12 w-84 sm:w-[420px] bg-white rounded-2xl shadow-2xl border border-[#E2E8F0] overflow-hidden z-50 origin-top-right"
               >
                 {/* Header */}
@@ -541,121 +552,57 @@ export const Topbar: React.FC = () => {
           <button
             id="topbar-user-profile-btn"
             onClick={() => setProfileOpen(!profileOpen)}
-            className="flex items-center gap-2.5 p-1.5 rounded-xl hover:bg-[#F6F8FB] active:scale-95 transition-all duration-150 ease-out cursor-pointer"
+            className="btn-interactive flex items-center gap-2.5 p-1.5 pr-2.5 rounded-xl hover:bg-[#F6F8FB] active:scale-95 transition-all duration-150 ease-out cursor-pointer group"
           >
-            {/* Administrator Silhouette with Laptop & Gear (No background, no border) */}
-            <div className="w-9 h-9 flex items-center justify-center shrink-0 bg-transparent border-0 ring-0 shadow-none filter drop-shadow-xs">
-              <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full">
-                {/* Hair & Head base */}
-                <path
-                  d="M 50 8 C 36 8 31 16 31 28 C 31 36 33 42 36 46 C 38 53 44 59 50 59 C 56 59 62 53 64 46 C 67 42 69 36 69 28 C 69 16 64 8 50 8 Z"
-                  fill="#1E293B"
-                />
-                {/* Face Inner Cutout */}
-                <path
-                  d="M 50 18 C 41 18 36.5 24 36.5 33 C 36.5 42 41.5 49 50 49 C 58.5 49 63.5 42 63.5 33 C 63.5 24 59 18 50 18 Z"
-                  fill="#FFFFFF"
-                />
-                {/* Hair Bangs / Swoop style */}
-                <path
-                  d="M 32 27 C 34 16 43 10 53 10 C 62 10 68 15 68 26 C 63 20 57 22 52 23 C 46 24 42 19 37 21 C 34 22 33 24 32 27 Z"
-                  fill="#1E293B"
-                />
-
-                {/* Suit Jacket / Shoulders */}
-                <path
-                  d="M 16 63 C 16 53 25 47 37 46 L 43 59 L 50 73 L 57 59 L 63 46 C 75 47 84 53 84 63 L 84 89 L 16 89 Z"
-                  fill="#1E293B"
-                />
-
-                {/* White Shirt Collar */}
-                <path d="M 38 46 L 50 62 L 44 64 L 35 49 Z" fill="#FFFFFF" />
-                <path d="M 62 46 L 50 62 L 56 64 L 65 49 Z" fill="#FFFFFF" />
-
-                {/* Necktie */}
-                <path d="M 47.5 48.5 L 52.5 48.5 L 51.5 53 L 48.5 53 Z" fill="#1E293B" />
-                <path d="M 48 54 L 52 54 L 53.5 65 L 50 68 L 46.5 65 Z" fill="#1E293B" />
-
-                {/* Laptop Lid (White rectangle with gear) */}
-                <rect x="22" y="64" width="56" height="26" rx="3.5" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2.8" />
-
-                {/* Laptop Base Stand */}
-                <path
-                  d="M 19 90.5 C 19 89.5 20.5 89 22 89 L 78 89 C 79.5 89 81 89.5 81 90.5 C 81 92 79 93.5 77 93.5 L 23 93.5 C 21 93.5 19 92 19 90.5 Z"
-                  fill="#1E293B"
-                />
-
-                {/* Administrative Gear Icon on Laptop */}
-                <g transform="translate(50, 77) scale(0.68)">
-                  <path
-                    d="M -3 -12 L 3 -12 L 4.5 -8.5 L 8.5 -10 L 12 -5 L 8.5 -2.5 L 9.5 2.5 L 13 4 L 10.5 9 L 6 8 L 3.5 11.5 L 3 15 L -3 15 L -4.5 11.5 L -8.5 10 L -12 5 L -8.5 2.5 L -9.5 -2.5 L -13 -4 L -10.5 -9 L -6 -8 L -3.5 -11.5 Z"
-                    fill="#1E293B"
-                  />
-                  <circle cx="0" cy="1.5" r="4.2" fill="#FFFFFF" />
-                </g>
-              </svg>
-            </div>
+            {/* Executive Administrator Logo with Colors */}
+            <AdminAvatar className="w-9 h-9" />
 
             <div className="hidden sm:flex flex-col text-left">
-              <span className="font-semibold text-[#0F172A] text-xs leading-tight">
+              <span className="font-serif font-bold text-[#0F172A] text-xs leading-tight tracking-tight">
                 {isAdmin ? 'Administrateur' : 'Enquêteur Terrain'}
               </span>
-              <span className="text-[10px] text-emerald-600 font-medium leading-tight flex items-center gap-1 mt-0.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
-                <span>Connecté</span>
-              </span>
+              <div className="flex items-center gap-1.5 mt-0.5">
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                </span>
+                <span className="text-[11px] text-emerald-600 font-medium leading-none">
+                  Connecté
+                </span>
+              </div>
             </div>
-            <ChevronDown className="w-3.5 h-3.5 text-[#64748B] ml-0.5 transition-transform duration-150 ease-out" style={{ transform: profileOpen ? 'rotate(180deg)' : 'none' }} />
+            <ChevronDown className="w-3.5 h-3.5 text-[#64748B] ml-0.5 transition-transform duration-150 ease-out group-hover:text-[#1F4E79]" style={{ transform: profileOpen ? 'rotate(180deg)' : 'none' }} />
           </button>
 
-          {profileOpen && (
-            <div className="absolute right-0 top-12 w-64 bg-white rounded-2xl shadow-xl border border-[#E2E8F0] py-1.5 z-50 text-xs animate-scale-in">
-              <div className="px-3.5 py-2.5 border-b border-[#E2E8F0] bg-[#F6F8FB] rounded-t-2xl flex items-center gap-3">
-                <div className="w-9 h-9 shrink-0 bg-transparent">
-                  <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full">
-                    <path
-                      d="M 50 8 C 36 8 31 16 31 28 C 31 36 33 42 36 46 C 38 53 44 59 50 59 C 56 59 62 53 64 46 C 67 42 69 36 69 28 C 69 16 64 8 50 8 Z"
-                      fill="#1E293B"
-                    />
-                    <path
-                      d="M 50 18 C 41 18 36.5 24 36.5 33 C 36.5 42 41.5 49 50 49 C 58.5 49 63.5 42 63.5 33 C 63.5 24 59 18 50 18 Z"
-                      fill="#FFFFFF"
-                    />
-                    <path
-                      d="M 32 27 C 34 16 43 10 53 10 C 62 10 68 15 68 26 C 63 20 57 22 52 23 C 46 24 42 19 37 21 C 34 22 33 24 32 27 Z"
-                      fill="#1E293B"
-                    />
-                    <path
-                      d="M 16 63 C 16 53 25 47 37 46 L 43 59 L 50 73 L 57 59 L 63 46 C 75 47 84 53 84 63 L 84 89 L 16 89 Z"
-                      fill="#1E293B"
-                    />
-                    <path d="M 38 46 L 50 62 L 44 64 L 35 49 Z" fill="#FFFFFF" />
-                    <path d="M 62 46 L 50 62 L 56 64 L 65 49 Z" fill="#FFFFFF" />
-                    <path d="M 47.5 48.5 L 52.5 48.5 L 51.5 53 L 48.5 53 Z" fill="#1E293B" />
-                    <path d="M 48 54 L 52 54 L 53.5 65 L 50 68 L 46.5 65 Z" fill="#1E293B" />
-                    <rect x="22" y="64" width="56" height="26" rx="3.5" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2.8" />
-                    <path
-                      d="M 19 90.5 C 19 89.5 20.5 89 22 89 L 78 89 C 79.5 89 81 89.5 81 90.5 C 81 92 79 93.5 77 93.5 L 23 93.5 C 21 93.5 19 92 19 90.5 Z"
-                      fill="#1E293B"
-                    />
-                    <g transform="translate(50, 77) scale(0.68)">
-                      <path
-                        d="M -3 -12 L 3 -12 L 4.5 -8.5 L 8.5 -10 L 12 -5 L 8.5 -2.5 L 9.5 2.5 L 13 4 L 10.5 9 L 6 8 L 3.5 11.5 L 3 15 L -3 15 L -4.5 11.5 L -8.5 10 L -12 5 L -8.5 2.5 L -9.5 -2.5 L -13 -4 L -10.5 -9 L -6 -8 L -3.5 -11.5 Z"
-                        fill="#1E293B"
-                      />
-                      <circle cx="0" cy="1.5" r="4.2" fill="#FFFFFF" />
-                    </g>
-                  </svg>
+          <AnimatePresence>
+            {profileOpen && (
+              <motion.div
+                initial={{ opacity: 0, y: -4, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -4, scale: 0.98 }}
+                transition={{ duration: 0.15, ease: [0.25, 1, 0.5, 1] }}
+                className="absolute right-0 top-12 w-64 bg-white rounded-2xl shadow-xl border border-[#E2E8F0] py-1.5 z-50 text-xs origin-top-right overflow-hidden"
+              >
+                <div className="px-3.5 py-2.5 border-b border-[#E2E8F0] bg-gradient-to-r from-[#F6F8FB] via-[#EEF4FA] to-white rounded-t-2xl flex items-center gap-3">
+                  <AdminAvatar className="w-10 h-10" />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-bold text-[#0F172A] truncate">
+                      {isAdmin ? 'Administrateur' : 'Enquêteur Terrain'}
+                    </p>
+                    <div className="flex items-center gap-1.5 mt-1">
+                      <span className="relative flex h-2 w-2">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                        <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                      </span>
+                      <span className="text-[11px] text-emerald-600 font-medium leading-none">
+                        Connecté • En ligne
+                      </span>
+                    </div>
+                    <p className="text-[#64748B] text-[10px] font-mono truncate mt-1">
+                      {authCredentials.email || 'admin@enquetes.mg'}
+                    </p>
+                  </div>
                 </div>
-                <div className="min-w-0 flex-1">
-                  <p className="font-bold text-[#0F172A] truncate">
-                    {isAdmin ? 'Super Administrateur' : 'Enquêteur Terrain'}
-                  </p>
-                  <p className="text-[#64748B] text-[11px] font-mono truncate">
-                    {authCredentials.email || 'admin@enquetes.mg'}
-                  </p>
-                </div>
-              </div>
 
               <div className="py-1">
                 <button
@@ -689,13 +636,8 @@ export const Topbar: React.FC = () => {
                 <button
                   id="topbar-profile-logout-btn"
                   onClick={() => {
-                    setIsAuthenticated(false);
                     setProfileOpen(false);
-                    showToast({
-                      type: 'info',
-                      title: 'Déconnexion',
-                      message: 'Vous avez été déconnecté avec succès.',
-                    });
+                    triggerLogout();
                   }}
                   className="w-full px-3.5 py-2 text-left hover:bg-rose-50 active:scale-[0.98] text-[#DC2626] font-semibold flex items-center gap-2 cursor-pointer transition-all duration-150 ease-out"
                 >
@@ -703,10 +645,11 @@ export const Topbar: React.FC = () => {
                   <span>Déconnexion</span>
                 </button>
               </div>
-            </div>
+            </motion.div>
           )}
+        </AnimatePresence>
         </div>
       </div>
-    </header>
+    </motion.header>
   );
 };

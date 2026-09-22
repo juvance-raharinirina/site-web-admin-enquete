@@ -145,7 +145,7 @@ export const SupabasePhotoViewer: React.FC<SupabasePhotoViewerProps> = ({
       />
 
       {/* Main Photo Card Container */}
-      <div className="rounded-2xl border border-stone-200/90 bg-stone-50/70 p-3 sm:p-4 space-y-3 shadow-xs">
+      <div className="space-y-2.5 py-1">
         {/* Header with Badges */}
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-1.5">
@@ -204,7 +204,7 @@ export const SupabasePhotoViewer: React.FC<SupabasePhotoViewerProps> = ({
         </div>
 
         {/* Action Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-stone-200/60">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           <div className="flex items-center gap-2">
             <button
               type="button"

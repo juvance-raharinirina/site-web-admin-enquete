@@ -103,6 +103,9 @@ interface AppContextType {
   togglePurpleBgMode: () => void;
   isAuthenticated: boolean;
   setIsAuthenticated: (val: boolean) => void;
+  isLoggingOut: boolean;
+  setIsLoggingOut: (val: boolean) => void;
+  triggerLogout: () => void;
   currentUser: User | null;
   setCurrentUser: (user: User | null) => void;
   currentRole: UserRole;
@@ -1057,8 +1060,6 @@ export function syncPersonInfoFromQ1(items: Enquete[]): Enquete[] {
     let sexe = q1.sexe;
     let age = q1.age;
     let date_naissance = q1.date_naissance;
-    let enqueteur_nom = q1.enqueteur_nom && q1.enqueteur_nom !== 'Enquêteur' ? q1.enqueteur_nom : '';
-    let enqueteur_telephone = q1.enqueteur_telephone || '';
 
     // If any field is still missing on Q1, fallback strictly to other Q1 surveys in group
     const q1Candidates = surveys.filter((s) => isQuestionnaire1(s) && !isQuestionnaire2(s));
@@ -1073,8 +1074,6 @@ export function syncPersonInfoFromQ1(items: Enquete[]): Enquete[] {
       if (!age && s.age) age = s.age;
       if (!sexe && s.sexe) sexe = s.sexe;
       if (!date_naissance && s.date_naissance) date_naissance = s.date_naissance;
-      if (!enqueteur_nom && s.enqueteur_nom && s.enqueteur_nom !== 'Enquêteur') enqueteur_nom = s.enqueteur_nom;
-      if (!enqueteur_telephone && s.enqueteur_telephone) enqueteur_telephone = s.enqueteur_telephone;
     }
 
     personaMap.set(code, {
@@ -1088,12 +1087,10 @@ export function syncPersonInfoFromQ1(items: Enquete[]): Enquete[] {
       sexe: sexe || q1.sexe,
       age: age || q1.age,
       date_naissance: date_naissance || q1.date_naissance,
-      enqueteur_nom: enqueteur_nom || q1.enqueteur_nom,
-      enqueteur_telephone: enqueteur_telephone || q1.enqueteur_telephone,
     });
   });
 
-  // Apply Q1 persona info across all surveys
+  // Apply Q1 persona info across all surveys (respondent demographic info only; enquêteur & traçabilité remain specific to each questionnaire)
   return items.map((item) => {
     let code = (item.code_unique || '').trim().toLowerCase();
     if (!code && item.id_personne) code = `personne_${item.id_personne}`;
@@ -1113,8 +1110,6 @@ export function syncPersonInfoFromQ1(items: Enquete[]): Enquete[] {
       district: persona.district || item.district,
       commune: persona.commune || item.commune,
       village: persona.village || item.village,
-      enqueteur_nom: persona.enqueteur_nom || item.enqueteur_nom,
-      enqueteur_telephone: persona.enqueteur_telephone || item.enqueteur_telephone,
     };
   });
 }
@@ -1237,6 +1232,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         sessionStorage.removeItem('orion_auth_user');
       }
     } catch {}
+  }, []);
+
+  const [isLoggingOut, setIsLoggingOut] = useState<boolean>(false);
+  const triggerLogout = useCallback(() => {
+    setIsLoggingOut(true);
   }, []);
 
   const [currentUser, setCurrentUser] = useState<User | null>(() => {
@@ -4765,6 +4765,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         togglePurpleBgMode,
         isAuthenticated,
         setIsAuthenticated,
+        isLoggingOut,
+        setIsLoggingOut,
+        triggerLogout,
         currentUser,
         setCurrentUser,
         currentRole,

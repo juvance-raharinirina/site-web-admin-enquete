@@ -32,6 +32,7 @@ export const Sidebar: React.FC = () => {
     stats,
     isAdmin,
     setIsAuthenticated,
+    triggerLogout,
   } = useApp();
 
   // Floating tooltip hover state for collapsed rail mode
@@ -92,7 +93,7 @@ export const Sidebar: React.FC = () => {
 
   const handleItemClick = (item: SidebarItem) => {
     if (item.id === 'logout') {
-      setIsAuthenticated(false);
+      triggerLogout();
       return;
     }
 
@@ -205,7 +206,7 @@ export const Sidebar: React.FC = () => {
 
           {!sidebarCollapsed && (
             <div className="min-w-0 flex-1 flex flex-col justify-center">
-              <h1 className="font-black text-slate-900 text-lg tracking-tight truncate leading-tight">
+              <h1 className="font-black text-slate-900 text-lg tracking-tight truncate leading-tight border-[#3980e0]">
                 Orion
               </h1>
               <p className="text-[11px] text-blue-700 truncate leading-tight mt-0.5 font-bold tracking-wide">
@@ -250,17 +251,28 @@ export const Sidebar: React.FC = () => {
                       setHoveredItemId(null);
                       setHoveredRect(null);
                     }}
-                    className={`group flex items-center transition-all duration-150 cursor-pointer ${
+                    className={`group relative flex items-center cursor-pointer transition-all duration-150 active:scale-[0.97] ${
                       sidebarCollapsed
                         ? 'w-11 h-11 justify-center rounded-xl'
                         : 'w-full h-11 justify-between px-3.5 rounded-xl'
                     } ${
                       active
-                        ? 'bg-[#EAF2F8] text-[#1F4E79] font-semibold'
+                        ? 'bg-[#EAF2F8] text-[#1F4E79] font-semibold shadow-xs'
                         : 'bg-transparent text-[#64748B] hover:text-[#1F4E79] hover:bg-[#F6F8FB]'
                     }`}
                     aria-current={active ? 'page' : undefined}
                   >
+                    {/* Active Indicator Accent Bar (Subtle Left Accent or Slide Indicator) */}
+                    {active && (
+                      <motion.div
+                        layoutId="sidebarActiveBar"
+                        initial={{ opacity: 0, scaleY: 0.5 }}
+                        animate={{ opacity: 1, scaleY: 1 }}
+                        transition={{ duration: 0.15, ease: [0.25, 1, 0.5, 1] }}
+                        className="absolute left-1 top-2 bottom-2 w-1 bg-[#1F4E79] rounded-full"
+                      />
+                    )}
+
                     {/* Icon & Label */}
                     <div
                       className={`flex items-center min-w-0 ${
@@ -277,7 +289,7 @@ export const Sidebar: React.FC = () => {
 
                       {!sidebarCollapsed && (
                         <span
-                          className={`text-[13.5px] tracking-tight truncate leading-none ${
+                          className={`text-[13.5px] tracking-tight truncate leading-none transition-colors duration-150 ${
                             active
                               ? 'text-[#1F4E79] font-bold'
                               : 'text-[#64748B] font-medium group-hover:text-[#1F4E79]'
@@ -290,7 +302,10 @@ export const Sidebar: React.FC = () => {
 
                     {/* Badge Counter */}
                     {!sidebarCollapsed && item.badge !== undefined && (
-                      <span
+                      <motion.span
+                        initial={{ opacity: 0, scale: 0.7 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ duration: 0.18, ease: 'easeOut' }}
                         className={`text-[11px] px-2 py-0.5 rounded-full font-mono font-bold shrink-0 transition-colors ${
                           active
                             ? 'bg-[#1F4E79] text-white'
@@ -298,7 +313,7 @@ export const Sidebar: React.FC = () => {
                         }`}
                       >
                         {item.badge}
-                      </span>
+                      </motion.span>
                     )}
                   </button>
                 </div>

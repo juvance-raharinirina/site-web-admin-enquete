@@ -16,8 +16,9 @@ import { SchemaView } from './components/schema/SchemaView';
 import { EnqueteDetailModal } from './components/enquetes/EnqueteDetailModal';
 import { EnqueteFormModal } from './components/enquetes/EnqueteFormModal';
 import { AccountCredentialsModal } from './components/auth/AccountCredentialsModal';
+import { LogoutTransition } from './components/auth/LogoutTransition';
 import { ToastContainer } from './components/common/ToastContainer';
-import { pageVariants, authPageVariants } from './utils/motionVariants';
+import { pageVariants, authPageVariants, appLayoutContainerVariants } from './utils/motionVariants';
 
 const AppContent: React.FC = () => {
   const {
@@ -30,137 +31,142 @@ const AppContent: React.FC = () => {
   } = useApp();
 
   return (
-    <AnimatePresence mode="wait">
-      {!isAuthenticated ? (
-        <motion.div
-          key="auth-view"
-          variants={authPageVariants}
-          initial="hidden"
-          animate="visible"
-          exit="exit"
-          className="w-full min-h-screen"
-        >
-          <LoginView />
-          <ToastContainer toasts={toasts} onDismiss={dismissToast} />
-        </motion.div>
-      ) : (
-        <motion.div
-          key="app-main"
-          variants={authPageVariants}
-          initial="hidden"
-          animate="visible"
-          exit="exit"
-          className="min-h-screen bg-[#F6F8FB] flex text-[#0F172A] font-sans antialiased"
-        >
-          {/* Floating Collapsible Sidebar with Icon Rail */}
-          <Sidebar />
-
-          {/* Main Content Area */}
-          <div
-            className={`flex-1 flex flex-col min-w-0 transition-[padding] duration-300 ease-[cubic-bezier(0.25,1,0.5,1)] main-panel-custom ${
-              sidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[260px]'
-            }`}
+    <>
+      <AnimatePresence mode="wait">
+        {!isAuthenticated ? (
+          <motion.div
+            key="auth-view"
+            variants={authPageVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            className="w-full min-h-screen"
           >
-            {/* Topbar */}
-            <Topbar />
+            <LoginView />
+            <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+          </motion.div>
+        ) : (
+          <motion.div
+            key="app-main"
+            variants={appLayoutContainerVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            className="min-h-screen bg-[#F6F8FB] flex text-[#0F172A] font-sans antialiased"
+          >
+            {/* Floating Collapsible Sidebar with Icon Rail */}
+            <Sidebar />
 
-            {/* Dynamic Page Content with consistent page transitions */}
-            <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
-              <AnimatePresence mode="wait">
-                {activeTab === 'dashboard' && (
-                  <motion.div
-                    key="dashboard"
-                    {...pageVariants.statistiques}
-                  >
-                    <DashboardView />
-                  </motion.div>
-                )}
+            {/* Main Content Area */}
+            <div
+              className={`flex-1 flex flex-col min-w-0 transition-[padding] duration-300 ease-[cubic-bezier(0.25,1,0.5,1)] main-panel-custom ${
+                sidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[260px]'
+              }`}
+            >
+              {/* Topbar */}
+              <Topbar />
 
-                {activeTab === 'enquetes' && (
-                  <motion.div
-                    key="enquetes"
-                    {...pageVariants.enquetes}
-                  >
-                    <EnquetesView />
-                  </motion.div>
-                )}
+              {/* Dynamic Page Content with consistent page transitions */}
+              <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+                <AnimatePresence mode="wait">
+                  {activeTab === 'dashboard' && (
+                    <motion.div
+                      key="dashboard"
+                      {...pageVariants.statistiques}
+                    >
+                      <DashboardView />
+                    </motion.div>
+                  )}
 
-                {activeTab === 'questionnaires' && (
-                  <motion.div
-                    key="questionnaires"
-                    {...pageVariants.questionnaires}
-                  >
-                    <QuestionnairesView />
-                  </motion.div>
-                )}
+                  {activeTab === 'enquetes' && (
+                    <motion.div
+                      key="enquetes"
+                      {...pageVariants.enquetes}
+                    >
+                      <EnquetesView />
+                    </motion.div>
+                  )}
 
-                {activeTab === 'synchronisation' && (
-                  <motion.div
-                    key="synchronisation"
-                    {...pageVariants.synchronisation}
-                  >
-                    <SyncView />
-                  </motion.div>
-                )}
+                  {activeTab === 'questionnaires' && (
+                    <motion.div
+                      key="questionnaires"
+                      {...pageVariants.questionnaires}
+                    >
+                      <QuestionnairesView />
+                    </motion.div>
+                  )}
 
-                {activeTab === 'utilisateurs' && (
-                  <motion.div
-                    key="utilisateurs"
-                    {...pageVariants.utilisateurs}
-                  >
-                    {!isEnqueteur ? <UsersView /> : <EnquetesView />}
-                  </motion.div>
-                )}
+                  {activeTab === 'synchronisation' && (
+                    <motion.div
+                      key="synchronisation"
+                      {...pageVariants.synchronisation}
+                    >
+                      <SyncView />
+                    </motion.div>
+                  )}
 
-                {activeTab === 'rapports' && (
-                  <motion.div
-                    key="rapports"
-                    {...pageVariants.statistiques}
-                  >
-                    <RapportsView />
-                  </motion.div>
-                )}
+                  {activeTab === 'utilisateurs' && (
+                    <motion.div
+                      key="utilisateurs"
+                      {...pageVariants.utilisateurs}
+                    >
+                      {!isEnqueteur ? <UsersView /> : <EnquetesView />}
+                    </motion.div>
+                  )}
 
-                {activeTab === 'doublons' && (
-                  <motion.div
-                    key="doublons"
-                    {...pageVariants.doublons}
-                  >
-                    <DoublonsView />
-                  </motion.div>
-                )}
+                  {activeTab === 'rapports' && (
+                    <motion.div
+                      key="rapports"
+                      {...pageVariants.statistiques}
+                    >
+                      <RapportsView />
+                    </motion.div>
+                  )}
 
-                {activeTab === 'schema' && (
-                  <motion.div
-                    key="schema"
-                    {...pageVariants.parametres}
-                  >
-                    <SchemaView />
-                  </motion.div>
-                )}
+                  {activeTab === 'doublons' && (
+                    <motion.div
+                      key="doublons"
+                      {...pageVariants.doublons}
+                    >
+                      <DoublonsView />
+                    </motion.div>
+                  )}
 
-                {activeTab === 'parametres' && (
-                  <motion.div
-                    key="parametres"
-                    {...pageVariants.parametres}
-                  >
-                    <SettingsView />
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </main>
-          </div>
+                  {activeTab === 'schema' && (
+                    <motion.div
+                      key="schema"
+                      {...pageVariants.parametres}
+                    >
+                      <SchemaView />
+                    </motion.div>
+                  )}
 
-          {/* Global Modals & Drawers */}
-          <EnqueteDetailModal />
-          <EnqueteFormModal />
-          <AccountCredentialsModal />
+                  {activeTab === 'parametres' && (
+                    <motion.div
+                      key="parametres"
+                      {...pageVariants.parametres}
+                    >
+                      <SettingsView />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </main>
+            </div>
 
-          {/* Global Toasts */}
-          <ToastContainer toasts={toasts} onDismiss={dismissToast} />
-        </motion.div>
-      )}
-    </AnimatePresence>
+            {/* Global Modals & Drawers */}
+            <EnqueteDetailModal />
+            <EnqueteFormModal />
+            <AccountCredentialsModal />
+
+            {/* Global Toasts */}
+            <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Global Pro Logout Transition */}
+      <LogoutTransition />
+    </>
   );
 };
 

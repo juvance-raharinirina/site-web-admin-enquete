@@ -58,28 +58,31 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
 
   return (
     <div className="relative inline-block text-left" ref={menuRef}>
-      <button
+      <motion.button
         id={id}
         type="button"
         onClick={handleToggle}
         title={label}
         aria-label={label}
-        className={`p-1.5 rounded-lg transition-all duration-200 ease-out active:scale-95 cursor-pointer flex items-center justify-center ${
+        whileHover={{ scale: 1.05, rotate: 6 }}
+        whileTap={{ scale: 0.95 }}
+        transition={{ duration: 0.12, ease: 'easeOut' }}
+        className={`p-1.5 rounded-lg transition-colors duration-150 cursor-pointer flex items-center justify-center ${
           isOpen
-            ? 'bg-stone-200/90 text-stone-900 ring-2 ring-stone-400/30 scale-105'
+            ? 'bg-stone-200/90 text-stone-900 ring-2 ring-stone-400/30'
             : 'text-stone-500 hover:text-stone-900 hover:bg-stone-100/90'
         }`}
       >
         <MoreVertical className="w-4 h-4" />
-      </button>
+      </motion.button>
 
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: -2 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: -2 }}
-            transition={{ duration: 0.15, ease: 'easeOut' }}
+            initial={{ opacity: 0, y: -4, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -4, scale: 0.98 }}
+            transition={{ duration: 0.15, ease: [0.25, 1, 0.5, 1] }}
             className={`absolute z-50 mt-1 w-48 rounded-xl bg-white shadow-xl border border-stone-200/90 py-1.5 text-xs font-medium focus:outline-hidden ${
               align === 'right' ? 'right-0' : 'left-0'
             }`}
@@ -87,6 +90,9 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
           >
             {items.map((item, idx) => {
               if (item.disabled) return null;
+
+              const isDanger = item.variant === 'danger';
+              const isSuccess = item.variant === 'success';
 
               return (
                 <React.Fragment key={idx}>
@@ -100,22 +106,22 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
                       setIsOpen(false);
                       item.onClick(e);
                     }}
-                    className={`w-full px-3.5 py-2 text-left flex items-center gap-2.5 transition-all duration-150 ease-out cursor-pointer text-xs active:scale-[0.98] ${
-                      item.variant === 'danger'
+                    className={`w-full px-3.5 py-2 text-left flex items-center gap-2.5 transition-all duration-150 ease-out cursor-pointer text-xs active:scale-[0.97] group ${
+                      isDanger
                         ? 'text-rose-600 hover:bg-rose-50 hover:text-rose-700'
-                        : item.variant === 'success'
+                        : isSuccess
                         ? 'text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800'
                         : 'text-stone-700 hover:bg-stone-100/80 hover:text-stone-950'
                     }`}
                   >
                     {item.icon && (
                       <span
-                        className={`w-4 h-4 shrink-0 flex items-center justify-center ${
-                          item.variant === 'danger'
-                            ? 'text-rose-500'
-                            : item.variant === 'success'
+                        className={`w-4 h-4 shrink-0 flex items-center justify-center transition-transform duration-150 group-hover:scale-[1.08] ${
+                          isDanger
+                            ? 'text-rose-500 group-hover:text-rose-600'
+                            : isSuccess
                             ? 'text-emerald-600'
-                            : 'text-stone-500'
+                            : 'text-stone-500 group-hover:text-stone-900'
                         }`}
                       >
                         {item.icon}

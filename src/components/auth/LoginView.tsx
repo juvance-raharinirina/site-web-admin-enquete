@@ -24,6 +24,7 @@ import {
   modalDialogVariants,
 } from '../../utils/motionVariants';
 import { ForgotPasswordRecovery } from './ForgotPasswordRecovery';
+import { ElectricPlugAnimation } from './ElectricPlugAnimation';
 
 // Stylized 3D Glassmorphic architectural Orion house logo matching reference image
 const OrionArchitecturalLogo: React.FC<{ className?: string }> = ({ className = 'w-40 sm:w-48 md:w-56 h-auto' }) => (
@@ -256,6 +257,7 @@ export const LoginView: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [showPlugConnect, setShowPlugConnect] = useState(false);
   const [showForgotModal, setShowForgotModal] = useState(false);
   const [authView, setAuthView] = useState<'LOGIN' | 'FORGOT_PASSWORD'>('LOGIN');
   const [recoverySuccessMessage, setRecoverySuccessMessage] = useState<string | null>(null);
@@ -349,15 +351,11 @@ export const LoginView: React.FC = () => {
         }
       }
 
-      // Smooth success feedback
+      // Smooth success feedback & start electric plug animation
       setLoading(false);
       setIsSuccess(true);
-
-      // Transition to application
-      setTimeout(() => {
-        setIsAuthenticated(true);
-      }, 350);
-    }, 450);
+      setShowPlugConnect(true);
+    }, 300);
   };
 
   return (
@@ -927,18 +925,11 @@ export const LoginView: React.FC = () => {
                 transition={{ duration: 0.25 }}
                 className="space-y-6"
               >
-                {/* Header Greetings: Bonjour ! Bon retour */}
+                {/* Header: connexion */}
                 <div>
-                  <p className="text-sm sm:text-base font-semibold text-[#0f172a]">
-                    Bonjour !
-                  </p>
-                  <h2 className="text-3xl sm:text-4xl font-black tracking-tight mt-1 leading-tight">
-                    <span className="text-[#0f172a]">Bon </span>
-                    <span className="text-[#2563eb]">retour</span>
+                  <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0f172a]">
+                    connexion
                   </h2>
-                  <p className="text-sm text-[#64748b] font-normal mt-1">
-                    Connexion à votre compte
-                  </p>
                 </div>
 
                 {/* Password recovery success banner */}
@@ -1312,6 +1303,27 @@ export const LoginView: React.FC = () => {
                 Fermer
               </motion.button>
             </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Electric Plug Connection Animation Modal (Plug in on login) */}
+      <AnimatePresence>
+        {showPlugConnect && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-8 overflow-hidden select-none bg-white"
+          >
+            <ElectricPlugAnimation
+              mode="connect"
+              onComplete={() => {
+                setShowPlugConnect(false);
+                setIsAuthenticated(true);
+              }}
+            />
           </motion.div>
         )}
       </AnimatePresence>

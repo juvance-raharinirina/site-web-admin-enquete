@@ -176,21 +176,34 @@ export const RapportsView: React.FC = () => {
             Synthèse globale, répartition démographique et performance des équipes de collecte
           </p>
         </div>
-        <div className="flex items-center gap-2.5">
-          <button
-            onClick={() => window.print()}
-            className="px-3.5 py-2 bg-white hover:bg-stone-100 text-stone-800 border border-stone-300 rounded-lg text-xs font-medium flex items-center gap-2 shadow-2xs transition-colors cursor-pointer"
-          >
-            <Printer className="w-4 h-4 text-stone-600" />
-            <span>Imprimer la synthèse</span>
-          </button>
-          <button
-            onClick={handleExportJSON}
-            className="px-4 py-2 bg-stone-900 hover:bg-stone-800 text-stone-50 rounded-lg text-xs font-medium flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
-          >
-            <Download className="w-4 h-4 text-stone-300" />
-            <span>Exporter données (JSON)</span>
-          </button>
+        <div className="flex items-center gap-1 shrink-0">
+          <div className="relative group">
+            <button
+              onClick={() => window.print()}
+              title="Imprimer la synthèse"
+              aria-label="Imprimer la synthèse"
+              className="p-2 text-stone-600 hover:text-stone-900 hover:bg-stone-200/60 rounded-lg transition-colors cursor-pointer flex items-center justify-center active:scale-95"
+            >
+              <Printer className="w-5 h-5" />
+            </button>
+            <div className="absolute right-0 top-full mt-1 hidden group-hover:flex items-center px-2 py-1 bg-stone-900 text-white text-[11px] font-serif rounded shadow-md whitespace-nowrap z-30 pointer-events-none">
+              Imprimer la synthèse
+            </div>
+          </div>
+
+          <div className="relative group">
+            <button
+              onClick={handleExportJSON}
+              title="Exporter données (JSON)"
+              aria-label="Exporter données (JSON)"
+              className="p-2 text-stone-600 hover:text-stone-900 hover:bg-stone-200/60 rounded-lg transition-colors cursor-pointer flex items-center justify-center active:scale-95"
+            >
+              <Download className="w-5 h-5" />
+            </button>
+            <div className="absolute right-0 top-full mt-1 hidden group-hover:flex items-center px-2 py-1 bg-stone-900 text-white text-[11px] font-serif rounded shadow-md whitespace-nowrap z-30 pointer-events-none">
+              Exporter données (JSON)
+            </div>
+          </div>
         </div>
       </div>
 

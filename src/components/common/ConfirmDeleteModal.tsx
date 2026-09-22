@@ -38,12 +38,12 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({
             className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs cursor-pointer"
           />
 
-          {/* Dialog Card */}
+          {/* Dialog Card: fade + scale(0.96 -> 1) */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 10 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 10 }}
-            transition={{ duration: 0.2 }}
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.96 }}
+            transition={{ duration: 0.18, ease: [0.25, 1, 0.5, 1] }}
             className="relative w-full max-w-md bg-white rounded-xl shadow-2xl border border-slate-200 p-6 z-10 overflow-hidden"
           >
             <div className="flex items-start gap-4">
@@ -66,7 +66,7 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({
                 type="button"
                 onClick={onClose}
                 disabled={isLoading}
-                className="px-4 py-2 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 active:scale-95 border border-slate-300 rounded-lg transition-all duration-200 ease-out cursor-pointer disabled:opacity-50"
+                className="btn-interactive px-4 py-2 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition-all cursor-pointer disabled:opacity-50"
               >
                 {cancelLabel}
               </button>
@@ -74,7 +74,7 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({
                 type="button"
                 onClick={onConfirm}
                 disabled={isLoading}
-                className="px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 active:bg-rose-800 active:scale-95 rounded-lg shadow-xs transition-all duration-200 ease-out flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                className="btn-interactive px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg shadow-xs transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 group"
               >
                 {isLoading ? (
                   <>
@@ -83,7 +83,7 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({
                   </>
                 ) : (
                   <>
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 className="w-3.5 h-3.5 group-hover:scale-[1.08] transition-transform duration-150 text-white" />
                     <span>{confirmLabel}</span>
                   </>
                 )}
