@@ -69,6 +69,7 @@ export const EnquetesView: React.FC = () => {
   const [showBatchDeleteModal, setShowBatchDeleteModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isActionsOpen, setIsActionsOpen] = useState(false);
 
   // Filters state
   const [localSearch, setLocalSearch] = useState('');
@@ -462,35 +463,84 @@ export const EnquetesView: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={handleManualRefresh}
-            disabled={isRefreshing}
-            className="btn-interactive p-2 text-stone-500 hover:text-[#1F4E79] hover:bg-[#EAF2F8] rounded-lg transition-all cursor-pointer disabled:opacity-50"
-            title="Actualiser les données"
-            aria-label="Actualiser"
-          >
-            <RotateCw className={`w-5 h-5 ${isRefreshing ? 'animate-spin text-[#1F4E79]' : 'text-stone-500'}`} />
-          </button>
+        <div className="relative flex items-center gap-2 shrink-0">
+          <AnimatePresence>
+            {isActionsOpen && (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.88, x: 10 }}
+                animate={{ opacity: 1, scale: 1, x: 0 }}
+                exit={{ opacity: 0, scale: 0.88, x: 10 }}
+                transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                className="flex items-center gap-1 bg-stone-50/95 backdrop-blur-md p-1 rounded-2xl border border-stone-200/90 shadow-md z-20"
+              >
+                {/* Actualiser Button */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleManualRefresh();
+                    setIsActionsOpen(false);
+                  }}
+                  disabled={isRefreshing}
+                  className="p-2 text-stone-600 hover:text-stone-900 hover:bg-stone-200/60 rounded-xl transition-all cursor-pointer disabled:opacity-50 relative group"
+                  title="Actualiser les données"
+                  aria-label="Actualiser"
+                >
+                  <RotateCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-stone-800' : ''}`} />
+                  <span className="absolute -bottom-8 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-stone-800/90 backdrop-blur-xs text-stone-100 text-[10px] font-serif rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none shadow-2xs z-30">
+                    Actualiser
+                  </span>
+                </button>
 
-          <button
-            type="button"
-            onClick={handleExportCSV}
-            className="btn-interactive p-2 text-stone-500 hover:text-[#16A34A] hover:bg-emerald-50 rounded-lg transition-all cursor-pointer"
-            title="Exporter CSV"
-            aria-label="Exporter CSV"
-          >
-            <FileSpreadsheet className="w-5 h-5 text-[#16A34A]" />
-          </button>
+                {/* Exporter CSV Button */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleExportCSV();
+                    setIsActionsOpen(false);
+                  }}
+                  className="p-2 text-stone-600 hover:text-emerald-800 hover:bg-emerald-50/80 rounded-xl transition-all cursor-pointer relative group"
+                  title="Exporter CSV"
+                  aria-label="Exporter CSV"
+                >
+                  <FileSpreadsheet className="w-4 h-4 text-emerald-700/80" />
+                  <span className="absolute -bottom-8 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-stone-800/90 backdrop-blur-xs text-stone-100 text-[10px] font-serif rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none shadow-2xs z-30">
+                    Exporter CSV
+                  </span>
+                </button>
 
+                {/* Nouvelle enquête Button */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    openCreateEnquete();
+                    setIsActionsOpen(false);
+                  }}
+                  className="p-2 text-stone-700 hover:text-stone-900 bg-stone-200/60 hover:bg-stone-200 rounded-xl transition-all cursor-pointer relative group"
+                  title="Nouvelle enquête"
+                  aria-label="Nouvelle enquête"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span className="absolute -bottom-8 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-stone-800/90 backdrop-blur-xs text-stone-100 text-[10px] font-serif rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none shadow-2xs z-30">
+                    Nouvelle enquête
+                  </span>
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Main '+' Toggle Button */}
           <button
             type="button"
-            onClick={() => openCreateEnquete()}
-            className="btn-add-interactive px-4 py-2 bg-[#1F4E79] hover:bg-[#163A5C] text-white rounded-xl text-xs font-serif font-semibold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer group"
+            onClick={() => setIsActionsOpen((prev) => !prev)}
+            className={`w-9 h-9 rounded-xl transition-all duration-200 cursor-pointer flex items-center justify-center border shadow-2xs active:scale-95 ${
+              isActionsOpen
+                ? 'bg-stone-800 text-stone-100 border-stone-800'
+                : 'bg-stone-100 hover:bg-stone-200/80 text-stone-700 border-stone-200/90 hover:border-stone-300'
+            }`}
+            title={isActionsOpen ? 'Fermer les actions' : 'Ouvrir les actions (+)'}
+            aria-label="Actions"
           >
-            <Plus className="w-4 h-4 group-hover:scale-[1.08] transition-transform duration-150" />
-            <span>Nouvelle enquête</span>
+            <Plus className={`w-4 h-4 transition-transform duration-200 ${isActionsOpen ? 'rotate-45' : ''}`} />
           </button>
         </div>
       </div>

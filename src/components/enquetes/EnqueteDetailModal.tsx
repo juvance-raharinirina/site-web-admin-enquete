@@ -699,7 +699,7 @@ export const EnqueteDetailModal: React.FC = () => {
 
             {/* Questionnaire Dropdown Selector (Shown if 2 or more questionnaires exist for this code) */}
             {segregatedQuestionnaires.length > 1 && (
-              <div className="px-6 py-2 border-b border-stone-200 shrink-0 bg-stone-50/80 flex items-center">
+              <div className="px-6 py-2 border-b border-stone-200 shrink-0 bg-stone-50/80 flex items-center justify-end">
                 <div className="relative inline-block w-auto min-w-[200px] max-w-[320px]">
                   <select
                     id="questionnaire-selector"
@@ -765,35 +765,17 @@ export const EnqueteDetailModal: React.FC = () => {
                                 )}
                               </div>
 
-                              <p className="text-xs text-stone-500 mt-1 flex items-center gap-2 flex-wrap">
-                                <span className="inline-flex items-center gap-1 text-stone-600 font-medium">
-                                  <User className="w-3.5 h-3.5 text-stone-400" />
-                                  {survey?.enqueteur_nom || selectedEnquete.enqueteur_nom}
-                                </span>
-                                <span>•</span>
-                                <span className="inline-flex items-center gap-1 font-mono text-stone-600">
-                                  <Calendar className="w-3.5 h-3.5 text-stone-400" />
-                                  {survey?.date_enquete || selectedEnquete.date_enquete}
-                                </span>
-                                {survey?.commune && (
-                                  <>
-                                    <span>•</span>
-                                    <span className="inline-flex items-center gap-1 text-stone-600">
-                                      <MapPin className="w-3.5 h-3.5 text-stone-400" />
-                                      {survey.commune} ({survey.region})
-                                    </span>
-                                  </>
-                                )}
-                                <span>•</span>
-                                <span className="text-[11px] font-mono text-stone-500 font-medium">
-                                  {answeredCount}/{totalCount} réponses
-                                </span>
-                              </p>
                               {description && (
                                 <p className="text-xs text-stone-500 font-serif italic mt-1">
                                   {description}
                                 </p>
                               )}
+                            </div>
+
+                            <div className="shrink-0 pt-0.5 text-right">
+                              <span className="text-xs font-mono font-semibold text-stone-600">
+                                {answeredCount}/{totalCount} réponses
+                              </span>
                             </div>
                           </div>
 

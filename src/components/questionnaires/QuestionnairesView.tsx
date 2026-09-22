@@ -288,13 +288,20 @@ export const QuestionnairesView: React.FC = () => {
               </p>
             </div>
 
-            <button
-              onClick={() => setIsNewModalOpen(true)}
-              className="px-4 py-2 bg-[#1F4E79] hover:bg-[#163A5C] text-white rounded-xl text-xs font-serif font-semibold flex items-center gap-2 shadow-xs transition-all cursor-pointer active:scale-95 self-start sm:self-auto"
-            >
-              <Plus className="w-4 h-4 text-white" />
-              <span>Nouveau questionnaire</span>
-            </button>
+            <div className="relative shrink-0 flex items-center self-start sm:self-auto">
+              <button
+                type="button"
+                onClick={() => setIsNewModalOpen(true)}
+                className="w-10 h-10 bg-stone-100 hover:bg-stone-200/80 text-stone-700 rounded-xl transition-all duration-200 cursor-pointer flex items-center justify-center border border-stone-200/90 hover:border-stone-300 shadow-2xs active:scale-95 relative group"
+                title="Nouveau questionnaire"
+                aria-label="Nouveau questionnaire"
+              >
+                <Plus className="w-5 h-5 transition-transform duration-200 group-hover:scale-110 text-stone-700" />
+                <span className="absolute -bottom-8 right-0 px-2.5 py-1 bg-stone-800/90 backdrop-blur-xs text-stone-100 text-[10px] font-serif rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none shadow-2xs z-30">
+                  Nouveau questionnaire
+                </span>
+              </button>
+            </div>
           </div>
 
           {/* Search & Filter Bar - Placed Directly Without Background Card Border */}
