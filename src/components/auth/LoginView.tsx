@@ -26,15 +26,15 @@ import {
 import { ForgotPasswordRecovery } from './ForgotPasswordRecovery';
 import { ElectricPlugAnimation } from './ElectricPlugAnimation';
 
-// Stylized 3D Glassmorphic architectural Orion house logo matching reference image
+// Stylized 3D Glassmorphic architectural Orion house logo with realistic multi-layered 3D shadows (aloka pro)
 const OrionArchitecturalLogo: React.FC<{ className?: string }> = ({ className = 'w-40 sm:w-48 md:w-56 h-auto' }) => (
-  <div className="relative flex items-center justify-center">
-    {/* Ambient radial glow halo behind the 3D logo */}
-    <div className="absolute inset-0 -m-6 bg-sky-300/30 rounded-full blur-2xl pointer-events-none" />
+  <div className="relative flex flex-col items-center justify-center">
+    {/* Soft atmospheric ambient light aura behind the logo */}
+    <div className="absolute inset-0 -m-8 bg-gradient-to-b from-sky-400/20 via-sky-500/10 to-transparent rounded-full blur-3xl pointer-events-none" />
 
     <svg
-      viewBox="0 0 340 240"
-      className={`${className} relative z-1 drop-shadow-[0_12px_24px_rgba(0,18,60,0.45)] transition-transform duration-300 hover:scale-105`}
+      viewBox="0 0 340 230"
+      className={`${className} relative z-1 transition-transform duration-300 hover:scale-[1.02]`}
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       strokeLinecap="round"
@@ -43,15 +43,15 @@ const OrionArchitecturalLogo: React.FC<{ className?: string }> = ({ className = 
       <defs>
         {/* Soft radial backdrop halo */}
         <radialGradient id="haloGlow" cx="48%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.45" />
-          <stop offset="60%" stopColor="#0284c7" stopOpacity="0.15" />
+          <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.4" />
+          <stop offset="60%" stopColor="#0284c7" stopOpacity="0.12" />
           <stop offset="100%" stopColor="#0369a1" stopOpacity="0" />
         </radialGradient>
 
         {/* 3D Tubular Metallic White-to-Silver Gradient for Main Beams */}
         <linearGradient id="beamGradWhite3D" x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="#ffffff" />
-          <stop offset="30%" stopColor="#f8fafc" />
+          <stop offset="25%" stopColor="#f8fafc" />
           <stop offset="70%" stopColor="#cbd5e1" />
           <stop offset="100%" stopColor="#94a3b8" />
         </linearGradient>
@@ -92,9 +92,47 @@ const OrionArchitecturalLogo: React.FC<{ className?: string }> = ({ className = 
           <stop offset="100%" stopColor="#ffffff" stopOpacity="0.3" />
         </linearGradient>
 
-        {/* 3D Drop Shadow filter */}
-        <filter id="glass3DShadow" x="-20%" y="-20%" width="140%" height="140%">
-          <feDropShadow dx="0" dy="6" stdDeviation="6" floodColor="#021438" floodOpacity="0.45" />
+        {/* ======================================================== */}
+        {/* SHADOW SYSTEM (ALOKA PRO): Multi-layered Volumetric Depth */}
+        {/* ======================================================== */}
+
+        {/* 1. Pro Dual-Pass Volumetric Depth Shadow for Structural Beams */}
+        <filter id="proVolumetricShadow" x="-35%" y="-35%" width="170%" height="170%">
+          {/* Layer A: Ambient occlusion tight contact shadow for edge crispness */}
+          <feDropShadow dx="1.5" dy="3.5" stdDeviation="2.5" floodColor="#000d28" floodOpacity="0.65" />
+          {/* Layer B: Deep diffused directional shadow for true 3D elevation */}
+          <feDropShadow dx="4" dy="12" stdDeviation="9" floodColor="#001642" floodOpacity="0.48" />
+        </filter>
+
+        {/* 2. Soft Shadow for Translucent Glass Facets */}
+        <filter id="proGlassShadow" x="-20%" y="-20%" width="140%" height="140%">
+          <feDropShadow dx="2" dy="6" stdDeviation="7" floodColor="#001844" floodOpacity="0.3" />
+        </filter>
+
+        {/* 3. Sleek Shadow for Liquid Ribbon Swoosh */}
+        <filter id="proRibbonShadow" x="-25%" y="-25%" width="150%" height="150%">
+          <feDropShadow dx="1" dy="4" stdDeviation="3.5" floodColor="#000d26" floodOpacity="0.5" />
+          <feDropShadow dx="3" dy="10" stdDeviation="8" floodColor="#001842" floodOpacity="0.35" />
+        </filter>
+
+        {/* 4. Realistic Ground / Floor Projection Shadow (Aloka amin'ny gorodona) */}
+        <radialGradient id="groundCoreContact" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#000c26" stopOpacity="0.75" />
+          <stop offset="50%" stopColor="#001438" stopOpacity="0.45" />
+          <stop offset="100%" stopColor="#001438" stopOpacity="0" />
+        </radialGradient>
+
+        <radialGradient id="groundSoftSpread" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#001032" stopOpacity="0.55" />
+          <stop offset="60%" stopColor="#001c54" stopOpacity="0.22" />
+          <stop offset="100%" stopColor="#001c54" stopOpacity="0" />
+        </radialGradient>
+
+        <filter id="groundShadowBlur" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="5.5" />
+        </filter>
+        <filter id="groundContactBlur" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="2.5" />
         </filter>
       </defs>
 
@@ -102,34 +140,55 @@ const OrionArchitecturalLogo: React.FC<{ className?: string }> = ({ className = 
       <circle cx="160" cy="115" r="105" fill="url(#haloGlow)" />
 
       {/* ========================================================= */}
-      {/* 1. Translucent 3D Glass Facets & Wall Panels (Backdrop) */}
+      {/* 1. REALISTIC FLOOR / GROUND CONTACT SHADOW (ALOKA AMBANY) */}
       {/* ========================================================= */}
-      {/* Left house interior glass facet */}
-      <polygon
-        points="98,62 42,114 62,114 62,170 128,170 128,150 90,150 90,126 128,126 150,126 150,62"
-        fill="url(#iceGlassFacet1)"
-        stroke="#7dd3fc"
-        strokeWidth="1"
-        strokeOpacity="0.4"
-      />
+      <g opacity="0.95">
+        {/* Wide ambient ground shadow (Aloka manalasala malalaka) */}
+        <g filter="url(#groundShadowBlur)">
+          <ellipse cx="160" cy="184" rx="125" ry="12" fill="url(#groundSoftSpread)" />
+        </g>
 
-      {/* Central tall tower glass facet */}
-      <polygon
-        points="150,22 174,52 174,178 150,178"
-        fill="url(#iceGlassFacet2)"
-        stroke="#bae6fd"
-        strokeWidth="1"
-        strokeOpacity="0.5"
-      />
+        {/* Left foundation direct contact shadow */}
+        <g filter="url(#groundContactBlur)">
+          <ellipse cx="92" cy="177" rx="42" ry="5.5" fill="url(#groundCoreContact)" />
+          {/* Right ground beam contact shadow */}
+          <ellipse cx="206" cy="178" rx="68" ry="6" fill="url(#groundCoreContact)" />
+          {/* Central vertical mast footing contact point */}
+          <ellipse cx="150" cy="180" rx="20" ry="4" fill="url(#groundCoreContact)" />
+        </g>
+      </g>
 
-      {/* Right triangular roof truss glass facet */}
-      <polygon
-        points="150,82 174,82 270,162 174,178 150,122"
-        fill="url(#iceGlassFacet1)"
-        stroke="#38bdf8"
-        strokeWidth="1"
-        strokeOpacity="0.35"
-      />
+      {/* ========================================================= */}
+      {/* 2. Translucent 3D Glass Facets & Wall Panels             */}
+      {/* ========================================================= */}
+      <g filter="url(#proGlassShadow)">
+        {/* Left house interior glass facet */}
+        <polygon
+          points="98,62 42,114 62,114 62,170 128,170 128,150 90,150 90,126 128,126 150,126 150,62"
+          fill="url(#iceGlassFacet1)"
+          stroke="#7dd3fc"
+          strokeWidth="1"
+          strokeOpacity="0.4"
+        />
+
+        {/* Central tall tower glass facet */}
+        <polygon
+          points="150,22 174,52 174,178 150,178"
+          fill="url(#iceGlassFacet2)"
+          stroke="#bae6fd"
+          strokeWidth="1"
+          strokeOpacity="0.5"
+        />
+
+        {/* Right triangular roof truss glass facet */}
+        <polygon
+          points="150,82 174,82 270,162 174,178 150,122"
+          fill="url(#iceGlassFacet1)"
+          stroke="#38bdf8"
+          strokeWidth="1"
+          strokeOpacity="0.35"
+        />
+      </g>
 
       {/* Interior specular glass reflection sheen lines */}
       <line x1="80" y1="85" x2="115" y2="155" stroke="white" strokeWidth="2.5" strokeOpacity="0.5" strokeLinecap="round" />
@@ -137,14 +196,9 @@ const OrionArchitecturalLogo: React.FC<{ className?: string }> = ({ className = 
       <line x1="185" y1="110" x2="230" y2="165" stroke="white" strokeWidth="2" strokeOpacity="0.4" strokeLinecap="round" />
 
       {/* ========================================================= */}
-      {/* 2. 3D Architectural White Tubular Beams (Deep Layer)    */}
+      {/* 3. 3D ARCHITECTURAL BEAMS WITH DUAL-PASS VOLUMETRIC SHADOW */}
       {/* ========================================================= */}
-      <g filter="url(#glass3DShadow)">
-        {/* Soft shadow under-beams for volumetric depth */}
-        <line x1="98" y1="64" x2="42" y2="116" stroke="#0f2b5c" strokeWidth="13" opacity="0.35" />
-        <line x1="98" y1="64" x2="270" y2="164" stroke="#0f2b5c" strokeWidth="12" opacity="0.35" />
-        <line x1="150" y1="22" x2="150" y2="180" stroke="#0f2b5c" strokeWidth="9" opacity="0.35" />
-
+      <g filter="url(#proVolumetricShadow)">
         {/* Tall vertical spire / mast (extends high above the roof apex) */}
         <line x1="150" y1="20" x2="150" y2="178" stroke="url(#verticalColGrad)" strokeWidth="8.5" />
         {/* White specular highlight along mast */}
@@ -207,10 +261,9 @@ const OrionArchitecturalLogo: React.FC<{ className?: string }> = ({ className = 
       </g>
 
       {/* ========================================================= */}
-      {/* 3. Dynamic 3D Translucent Glass Ribbon Swoosh Wave       */}
+      {/* 4. DYNAMIC 3D GLASS RIBBON SWOOSH WITH PRO DROP SHADOW    */}
       {/* ========================================================= */}
-      {/* Flowing liquid glass swoosh wrapping across base right */}
-      <g className="filter drop-shadow-[0_4px_10px_rgba(0,0,0,0.3)]">
+      <g filter="url(#proRibbonShadow)">
         {/* Soft back translucent ribbon body */}
         <path
           d="M 105 186 C 145 168, 195 166, 235 178 C 265 186, 290 180, 310 162 C 290 188, 250 198, 210 192 C 165 185, 130 198, 105 186 Z"
@@ -684,28 +737,28 @@ export const LoginView: React.FC = () => {
           {/* Top Brand Logo Banner */}
           <div className="relative z-10 pt-7 pb-1 px-6 flex flex-col items-center justify-center text-center">
             <motion.div
-              initial={{ opacity: 0, scale: 0.82 }}
-              animate={{ opacity: 1, scale: 1 }}
+              initial={{ opacity: 0, scale: 0.85, y: -10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
               transition={{
-                duration: 0.75,
-                delay: 0.25,
+                duration: 0.65,
+                delay: 0.15,
                 ease: [0.16, 1, 0.3, 1], // Smooth organic zoom
               }}
-              whileHover={{ scale: 1.03 }}
+              whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               className="flex flex-col items-center cursor-pointer select-none transition-transform duration-200"
               title="ORION SARL - Ingénierie & Enquêtes"
             >
               <OrionArchitecturalLogo className="w-36 sm:w-44 md:w-52 h-auto" />
-              <span className="text-2xl sm:text-[28px] md:text-3xl font-black tracking-[0.24em] text-white leading-tight drop-shadow-[0_3px_10px_rgba(0,18,60,0.45)] mt-2">
+              <span className="text-2xl sm:text-[28px] md:text-3xl font-black tracking-[0.24em] text-white leading-tight drop-shadow-[0_2px_4px_rgba(0,10,30,0.6)] drop-shadow-[0_8px_20px_rgba(0,18,60,0.45)] mt-1">
                 ORION SARL
               </span>
-              <div className="flex items-center justify-center gap-3 mt-2">
-                <span className="w-8 h-[2px] bg-white/85 rounded-full" />
-                <span className="text-[11px] sm:text-xs font-bold text-white tracking-[0.26em] uppercase leading-none">
+              <div className="flex items-center justify-center gap-3 mt-1.5">
+                <span className="w-8 h-[2px] bg-white/85 rounded-full shadow-[0_1px_3px_rgba(0,12,36,0.4)]" />
+                <span className="text-[11px] sm:text-xs font-bold text-white tracking-[0.26em] uppercase leading-none drop-shadow-[0_1px_4px_rgba(0,12,36,0.5)]">
                   ENQUÊTES TERRAIN
                 </span>
-                <span className="w-8 h-[2px] bg-white/85 rounded-full" />
+                <span className="w-8 h-[2px] bg-white/85 rounded-full shadow-[0_1px_3px_rgba(0,12,36,0.4)]" />
               </div>
             </motion.div>
           </div>
@@ -898,10 +951,25 @@ export const LoginView: React.FC = () => {
                 transition={{ duration: 0.25 }}
                 className="space-y-6"
               >
-                {/* Header: connexion */}
+                {/* Mobile Brand Header Badge */}
+                <div className="md:hidden flex items-center gap-2.5 pb-3 border-b border-stone-100">
+                  <div className="w-8 h-8 rounded-lg bg-[#1F4E79] flex items-center justify-center text-white shadow-2xs">
+                    <ShieldCheck className="w-4 h-4 text-sky-300" />
+                  </div>
+                  <div>
+                    <span className="font-extrabold text-xs tracking-widest text-[#1F4E79] block uppercase">
+                      ORION SARL
+                    </span>
+                    <span className="text-[10px] text-stone-500 font-serif">
+                      Enquêtes de Terrain • Madagascar
+                    </span>
+                  </div>
+                </div>
+
+                {/* Header: Connexion */}
                 <div>
-                  <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0f172a]">
-                    connexion
+                  <h2 className="text-2xl sm:text-3xl font-serif font-bold tracking-tight text-[#0f172a]">
+                    Connexion
                   </h2>
                 </div>
 
