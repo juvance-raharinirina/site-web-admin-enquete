@@ -103,6 +103,11 @@ interface AppContextType {
   togglePurpleBgMode: () => void;
   isAuthenticated: boolean;
   setIsAuthenticated: (val: boolean) => void;
+  isLogoutConfirmOpen: boolean;
+  setIsLogoutConfirmOpen: (val: boolean) => void;
+  requestLogout: () => void;
+  cancelLogout: () => void;
+  confirmLogout: () => void;
   isLoggingOut: boolean;
   setIsLoggingOut: (val: boolean) => void;
   triggerLogout: () => void;
@@ -1234,9 +1239,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch {}
   }, []);
 
+  const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState<boolean>(false);
   const [isLoggingOut, setIsLoggingOut] = useState<boolean>(false);
-  const triggerLogout = useCallback(() => {
+
+  const requestLogout = useCallback(() => {
+    setIsLogoutConfirmOpen(true);
+  }, []);
+
+  const cancelLogout = useCallback(() => {
+    setIsLogoutConfirmOpen(false);
+  }, []);
+
+  const confirmLogout = useCallback(() => {
+    setIsLogoutConfirmOpen(false);
     setIsLoggingOut(true);
+  }, []);
+
+  const triggerLogout = useCallback(() => {
+    setIsLogoutConfirmOpen(true);
   }, []);
 
   const [currentUser, setCurrentUser] = useState<User | null>(() => {
@@ -4765,6 +4785,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         togglePurpleBgMode,
         isAuthenticated,
         setIsAuthenticated,
+        isLogoutConfirmOpen,
+        setIsLogoutConfirmOpen,
+        requestLogout,
+        cancelLogout,
+        confirmLogout,
         isLoggingOut,
         setIsLoggingOut,
         triggerLogout,

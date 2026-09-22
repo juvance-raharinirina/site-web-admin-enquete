@@ -16,6 +16,7 @@ import { SchemaView } from './components/schema/SchemaView';
 import { EnqueteDetailModal } from './components/enquetes/EnqueteDetailModal';
 import { EnqueteFormModal } from './components/enquetes/EnqueteFormModal';
 import { AccountCredentialsModal } from './components/auth/AccountCredentialsModal';
+import { LogoutConfirmModal } from './components/auth/LogoutConfirmModal';
 import { LogoutTransition } from './components/auth/LogoutTransition';
 import { ToastContainer } from './components/common/ToastContainer';
 import { pageVariants, authPageVariants, appLayoutContainerVariants } from './utils/motionVariants';
@@ -157,6 +158,7 @@ const AppContent: React.FC = () => {
             <EnqueteDetailModal />
             <EnqueteFormModal />
             <AccountCredentialsModal />
+            <LogoutConfirmModal />
 
             {/* Global Toasts */}
             <ToastContainer toasts={toasts} onDismiss={dismissToast} />
