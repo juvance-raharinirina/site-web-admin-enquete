@@ -132,6 +132,27 @@ export const Topbar: React.FC = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const scrollY = window.scrollY;
+      setIsScrolled(scrollY > 12);
+
+      const totalScroll = document.documentElement.scrollHeight - window.innerHeight;
+      if (totalScroll > 0) {
+        setScrollProgress(Math.min(100, Math.max(0, (scrollY / totalScroll) * 100)));
+      } else {
+        setScrollProgress(0);
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll();
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
   const tabTitles: Record<string, string> = {
     dashboard: 'Tableau de bord',
     enquetes: 'Enquêtes terrain',
@@ -149,7 +170,11 @@ export const Topbar: React.FC = () => {
       initial={{ opacity: 0, y: -10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-      className="h-16 bg-white border-b border-[#E2E8F0] px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30 shadow-[0_1px_3px_0_rgba(0,0,0,0.02)] transition-colors"
+      className={`sticky top-0 z-30 px-4 sm:px-6 flex items-center justify-between gap-4 transition-all duration-300 ease-[cubic-bezier(0.25,1,0.5,1)] ${
+        isScrolled
+          ? 'h-14 bg-white/90 backdrop-blur-md border-b border-[#E2E8F0]/80 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.08)]'
+          : 'h-16 bg-white border-b border-[#E2E8F0] shadow-[0_1px_3px_0_rgba(0,0,0,0.02)]'
+      }`}
     >
       {/* Left: Sidebar Toggle & Title (#0F172A) */}
       <div className="flex items-center gap-3 shrink-0">
@@ -577,79 +602,100 @@ export const Topbar: React.FC = () => {
           <AnimatePresence>
             {profileOpen && (
               <motion.div
-                initial={{ opacity: 0, y: -4, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -4, scale: 0.98 }}
-                transition={{ duration: 0.15, ease: [0.25, 1, 0.5, 1] }}
-                className="absolute right-0 top-12 w-64 bg-white rounded-2xl shadow-xl border border-[#E2E8F0] py-1.5 z-50 text-xs origin-top-right overflow-hidden"
+                initial={{ opacity: 0, x: 16, scale: 0.96 }}
+                animate={{ opacity: 1, x: 0, scale: 1 }}
+                exit={{ opacity: 0, x: 16, scale: 0.96 }}
+                transition={{ type: 'spring', damping: 25, stiffness: 380 }}
+                className="absolute right-0 top-full mt-2 w-60 bg-white rounded-xl shadow-lg border border-[#E2E8F0] p-1 z-50 text-xs origin-top-right overflow-hidden"
               >
-                <div className="px-3.5 py-2.5 border-b border-[#E2E8F0] bg-gradient-to-r from-[#F6F8FB] via-[#EEF4FA] to-white rounded-t-2xl flex items-center gap-3">
-                  <AdminAvatar className="w-10 h-10" />
+                <div className="px-2.5 py-2 border-b border-[#E2E8F0] bg-slate-50/70 rounded-lg flex items-center gap-2.5">
+                  <AdminAvatar className="w-8 h-8 shrink-0" />
                   <div className="min-w-0 flex-1">
-                    <p className="font-bold text-[#0F172A] truncate">
-                      {isAdmin ? 'Administrateur' : 'Enquêteur Terrain'}
-                    </p>
-                    <div className="flex items-center gap-1.5 mt-1">
-                      <span className="relative flex h-2 w-2">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                        <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                      </span>
-                      <span className="text-[11px] text-emerald-600 font-medium leading-none">
-                        Connecté • En ligne
+                    <div className="flex items-center justify-between gap-1">
+                      <p className="font-bold text-[#0F172A] truncate text-xs leading-tight">
+                        {isAdmin ? 'Administrateur' : 'Enquêteur'}
+                      </p>
+                      <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-[#EAF2F8] text-[#1F4E79] border border-[#1F4E79]/20 shrink-0">
+                        {isAdmin ? 'Admin' : 'Agent'}
                       </span>
                     </div>
-                    <p className="text-[#64748B] text-[10px] font-mono truncate mt-1">
+                    <div className="flex items-center gap-1 mt-0.5">
+                      <span className="relative flex h-1.5 w-1.5">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                        <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
+                      </span>
+                      <span className="text-[10px] text-emerald-600 font-medium leading-none">
+                        Connecté
+                      </span>
+                    </div>
+                    <p className="text-[#64748B] text-[10px] font-mono truncate mt-0.5">
                       {authCredentials.email || 'admin@enquetes.mg'}
                     </p>
                   </div>
                 </div>
 
-              <div className="py-1">
-                <button
-                  id="topbar-profile-credentials-btn"
-                  onClick={() => {
-                    setIsCredentialsModalOpen(true);
-                    setProfileOpen(false);
-                  }}
-                  className="w-full px-3.5 py-2 text-left hover:bg-[#EAF2F8]/60 hover:text-[#1F4E79] active:scale-[0.98] flex items-center gap-2 text-[#0F172A] cursor-pointer transition-all duration-150 ease-out"
-                >
-                  <KeyRound className="w-4 h-4 text-[#14B8A6]" />
-                  <span>Informations de connexion</span>
-                </button>
-
-                {isAdmin && (
+                <div className="py-1 space-y-0.5">
                   <button
-                    id="topbar-profile-parametres-btn"
+                    id="topbar-profile-credentials-btn"
                     onClick={() => {
-                      setActiveTab('parametres');
+                      setIsCredentialsModalOpen(true);
                       setProfileOpen(false);
                     }}
-                    className="w-full px-3.5 py-2 text-left hover:bg-[#EAF2F8]/60 hover:text-[#1F4E79] active:scale-[0.98] flex items-center gap-2 text-[#0F172A] cursor-pointer transition-all duration-150 ease-out"
+                    className="w-full px-2.5 py-1.5 text-left rounded-lg hover:bg-[#EAF2F8]/70 hover:text-[#1F4E79] active:scale-[0.98] flex items-center gap-2 text-[#0F172A] cursor-pointer transition-all duration-150 ease-out"
                   >
-                    <Settings className="w-4 h-4 text-[#64748B]" />
-                    <span>Paramètres</span>
+                    <KeyRound className="w-3.5 h-3.5 text-[#14B8A6] shrink-0" />
+                    <span className="text-xs">Identifiants de connexion</span>
                   </button>
-                )}
-              </div>
 
-              <div className="border-t border-[#E2E8F0] pt-1">
-                <button
-                  id="topbar-profile-logout-btn"
-                  onClick={() => {
-                    setProfileOpen(false);
-                    triggerLogout();
-                  }}
-                  className="w-full px-3.5 py-2 text-left hover:bg-rose-50 active:scale-[0.98] text-[#DC2626] font-semibold flex items-center gap-2 cursor-pointer transition-all duration-150 ease-out"
-                >
-                  <LogOut className="w-4 h-4 text-[#DC2626]" />
-                  <span>Déconnexion</span>
-                </button>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+                  {isAdmin && (
+                    <button
+                      id="topbar-profile-parametres-btn"
+                      onClick={() => {
+                        setActiveTab('parametres');
+                        setProfileOpen(false);
+                      }}
+                      className="w-full px-2.5 py-1.5 text-left rounded-lg hover:bg-[#EAF2F8]/70 hover:text-[#1F4E79] active:scale-[0.98] flex items-center gap-2 text-[#0F172A] cursor-pointer transition-all duration-150 ease-out"
+                    >
+                      <Settings className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
+                      <span className="text-xs">Paramètres</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="border-t border-[#E2E8F0] pt-1 mt-0.5">
+                  <button
+                    id="topbar-profile-logout-btn"
+                    onClick={() => {
+                      setProfileOpen(false);
+                      triggerLogout();
+                    }}
+                    className="w-full px-2.5 py-1.5 text-left rounded-lg hover:bg-rose-50 active:scale-[0.98] text-[#DC2626] font-medium flex items-center gap-2 cursor-pointer transition-all duration-150 ease-out"
+                  >
+                    <LogOut className="w-3.5 h-3.5 text-[#DC2626] shrink-0" />
+                    <span className="text-xs">Déconnexion</span>
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
+
+      {/* Modern animated scroll indicator bar when scrolled */}
+      {isScrolled && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          className="absolute bottom-0 left-0 right-0 h-[2px] bg-slate-100/60 overflow-hidden pointer-events-none"
+        >
+          <div
+            className="h-full bg-linear-to-r from-[#1F4E79] via-[#0082f6] to-[#14B8A6] transition-all duration-150 ease-out"
+            style={{ width: `${scrollProgress}%` }}
+          />
+        </motion.div>
+      )}
     </motion.header>
   );
 };

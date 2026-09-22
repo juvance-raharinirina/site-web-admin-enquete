@@ -359,146 +359,119 @@ export const LoginView: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-center p-4 sm:p-6 lg:p-10 bg-gradient-to-r from-[#004ceb] via-[#1a1194] to-[#5b0cae] relative selection:bg-blue-600 selection:text-white overflow-hidden">
+    <div className="min-h-screen w-full flex flex-col items-center justify-center p-4 sm:p-6 lg:p-10 bg-[#0B132B] bg-gradient-to-b from-[#0E172E] via-[#090D1C] to-[#050711] relative selection:bg-[#1F4E79] selection:text-white overflow-hidden text-slate-100">
       
       {/* ========================================================================= */}
-      {/* VIBRANT 3D BACKGROUND MATCHING REFERENCE IMAGE                            */}
+      {/* HIGH-END IHM BACKGROUND (ERGO & SCIENTIFIC FIELDWORK AESTHETIC)            */}
       {/* ========================================================================= */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden select-none z-0">
-        {/* Left Electric Blue & Cyan Aura */}
-        <div className="absolute -top-32 -left-32 w-[600px] h-[600px] rounded-full bg-[radial-gradient(circle_at_center,#00b4d8_0%,#0077b6_40%,#023e8a_70%,transparent_100%)] opacity-40 blur-3xl" />
-        <div className="absolute top-1/4 -left-20 w-[450px] h-[450px] rounded-full bg-[radial-gradient(circle_at_center,#00f0ff_0%,#0066ff_50%,transparent_80%)] opacity-35 blur-2xl" />
-
-        {/* Right Electric Violet & Magenta Aura */}
-        <div className="absolute top-1/3 -right-28 w-[650px] h-[650px] rounded-full bg-[radial-gradient(circle_at_center,#a855f7_0%,#7e22ce_40%,#581c87_70%,transparent_100%)] opacity-45 blur-3xl" />
-        <div className="absolute -bottom-32 right-1/4 w-[500px] h-[500px] rounded-full bg-[radial-gradient(circle_at_center,#d946ef_0%,#9333ea_50%,transparent_80%)] opacity-30 blur-3xl" />
-
-        {/* Center Deep Ultramarine Depth Layer */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[1200px] h-[900px] bg-[radial-gradient(ellipse_at_center,#180b74_0%,#090538_70%,transparent_100%)] opacity-60 blur-3xl" />
-
-        {/* Sweeping Translucent Luminous Curved Waves / Light Arcs */}
+        {/* Technical Coordinate Dot Matrix Pattern (representing statistical GIS & survey points) */}
         <svg
-          className="absolute inset-0 w-full h-full preserve-3d"
+          className="absolute inset-0 w-full h-full opacity-[0.035] pointer-events-none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <defs>
+            <pattern id="ihm-grid-pattern" width="36" height="36" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="2" r="1" fill="#FFFFFF" />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#ihm-grid-pattern)" />
+        </svg>
+
+        {/* Deep Executive Sapphire Atmosphere Glow (Upper Left) */}
+        <div className="absolute -top-32 -left-32 w-[650px] h-[650px] rounded-full bg-[radial-gradient(circle_at_center,#1F4E79_0%,#163A5C_35%,#0F2444_60%,transparent_80%)] opacity-30 blur-3xl" />
+        <div className="absolute top-1/4 -left-20 w-[450px] h-[450px] rounded-full bg-[radial-gradient(circle_at_center,#2563EB_0%,#1D4ED8_35%,transparent_75%)] opacity-15 blur-2xl" />
+
+        {/* Deep Teal Data Field Survey Glow (Lower Right) */}
+        <div className="absolute bottom-1/4 -right-28 w-[600px] h-[600px] rounded-full bg-[radial-gradient(circle_at_center,#0F766E_0%,#115E59_40%,#042F2E_70%,transparent_100%)] opacity-20 blur-3xl" />
+        <div className="absolute -bottom-32 right-1/4 w-[500px] h-[500px] rounded-full bg-[radial-gradient(circle_at_center,#14B8A6_0%,#0F766E_40%,transparent_75%)] opacity-15 blur-3xl" />
+
+        {/* Deep Central Core Depth */}
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[1200px] h-[800px] bg-[radial-gradient(ellipse_at_center,#112238_0%,#070D18_70%,transparent_100%)] opacity-55 blur-3xl" />
+
+        {/* Geographic Surveying Topographic Curves (Subtle vector contour curves) */}
+        <svg
+          className="absolute inset-0 w-full h-full preserve-3d opacity-25"
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 0 1440 900"
           preserveAspectRatio="none"
         >
           <defs>
-            {/* Left Cyan-Blue Glowing Wave Gradient */}
-            <linearGradient id="bg-left-arc" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#00f0ff" stopOpacity="0.45" />
-              <stop offset="50%" stopColor="#0066ff" stopOpacity="0.25" />
-              <stop offset="100%" stopColor="#1e1b4b" stopOpacity="0" />
+            <linearGradient id="ihm-topo-stroke" x1="0%" y1="0%" x2="100%" y2="80%">
+              <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.4" />
+              <stop offset="50%" stopColor="#1F4E79" stopOpacity="0.25" />
+              <stop offset="100%" stopColor="#14b8a6" stopOpacity="0" />
             </linearGradient>
-
-            {/* Left Neon Cyan Sharp Edge Stroke */}
-            <linearGradient id="bg-left-stroke" x1="0%" y1="0%" x2="100%" y2="80%">
-              <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.9" />
-              <stop offset="60%" stopColor="#0284c7" stopOpacity="0.5" />
-              <stop offset="100%" stopColor="#0369a1" stopOpacity="0" />
-            </linearGradient>
-
-            {/* Right Purple-Pink Sweeping Wave Gradient */}
-            <linearGradient id="bg-right-arc" x1="100%" y1="100%" x2="0%" y2="0%">
-              <stop offset="0%" stopColor="#e879f9" stopOpacity="0.38" />
-              <stop offset="45%" stopColor="#a855f7" stopOpacity="0.22" />
-              <stop offset="100%" stopColor="#3b82f6" stopOpacity="0" />
-            </linearGradient>
-
-            {/* Right Neon Violet Stroke */}
-            <linearGradient id="bg-right-stroke" x1="100%" y1="100%" x2="0%" y2="20%">
-              <stop offset="0%" stopColor="#f472b6" stopOpacity="0.85" />
-              <stop offset="50%" stopColor="#c084fc" stopOpacity="0.6" />
-              <stop offset="100%" stopColor="#818cf8" stopOpacity="0" />
+            <linearGradient id="ihm-topo-stroke-right" x1="100%" y1="100%" x2="0%" y2="20%">
+              <stop offset="0%" stopColor="#14b8a6" stopOpacity="0.35" />
+              <stop offset="50%" stopColor="#0284c7" stopOpacity="0.2" />
+              <stop offset="100%" stopColor="#1e293b" stopOpacity="0" />
             </linearGradient>
           </defs>
 
-          {/* Left Large Sweeping Arc */}
+          {/* Left Geographic Contour Arc */}
           <path
             d="M -120,-60 Q 220,240 180,680 T -80,1050"
             fill="none"
-            stroke="url(#bg-left-stroke)"
-            strokeWidth="3.5"
-            className="filter drop-shadow-[0_0_16px_rgba(56,189,248,0.7)]"
+            stroke="url(#ihm-topo-stroke)"
+            strokeWidth="2"
+            strokeDasharray="4 4"
           />
           <path
             d="M -150,-100 Q 260,260 210,720 L -150,950 Z"
-            fill="url(#bg-left-arc)"
+            fill="url(#ihm-topo-stroke)"
+            opacity="0.08"
           />
 
-          {/* Left Secondary Soft Wave */}
-          <path
-            d="M -100,520 Q 140,640 280,900 L -100,900 Z"
-            fill="url(#bg-left-arc)"
-            opacity="0.6"
-          />
-
-          {/* Right Sweeping Diagonal Wave Ribbon */}
+          {/* Right Topographic Arc */}
           <path
             d="M 1550,420 Q 1200,640 1020,950"
             fill="none"
-            stroke="url(#bg-right-stroke)"
-            strokeWidth="4"
-            className="filter drop-shadow-[0_0_20px_rgba(232,121,249,0.75)]"
-          />
-          <path
-            d="M 1580,450 Q 1220,660 1050,950 L 1580,950 Z"
-            fill="url(#bg-right-arc)"
-          />
-
-          {/* Right Secondary Upper Wave Ribbon */}
-          <path
-            d="M 1500,200 Q 1280,380 1150,600"
-            fill="none"
-            stroke="url(#bg-right-stroke)"
+            stroke="url(#ihm-topo-stroke-right)"
             strokeWidth="2"
-            opacity="0.45"
+            strokeDasharray="6 6"
           />
         </svg>
 
-        {/* FLOATING 3D BLUE SPHERE 1 (Left - Outside the card, matching reference image) */}
+        {/* FLOATING SAPPHIRE LENS 1 (Left - Subtle physics float) */}
         <motion.div
           animate={{
-            y: [0, -14, 0],
-            x: [0, 6, 0],
-            rotate: [0, 4, 0],
+            y: [0, -12, 0],
+            x: [0, 4, 0],
           }}
           transition={{
-            duration: 6.5,
+            duration: 8,
             repeat: Infinity,
             ease: 'easeInOut',
           }}
-          className="absolute left-[3%] sm:left-[5%] lg:left-[7%] xl:left-[8%] top-[38%] w-16 h-16 sm:w-20 sm:h-20 rounded-full z-10 pointer-events-none hidden md:block"
+          className="absolute left-[3%] sm:left-[5%] lg:left-[7%] xl:left-[8%] top-[38%] w-14 h-14 sm:w-16 sm:h-16 rounded-full z-10 pointer-events-none hidden md:block"
           style={{
-            background: 'radial-gradient(circle at 35% 30%, #38bdf8 0%, #0284c7 35%, #0044cc 70%, #03154f 100%)',
-            boxShadow: '0 0 35px 8px rgba(0, 162, 255, 0.45), inset 0 3px 6px rgba(255,255,255,0.85), inset 0 -6px 14px rgba(2, 20, 80, 0.85)',
+            background: 'radial-gradient(circle at 35% 30%, #38bdf8 0%, #1F4E79 45%, #0B1C30 90%)',
+            boxShadow: '0 0 25px 4px rgba(31, 78, 121, 0.4), inset 0 2px 4px rgba(255,255,255,0.6), inset 0 -4px 8px rgba(5, 12, 25, 0.8)',
           }}
         >
-          {/* Specular Glint */}
-          <div className="absolute top-2 left-3 w-5 h-3 bg-white/70 rounded-full blur-[1px] transform -rotate-45" />
+          <div className="absolute top-2 left-2.5 w-3.5 h-2 bg-white/60 rounded-full blur-[1px] transform -rotate-45" />
         </motion.div>
 
-        {/* FLOATING 3D BLUE SPHERE 2 (Right - Upper outside the card, matching reference image) */}
+        {/* FLOATING TEAL LENS 2 (Right - Subtle physics float) */}
         <motion.div
           animate={{
-            y: [0, 15, 0],
-            x: [0, -6, 0],
-            rotate: [0, -4, 0],
+            y: [0, 12, 0],
+            x: [0, -4, 0],
           }}
           transition={{
-            duration: 7.2,
+            duration: 9,
             repeat: Infinity,
             ease: 'easeInOut',
-            delay: 0.5,
+            delay: 0.6,
           }}
-          className="absolute right-[4%] sm:right-[6%] lg:right-[8%] xl:right-[9%] top-[18%] w-14 h-14 sm:w-16 sm:h-16 rounded-full z-10 pointer-events-none hidden md:block"
+          className="absolute right-[4%] sm:right-[6%] lg:right-[8%] xl:right-[9%] top-[22%] w-12 h-12 sm:w-14 sm:h-14 rounded-full z-10 pointer-events-none hidden md:block"
           style={{
-            background: 'radial-gradient(circle at 35% 30%, #60a5fa 0%, #2563eb 42%, #1d1880 78%, #0b073c 100%)',
-            boxShadow: '0 0 32px 8px rgba(99, 102, 241, 0.5), inset 0 2px 5px rgba(255,255,255,0.8), inset 0 -5px 12px rgba(10, 8, 48, 0.9)',
+            background: 'radial-gradient(circle at 35% 30%, #5eead4 0%, #0d9488 40%, #042f2e 90%)',
+            boxShadow: '0 0 22px 4px rgba(20, 184, 166, 0.35), inset 0 2px 4px rgba(255,255,255,0.6), inset 0 -4px 8px rgba(4, 20, 20, 0.8)',
           }}
         >
-          {/* Specular Glint */}
-          <div className="absolute top-1.5 left-2.5 w-4 h-2.5 bg-white/70 rounded-full blur-[1px] transform -rotate-45" />
+          <div className="absolute top-1.5 left-2 w-3 h-1.5 bg-white/60 rounded-full blur-[1px] transform -rotate-45" />
         </motion.div>
       </div>
 
@@ -506,7 +479,7 @@ export const LoginView: React.FC = () => {
       <div className="relative z-10 w-full max-w-4xl lg:max-w-[960px] flex flex-col items-center">
         
         {/* Soft Floor Reflection / Luminous Mirror Glow under the Card */}
-        <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 w-[90%] h-16 bg-gradient-to-r from-[#0055ff]/35 via-[#7000ff]/30 to-[#d946ef]/25 blur-2xl rounded-full pointer-events-none" />
+        <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 w-[90%] h-16 bg-gradient-to-r from-[#1F4E79]/30 via-[#2563EB]/20 to-[#14B8A6]/20 blur-2xl rounded-full pointer-events-none" />
 
         <motion.div
           initial={{ opacity: 0, y: 18 }}
@@ -515,11 +488,11 @@ export const LoginView: React.FC = () => {
             duration: 0.7,
             ease: [0.16, 1, 0.3, 1], // Smooth organic deceleration
           }}
-          className="w-full bg-white rounded-3xl sm:rounded-[32px] shadow-[0_25px_65px_-12px_rgba(15,8,65,0.55),0_0_1px_1px_rgba(255,255,255,0.25)] overflow-hidden flex flex-col md:flex-row relative z-10 border border-white/40"
+          className="w-full bg-white rounded-3xl sm:rounded-[32px] shadow-[0_25px_65px_-12px_rgba(0,0,0,0.65),0_0_1px_1px_rgba(255,255,255,0.15)] overflow-hidden flex flex-col md:flex-row relative z-10 border border-slate-700/40"
         >
         
         {/* ========================================================================= */}
-        {/* LEFT COLUMN: Deep Electric Royal Blue with Orion 3D Branding & Waves      */}
+        {/* LEFT COLUMN: Deep Executive Royal Blue with Orion 3D Branding & Waves     */}
         {/* ========================================================================= */}
         <motion.div
           initial={{ opacity: 0, x: -35 }}
@@ -529,7 +502,7 @@ export const LoginView: React.FC = () => {
             delay: 0.1,
             ease: [0.22, 1, 0.36, 1],
           }}
-          className="md:w-1/2 relative bg-gradient-to-b from-[#0082f6] via-[#006ee9] to-[#004ebd] overflow-hidden flex flex-col justify-between min-h-[480px] md:min-h-[560px] select-none text-white"
+          className="md:w-1/2 relative bg-gradient-to-b from-[#142C48] via-[#1F4E79] to-[#0E2034] overflow-hidden flex flex-col justify-between min-h-[480px] md:min-h-[560px] select-none text-white"
         >
           
           {/* Subtle wavy crest in upper section (floating wave contour) */}
@@ -569,12 +542,12 @@ export const LoginView: React.FC = () => {
             }}
           />
           <motion.div
-            className="absolute bottom-1/4 -right-12 w-64 h-64 rounded-full bg-purple-500/20 blur-3xl pointer-events-none z-0"
+            className="absolute bottom-1/4 -right-12 w-64 h-64 rounded-full bg-teal-500/15 blur-3xl pointer-events-none z-0"
             animate={{
               scale: [1, 1.15, 1],
               x: [8, -10, 8],
               y: [6, -8, 6],
-              opacity: [0.3, 0.55, 0.3],
+              opacity: [0.2, 0.45, 0.2],
             }}
             transition={{
               duration: 13,
@@ -755,8 +728,8 @@ export const LoginView: React.FC = () => {
             >
               Connectez-vous à votre compte
             </motion.p>
-            {/* Cyan to violet gradient accent pill bar */}
-            <div className="w-12 h-1 bg-gradient-to-r from-[#00d5ff] via-[#3b82f6] to-[#8b5cf6] rounded-full mx-auto mt-3 shadow-xs" />
+            {/* Cyan to teal gradient accent pill bar */}
+            <div className="w-12 h-1 bg-gradient-to-r from-[#14B8A6] via-[#38bdf8] to-[#1F4E79] rounded-full mx-auto mt-3 shadow-xs" />
           </div>
 
           {/* Three Feature Badges */}
@@ -805,15 +778,15 @@ export const LoginView: React.FC = () => {
             >
               <defs>
                 <linearGradient id="purpleBottomWave" x1="0%" y1="0%" x2="100%" y2="50%">
-                  <stop offset="0%" stopColor="#3b0764" />
-                  <stop offset="35%" stopColor="#7e22ce" />
-                  <stop offset="70%" stopColor="#a855f7" />
-                  <stop offset="100%" stopColor="#c026d3" />
+                  <stop offset="0%" stopColor="#0B1B2B" />
+                  <stop offset="35%" stopColor="#122E4D" />
+                  <stop offset="70%" stopColor="#1F4E79" />
+                  <stop offset="100%" stopColor="#0E385E" />
                 </linearGradient>
                 <linearGradient id="cyanWaveGlow" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.38" />
-                  <stop offset="60%" stopColor="#818cf8" stopOpacity="0.22" />
-                  <stop offset="100%" stopColor="#c084fc" stopOpacity="0.35" />
+                  <stop offset="0%" stopColor="#14B8A6" stopOpacity="0.4" />
+                  <stop offset="60%" stopColor="#38BDF8" stopOpacity="0.25" />
+                  <stop offset="100%" stopColor="#1F4E79" stopOpacity="0.3" />
                 </linearGradient>
               </defs>
 

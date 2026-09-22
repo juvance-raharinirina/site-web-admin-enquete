@@ -19,6 +19,8 @@ interface SidebarItem {
   icon: React.ComponentType<{ className?: string }>;
   badge?: number;
   adminOnly?: boolean;
+  color: string;
+  activeColor: string;
 }
 
 export const Sidebar: React.FC = () => {
@@ -46,24 +48,32 @@ export const Sidebar: React.FC = () => {
       id: 'dashboard',
       label: 'Tableau de bord',
       icon: Monitor,
+      color: 'text-blue-600',
+      activeColor: 'text-blue-700',
     },
     {
       id: 'enquetes',
       label: 'Enquêtes terrain',
       icon: ClipboardList,
       badge: stats.totalEnquetes,
+      color: 'text-emerald-600',
+      activeColor: 'text-emerald-700',
     },
     {
       id: 'questionnaires',
       label: 'Questionnaires',
       icon: ClipboardCheck,
       badge: stats.totalQuestionnaires,
+      color: 'text-purple-600',
+      activeColor: 'text-purple-700',
     },
     {
       id: 'synchronisation',
       label: 'Synchronisation',
       icon: RefreshCw,
       badge: stats.nonSynchronisees > 0 ? stats.nonSynchronisees : undefined,
+      color: 'text-cyan-600',
+      activeColor: 'text-cyan-700',
     },
     {
       id: 'utilisateurs',
@@ -71,17 +81,23 @@ export const Sidebar: React.FC = () => {
       icon: Users,
       badge: stats.totalUsers,
       adminOnly: true,
+      color: 'text-indigo-600',
+      activeColor: 'text-indigo-700',
     },
     {
       id: 'rapports',
       label: 'Rapports & Stats',
       icon: FileBarChart,
+      color: 'text-rose-600',
+      activeColor: 'text-rose-700',
     },
     {
       id: 'doublons',
       label: 'Doublons détectés',
       icon: AlertTriangle,
       badge: stats.doublonsDetectes > 0 ? stats.doublonsDetectes : undefined,
+      color: 'text-amber-600',
+      activeColor: 'text-amber-700',
     },
   ];
 
@@ -206,10 +222,10 @@ export const Sidebar: React.FC = () => {
 
           {!sidebarCollapsed && (
             <div className="min-w-0 flex-1 flex flex-col justify-center">
-              <h1 className="font-black text-slate-900 text-lg tracking-tight truncate leading-tight border-[#3980e0]">
+              <h1 className="font-black text-xl tracking-tight truncate leading-none text-[#1F4E79]">
                 Orion
               </h1>
-              <p className="text-[11px] text-blue-700 truncate leading-tight mt-0.5 font-bold tracking-wide">
+              <p className="text-[10px] text-[#64748B] font-bold tracking-wider uppercase truncate leading-tight mt-1.5">
                 Enquêtes de Terrain
               </p>
             </div>
@@ -282,8 +298,8 @@ export const Sidebar: React.FC = () => {
                       <Icon
                         className={`w-5 h-5 shrink-0 transition-transform duration-150 ${
                           active
-                            ? 'text-[#1F4E79] stroke-[2.3]'
-                            : 'text-[#64748B] group-hover:text-[#1F4E79] stroke-[1.8]'
+                            ? `${item.activeColor} stroke-[2.2]`
+                            : `${item.color} group-hover:scale-110 stroke-[1.85]`
                         }`}
                       />
 
@@ -345,14 +361,22 @@ export const Sidebar: React.FC = () => {
               aria-hidden="true"
             />
             <div className="bg-white text-[#0F172A] font-semibold text-xs px-3.5 py-1.5 rounded-xl shadow-lg border border-[#E2E8F0] whitespace-nowrap flex items-center gap-2">
-              <span>
-                {sidebarItems.find((i) => i.id === hoveredItemId)?.label}
-              </span>
-              {sidebarItems.find((i) => i.id === hoveredItemId)?.badge !== undefined && (
-                <span className="px-1.5 py-0.5 text-[10px] font-mono font-bold rounded-full bg-[#EAF2F8] text-[#1F4E79]">
-                  {sidebarItems.find((i) => i.id === hoveredItemId)?.badge}
-                </span>
-              )}
+              {(() => {
+                const currentHovered = sidebarItems.find((i) => i.id === hoveredItemId);
+                if (!currentHovered) return null;
+                const HoverIcon = currentHovered.icon;
+                return (
+                  <>
+                    <HoverIcon className={`w-3.5 h-3.5 ${currentHovered.color} shrink-0`} />
+                    <span>{currentHovered.label}</span>
+                    {currentHovered.badge !== undefined && (
+                      <span className="px-1.5 py-0.5 text-[10px] font-mono font-bold rounded-full bg-[#EAF2F8] text-[#1F4E79]">
+                        {currentHovered.badge}
+                      </span>
+                    )}
+                  </>
+                );
+              })()}
             </div>
           </motion.div>
         )}

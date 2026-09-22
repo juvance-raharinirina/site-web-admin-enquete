@@ -300,15 +300,16 @@ export const QuestionnairesView: React.FC = () => {
           {/* Search & Filter Bar - Placed Directly Without Background Card Border */}
           <div className="w-full space-y-2.5">
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-              {/* Search input with Pro Underline style */}
-              <div className="relative flex-1 min-w-0 max-w-md group">
+              {/* Search input with compact Pro Underline style */}
+              <div className="relative w-full sm:w-64 sm:max-w-[260px] min-w-0 group">
                 <Search className="w-4 h-4 text-stone-400 group-focus-within:text-[#1F4E79] absolute left-0 top-1/2 -translate-y-1/2 transition-colors pointer-events-none" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Rechercher par titre ou description..."
-                  className="w-full pl-6 pr-8 py-2 bg-transparent border-b-2 border-stone-200 focus:border-[#1F4E79] text-xs sm:text-sm text-stone-900 placeholder:text-stone-400 font-serif focus:outline-none transition-colors"
+                  placeholder="Rechercher..."
+                  title="Rechercher par titre ou description..."
+                  className="w-full pl-6 pr-8 py-1.5 bg-transparent border-b-2 border-stone-200 focus:border-[#1F4E79] text-xs text-stone-900 placeholder:text-stone-400 font-serif focus:outline-none transition-colors"
                 />
                 {searchQuery && (
                   <button
