@@ -25,8 +25,6 @@ export const NewQuestionnaireModal: React.FC<NewQuestionnaireModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  if (!isOpen) return null;
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!titre.trim()) {
@@ -76,170 +74,185 @@ export const NewQuestionnaireModal: React.FC<NewQuestionnaireModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
-      {/* Backdrop */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.15 }}
-        onClick={!isSubmitting ? onClose : undefined}
-        className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs cursor-pointer"
-      />
+    <AnimatePresence>
+      {isOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
+          {/* Backdrop with fade animation */}
+          <motion.div
+            key="new-questionnaire-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22, ease: 'easeOut' }}
+            onClick={!isSubmitting ? onClose : undefined}
+            className="fixed inset-0 bg-stone-950/60 backdrop-blur-xs cursor-pointer"
+          />
 
-      {/* Dialog Card: fade + scale(0.96 -> 1) */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.96 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.96 }}
-        transition={{ duration: 0.18, ease: [0.25, 1, 0.5, 1] }}
-        className="relative bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden flex flex-col z-10 my-8"
-      >
-        {/* Header */}
-        <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center">
-              <ClipboardCheck className="w-4 h-4 text-emerald-400" />
-            </div>
-            <div>
-              <h3 className="font-bold text-slate-900 text-base">
-                📋 Nouveau Questionnaire
-              </h3>
-              <p className="text-[11px] text-slate-500">
-                Créer un formulaire type destiné à la collecte mobile
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-200/60 transition-all duration-100 active:scale-[0.95] cursor-pointer"
+          {/* Dialog Card: Professional spring/scale entrance & exit */}
+          <motion.div
+            key="new-questionnaire-dialog"
+            initial={{ opacity: 0, scale: 0.92, y: 16 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.94, y: 12 }}
+            transition={{
+              type: 'spring',
+              damping: 26,
+              stiffness: 300,
+              mass: 0.8,
+            }}
+            className="relative bg-white rounded-2xl shadow-2xl border border-stone-200 w-full max-w-lg overflow-hidden flex flex-col z-10 my-8"
           >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs">
-          {error && (
-            <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg font-medium">
-              {error}
-            </div>
-          )}
-
-          {/* Titre * */}
-          <div>
-            <label className="block font-semibold text-slate-800 mb-1">
-              Titre <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              value={titre}
-              onChange={(e) => setTitre(e.target.value)}
-              placeholder="ex: Enquête Terrain"
-              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-medium text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 transition-all duration-150"
-              required
-              autoFocus
-            />
-          </div>
-
-          {/* Description */}
-          <div>
-            <label className="block font-semibold text-slate-800 mb-1">
-              Description
-            </label>
-            <textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Collecte des informations sur les personnes..."
-              rows={3}
-              className="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 transition-all duration-150"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            {/* Version */}
-            <div>
-              <label className="block font-semibold text-slate-800 mb-1">
-                Version
-              </label>
-              <input
-                type="text"
-                value={version}
-                onChange={(e) => setVersion(e.target.value)}
-                placeholder="1.0"
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 transition-all duration-150"
-              />
-            </div>
-
-            {/* Statut */}
-            <div>
-              <label className="block font-semibold text-slate-800 mb-1">
-                Statut
-              </label>
-              <select
-                value={statut}
-                onChange={(e) => setStatut(e.target.value as QuestionnaireStatus)}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 cursor-pointer font-medium transition-all duration-150"
-              >
-                <option value="BROUILLON">🟠 Brouillon (En cours d'édition)</option>
-                <option value="PUBLIE">🟢 Publié (Actif sur le terrain)</option>
-                <option value="ARCHIVE">⚪ Archivé (Non disponible)</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Preset Standard Fields */}
-          <div className="pt-2">
-            <label className="flex items-start gap-2.5 p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-emerald-950 cursor-pointer hover:bg-emerald-50 transition-colors group">
-              <input
-                type="checkbox"
-                checked={preloadStandardQuestions}
-                onChange={(e) => setPreloadStandardQuestions(e.target.checked)}
-                className="mt-0.5 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer transition-transform duration-100 active:scale-90"
-              />
-              <div>
-                <span className="font-semibold block text-xs flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-emerald-600 group-hover:scale-110 transition-transform" />
-                  Initialiser avec les questions standard terrain
-                </span>
-                <span className="text-[11px] text-emerald-800 font-normal leading-tight block mt-0.5">
-                  Nom, Prénom, Sexe (Masculin/Féminin), Âge, Date de naissance, Téléphone, Région, District, Commune, Village (inclus d'office).
-                </span>
+            {/* Header */}
+            <div className="p-5 border-b border-stone-200 flex items-center justify-between bg-stone-50/80">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-stone-100 text-stone-800 flex items-center justify-center border border-stone-200/80 shadow-2xs">
+                  <ClipboardCheck className="w-4 h-4 text-[#1F4E79]" />
+                </div>
+                <div>
+                  <h3 className="font-serif font-bold text-stone-900 text-base leading-tight">
+                    📋 Nouveau Questionnaire
+                  </h3>
+                  <p className="text-[11px] text-stone-500 font-serif">
+                    Créer un formulaire type destiné à la collecte mobile
+                  </p>
+                </div>
               </div>
-            </label>
-          </div>
+              <button
+                type="button"
+                onClick={onClose}
+                className="p-1.5 text-stone-400 hover:text-stone-700 rounded-lg hover:bg-stone-200/60 transition-all duration-150 active:scale-95 cursor-pointer"
+              >
+                <X className="w-4.5 h-4.5" />
+              </button>
+            </div>
 
-          {/* Action Buttons */}
-          <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-2.5">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={isSubmitting}
-              className="btn-interactive px-4 py-2 border border-slate-300 text-slate-700 hover:bg-slate-100 rounded-xl font-medium transition-all cursor-pointer disabled:opacity-50"
-            >
-              Annuler
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="btn-add-interactive px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold flex items-center gap-2 shadow-xs transition-all cursor-pointer disabled:opacity-50 group"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Création en cours...</span>
-                </>
-              ) : (
-                <>
-                  <Plus className="w-4 h-4 text-emerald-200 group-hover:scale-[1.08] transition-transform" />
-                  <span>Créer le questionnaire</span>
-                </>
+            {/* Form Body */}
+            <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs">
+              {error && (
+                <motion.div
+                  initial={{ opacity: 0, y: -6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl font-medium"
+                >
+                  {error}
+                </motion.div>
               )}
-            </button>
-          </div>
-        </form>
-      </motion.div>
-    </div>
+
+              {/* Titre * */}
+              <div>
+                <label className="block font-serif font-semibold text-stone-800 mb-1">
+                  Titre <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={titre}
+                  onChange={(e) => setTitre(e.target.value)}
+                  placeholder="ex: Enquête Terrain"
+                  className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-xs font-serif font-medium text-stone-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-[#1F4E79]/20 focus:border-[#1F4E79] transition-all duration-150"
+                  required
+                  autoFocus
+                />
+              </div>
+
+              {/* Description */}
+              <div>
+                <label className="block font-serif font-semibold text-stone-800 mb-1">
+                  Description
+                </label>
+                <textarea
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Collecte des informations sur les personnes..."
+                  rows={3}
+                  className="w-full px-3.5 py-2 bg-stone-50 border border-stone-300 rounded-xl text-xs font-serif text-stone-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-[#1F4E79]/20 focus:border-[#1F4E79] transition-all duration-150"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                {/* Version */}
+                <div>
+                  <label className="block font-serif font-semibold text-stone-800 mb-1">
+                    Version
+                  </label>
+                  <input
+                    type="text"
+                    value={version}
+                    onChange={(e) => setVersion(e.target.value)}
+                    placeholder="1.0"
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-300 rounded-xl text-xs font-mono text-stone-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-[#1F4E79]/20 focus:border-[#1F4E79] transition-all duration-150"
+                  />
+                </div>
+
+                {/* Statut */}
+                <div>
+                  <label className="block font-serif font-semibold text-stone-800 mb-1">
+                    Statut
+                  </label>
+                  <select
+                    value={statut}
+                    onChange={(e) => setStatut(e.target.value as QuestionnaireStatus)}
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-300 rounded-xl text-xs font-serif text-stone-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-[#1F4E79]/20 focus:border-[#1F4E79] cursor-pointer font-medium transition-all duration-150"
+                  >
+                    <option value="BROUILLON">🟠 Brouillon (En cours d'édition)</option>
+                    <option value="PUBLIE">🟢 Publié (Actif sur le terrain)</option>
+                    <option value="ARCHIVE">⚪ Archivé (Non disponible)</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Preset Standard Fields */}
+              <div className="pt-2">
+                <label className="flex items-start gap-2.5 p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-emerald-950 cursor-pointer hover:bg-emerald-50 transition-colors group">
+                  <input
+                    type="checkbox"
+                    checked={preloadStandardQuestions}
+                    onChange={(e) => setPreloadStandardQuestions(e.target.checked)}
+                    className="mt-0.5 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer transition-transform duration-100 active:scale-90"
+                  />
+                  <div>
+                    <span className="font-serif font-semibold block text-xs flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-emerald-600 group-hover:scale-110 transition-transform" />
+                      Initialiser avec les questions standard terrain
+                    </span>
+                    <span className="text-[11px] text-emerald-800 font-serif font-normal leading-tight block mt-0.5">
+                      Nom, Prénom, Sexe, Âge, Date de naissance, Téléphone, Région, District, Commune, Village.
+                    </span>
+                  </div>
+                </label>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="pt-4 border-t border-stone-200 flex items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  disabled={isSubmitting}
+                  className="px-4 py-2 border border-stone-300 text-stone-700 hover:bg-stone-100 rounded-xl font-serif text-xs font-medium transition-all cursor-pointer disabled:opacity-50"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="px-5 py-2 bg-stone-900 hover:bg-stone-800 text-white rounded-xl font-serif text-xs font-semibold flex items-center gap-2 shadow-2xs hover:shadow-xs transition-all cursor-pointer disabled:opacity-50 active:scale-95 group border border-stone-800"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin text-white" />
+                      <span>Création en cours...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="w-4 h-4 text-stone-300 group-hover:scale-110 transition-transform" />
+                      <span>Créer le questionnaire</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>
   );
 };
