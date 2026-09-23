@@ -15,7 +15,6 @@ import {
   MapPin,
   TrendingUp,
   Globe,
-  LogIn,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../../context/AppContext';
@@ -1244,7 +1243,6 @@ export const LoginView: React.FC = () => {
                             transition={{ duration: 0.15 }}
                             className="flex items-center justify-center gap-2"
                           >
-                            <LogIn className="w-4 h-4 text-white stroke-[2.5]" />
                             <span>SE CONNECTER</span>
                           </motion.div>
                         )}
