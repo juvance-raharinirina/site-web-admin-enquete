@@ -243,6 +243,20 @@ export const ElectricPlugAnimation: React.FC<ElectricPlugAnimationProps> = ({
             fill="#000000"
           />
         </motion.g>
+
+        {/* Electric Energy Burst Glow when connected */}
+        {connectProgress > 0.8 && (
+          <motion.g
+            initial={{ opacity: 0, scale: 0.4 }}
+            animate={{ opacity: [0, 0.9, 0.4], scale: [0.4, 1.4, 1] }}
+            transition={{ duration: 0.4, ease: 'easeOut' }}
+            transform="translate(460, 240)"
+          >
+            <circle cx="0" cy="0" r="28" fill="#0EA5E9" opacity="0.35" filter="blur(6px)" />
+            <circle cx="0" cy="0" r="14" fill="#38BDF8" opacity="0.6" filter="blur(3px)" />
+            <circle cx="0" cy="0" r="6" fill="#FFFFFF" opacity="0.9" />
+          </motion.g>
+        )}
       </svg>
     </div>
   );

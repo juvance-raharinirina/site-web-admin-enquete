@@ -29,6 +29,7 @@ import {
 import { ForgotPasswordRecovery } from './ForgotPasswordRecovery';
 import { ElectricPlugAnimation } from './ElectricPlugAnimation';
 import surveyDeskBg from '../../assets/images/survey_login_bg_1790257074772.jpg';
+import surveyCircuitBg from '../../assets/images/survey_circuit_bg_1790273705319.jpg';
 
 // Stylized 3D Glassmorphic architectural Orion house logo with realistic multi-layered 3D shadows
 const OrionArchitecturalLogo: React.FC<{ className?: string }> = ({ className = 'w-40 sm:w-48 md:w-56 h-auto' }) => (
@@ -766,7 +767,7 @@ export const LoginView: React.FC = () => {
                           className={`w-4 h-4 shrink-0 mr-2.5 transition-colors duration-300 ${
                             error
                               ? 'text-rose-500'
-                              : 'text-[#64748b] group-focus-within:text-[#0066FF]'
+                              : 'text-[#0EA5E9] group-focus-within:text-[#0284C7]'
                           }`}
                         />
                         <input
@@ -808,7 +809,7 @@ export const LoginView: React.FC = () => {
                           className={`w-4 h-4 shrink-0 mr-2.5 transition-colors duration-300 ${
                             error
                               ? 'text-rose-500'
-                              : 'text-[#64748b] group-focus-within:text-[#0066FF]'
+                              : 'text-[#0EA5E9] group-focus-within:text-[#0284C7]'
                           }`}
                         />
                         <input
@@ -835,7 +836,7 @@ export const LoginView: React.FC = () => {
                           className={`absolute right-0 top-1/2 -translate-y-1/2 p-1.5 transition-colors duration-200 cursor-pointer overflow-hidden ${
                             error
                               ? 'text-rose-500 hover:text-rose-700'
-                              : 'text-[#64748b] hover:text-[#0066FF]'
+                              : 'text-[#0EA5E9] hover:text-[#0284C7]'
                           }`}
                           title={showPassword ? 'Masquer' : 'Afficher'}
                           aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
@@ -1113,15 +1114,28 @@ export const LoginView: React.FC = () => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.25 }}
-            className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-8 overflow-hidden select-none bg-white"
+            className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-8 overflow-hidden select-none bg-slate-900"
           >
-            <ElectricPlugAnimation
-              mode="connect"
-              onComplete={() => {
-                setShowPlugConnect(false);
-                setIsAuthenticated(true);
-              }}
-            />
+            {/* Background survey image matching user reference */}
+            <div className="absolute inset-0 pointer-events-none overflow-hidden select-none">
+              <img
+                src={surveyCircuitBg}
+                alt="Survey workplace session"
+                className="w-full h-full object-cover filter contrast-[1.05] brightness-90"
+              />
+              {/* Soft semi-translucent backdrop gradient overlay for optimal cable contrast */}
+              <div className="absolute inset-0 bg-white/75 backdrop-blur-[2px]" />
+            </div>
+
+            <div className="relative z-10 w-full max-w-4xl">
+              <ElectricPlugAnimation
+                mode="connect"
+                onComplete={() => {
+                  setShowPlugConnect(false);
+                  setIsAuthenticated(true);
+                }}
+              />
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

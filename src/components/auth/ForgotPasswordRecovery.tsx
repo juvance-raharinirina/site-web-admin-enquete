@@ -555,7 +555,7 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
                     className={`w-4 h-4 shrink-0 mr-2.5 transition-colors duration-300 ${
                       emailError
                         ? 'text-rose-500'
-                        : 'text-[#64748b] group-focus-within:text-[#0066FF]'
+                        : 'text-[#0EA5E9] group-focus-within:text-[#0284C7]'
                     }`}
                   />
                   <input
@@ -778,7 +778,7 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
                 </label>
                 <div className="relative flex items-center">
                   <Lock
-                    className="w-4 h-4 shrink-0 mr-2.5 text-[#64748b] group-focus-within:text-[#0066FF] transition-colors duration-300"
+                    className="w-4 h-4 shrink-0 mr-2.5 text-[#0EA5E9] group-focus-within:text-[#0284C7] transition-colors duration-300"
                   />
                   <input
                     id="new-pass"
@@ -796,7 +796,7 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowNewPassword(!showNewPassword)}
-                    className="absolute right-0 top-1/2 -translate-y-1/2 p-1.5 text-[#64748b] hover:text-[#0066FF] transition-colors cursor-pointer"
+                    className="absolute right-0 top-1/2 -translate-y-1/2 p-1.5 text-[#0EA5E9] hover:text-[#0284C7] transition-colors cursor-pointer"
                     title={showNewPassword ? 'Masquer' : 'Afficher'}
                   >
                     {showNewPassword ? (
@@ -820,7 +820,7 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
                 </label>
                 <div className="relative flex items-center">
                   <Lock
-                    className="w-4 h-4 shrink-0 mr-2.5 text-[#64748b] group-focus-within:text-[#0066FF] transition-colors duration-300"
+                    className="w-4 h-4 shrink-0 mr-2.5 text-[#0EA5E9] group-focus-within:text-[#0284C7] transition-colors duration-300"
                   />
                   <input
                     id="confirm-pass"
@@ -837,7 +837,7 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute right-0 top-1/2 -translate-y-1/2 p-1.5 text-[#64748b] hover:text-[#0066FF] transition-colors cursor-pointer"
+                    className="absolute right-0 top-1/2 -translate-y-1/2 p-1.5 text-[#0EA5E9] hover:text-[#0284C7] transition-colors cursor-pointer"
                     title={showConfirmPassword ? 'Masquer' : 'Afficher'}
                   >
                     {showConfirmPassword ? (
