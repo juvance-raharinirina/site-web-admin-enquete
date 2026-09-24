@@ -276,8 +276,8 @@ export const Sidebar: React.FC = () => {
                     }}
                     className={`group relative flex items-center cursor-pointer transition-all duration-150 active:scale-[0.97] ${
                       sidebarCollapsed
-                        ? 'w-11 h-11 justify-center rounded-xl'
-                        : 'w-full h-11 justify-between px-3.5 rounded-xl'
+                        ? 'w-11 h-11 justify-center rounded-none'
+                        : 'w-full h-11 justify-between px-3.5 rounded-none'
                     } ${
                       active
                         ? 'bg-[#EAF2F8] text-[#1F4E79] font-semibold shadow-xs'
@@ -335,7 +335,7 @@ export const Sidebar: React.FC = () => {
 
         {/* =======================================================================
             FOOTER SIDEBAR: PARAMETRES, SOMBRE, DECONNECTE + SMALL PRO BADGE
-           ======================================================================= */}
+            ======================================================================= */}
         <div className="shrink-0 transition-colors">
           {!sidebarCollapsed ? (
             /* Expanded Sidebar Footer: Centered row of small icon-only buttons + PRO text */
@@ -346,7 +346,7 @@ export const Sidebar: React.FC = () => {
                   id="sidebar-footer-logout-btn"
                   type="button"
                   onClick={triggerLogout}
-                  className="w-8 h-8 rounded-lg text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-all duration-150 cursor-pointer flex items-center justify-center"
+                  className="w-8 h-8 rounded-none text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-all duration-150 cursor-pointer flex items-center justify-center"
                   title="Se déconnecter"
                   aria-label="Se déconnecter"
                 >
@@ -374,7 +374,7 @@ export const Sidebar: React.FC = () => {
                   setHoveredFooterLabel(null);
                   setHoveredRect(null);
                 }}
-                className="w-8 h-8 flex items-center justify-center rounded-lg text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-all cursor-pointer"
+                className="w-8 h-8 flex items-center justify-center rounded-none text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-all cursor-pointer"
                 title="Se déconnecter"
                 aria-label="Se déconnecter"
               >
@@ -409,7 +409,7 @@ export const Sidebar: React.FC = () => {
               className="w-0 h-0 border-y-[5px] border-y-transparent border-r-[6px] border-r-white dark:border-r-slate-800 drop-shadow-xs"
               aria-hidden="true"
             />
-            <div className="bg-white dark:bg-slate-800 text-[#0F172A] dark:text-white font-semibold text-xs px-3.5 py-1.5 rounded-xl shadow-lg border border-[#E2E8F0] dark:border-slate-700 whitespace-nowrap flex items-center gap-2">
+            <div className="bg-white dark:bg-slate-800 text-[#0F172A] dark:text-white font-semibold text-xs px-3.5 py-1.5 rounded-none shadow-lg border border-[#E2E8F0] dark:border-slate-700 whitespace-nowrap flex items-center gap-2">
               {hoveredFooterLabel ? (
                 <span>{hoveredFooterLabel}</span>
               ) : (() => {

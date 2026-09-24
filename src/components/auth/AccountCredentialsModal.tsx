@@ -312,20 +312,10 @@ export const AccountCredentialsModal: React.FC = () => {
 
             {/* Database Linked Account Card */}
             <div className="px-6 py-4 bg-slate-50 border-b border-slate-200/80 shrink-0 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-800 border border-emerald-300">
-                    <Database className="w-3 h-3 text-emerald-700" />
-                    <span>Table public.users</span>
-                  </span>
-                  <span className="font-mono text-[11px] font-bold text-slate-700">
-                    ID #{currentUserId}
-                  </span>
-                </div>
-
+              <div className="flex items-center justify-end gap-2">
                 <div className="flex items-center gap-1.5 text-[11px] text-emerald-700 font-medium">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>Base de données connectée</span>
+                  <span>Connecté & Synchronisé</span>
                 </div>
               </div>
 
@@ -451,13 +441,6 @@ export const AccountCredentialsModal: React.FC = () => {
               {/* TAB 1: MODIFIER EMAIL */}
               {activeTab === 'email' && (
                 <form onSubmit={handleEmailSubmit} className="space-y-4">
-                  <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 text-xs text-slate-600 flex items-start gap-2.5">
-                    <Info className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
-                    <p className="leading-relaxed">
-                      L’adresse e-mail est votre identifiant principal enregistré dans la table <strong className="text-slate-800">public.users</strong>. Toute modification sera immédiatement répercutée dans la base de données.
-                    </p>
-                  </div>
-
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1.5">
                       Nouvelle adresse e-mail
@@ -526,13 +509,6 @@ export const AccountCredentialsModal: React.FC = () => {
               {/* TAB 2: MODIFIER MOT DE PASSE */}
               {activeTab === 'password' && (
                 <form onSubmit={handlePasswordSubmit} className="space-y-4">
-                  <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 text-xs text-slate-600 flex items-start gap-2.5">
-                    <Lock className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
-                    <p className="leading-relaxed">
-                      Le mot de passe sera mis à jour directement dans le champ <code className="font-mono font-bold text-slate-800">mot_de_passe</code> du compte ID #{currentUserId}.
-                    </p>
-                  </div>
-
                   {/* Ancien mot de passe */}
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1.5">
@@ -647,22 +623,15 @@ export const AccountCredentialsModal: React.FC = () => {
                       ) : (
                         <Lock className="w-4 h-4 text-emerald-400" />
                       )}
-                      <span>{isSaving ? 'Mise à jour en cours...' : 'Confirmer et synchroniser'}</span>
+                      <span>{isSaving ? 'Mise à jour en cours...' : 'Confirmer et enregistrer'}</span>
                     </button>
                   </div>
                 </form>
               )}
 
-              {/* TAB 3: PROFIL & IDENTITÉ EN BASE */}
+              {/* TAB 3: PROFIL & IDENTITÉ */}
               {activeTab === 'profile' && (
                 <form onSubmit={handleProfileSubmit} className="space-y-4">
-                  <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 text-xs text-slate-600 flex items-start gap-2.5">
-                    <User className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
-                    <p className="leading-relaxed">
-                      Modifiez les données personnelles associées à votre profil dans la table <strong className="text-slate-800">users</strong> (colonnes <code className="font-mono">nom</code>, <code className="font-mono">prenom</code>, <code className="font-mono">telephone</code>).
-                    </p>
-                  </div>
-
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-bold text-slate-700 mb-1.5">

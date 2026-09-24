@@ -207,7 +207,7 @@ export const Topbar: React.FC = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             onFocus={() => setSearchFocused(true)}
-            className="w-full pl-9 pr-8 py-1.5 bg-[#F6F8FB] hover:bg-slate-100/80 focus:bg-white border border-[#E2E8F0] focus:border-[#1F4E79] rounded-xl text-xs sm:text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-hidden focus:ring-2 focus:ring-[#1F4E79]/15 transition-all"
+            className="w-full pl-9 pr-8 py-1.5 bg-[#F8FAFC] hover:bg-slate-100/80 focus:bg-white border border-[#E2E8F0] focus:border-[#1F4E79] rounded-xl text-xs sm:text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-hidden focus:ring-2 focus:ring-[#1F4E79]/15 transition-all"
           />
           {searchQuery ? (
             <button
@@ -230,7 +230,7 @@ export const Topbar: React.FC = () => {
           {/* Quick Search Dropdown */}
           {searchFocused && searchQuery.trim() !== '' && (
             <div className="absolute left-0 right-0 top-11 bg-white rounded-xl shadow-lg border border-[#E2E8F0] overflow-hidden z-50 animate-in fade-in duration-150">
-              <div className="p-2.5 bg-[#F6F8FB] border-b border-[#E2E8F0] flex justify-between items-center text-xs text-[#64748B]">
+              <div className="p-2.5 bg-[#F8FAFC] border-b border-[#E2E8F0] flex justify-between items-center text-xs text-[#64748B]">
                 <span className="font-medium text-[#0F172A]">Résultats ({searchResults.length})</span>
                 <button
                   id="topbar-search-view-enquetes-btn"

@@ -7,7 +7,7 @@
     --color-primary: #1F4E79;
     --color-primary-hover: #163A5C;
     --color-accent: #14B8A6;
-    --color-bg: #F6F8FB;
+    --color-bg: #F8FAFC;
     --color-surface: #FFFFFF;
     --color-text: #0F172A;
     --color-text-muted: #64748B;
@@ -27,7 +27,7 @@
   }
 
   body {
-    background-color: #F6F8FB;
+    background-color: #F8FAFC;
     color: #0F172A;
     font-family: var(--font-sans);
     letter-spacing: -0.011em;
@@ -53,19 +53,23 @@
 }
 
 /* Modern Clean Components */
-.stat-card-custom {
+.stat-card-custom,
+.card-custom,
+.panel-custom {
   background: #FFFFFF;
   border: 1px solid #E2E8F0;
   border-radius: 12px;
   padding: 18px;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.03);
+  box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.06);
   transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
 }
 
-.stat-card-custom:hover {
+.stat-card-custom:hover,
+.card-custom:hover,
+.panel-custom:hover {
   border-color: #CBD5E1;
   transform: translateY(-1px);
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.06), 0 2px 4px -2px rgba(15, 23, 42, 0.06);
 }
 
 .stat-row-custom {

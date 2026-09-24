@@ -161,7 +161,7 @@ export const RegionDonutChart: React.FC = () => {
   };
 
   return (
-    <div className="bg-white rounded-xl p-5 border border-stone-200 shadow-2xs flex flex-col justify-between h-full">
+    <div className="bg-[#FFFFFF] rounded-xl p-5 border border-[#E2E8F0] shadow-[0_1px_3px_0_rgba(15,23,42,0.06)] flex flex-col justify-between h-full">
       <div>
         <div className="flex items-center justify-between mb-4">
           <div>
@@ -428,7 +428,7 @@ export const EvolutionLineChart: React.FC = () => {
   ];
 
   return (
-    <div className="bg-white rounded-xl p-5 border border-stone-200 shadow-2xs flex flex-col justify-between h-full relative">
+    <div className="bg-[#FFFFFF] rounded-xl p-5 border border-[#E2E8F0] shadow-[0_1px_3px_0_rgba(15,23,42,0.06)] flex flex-col justify-between h-full relative">
       <div className="flex items-center justify-between mb-4">
         <div>
           <h3 className="font-serif font-bold text-stone-900 text-base tracking-tight">Évolution des enquêtes</h3>
