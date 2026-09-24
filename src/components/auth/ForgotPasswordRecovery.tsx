@@ -471,7 +471,7 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
               ? () => setCurrentStep('OTP')
               : onClose
           }
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 transition-colors p-1 -ml-1 rounded-lg hover:bg-slate-100 cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 transition-colors p-1 -ml-1 rounded-none hover:bg-slate-100 cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>
@@ -486,17 +486,17 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
         {/* Step progress pills */}
         <div className="flex items-center gap-1.5">
           <span
-            className={`w-2 h-2 rounded-full transition-all ${
+            className={`w-2 h-2 rounded-none transition-all ${
               currentStep === 'EMAIL' ? 'bg-[#0F172A] w-5' : 'bg-slate-300'
             }`}
           />
           <span
-            className={`w-2 h-2 rounded-full transition-all ${
+            className={`w-2 h-2 rounded-none transition-all ${
               currentStep === 'OTP' ? 'bg-[#0F172A] w-5' : 'bg-slate-300'
             }`}
           />
           <span
-            className={`w-2 h-2 rounded-full transition-all ${
+            className={`w-2 h-2 rounded-none transition-all ${
               currentStep === 'NEW_PASSWORD' || currentStep === 'SUCCESS'
                 ? 'bg-[#0F172A] w-5'
                 : 'bg-slate-300'
@@ -520,7 +520,7 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
           >
             {/* Header with 🔐 Icon */}
             <div className="text-center space-y-3">
-              <div className="w-16 h-16 mx-auto rounded-2xl bg-amber-50 border border-amber-200/70 flex items-center justify-center text-3xl shadow-sm">
+              <div className="w-16 h-16 mx-auto rounded-none bg-amber-50 border border-amber-200/70 flex items-center justify-center text-3xl shadow-sm">
                 🔐
               </div>
               <div className="space-y-1">
@@ -535,22 +535,29 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
 
             {/* General error banner if any */}
             {generalError && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-start gap-2.5 text-xs text-red-700">
+              <div className="p-3 bg-red-50 border border-red-200 rounded-none flex items-start gap-2.5 text-xs text-red-700">
                 <AlertCircle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
                 <span className="leading-snug">{generalError}</span>
               </div>
             )}
 
-            {/* Email Form */}
+            {/* Email Form with Underline Input Field */}
             <form onSubmit={handleSendOtp} className="space-y-4" noValidate>
-              <div className="space-y-1.5">
+              <div className="space-y-1 group">
                 <label
                   htmlFor="recovery-email"
-                  className="block text-xs font-semibold text-slate-700"
+                  className="sr-only"
                 >
                   Adresse email
                 </label>
-                <div className="relative">
+                <div className="relative flex items-center">
+                  <Mail
+                    className={`w-4 h-4 shrink-0 mr-2.5 transition-colors duration-300 ${
+                      emailError
+                        ? 'text-rose-500'
+                        : 'text-[#64748b] group-focus-within:text-[#0066FF]'
+                    }`}
+                  />
                   <input
                     id="recovery-email"
                     type="email"
@@ -560,18 +567,23 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
                       setEmailError(null);
                       setGeneralError(null);
                     }}
-                    placeholder="votre@email.com"
+                    placeholder="E-mail"
                     autoFocus
                     required
-                    className={`w-full px-4 py-3 bg-slate-50 border rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white transition-all ${
+                    className={`w-full py-2.5 bg-transparent border-0 border-b-2 text-xs sm:text-sm text-[#0f172a] placeholder:text-xs placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-transparent transition-colors ${
                       emailError
-                        ? 'border-red-400 focus:ring-2 focus:ring-red-400/20'
-                        : 'border-slate-200 focus:border-[#0F172A] focus:ring-2 focus:ring-[#0F172A]/10'
+                        ? 'border-rose-500 focus:border-rose-600'
+                        : 'border-slate-200'
                     }`}
                   />
-                  <div className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
-                    <Mail className="w-4 h-4" />
-                  </div>
+                  {/* Animated bottom focus underline */}
+                  <div
+                    className={`absolute bottom-0 left-0 right-0 h-[2px] transition-all duration-300 ease-out pointer-events-none ${
+                      emailError
+                        ? 'bg-rose-600 opacity-100 scale-x-100'
+                        : 'bg-gradient-to-r from-[#0066FF] via-[#2563EB] to-[#38BDF8] opacity-0 scale-x-95 group-focus-within:opacity-100 group-focus-within:scale-x-100 shadow-[0_1px_8px_rgba(0,102,255,0.45)]'
+                    }`}
+                  />
                 </div>
 
                 {emailError && (
@@ -583,20 +595,22 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
               </div>
 
               {/* Submit Button [ Envoyer le code ] */}
-              <button
-                type="submit"
-                disabled={isSendingOtp}
-                className="w-full py-3.5 bg-[#0F172A] hover:bg-black active:scale-[0.99] disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
-              >
-                {isSendingOtp ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Envoi du code en cours...</span>
-                  </>
-                ) : (
-                  <span>Envoyer le code</span>
-                )}
-              </button>
+              <div className="pt-2">
+                <button
+                  type="submit"
+                  disabled={isSendingOtp}
+                  className="w-full py-3 bg-gradient-to-r from-[#0066FF] via-[#0052CC] to-[#2563EB] hover:from-[#0052CC] hover:to-[#1D4ED8] active:scale-[0.98] disabled:opacity-60 text-white text-xs sm:text-sm font-bold tracking-wider uppercase rounded-none transition-all shadow-[0_8px_20px_-4px_rgba(0,102,255,0.45)] hover:shadow-[0_12px_24px_-3px_rgba(0,102,255,0.55)] flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  {isSendingOtp ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin text-white" />
+                      <span>Envoi du code...</span>
+                    </>
+                  ) : (
+                    <span>Envoyer le code</span>
+                  )}
+                </button>
+              </div>
             </form>
           </motion.div>
         )}
@@ -615,7 +629,7 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
           >
             {/* Header with ✉️ Icon */}
             <div className="text-center space-y-2.5">
-              <div className="w-16 h-16 mx-auto rounded-2xl bg-cyan-50 border border-cyan-200/70 flex items-center justify-center text-3xl shadow-sm">
+              <div className="w-16 h-16 mx-auto rounded-none bg-cyan-50 border border-cyan-200/70 flex items-center justify-center text-3xl shadow-sm">
                 ✉️
               </div>
               <div className="space-y-1">
@@ -625,7 +639,7 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
                 <p className="text-xs sm:text-sm text-slate-600 max-w-xs mx-auto leading-relaxed">
                   Veuillez consulter votre boîte de réception (et vos spams) pour récupérer votre code à 6 chiffres :
                 </p>
-                <p className="font-semibold text-xs text-slate-800 bg-slate-100 py-1.5 px-3.5 rounded-full inline-block mt-0.5 border border-slate-200">
+                <p className="font-semibold text-xs text-slate-800 bg-slate-100 py-1.5 px-3.5 rounded-none inline-block mt-0.5 border border-slate-200">
                   {email}
                 </p>
               </div>
@@ -654,7 +668,7 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
                       onChange={(e) => handleOtpChange(idx, e.target.value)}
                       onKeyDown={(e) => handleOtpKeyDown(idx, e)}
                       onPaste={handleOtpPaste}
-                      className={`w-11 h-13 sm:w-12 sm:h-14 text-center text-xl sm:text-2xl font-bold rounded-xl bg-slate-50 border transition-all ${
+                      className={`w-11 h-13 sm:w-12 sm:h-14 text-center text-xl sm:text-2xl font-bold rounded-none bg-slate-50 border transition-all ${
                         otpError
                           ? 'border-red-400 bg-red-50/40 text-red-900 focus:ring-2 focus:ring-red-400/20'
                           : digit
@@ -674,20 +688,22 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
               </div>
 
               {/* Verify Button [ Vérifier ] */}
-              <button
-                type="submit"
-                disabled={!isOtpComplete || isVerifyingOtp}
-                className="w-full py-3.5 bg-[#0F172A] hover:bg-black active:scale-[0.99] disabled:opacity-50 text-white text-sm font-semibold rounded-xl transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
-              >
-                {isVerifyingOtp ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Vérification en cours...</span>
-                  </>
-                ) : (
-                  <span>Vérifier</span>
-                )}
-              </button>
+              <div className="pt-2">
+                <button
+                  type="submit"
+                  disabled={!isOtpComplete || isVerifyingOtp}
+                  className="w-full py-3 bg-gradient-to-r from-[#0066FF] via-[#0052CC] to-[#2563EB] hover:from-[#0052CC] hover:to-[#1D4ED8] active:scale-[0.98] disabled:opacity-50 text-white text-xs sm:text-sm font-bold tracking-wider uppercase rounded-none transition-all shadow-[0_8px_20px_-4px_rgba(0,102,255,0.45)] hover:shadow-[0_12px_24px_-3px_rgba(0,102,255,0.55)] flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  {isVerifyingOtp ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin text-white" />
+                      <span>Vérification...</span>
+                    </>
+                  ) : (
+                    <span>Vérifier le code</span>
+                  )}
+                </button>
+              </div>
 
               {/* Resend code section */}
               <div className="pt-1.5 text-center text-xs space-y-1.5">
@@ -730,7 +746,7 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
           >
             {/* Header with 🔑 Icon */}
             <div className="text-center space-y-3">
-              <div className="w-16 h-16 mx-auto rounded-2xl bg-emerald-50 border border-emerald-200/70 flex items-center justify-center text-3xl shadow-sm">
+              <div className="w-16 h-16 mx-auto rounded-none bg-emerald-50 border border-emerald-200/70 flex items-center justify-center text-3xl shadow-sm">
                 🔑
               </div>
               <div className="space-y-1">
@@ -744,23 +760,26 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
             </div>
 
             {passwordError && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-start gap-2.5 text-xs text-red-700">
+              <div className="p-3 bg-red-50 border border-red-200 rounded-none flex items-start gap-2.5 text-xs text-red-700">
                 <AlertCircle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
                 <span>{passwordError}</span>
               </div>
             )}
 
-            {/* Password form */}
+            {/* Password form with Underline Inputs */}
             <form onSubmit={handleUpdatePassword} className="space-y-4">
               {/* Nouveau mot de passe */}
-              <div className="space-y-1.5">
+              <div className="space-y-1 group">
                 <label
                   htmlFor="new-pass"
-                  className="block text-xs font-semibold text-slate-700"
+                  className="sr-only"
                 >
                   Nouveau mot de passe
                 </label>
-                <div className="relative">
+                <div className="relative flex items-center">
+                  <Lock
+                    className="w-4 h-4 shrink-0 mr-2.5 text-[#64748b] group-focus-within:text-[#0066FF] transition-colors duration-300"
+                  />
                   <input
                     id="new-pass"
                     type={showNewPassword ? 'text' : 'password'}
@@ -772,12 +791,12 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
                     placeholder="Nouveau mot de passe"
                     autoFocus
                     required
-                    className="w-full pl-4 pr-11 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#0F172A] focus:ring-2 focus:ring-[#0F172A]/10 transition-all"
+                    className="w-full py-2.5 pr-8 bg-transparent border-0 border-b-2 border-slate-200 text-xs sm:text-sm text-[#0f172a] placeholder:text-xs placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-transparent transition-colors"
                   />
                   <button
                     type="button"
                     onClick={() => setShowNewPassword(!showNewPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+                    className="absolute right-0 top-1/2 -translate-y-1/2 p-1.5 text-[#64748b] hover:text-[#0066FF] transition-colors cursor-pointer"
                     title={showNewPassword ? 'Masquer' : 'Afficher'}
                   >
                     {showNewPassword ? (
@@ -786,18 +805,23 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
                       <Eye className="w-4 h-4" />
                     )}
                   </button>
+                  {/* Animated bottom focus underline */}
+                  <div className="absolute bottom-0 left-0 right-0 h-[2px] transition-all duration-300 ease-out pointer-events-none bg-gradient-to-r from-[#0066FF] via-[#2563EB] to-[#38BDF8] opacity-0 scale-x-95 group-focus-within:opacity-100 group-focus-within:scale-x-100 shadow-[0_1px_8px_rgba(0,102,255,0.45)]" />
                 </div>
               </div>
 
               {/* Confirmer le mot de passe */}
-              <div className="space-y-1.5">
+              <div className="space-y-1 group">
                 <label
                   htmlFor="confirm-pass"
-                  className="block text-xs font-semibold text-slate-700"
+                  className="sr-only"
                 >
                   Confirmer le mot de passe
                 </label>
-                <div className="relative">
+                <div className="relative flex items-center">
+                  <Lock
+                    className="w-4 h-4 shrink-0 mr-2.5 text-[#64748b] group-focus-within:text-[#0066FF] transition-colors duration-300"
+                  />
                   <input
                     id="confirm-pass"
                     type={showConfirmPassword ? 'text' : 'password'}
@@ -808,12 +832,12 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
                     }}
                     placeholder="Confirmer le mot de passe"
                     required
-                    className="w-full pl-4 pr-11 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#0F172A] focus:ring-2 focus:ring-[#0F172A]/10 transition-all"
+                    className="w-full py-2.5 pr-8 bg-transparent border-0 border-b-2 border-slate-200 text-xs sm:text-sm text-[#0f172a] placeholder:text-xs placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-transparent transition-colors"
                   />
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+                    className="absolute right-0 top-1/2 -translate-y-1/2 p-1.5 text-[#64748b] hover:text-[#0066FF] transition-colors cursor-pointer"
                     title={showConfirmPassword ? 'Masquer' : 'Afficher'}
                   >
                     {showConfirmPassword ? (
@@ -822,17 +846,19 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
                       <Eye className="w-4 h-4" />
                     )}
                   </button>
+                  {/* Animated bottom focus underline */}
+                  <div className="absolute bottom-0 left-0 right-0 h-[2px] transition-all duration-300 ease-out pointer-events-none bg-gradient-to-r from-[#0066FF] via-[#2563EB] to-[#38BDF8] opacity-0 scale-x-95 group-focus-within:opacity-100 group-focus-within:scale-x-100 shadow-[0_1px_8px_rgba(0,102,255,0.45)]" />
                 </div>
               </div>
 
               {/* Password security criteria checklist */}
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-[11px] space-y-1.5 text-slate-600">
+              <div className="p-3 bg-slate-50 rounded-none border border-slate-200 text-[11px] space-y-1.5 text-slate-600">
                 <p className="font-semibold text-slate-700 mb-1">
                   Exigences de sécurité :
                 </p>
                 <div className="flex items-center gap-1.5">
                   <span
-                    className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[9px] ${
+                    className={`w-3.5 h-3.5 rounded-none flex items-center justify-center text-[9px] ${
                       hasMinLength
                         ? 'bg-emerald-600 text-white'
                         : 'bg-slate-200 text-slate-500'
@@ -846,7 +872,7 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
                 </div>
                 <div className="flex items-center gap-1.5">
                   <span
-                    className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[9px] ${
+                    className={`w-3.5 h-3.5 rounded-none flex items-center justify-center text-[9px] ${
                       hasLetterAndNumber
                         ? 'bg-emerald-600 text-white'
                         : 'bg-slate-200 text-slate-500'
@@ -864,7 +890,7 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
                 </div>
                 <div className="flex items-center gap-1.5">
                   <span
-                    className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[9px] ${
+                    className={`w-3.5 h-3.5 rounded-none flex items-center justify-center text-[9px] ${
                       passwordsMatch
                         ? 'bg-emerald-600 text-white'
                         : 'bg-slate-200 text-slate-500'
@@ -881,20 +907,22 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
               </div>
 
               {/* Submit Button [ Modifier ] */}
-              <button
-                type="submit"
-                disabled={!isPasswordValid || isUpdatingPassword}
-                className="w-full py-3.5 bg-[#0F172A] hover:bg-black active:scale-[0.99] disabled:opacity-50 text-white text-sm font-semibold rounded-xl transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
-              >
-                {isUpdatingPassword ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Modification en cours...</span>
-                  </>
-                ) : (
-                  <span>Modifier le mot de passe</span>
-                )}
-              </button>
+              <div className="pt-2">
+                <button
+                  type="submit"
+                  disabled={!isPasswordValid || isUpdatingPassword}
+                  className="w-full py-3 bg-gradient-to-r from-[#0066FF] via-[#0052CC] to-[#2563EB] hover:from-[#0052CC] hover:to-[#1D4ED8] active:scale-[0.98] disabled:opacity-50 text-white text-xs sm:text-sm font-bold tracking-wider uppercase rounded-none transition-all shadow-[0_8px_20px_-4px_rgba(0,102,255,0.45)] hover:shadow-[0_12px_24px_-3px_rgba(0,102,255,0.55)] flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  {isUpdatingPassword ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin text-white" />
+                      <span>Modification en cours...</span>
+                    </>
+                  ) : (
+                    <span>Modifier le mot de passe</span>
+                  )}
+                </button>
+              </div>
             </form>
           </motion.div>
         )}
@@ -909,7 +937,7 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
             animate={{ opacity: 1, scale: 1 }}
             className="py-6 text-center space-y-5"
           >
-            <div className="w-20 h-20 mx-auto rounded-full bg-emerald-50 border-2 border-emerald-400 flex items-center justify-center text-emerald-600 shadow-md">
+            <div className="w-20 h-20 mx-auto rounded-none bg-emerald-50 border-2 border-emerald-400 flex items-center justify-center text-emerald-600 shadow-md">
               <CheckCircle2 className="w-10 h-10" />
             </div>
 
@@ -926,7 +954,7 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
               <button
                 type="button"
                 onClick={() => onSuccessRedirect(email)}
-                className="w-full py-3 bg-[#0F172A] hover:bg-black text-white text-xs font-semibold rounded-xl transition-all shadow-sm cursor-pointer"
+                className="w-full py-3 bg-[#0F172A] hover:bg-black text-white text-xs font-semibold rounded-none transition-all shadow-sm cursor-pointer"
               >
                 Se connecter maintenant
               </button>

@@ -8,6 +8,10 @@ import {
   Users,
   FileBarChart,
   AlertTriangle,
+  Settings,
+  Moon,
+  Sun,
+  LogOut,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { NavTab } from '../../types';
@@ -35,10 +39,13 @@ export const Sidebar: React.FC = () => {
     isAdmin,
     setIsAuthenticated,
     triggerLogout,
+    isDarkMode,
+    toggleDarkMode,
   } = useApp();
 
   // Floating tooltip hover state for collapsed rail mode
   const [hoveredItemId, setHoveredItemId] = useState<string | null>(null);
+  const [hoveredFooterLabel, setHoveredFooterLabel] = useState<string | null>(null);
   const [hoveredRect, setHoveredRect] = useState<DOMRect | null>(null);
 
   const sidebarRef = useRef<HTMLElement>(null);
@@ -278,17 +285,6 @@ export const Sidebar: React.FC = () => {
                     }`}
                     aria-current={active ? 'page' : undefined}
                   >
-                    {/* Active Indicator Accent Bar (Subtle Left Accent or Slide Indicator) */}
-                    {active && (
-                      <motion.div
-                        layoutId="sidebarActiveBar"
-                        initial={{ opacity: 0, scaleY: 0.5 }}
-                        animate={{ opacity: 1, scaleY: 1 }}
-                        transition={{ duration: 0.15, ease: [0.25, 1, 0.5, 1] }}
-                        className="absolute left-1 top-2 bottom-2 w-1 bg-[#1F4E79] rounded-full"
-                      />
-                    )}
-
                     {/* Icon & Label */}
                     <div
                       className={`flex items-center min-w-0 ${
@@ -336,13 +332,66 @@ export const Sidebar: React.FC = () => {
               );
             })}
         </nav>
+
+        {/* =======================================================================
+            FOOTER SIDEBAR: PARAMETRES, SOMBRE, DECONNECTE + SMALL PRO BADGE
+           ======================================================================= */}
+        <div className="shrink-0 transition-colors">
+          {!sidebarCollapsed ? (
+            /* Expanded Sidebar Footer: Centered row of small icon-only buttons + PRO text */
+            <div className="py-2.5 px-3 flex flex-col items-center justify-center gap-1">
+              <div className="flex items-center justify-end w-full px-1">
+                {/* 3. Déconnecté Icon */}
+                <button
+                  id="sidebar-footer-logout-btn"
+                  type="button"
+                  onClick={triggerLogout}
+                  className="w-8 h-8 rounded-lg text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-all duration-150 cursor-pointer flex items-center justify-center"
+                  title="Se déconnecter"
+                  aria-label="Se déconnecter"
+                >
+                  <LogOut className="w-4 h-4 transition-transform hover:-translate-x-0.5" />
+                </button>
+              </div>
+
+
+            </div>
+          ) : (
+            /* Collapsed Rail Sidebar Footer: Logout + PRO text */
+            <div className="py-2 px-2 flex flex-col items-center justify-center gap-1.5">
+              {/* 3. Déconnecté Icon */}
+              <button
+                id="sidebar-footer-logout-collapsed-btn"
+                type="button"
+                onClick={triggerLogout}
+                onMouseEnter={(e) => {
+                  if (window.innerWidth >= 1024) {
+                    setHoveredFooterLabel('Déconnexion');
+                    setHoveredRect(e.currentTarget.getBoundingClientRect());
+                  }
+                }}
+                onMouseLeave={() => {
+                  setHoveredFooterLabel(null);
+                  setHoveredRect(null);
+                }}
+                className="w-8 h-8 flex items-center justify-center rounded-lg text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-all cursor-pointer"
+                title="Se déconnecter"
+                aria-label="Se déconnecter"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+
+
+            </div>
+          )}
+        </div>
       </aside>
 
       {/* Floating Hover Tooltip for Inactive Items in Collapsed Rail Mode */}
       <AnimatePresence>
-        {sidebarCollapsed && hoveredItemId && hoveredRect && (
+        {sidebarCollapsed && (hoveredItemId || hoveredFooterLabel) && hoveredRect && (
           <motion.div
-            key={`tooltip-${hoveredItemId}`}
+            key={`tooltip-${hoveredItemId || hoveredFooterLabel}`}
             initial={{ opacity: 0, scale: 0.9, x: -4 }}
             animate={{ opacity: 1, scale: 1, x: 0 }}
             exit={{ opacity: 0, scale: 0.95, x: -2 }}
@@ -357,11 +406,13 @@ export const Sidebar: React.FC = () => {
             className="pointer-events-none hidden lg:flex items-center"
           >
             <div
-              className="w-0 h-0 border-y-[5px] border-y-transparent border-r-[6px] border-r-white drop-shadow-sm"
+              className="w-0 h-0 border-y-[5px] border-y-transparent border-r-[6px] border-r-white dark:border-r-slate-800 drop-shadow-xs"
               aria-hidden="true"
             />
-            <div className="bg-white text-[#0F172A] font-semibold text-xs px-3.5 py-1.5 rounded-xl shadow-lg border border-[#E2E8F0] whitespace-nowrap flex items-center gap-2">
-              {(() => {
+            <div className="bg-white dark:bg-slate-800 text-[#0F172A] dark:text-white font-semibold text-xs px-3.5 py-1.5 rounded-xl shadow-lg border border-[#E2E8F0] dark:border-slate-700 whitespace-nowrap flex items-center gap-2">
+              {hoveredFooterLabel ? (
+                <span>{hoveredFooterLabel}</span>
+              ) : (() => {
                 const currentHovered = sidebarItems.find((i) => i.id === hoveredItemId);
                 if (!currentHovered) return null;
                 const HoverIcon = currentHovered.icon;

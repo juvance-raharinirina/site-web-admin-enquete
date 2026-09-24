@@ -101,6 +101,9 @@ interface AppContextType {
   purpleBgMode: boolean;
   setPurpleBgMode: React.Dispatch<React.SetStateAction<boolean>>;
   togglePurpleBgMode: () => void;
+  isDarkMode: boolean;
+  setIsDarkMode: React.Dispatch<React.SetStateAction<boolean>>;
+  toggleDarkMode: () => void;
   isAuthenticated: boolean;
   setIsAuthenticated: (val: boolean) => void;
   isLogoutConfirmOpen: boolean;
@@ -1218,6 +1221,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       } catch {}
       return next;
     });
+  }, []);
+
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('orion_dark_mode');
+      if (saved !== null) return saved === 'true';
+      return typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      if (isDarkMode) {
+        document.documentElement.classList.add('dark');
+        localStorage.setItem('orion_dark_mode', 'true');
+      } else {
+        document.documentElement.classList.remove('dark');
+        localStorage.setItem('orion_dark_mode', 'false');
+      }
+    } catch {}
+  }, [isDarkMode]);
+
+  const toggleDarkMode = useCallback(() => {
+    setIsDarkMode((prev) => !prev);
   }, []);
   const [isAuthenticated, setIsAuthenticatedState] = useState<boolean>(() => {
     try {
@@ -3646,6 +3675,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     created_by?: number;
     questions?: Partial<Question>[];
   }): Promise<Questionnaire | null> => {
+    const startTime = Date.now();
+    const ensure2Seconds = async () => {
+      const elapsed = Date.now() - startTime;
+      if (elapsed < 2000) {
+        await new Promise((r) => setTimeout(r, 2000 - elapsed));
+      }
+    };
+
     try {
       const creatorId = q.created_by || currentUser?.id_user || users[0]?.id_user || 2;
       const normalizedStatut = normalizeQuestionnaireStatus(q.statut);
@@ -3664,6 +3701,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       if (insertQErr || !insertedQ) {
         console.error('Insert questionnaire error:', insertQErr);
+        await ensure2Seconds();
         return null;
       }
 
@@ -3706,6 +3744,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
 
       await refreshAllData();
+      await ensure2Seconds();
       return insertedQ as Questionnaire;
     } catch (e) {
       console.error('addQuestionnaire exception:', e);
@@ -3717,9 +3756,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     id_questionnaire: number | string,
     updates: Partial<Questionnaire>
   ): Promise<boolean> => {
+    const startTime = Date.now();
+    const ensure2Seconds = async () => {
+      const elapsed = Date.now() - startTime;
+      if (elapsed < 2000) {
+        await new Promise((r) => setTimeout(r, 2000 - elapsed));
+      }
+    };
+
     try {
       const qId = parseQuestionnaireId(id_questionnaire);
-      if (isNaN(qId)) return false;
+      if (isNaN(qId)) {
+        await ensure2Seconds();
+        return false;
+      }
 
       const payload: Record<string, any> = {
         updated_at: new Date().toISOString(),
@@ -3744,10 +3794,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       if (error) {
         console.error('Update questionnaire error:', error);
+        await ensure2Seconds();
         return false;
       }
 
       await refreshAllData();
+      await ensure2Seconds();
       return true;
     } catch (e) {
       console.error('updateQuestionnaire exception:', e);
@@ -3784,9 +3836,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deleteQuestionnaire = async (id_questionnaire: number | string): Promise<boolean> => {
+    const startTime = Date.now();
+    const ensure2Seconds = async () => {
+      const elapsed = Date.now() - startTime;
+      if (elapsed < 2000) {
+        await new Promise((r) => setTimeout(r, 2000 - elapsed));
+      }
+    };
+
     try {
       const qId = parseQuestionnaireId(id_questionnaire);
-      if (isNaN(qId)) return false;
+      if (isNaN(qId)) {
+        await ensure2Seconds();
+        return false;
+      }
 
       // Check if surveys (enquetes) exist for this questionnaire
       const { data: enqs } = await supabase
@@ -3805,6 +3868,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
         if (archiveError) {
           console.error('Archive questionnaire error on delete request:', archiveError);
+          await ensure2Seconds();
           return false;
         }
 
@@ -3814,6 +3878,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           title: 'Questionnaire retiré & archivé',
           message: `Le questionnaire a été archivé. Les ${enqs.length} enquête(s) déjà enregistrées dans le Registre des Enquêtes restent 100% préservées.`,
         });
+        await ensure2Seconds();
         return true;
       }
 
@@ -3849,9 +3914,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         title: 'Questionnaire supprimé',
         message: 'Le questionnaire a été supprimé avec succès.',
       });
+      await ensure2Seconds();
       return true;
     } catch (e) {
       console.error('deleteQuestionnaire exception:', e);
+      await ensure2Seconds();
       return false;
     }
   };
@@ -4783,6 +4850,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         purpleBgMode,
         setPurpleBgMode,
         togglePurpleBgMode,
+        isDarkMode,
+        setIsDarkMode,
+        toggleDarkMode,
         isAuthenticated,
         setIsAuthenticated,
         isLogoutConfirmOpen,

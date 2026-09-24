@@ -46,23 +46,23 @@ export const ElectricPlugAnimation: React.FC<ElectricPlugAnimationProps> = ({
         clearTimeout(t4);
       };
     } else {
-      // Disconnect sequence
+      // Disconnect sequence (3 seconds total)
       setPhase(0); // initially connected
       const t1 = setTimeout(() => {
         setPhase(1); // pulling apart
-      }, 180);
+      }, 350);
 
       const t2 = setTimeout(() => {
         setPhase(2); // snap unplugged apart (exact position in image)
-      }, 700);
+      }, 1400);
 
       const t3 = setTimeout(() => {
         setPhase(3); // complete
-      }, 1250);
+      }, 2400);
 
       const t4 = setTimeout(() => {
         onComplete?.();
-      }, 1600);
+      }, 3000);
 
       return () => {
         clearTimeout(t1);

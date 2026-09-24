@@ -615,9 +615,6 @@ export const Topbar: React.FC = () => {
                       <p className="font-bold text-[#0F172A] truncate text-xs leading-tight">
                         {isAdmin ? 'Administrateur' : 'Enquêteur'}
                       </p>
-                      <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-[#EAF2F8] text-[#1F4E79] border border-[#1F4E79]/20 shrink-0">
-                        {isAdmin ? 'Admin' : 'Agent'}
-                      </span>
                     </div>
                     <div className="flex items-center gap-1 mt-0.5">
                       <span className="relative flex h-1.5 w-1.5">

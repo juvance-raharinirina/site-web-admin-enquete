@@ -513,4 +513,57 @@
   transform: scale(0.95);
 }
 
+/* =========================================================================
+   DARK MODE COMPATIBILITY
+   ========================================================================= */
+html.dark {
+  color-scheme: dark;
+}
+
+html.dark body {
+  background-color: #0F172A;
+  color: #F8FAFC;
+}
+
+html.dark #app-sidebar {
+  background-color: #1E293B;
+  border-color: #334155;
+  box-shadow: 1px 0 4px 0 rgba(0, 0, 0, 0.2);
+}
+
+html.dark .main-panel-custom {
+  background-color: #0F172A;
+}
+
+html.dark header {
+  background-color: #1E293B;
+  border-color: #334155;
+}
+
+html.dark .stat-card-custom,
+html.dark .bg-white {
+  background-color: #1E293B;
+  border-color: #334155;
+  color: #F8FAFC;
+}
+
+html.dark .text-\[\#0F172A\],
+html.dark .text-slate-900,
+html.dark .text-stone-900 {
+  color: #F8FAFC;
+}
+
+html.dark .text-\[\#64748B\],
+html.dark .text-slate-500,
+html.dark .text-stone-500 {
+  color: #94A3B8;
+}
+
+html.dark .border-\[\#E2E8F0\],
+html.dark .border-slate-200,
+html.dark .border-stone-200 {
+  border-color: #334155;
+}
+
+
 
