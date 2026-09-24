@@ -258,7 +258,7 @@ export const DashboardView: React.FC = () => {
           className="bg-[#FFFFFF] p-5 rounded-xl border border-[#E2E8F0] hover:border-[#1F4E79]/30 shadow-[0_1px_3px_0_rgba(15,23,42,0.06)] transition-all duration-150 cursor-pointer flex flex-col justify-between group"
         >
           <div className="flex items-start justify-between">
-            <div className="w-11 h-11 rounded-lg bg-[#1F4E79] text-white flex items-center justify-center shadow-xs">
+            <div className="w-11 h-11 rounded-full bg-[#1F4E79] text-white flex items-center justify-center shadow-xs">
               <ClipboardList className="w-5 h-5 text-white" />
             </div>
             <Sparkline data={totalSparkline} color="#1F4E79" />
@@ -284,7 +284,7 @@ export const DashboardView: React.FC = () => {
           className="bg-[#FFFFFF] p-5 rounded-xl border border-[#E2E8F0] hover:border-[#14B8A6]/40 shadow-[0_1px_3px_0_rgba(15,23,42,0.06)] transition-all duration-150 cursor-pointer flex flex-col justify-between group"
         >
           <div className="flex items-start justify-between">
-            <div className="w-11 h-11 rounded-lg bg-[#14B8A6] text-white flex items-center justify-center shadow-xs">
+            <div className="w-11 h-11 rounded-full bg-[#14B8A6] text-white flex items-center justify-center shadow-xs">
               <Calendar className="w-5 h-5 text-white" />
             </div>
             <Sparkline data={todaySparkline} color="#14B8A6" />
@@ -314,7 +314,7 @@ export const DashboardView: React.FC = () => {
           className="bg-[#FFFFFF] p-5 rounded-xl border border-[#E2E8F0] hover:border-[#F59E0B]/40 shadow-[0_1px_3px_0_rgba(15,23,42,0.06)] transition-all duration-150 cursor-pointer flex flex-col justify-between group"
         >
           <div className="flex items-start justify-between">
-            <div className="w-11 h-11 rounded-lg bg-[#F59E0B] text-white flex items-center justify-center shadow-xs">
+            <div className="w-11 h-11 rounded-full bg-[#F59E0B] text-white flex items-center justify-center shadow-xs">
               <Cloud className="w-5 h-5 text-white" />
             </div>
             <Sparkline data={syncSparkline} color="#F59E0B" />
@@ -344,7 +344,7 @@ export const DashboardView: React.FC = () => {
           className="bg-[#FFFFFF] p-5 rounded-xl border border-[#E2E8F0] hover:border-[#DC2626]/40 shadow-[0_1px_3px_0_rgba(15,23,42,0.06)] transition-all duration-150 cursor-pointer flex flex-col justify-between group"
         >
           <div className="flex items-start justify-between">
-            <div className="w-11 h-11 rounded-lg bg-[#DC2626] text-white flex items-center justify-center shadow-xs">
+            <div className="w-11 h-11 rounded-full bg-[#DC2626] text-white flex items-center justify-center shadow-xs">
               <AlertTriangle className="w-5 h-5 text-white" />
             </div>
             <Sparkline data={dupSparkline} color="#DC2626" />

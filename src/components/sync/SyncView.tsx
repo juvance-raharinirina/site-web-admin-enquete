@@ -103,22 +103,22 @@ export const SyncView: React.FC = () => {
         animate="show"
         className="grid grid-cols-1 sm:grid-cols-4 gap-4"
       >
-        <motion.div variants={staggeredCardItem} className="bg-white p-5 rounded-2xl border border-stone-200 shadow-xs flex items-center gap-4 hover:border-[#1F4E79]/30 transition-colors">
-          <div className="w-11 h-11 rounded-xl bg-[#1F4E79] text-white flex items-center justify-center shadow-xs shrink-0">
+        <motion.div variants={staggeredCardItem} className="bg-white p-5 rounded-xl border border-[#E2E8F0] shadow-[0_1px_3px_0_rgba(15,23,42,0.06)] flex items-center gap-4 hover:border-[#1F4E79]/30 transition-colors">
+          <div className="w-11 h-11 rounded-full bg-[#1F4E79] text-white flex items-center justify-center shadow-xs shrink-0">
             <Server className="w-5 h-5" />
           </div>
           <div>
-            <span className="text-[11px] font-mono uppercase tracking-wider text-stone-500 font-semibold">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-slate-500 font-semibold">
               Total Enquêtes
             </span>
-            <p className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 mt-0.5 tracking-tight font-mono">
+            <p className="text-2xl sm:text-3xl font-serif font-bold text-slate-900 mt-0.5 tracking-tight font-mono">
               <AnimatedCounter value={enquetes.length} />
             </p>
           </div>
         </motion.div>
 
-        <motion.div variants={staggeredCardItem} className="bg-white p-5 rounded-2xl border border-stone-200 shadow-xs flex items-center gap-4 hover:border-emerald-200 transition-colors">
-          <div className="w-11 h-11 rounded-xl bg-[#16A34A] text-white flex items-center justify-center shadow-xs shrink-0">
+        <motion.div variants={staggeredCardItem} className="bg-white p-5 rounded-xl border border-[#E2E8F0] shadow-[0_1px_3px_0_rgba(15,23,42,0.06)] flex items-center gap-4 hover:border-emerald-200 transition-colors">
+          <div className="w-11 h-11 rounded-full bg-[#16A34A] text-white flex items-center justify-center shadow-xs shrink-0">
             <CheckCircle2 className="w-5 h-5" />
           </div>
           <div>
@@ -131,8 +131,8 @@ export const SyncView: React.FC = () => {
           </div>
         </motion.div>
 
-        <motion.div variants={staggeredCardItem} className="bg-white p-5 rounded-2xl border border-stone-200 shadow-xs flex items-center gap-4 hover:border-amber-200 transition-colors">
-          <div className="w-11 h-11 rounded-xl bg-[#F59E0B] text-white flex items-center justify-center shadow-xs shrink-0">
+        <motion.div variants={staggeredCardItem} className="bg-white p-5 rounded-xl border border-[#E2E8F0] shadow-[0_1px_3px_0_rgba(15,23,42,0.06)] flex items-center gap-4 hover:border-amber-200 transition-colors">
+          <div className="w-11 h-11 rounded-full bg-[#F59E0B] text-white flex items-center justify-center shadow-xs shrink-0">
             <Clock className="w-5 h-5" />
           </div>
           <div>
@@ -145,8 +145,8 @@ export const SyncView: React.FC = () => {
           </div>
         </motion.div>
 
-        <motion.div variants={staggeredCardItem} className="bg-white p-5 rounded-2xl border border-stone-200 shadow-xs flex items-center gap-4 hover:border-rose-200 transition-colors">
-          <div className="w-11 h-11 rounded-xl bg-[#DC2626] text-white flex items-center justify-center shadow-xs shrink-0">
+        <motion.div variants={staggeredCardItem} className="bg-white p-5 rounded-xl border border-[#E2E8F0] shadow-[0_1px_3px_0_rgba(15,23,42,0.06)] flex items-center gap-4 hover:border-rose-200 transition-colors">
+          <div className="w-11 h-11 rounded-full bg-[#DC2626] text-white flex items-center justify-center shadow-xs shrink-0">
             <AlertTriangle className="w-5 h-5" />
           </div>
           <div>

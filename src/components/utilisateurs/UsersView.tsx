@@ -225,20 +225,20 @@ export const UsersView: React.FC = () => {
         animate="show"
         className="grid grid-cols-1 sm:grid-cols-3 gap-4"
       >
-        <motion.div variants={staggeredCardItem} className="bg-white p-5 rounded-2xl border border-stone-200 shadow-xs flex items-center gap-4 hover:border-[#1F4E79]/30 transition-colors">
-          <div className="w-11 h-11 rounded-xl bg-[#1F4E79] text-white flex items-center justify-center shadow-xs shrink-0">
+        <motion.div variants={staggeredCardItem} className="bg-[#FFFFFF] p-5 rounded-xl border border-[#E2E8F0] shadow-[0_1px_3px_0_rgba(15,23,42,0.06)] flex items-center gap-4 hover:border-[#1F4E79]/30 transition-colors">
+          <div className="w-11 h-11 rounded-full bg-[#1F4E79] text-white flex items-center justify-center shadow-xs shrink-0">
             <Users className="w-5 h-5" />
           </div>
           <div>
-            <span className="text-[11px] font-mono uppercase tracking-wider text-stone-500 font-semibold">Enquêteurs terrain</span>
-            <p className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 mt-0.5 tracking-tight font-mono">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-slate-500 font-semibold">Enquêteurs terrain</span>
+            <p className="text-2xl sm:text-3xl font-serif font-bold text-slate-900 mt-0.5 tracking-tight font-mono">
               <AnimatedCounter value={enqueteursCount} />
             </p>
           </div>
         </motion.div>
 
-        <motion.div variants={staggeredCardItem} className="bg-white p-5 rounded-2xl border border-stone-200 shadow-xs flex items-center gap-4 hover:border-emerald-200 transition-colors">
-          <div className="w-11 h-11 rounded-xl bg-[#16A34A] text-white flex items-center justify-center shadow-xs shrink-0">
+        <motion.div variants={staggeredCardItem} className="bg-[#FFFFFF] p-5 rounded-xl border border-[#E2E8F0] shadow-[0_1px_3px_0_rgba(15,23,42,0.06)] flex items-center gap-4 hover:border-emerald-200 transition-colors">
+          <div className="w-11 h-11 rounded-full bg-[#16A34A] text-white flex items-center justify-center shadow-xs shrink-0">
             <UserCheck className="w-5 h-5" />
           </div>
           <div>
@@ -249,13 +249,13 @@ export const UsersView: React.FC = () => {
           </div>
         </motion.div>
 
-        <motion.div variants={staggeredCardItem} className="bg-white p-5 rounded-2xl border border-stone-200 shadow-xs flex items-center gap-4 hover:border-[#163A5C]/30 transition-colors">
-          <div className="w-11 h-11 rounded-xl bg-[#163A5C] text-white flex items-center justify-center shadow-xs shrink-0">
+        <motion.div variants={staggeredCardItem} className="bg-[#FFFFFF] p-5 rounded-xl border border-[#E2E8F0] shadow-[0_1px_3px_0_rgba(15,23,42,0.06)] flex items-center gap-4 hover:border-[#163A5C]/30 transition-colors">
+          <div className="w-11 h-11 rounded-full bg-[#163A5C] text-white flex items-center justify-center shadow-xs shrink-0">
             <Shield className="w-5 h-5" />
           </div>
           <div>
-            <span className="text-[11px] font-mono uppercase tracking-wider text-stone-500 font-semibold">Administrateurs</span>
-            <p className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 mt-0.5 tracking-tight font-mono">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-slate-500 font-semibold">Administrateurs</span>
+            <p className="text-2xl sm:text-3xl font-serif font-bold text-slate-900 mt-0.5 tracking-tight font-mono">
               <AnimatedCounter value={adminsCount} />
             </p>
           </div>
