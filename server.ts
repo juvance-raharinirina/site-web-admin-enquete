@@ -1,5 +1,7 @@
 import express from "express";
 import path from "path";
+import tls from "tls";
+import net from "net";
 import { createServer as createViteServer } from "vite";
 import nodemailer, { type Transporter } from "nodemailer";
 
@@ -70,11 +72,240 @@ async function getFallbackTransporter() {
   }
 }
 
+// SSL/TLS Domain Diagnostic Engine for Online Sites
+async function checkDomainSsl(domainInput: string): Promise<{
+  domain: string;
+  hasSsl: boolean;
+  authorized: boolean;
+  issuer?: string;
+  subject?: string;
+  validFrom?: string;
+  validTo?: string;
+  daysRemaining?: number;
+  protocol?: string;
+  cipher?: string;
+  error?: string;
+  grade?: string;
+  recommendations: string[];
+}> {
+  const cleanDomain = (domainInput || "")
+    .trim()
+    .replace(/^https?:\/\//i, "")
+    .replace(/\/.*$/, "")
+    .replace(/:\d+$/, "")
+    .toLowerCase();
+
+  if (!cleanDomain) {
+    return {
+      domain: "",
+      hasSsl: false,
+      authorized: false,
+      error: "Nom de domaine manquant ou format invalide.",
+      recommendations: ["Veuillez saisir un nom de domaine valide (ex: monsite.com, orion.mg)."],
+    };
+  }
+
+  // Handle localhost/internal test case
+  if (cleanDomain === "localhost" || cleanDomain === "127.0.0.1") {
+    return {
+      domain: cleanDomain,
+      hasSsl: false,
+      authorized: false,
+      issuer: "Développement Local (mkcert / auto-signé)",
+      protocol: "N/A (Localhost)",
+      error: "Hôte local détecté. Les certificats 'localhost.pem' ne sont pas acceptés par les navigateurs publics sur Internet !",
+      recommendations: [
+        "Pour un site en production, n'utilisez jamais de certificat local auto-signé.",
+        "Utilisez Cloudflare Universal SSL (gratuit) ou Let's Encrypt / Certbot sur un vrai nom de domaine.",
+      ],
+    };
+  }
+
+  return new Promise((resolve) => {
+    const socket = tls.connect(
+      {
+        host: cleanDomain,
+        port: 443,
+        servername: cleanDomain,
+        timeout: 7000,
+        rejectUnauthorized: false,
+      },
+      () => {
+        try {
+          const cert = socket.getPeerCertificate(true);
+          const authorized = socket.authorized;
+          const authError = socket.authorizationError;
+          const protocol = socket.getProtocol() || "TLS";
+          const cipherInfo = socket.getCipher();
+          const cipher = cipherInfo ? `${cipherInfo.name} (${cipherInfo.version})` : undefined;
+
+          socket.end();
+
+          if (!cert || !cert.valid_to) {
+            resolve({
+              domain: cleanDomain,
+              hasSsl: false,
+              authorized: false,
+              error: "Aucun certificat SSL détecté sur le port 443.",
+              recommendations: [
+                "Vérifiez que l'enregistrement DNS (A Record) pointe bien vers l'adresse IP de votre serveur.",
+                "Assurez-vous que le port 443 (HTTPS) est ouvert dans le pare-feu du serveur.",
+                "Lancez Certbot pour générer le certificat : sudo certbot --nginx -d " + cleanDomain,
+              ],
+            });
+            return;
+          }
+
+          const validFrom = cert.valid_from;
+          const validTo = cert.valid_to;
+          const expiryDate = new Date(validTo);
+          const now = new Date();
+          const daysRemaining = Math.max(0, Math.round((expiryDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)));
+          const isExpired = expiryDate.getTime() < now.getTime();
+
+          const formatCertField = (val: string | string[] | undefined): string => {
+            if (Array.isArray(val)) return val.join(", ");
+            return val ? String(val) : "";
+          };
+
+          const issuerStr = cert.issuer
+            ? formatCertField(cert.issuer.O) || formatCertField(cert.issuer.CN) || "Inconnu"
+            : "Inconnu";
+          const subjectStr = cert.subject
+            ? formatCertField(cert.subject.CN) || formatCertField(cert.subject.O) || cleanDomain
+            : cleanDomain;
+
+          const recs: string[] = [];
+          let grade = "A+";
+
+          if (isExpired) {
+            grade = "F";
+            recs.push("⚠️ Le certificat SSL a expiré. Renouvelez-le avec : sudo certbot renew");
+          } else if (daysRemaining <= 15) {
+            grade = "B";
+            recs.push(`⚠️ Le certificat expire bientôt (dans ${daysRemaining} jours). Prévoyez un renouvellement.`);
+          } else {
+            recs.push(`✅ Certificat valide pendant encore ${daysRemaining} jours.`);
+          }
+
+          if (!authorized && authError) {
+            grade = "C";
+            recs.push(`⚠️ Avertissement d'autorité de certification : ${String(authError)}. Le certificat pourrait être auto-signé ou non reconnu.`);
+          } else {
+            recs.push("🔒 Certificat approuvé par une autorité de certification reconnue mondialement.");
+          }
+
+          if (protocol === "TLSv1.3") {
+            recs.push("⚡ Protocole moderne TLS 1.3 actif avec performances optimales.");
+          } else if (protocol === "TLSv1.2") {
+            recs.push("🛡️ Protocole TLS 1.2 sécurisé actif.");
+          }
+
+          resolve({
+            domain: cleanDomain,
+            hasSsl: !isExpired,
+            authorized: Boolean(authorized),
+            issuer: issuerStr,
+            subject: subjectStr,
+            validFrom,
+            validTo,
+            daysRemaining,
+            protocol,
+            cipher,
+            grade,
+            recommendations: recs,
+          });
+        } catch (err: any) {
+          socket.destroy();
+          resolve({
+            domain: cleanDomain,
+            hasSsl: false,
+            authorized: false,
+            error: err?.message || "Échec de l'analyse du certificat SSL.",
+            recommendations: [
+              "Vérifiez que le domaine est bien accessible publiquement.",
+              "Vérifiez qu'un serveur Web (Nginx, Caddy ou Apache) est bien actif sur le port 443.",
+            ],
+          });
+        }
+      }
+    );
+
+    socket.on("timeout", () => {
+      socket.destroy();
+      resolve({
+        domain: cleanDomain,
+        hasSsl: false,
+        authorized: false,
+        error: "Délai d'attente dépassé (Timeout port 443). Le serveur ne répond pas sur le port HTTPS.",
+        recommendations: [
+          "Le port 443 est peut-être bloqué par un pare-feu (UFW, AWS Security Group, Cloud).",
+          "L'enregistrement DNS A Record n'est peut-être pas encore propagé.",
+        ],
+      });
+    });
+
+    socket.on("error", (err: any) => {
+      socket.destroy();
+      resolve({
+        domain: cleanDomain,
+        hasSsl: false,
+        authorized: false,
+        error: `Erreur de connexion : ${err.message || err.code || "ENOTFOUND"}`,
+        recommendations: [
+          "Vérifiez l'orthographe exacte du nom de domaine.",
+          "Si le domaine vient d'être acheté, patientez quelques minutes pour la propagation DNS.",
+          "Utilisez Cloudflare Proxy (Cloud orange) pour activer le SSL instantanément.",
+        ],
+      });
+    });
+  });
+}
+
 async function startServer() {
   const app = express();
   const PORT = 3000;
 
+  // Trust reverse proxies (Google Cloud Run, Nginx, Cloudflare, Traefik, AWS ELB)
+  app.enable("trust proxy");
+
+  // Global Security & HTTPS Redirection Middleware
+  app.use((req, res, next) => {
+    // Redirect HTTP to HTTPS in production environments behind a proxy
+    if (process.env.NODE_ENV === "production" && req.headers["x-forwarded-proto"] === "http") {
+      return res.redirect(301, `https://${req.headers.host}${req.url}`);
+    }
+
+    // Modern Security Headers
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Frame-Options", "SAMEORIGIN");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    if (req.secure || req.headers["x-forwarded-proto"] === "https") {
+      res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains; preload");
+    }
+    next();
+  });
+
   app.use(express.json());
+
+  // ----------------------------------------------------
+  // API: SSL/TLS Live Diagnostic Endpoint for Online Domains
+  // ----------------------------------------------------
+  app.get("/api/ssl/diagnose", async (req, res) => {
+    try {
+      const rawDomain = (req.query.domain as string) || (req.headers.host as string) || "";
+      const result = await checkDomainSsl(rawDomain);
+      return res.json({
+        success: true,
+        data: result,
+      });
+    } catch (err: any) {
+      return res.status(500).json({
+        success: false,
+        error: err?.message || "Erreur diagnostic SSL",
+      });
+    }
+  });
 
   // ----------------------------------------------------
   // API: Send 6-digit OTP to Email

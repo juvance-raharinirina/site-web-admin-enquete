@@ -141,6 +141,8 @@ interface AppContextType {
   setAuthCredentials: React.Dispatch<React.SetStateAction<AuthCredentials>>;
   isCredentialsModalOpen: boolean;
   setIsCredentialsModalOpen: (open: boolean) => void;
+  isSslModalOpen: boolean;
+  setIsSslModalOpen: (open: boolean) => void;
   updateAuthEmail: (newEmail: string) => Promise<{ success: boolean; error?: string }>;
   updateAuthPassword: (newPassword: string) => Promise<{ success: boolean; error?: string }>;
   updateAuthProfile?: (profile: { nom?: string; prenom?: string; telephone?: string }) => Promise<{ success: boolean; error?: string }>;
@@ -1299,6 +1301,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [activeRoleOverride, setActiveRoleOverride] = useState<UserRole | null>(null);
   const [authCredentials, setAuthCredentials] = useState<AuthCredentials>(DEFAULT_AUTH_CREDENTIALS);
   const [isCredentialsModalOpen, setIsCredentialsModalOpen] = useState(false);
+  const [isSslModalOpen, setIsSslModalOpen] = useState(false);
 
   // Role resolution
   const currentRole: UserRole =
@@ -4881,6 +4884,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setAuthCredentials,
         isCredentialsModalOpen,
         setIsCredentialsModalOpen,
+        isSslModalOpen,
+        setIsSslModalOpen,
         updateAuthEmail,
         updateAuthPassword,
         updateAuthProfile,
