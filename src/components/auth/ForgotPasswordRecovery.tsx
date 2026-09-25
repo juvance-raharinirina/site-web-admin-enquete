@@ -40,8 +40,8 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
   // Step state
   const [currentStep, setCurrentStep] = useState<RecoveryStep>('EMAIL');
 
-  // Step 1: Email
-  const [email, setEmail] = useState(initialEmail.trim().toLowerCase());
+  // Step 1: Email (Atao vide foana amin'ny voalohany mba ho fiarovana tsara)
+  const [email, setEmail] = useState('');
   const [emailError, setEmailError] = useState<string | null>(null);
   const [isSendingOtp, setIsSendingOtp] = useState(false);
 
@@ -486,20 +486,20 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
         {/* Step progress pills */}
         <div className="flex items-center gap-1.5">
           <span
-            className={`w-2 h-2 rounded-none transition-all ${
-              currentStep === 'EMAIL' ? 'bg-[#0F172A] w-5' : 'bg-slate-300'
+            className={`h-2 rounded-full transition-all ${
+              currentStep === 'EMAIL' ? 'bg-[#0F172A] w-5' : 'bg-slate-300 w-2'
             }`}
           />
           <span
-            className={`w-2 h-2 rounded-none transition-all ${
-              currentStep === 'OTP' ? 'bg-[#0F172A] w-5' : 'bg-slate-300'
+            className={`h-2 rounded-full transition-all ${
+              currentStep === 'OTP' ? 'bg-[#0F172A] w-5' : 'bg-slate-300 w-2'
             }`}
           />
           <span
-            className={`w-2 h-2 rounded-none transition-all ${
+            className={`h-2 rounded-full transition-all ${
               currentStep === 'NEW_PASSWORD' || currentStep === 'SUCCESS'
                 ? 'bg-[#0F172A] w-5'
-                : 'bg-slate-300'
+                : 'bg-slate-300 w-2'
             }`}
           />
         </div>
@@ -518,9 +518,9 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
             transition={{ duration: 0.25 }}
             className="space-y-6"
           >
-            {/* Header with 🔐 Icon */}
+            {/* Header with 🔐 Icon - Boribory tsara pro */}
             <div className="text-center space-y-3">
-              <div className="w-16 h-16 mx-auto rounded-none bg-amber-50 border border-amber-200/70 flex items-center justify-center text-3xl shadow-sm">
+              <div className="w-16 h-16 sm:w-18 sm:h-18 mx-auto rounded-full bg-gradient-to-b from-amber-50 to-amber-100/70 border-2 border-amber-300/80 ring-4 ring-amber-100/60 flex items-center justify-center text-3xl sm:text-4xl shadow-[0_8px_20px_rgba(245,158,11,0.22)] select-none">
                 🔐
               </div>
               <div className="space-y-1">
@@ -568,6 +568,7 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
                       setGeneralError(null);
                     }}
                     placeholder="E-mail"
+                    autoComplete="off"
                     autoFocus
                     required
                     className={`w-full py-2.5 bg-transparent border-0 border-b-2 text-xs sm:text-sm text-[#0f172a] placeholder:text-xs placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-transparent transition-colors ${
@@ -627,9 +628,9 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
             transition={{ duration: 0.25 }}
             className="space-y-5"
           >
-            {/* Header with ✉️ Icon */}
+            {/* Header with ✉️ Icon - Boribory tsara pro */}
             <div className="text-center space-y-2.5">
-              <div className="w-16 h-16 mx-auto rounded-none bg-cyan-50 border border-cyan-200/70 flex items-center justify-center text-3xl shadow-sm">
+              <div className="w-16 h-16 sm:w-18 sm:h-18 mx-auto rounded-full bg-gradient-to-b from-sky-50 to-sky-100/70 border-2 border-sky-300/80 ring-4 ring-sky-100/60 flex items-center justify-center text-3xl sm:text-4xl shadow-[0_8px_20px_rgba(14,165,233,0.22)] select-none">
                 ✉️
               </div>
               <div className="space-y-1">
@@ -744,9 +745,9 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
             transition={{ duration: 0.25 }}
             className="space-y-6"
           >
-            {/* Header with 🔑 Icon */}
+            {/* Header with 🔑 Icon - Boribory tsara pro */}
             <div className="text-center space-y-3">
-              <div className="w-16 h-16 mx-auto rounded-none bg-emerald-50 border border-emerald-200/70 flex items-center justify-center text-3xl shadow-sm">
+              <div className="w-16 h-16 sm:w-18 sm:h-18 mx-auto rounded-full bg-gradient-to-b from-emerald-50 to-emerald-100/70 border-2 border-emerald-300/80 ring-4 ring-emerald-100/60 flex items-center justify-center text-3xl sm:text-4xl shadow-[0_8px_20px_rgba(16,185,129,0.22)] select-none">
                 🔑
               </div>
               <div className="space-y-1">
@@ -937,7 +938,7 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
             animate={{ opacity: 1, scale: 1 }}
             className="py-6 text-center space-y-5"
           >
-            <div className="w-20 h-20 mx-auto rounded-none bg-emerald-50 border-2 border-emerald-400 flex items-center justify-center text-emerald-600 shadow-md">
+            <div className="w-20 h-20 mx-auto rounded-full bg-gradient-to-b from-emerald-50 to-emerald-100/80 border-2 border-emerald-400 ring-4 ring-emerald-100/70 flex items-center justify-center text-emerald-600 shadow-[0_10px_25px_rgba(16,185,129,0.25)] select-none">
               <CheckCircle2 className="w-10 h-10" />
             </div>
 

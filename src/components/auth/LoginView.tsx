@@ -854,7 +854,7 @@ export const LoginView: React.FC = () => {
                   transition={{ duration: 0.25 }}
                 >
                   <ForgotPasswordRecovery
-                    initialEmail={email}
+                    initialEmail=""
                     onClose={() => setAuthView('LOGIN')}
                     onSuccessRedirect={(newEmail) => {
                       setAuthView('LOGIN');
