@@ -30,6 +30,7 @@ import { ForgotPasswordRecovery } from './ForgotPasswordRecovery';
 import { ElectricPlugAnimation } from './ElectricPlugAnimation';
 import surveyDeskBg from '../../assets/images/survey_login_bg_1790257074772.jpg';
 import surveyCircuitBg from '../../assets/images/survey_circuit_bg_1790273705319.jpg';
+import orionSarlLogo from '../../assets/images/orion_sarl_logo.svg';
 
 // Stylized 3D Glassmorphic architectural Orion house logo with realistic multi-layered 3D shadows
 const OrionArchitecturalLogo: React.FC<{ className?: string }> = ({ className = 'w-40 sm:w-48 md:w-56 h-auto' }) => (
@@ -1268,7 +1269,7 @@ export const LoginView: React.FC = () => {
         )}
       </AnimatePresence>
 
-      {/* Electric Plug Connection Animation Modal (Plug in on login) */}
+      {/* Pro Cloud & Progress Bar Animation (Exact match to reference image) */}
       <AnimatePresence>
         {showPlugConnect && (
           <motion.div
@@ -1276,21 +1277,10 @@ export const LoginView: React.FC = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.25 }}
-            className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-8 overflow-hidden select-none bg-slate-900"
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-8 overflow-hidden select-none bg-white"
           >
-            {/* Background survey image matching user reference */}
-            <div className="absolute inset-0 pointer-events-none overflow-hidden select-none">
-              <img
-                src={surveyCircuitBg}
-                alt="Survey workplace session"
-                className="w-full h-full object-cover filter contrast-[1.05] brightness-90"
-              />
-              {/* Soft semi-translucent backdrop gradient overlay for optimal cable contrast */}
-              <div className="absolute inset-0 bg-white/75 backdrop-blur-[2px]" />
-            </div>
-
-            <div className="relative z-10 w-full max-w-4xl">
+            <div className="relative z-10 w-full flex items-center justify-center">
               <ElectricPlugAnimation
                 mode="connect"
                 onComplete={() => {
