@@ -691,19 +691,98 @@ export const LoginView: React.FC = () => {
               </div>
             </div>
 
-            {/* Feature 2: Sur le terrain - Rouge matimaty miaraka amin'ny animation bas et haut */}
+            {/* Feature 2: Sur le terrain - Rouge matimaty miaraka amin'ny plan sary tany kely pro sy animation */}
             <div className="flex items-start gap-2 group cursor-default">
-              <motion.div
-                animate={{ y: [0, -5, 0] }}
-                transition={{
-                  duration: 2.2,
-                  repeat: Infinity,
-                  ease: 'easeInOut',
-                }}
-                className="shrink-0 mt-0.5"
-              >
-                <MapPin className="w-4 h-4 sm:w-5 sm:h-5 text-rose-400 drop-shadow-[0_0_8px_rgba(251,113,133,0.5)]" />
-              </motion.div>
+              <div className="relative flex flex-col items-center justify-center shrink-0 w-5 sm:w-6 mt-0.5">
+                {/* GPS Pin manao animation bas et haut */}
+                <motion.div
+                  animate={{ y: [-4, 0, -4] }}
+                  transition={{
+                    duration: 2.2,
+                    repeat: Infinity,
+                    ease: 'easeInOut',
+                  }}
+                  className="z-10 -mb-1 flex items-center justify-center"
+                >
+                  <MapPin className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-rose-400 drop-shadow-[0_0_8px_rgba(251,113,133,0.65)]" />
+                </motion.div>
+
+                {/* Plan sary tany kely pro (Mini carte / plan cadastral isométrique au sol) */}
+                <div className="relative w-5 sm:w-6 h-2.5 sm:h-3 flex items-center justify-center">
+                  <svg
+                    viewBox="0 0 24 13"
+                    className="w-full h-full overflow-visible drop-shadow-xs"
+                    aria-hidden="true"
+                  >
+                    <defs>
+                      <linearGradient id="terrainGradLogin" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stopColor="#0284c7" stopOpacity="0.85" />
+                        <stop offset="50%" stopColor="#0d9488" stopOpacity="0.8" />
+                        <stop offset="100%" stopColor="#059669" stopOpacity="0.85" />
+                      </linearGradient>
+                    </defs>
+
+                    {/* 3D Depth / Haavon'ny tany eo ambany */}
+                    <polygon
+                      points="2,6 12,11 22,6 22,7.5 12,12.5 2,7.5"
+                      fill="#0369a1"
+                      opacity="0.9"
+                    />
+
+                    {/* Vatan'ny tany / Surface plane isométrique */}
+                    <polygon
+                      points="2,6 12,1 22,6 12,11"
+                      fill="url(#terrainGradLogin)"
+                      stroke="#38BDF8"
+                      strokeWidth="0.6"
+                      strokeOpacity="0.8"
+                    />
+
+                    {/* Lignes parcellaires / Reperage terrain sy lalana */}
+                    <path
+                      d="M 7,3.5 L 17,8.5 M 12,1 L 7,8.5 M 12,6 L 22,6"
+                      stroke="rgba(255, 255, 255, 0.4)"
+                      strokeWidth="0.4"
+                      strokeDasharray="1.2 0.8"
+                    />
+                    <path
+                      d="M 5,7.5 Q 12,5 19,4.5"
+                      stroke="#FDE047"
+                      strokeWidth="0.6"
+                      strokeLinecap="round"
+                      fill="none"
+                      opacity="0.85"
+                    />
+
+                    {/* Teboka fikendrena eo amin'ny tany (Target GPS au sol) */}
+                    <ellipse
+                      cx="12"
+                      cy="6"
+                      rx="2.2"
+                      ry="1.1"
+                      fill="none"
+                      stroke="#FB7185"
+                      strokeWidth="0.6"
+                    />
+                    <circle cx="12" cy="6" r="0.9" fill="#FB7185" />
+                  </svg>
+
+                  {/* Aloka sy hazavana malefaka mihetsika miaraka amin'ny GPS Pin */}
+                  <motion.div
+                    animate={{
+                      scale: [0.7, 1.2, 0.7],
+                      opacity: [0.3, 0.8, 0.3],
+                    }}
+                    transition={{
+                      duration: 2.2,
+                      repeat: Infinity,
+                      ease: 'easeInOut',
+                    }}
+                    className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-3.5 h-1.5 rounded-[100%] bg-rose-400/30 blur-[1px] pointer-events-none"
+                  />
+                </div>
+              </div>
+
               <div>
                 <h3 className="text-xs sm:text-[13px] font-bold text-white leading-tight">Sur le terrain</h3>
                 <p className="text-[9px] sm:text-[10px] text-sky-100/85 leading-tight mt-0.5 font-normal">
