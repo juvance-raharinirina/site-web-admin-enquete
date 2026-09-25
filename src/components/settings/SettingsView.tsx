@@ -20,7 +20,6 @@ import {
   VolumeX,
   Sparkles,
   Radio,
-  Globe,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
@@ -31,7 +30,6 @@ export const SettingsView: React.FC = () => {
     resetToDefaultData,
     authCredentials,
     setIsCredentialsModalOpen,
-    setIsSslModalOpen,
     soundEnabled,
     setSoundEnabled,
     triggerTestRealNotification,
@@ -162,75 +160,6 @@ export const SettingsView: React.FC = () => {
             >
               <span>Options de suppression →</span>
             </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Section: Sécurité SSL/TLS & Déploiement HTTPS en Ligne */}
-      <div className="bg-white p-6 rounded-xl border border-stone-200 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-100">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-emerald-950 text-emerald-300 flex items-center justify-center shrink-0 shadow-xs">
-              <Lock className="w-5 h-5 text-emerald-400" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="font-serif font-bold text-stone-900 text-base">
-                  Sécurité SSL/TLS & Déploiement HTTPS en Ligne
-                </h3>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                  {typeof window !== 'undefined' && window.location.protocol === 'https:' ? '🔒 HTTPS Sécurisé' : '⚠️ Environnement Local'}
-                </span>
-              </div>
-              <p className="text-xs text-stone-500 font-serif italic mt-0.5">
-                Guide de déploiement en production, diagnostic de domaine et configurations Let's Encrypt / Cloudflare
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              id="settings-open-ssl-modal-btn"
-              type="button"
-              onClick={() => setIsSslModalOpen(true)}
-              className="px-3.5 py-2 bg-emerald-800 hover:bg-emerald-900 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
-            >
-              <Lock className="w-3.5 h-3.5 text-emerald-300" />
-              <span>Ouvrir l'assistant SSL/TLS →</span>
-            </button>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 text-xs">
-          <div className="p-3.5 rounded-lg bg-emerald-50/60 border border-emerald-200/80">
-            <div className="flex items-center gap-2 text-emerald-800 mb-1">
-              <ShieldCheck className="w-4 h-4 text-emerald-600" />
-              <span className="font-serif font-semibold text-emerald-950">Pour le site en ligne (Production)</span>
-            </div>
-            <p className="text-stone-600 text-[11px] leading-relaxed">
-              Le certificat local <code className="font-mono bg-white px-1 rounded">localhost.pem</code> n'est pas utilisable en ligne. Utilisez <strong>Cloudflare Universal SSL</strong> (gratuit) ou <strong>Let's Encrypt / Certbot</strong>.
-            </p>
-          </div>
-
-          <div className="p-3.5 rounded-lg bg-stone-50 border border-stone-200/80">
-            <div className="flex items-center gap-2 text-stone-700 mb-1">
-              <Globe className="w-4 h-4 text-stone-500" />
-              <span className="font-serif font-semibold text-stone-800">Testeur de Domaine en Direct</span>
-            </div>
-            <p className="text-stone-600 text-[11px] leading-relaxed">
-              Vérifiez la validité de votre certificat SSL en direct sur le port 443 (autorité émettrice, protocole TLS 1.3 et jours restants).
-            </p>
-          </div>
-
-          <div className="p-3.5 rounded-lg bg-stone-50 border border-stone-200/80 flex flex-col justify-between">
-            <div>
-              <div className="flex items-center gap-2 text-stone-700 mb-1">
-                <Lock className="w-4 h-4 text-emerald-600" />
-                <span className="font-serif font-semibold text-stone-800">Prérequis Caméra, Micro & GPS</span>
-              </div>
-              <p className="text-stone-600 text-[11px] leading-relaxed">
-                Les navigateurs mobiles et de bureau bloquent la caméra, le micro et le GPS si le site n'est pas servi en HTTPS 🔒 en production.
-              </p>
-            </div>
           </div>
         </div>
       </div>
