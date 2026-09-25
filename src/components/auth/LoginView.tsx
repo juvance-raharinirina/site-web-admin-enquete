@@ -250,6 +250,88 @@ const OrionArchitecturalLogo: React.FC<{ className?: string }> = ({ className = 
   </div>
 );
 
+// Professional Enter & Exit animated domain badge: mivoaka tsikelikely avy ao amin'ny icon dia miditra ao indray
+const AnimatedDomainBadge: React.FC = () => {
+  return (
+    <a
+      href="https://www.orion-enquetes.mg"
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex items-center group cursor-pointer select-none relative py-1 hover:opacity-95"
+      title="Accéder au portail officiel www.orion-enquetes.mg"
+    >
+      {/* Icon Globe madio: tsy misy background na border */}
+      <div className="relative flex items-center justify-center text-[#38BDF8] shrink-0 z-20">
+        <motion.div
+          animate={{ rotate: 360 }}
+          transition={{ duration: 18, repeat: Infinity, ease: 'linear' }}
+          className="flex items-center justify-center"
+        >
+          <Globe className="w-4.5 h-4.5 text-[#38BDF8] drop-shadow-[0_0_8px_rgba(56,189,248,0.6)]" />
+        </motion.div>
+        {/* Pulsing online green beacon */}
+        <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399] animate-pulse" />
+      </div>
+
+      {/* Fitoerana misy ny soratra: Mivoaka tsikelikely avy ao amin'ny icon, dia miditra ao amin'ny icon indray */}
+      <motion.div
+        className="overflow-hidden flex items-center whitespace-nowrap z-10"
+        animate={{
+          width: [0, 0, 215, 215, 0, 0],
+          opacity: [0, 0, 1, 1, 0, 0],
+        }}
+        transition={{
+          duration: 5.6,
+          repeat: Infinity,
+          times: [0, 0.06, 0.34, 0.72, 0.92, 1],
+          ease: [0.25, 1, 0.5, 1],
+        }}
+      >
+        <motion.div
+          className="pl-2 flex items-center"
+          animate={{
+            x: [-28, -28, 0, 0, -28, -28],
+            filter: [
+              'blur(3px)',
+              'blur(3px)',
+              'blur(0px)',
+              'blur(0px)',
+              'blur(3px)',
+              'blur(3px)',
+            ],
+          }}
+          transition={{
+            duration: 5.6,
+            repeat: Infinity,
+            times: [0, 0.06, 0.34, 0.72, 0.92, 1],
+            ease: [0.25, 1, 0.5, 1],
+          }}
+        >
+          {/* Main Domain Text */}
+          <span className="relative text-xs sm:text-[13px] font-extrabold tracking-[0.16em] font-mono text-white group-hover:text-cyan-200 transition-colors drop-shadow-sm whitespace-nowrap">
+            www.orion-enquetes.mg
+          </span>
+        </motion.div>
+      </motion.div>
+
+      {/* Tsipika néon manaraka ny fivoahana sy fidirana avy ao amin'ny icon */}
+      <motion.div
+        className="absolute bottom-0 left-5 h-[1.5px] bg-linear-to-r from-[#38BDF8] via-cyan-300 to-transparent pointer-events-none"
+        animate={{
+          width: [0, 0, 195, 195, 0, 0],
+          opacity: [0, 0, 0.9, 0.9, 0, 0],
+        }}
+        transition={{
+          duration: 5.6,
+          repeat: Infinity,
+          times: [0, 0.06, 0.34, 0.72, 0.92, 1],
+          ease: [0.25, 1, 0.5, 1],
+        }}
+      />
+    </a>
+  );
+};
+
 export const LoginView: React.FC = () => {
   const {
     setIsAuthenticated,
@@ -596,9 +678,11 @@ export const LoginView: React.FC = () => {
 
           {/* Three Feature Badges */}
           <div className="grid grid-cols-3 gap-2 sm:gap-4 pt-2 pb-4 text-left">
-            {/* Feature 1: Fiable */}
-            <div className="flex items-start gap-2">
-              <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5 text-[#38bdf8] shrink-0 mt-0.5 drop-shadow" />
+            {/* Feature 1: Fiable - Maitso (Vert émeraude) */}
+            <div className="flex items-start gap-2 group cursor-default">
+              <div className="shrink-0 mt-0.5">
+                <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400 drop-shadow-[0_0_8px_rgba(52,211,153,0.55)] transition-transform duration-300 group-hover:scale-110" />
+              </div>
               <div>
                 <h3 className="text-xs sm:text-[13px] font-bold text-white leading-tight">Fiable</h3>
                 <p className="text-[9px] sm:text-[10px] text-sky-100/85 leading-tight mt-0.5 font-normal">
@@ -607,9 +691,19 @@ export const LoginView: React.FC = () => {
               </div>
             </div>
 
-            {/* Feature 2: Sur le terrain */}
-            <div className="flex items-start gap-2">
-              <MapPin className="w-4 h-4 sm:w-5 sm:h-5 text-[#38bdf8] shrink-0 mt-0.5 drop-shadow" />
+            {/* Feature 2: Sur le terrain - Rouge matimaty miaraka amin'ny animation bas et haut */}
+            <div className="flex items-start gap-2 group cursor-default">
+              <motion.div
+                animate={{ y: [0, -5, 0] }}
+                transition={{
+                  duration: 2.2,
+                  repeat: Infinity,
+                  ease: 'easeInOut',
+                }}
+                className="shrink-0 mt-0.5"
+              >
+                <MapPin className="w-4 h-4 sm:w-5 sm:h-5 text-rose-400 drop-shadow-[0_0_8px_rgba(251,113,133,0.5)]" />
+              </motion.div>
               <div>
                 <h3 className="text-xs sm:text-[13px] font-bold text-white leading-tight">Sur le terrain</h3>
                 <p className="text-[9px] sm:text-[10px] text-sky-100/85 leading-tight mt-0.5 font-normal">
@@ -618,9 +712,11 @@ export const LoginView: React.FC = () => {
               </div>
             </div>
 
-            {/* Feature 3: Ensemble */}
-            <div className="flex items-start gap-2">
-              <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 text-[#38bdf8] shrink-0 mt-0.5 drop-shadow" />
+            {/* Feature 3: Ensemble - Jaune matimaty pro (Doré ambré élégant) */}
+            <div className="flex items-start gap-2 group cursor-default">
+              <div className="shrink-0 mt-0.5">
+                <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 text-amber-300 drop-shadow-[0_0_8px_rgba(252,211,77,0.5)] transition-transform duration-300 group-hover:scale-110" />
+              </div>
               <div>
                 <h3 className="text-xs sm:text-[13px] font-bold text-white leading-tight">Ensemble</h3>
                 <p className="text-[9px] sm:text-[10px] text-sky-100/85 leading-tight mt-0.5 font-normal">
@@ -632,19 +728,7 @@ export const LoginView: React.FC = () => {
 
           {/* Left Footer: Website Domain & Motto */}
           <div className="mt-auto pt-6 border-t border-white/15 flex flex-wrap items-center justify-between gap-3 text-sky-100">
-            <a
-              href="https://www.orion-enquetes.mg"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2.5 group transition-all duration-200 hover:opacity-95 cursor-pointer"
-            >
-              <div className="w-7 h-7 rounded-none bg-white/10 flex items-center justify-center text-[#38BDF8] group-hover:bg-white/20 transition-colors">
-                <Globe className="w-4 h-4 text-[#38BDF8]" />
-              </div>
-              <span className="text-xs sm:text-[13px] font-extrabold tracking-[0.15em] text-white group-hover:text-cyan-200 transition-colors">
-                www.orion-enquetes.mg
-              </span>
-            </a>
+            <AnimatedDomainBadge />
 
             <div className="flex items-center gap-1.5 text-cyan-200/90 text-[11px] font-semibold tracking-wider uppercase">
               <span className="w-1.5 h-1.5 rounded-none bg-[#38BDF8]" />
