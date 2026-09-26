@@ -51,6 +51,7 @@ export const Topbar: React.FC = () => {
     viewEnqueteDetail,
     setIsAuthenticated,
     triggerLogout,
+    currentUser,
     authCredentials,
     setIsCredentialsModalOpen,
     currentRole,
@@ -195,8 +196,8 @@ export const Topbar: React.FC = () => {
         </div>
       </div>
 
-      {/* Center: Search Box */}
-      <div className="relative flex-1 max-w-md mx-2 sm:mx-4" ref={searchRef}>
+      {/* Center: Search Box (Compact & balanced) */}
+      <div className="relative w-44 sm:w-60 md:w-72 mx-1 sm:mx-2 shrink" ref={searchRef}>
         <div className="relative w-full">
           <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
@@ -583,8 +584,10 @@ export const Topbar: React.FC = () => {
             <AdminAvatar className="w-9 h-9" />
 
             <div className="hidden sm:flex flex-col text-left">
-              <span className="font-serif font-bold text-[#0F172A] text-xs leading-tight tracking-tight">
-                {isAdmin ? 'Administrateur' : 'Enquêteur Terrain'}
+              <span className="font-serif font-bold text-[#0F172A] text-xs leading-tight tracking-tight truncate max-w-[150px]">
+                {isAdmin
+                  ? [authCredentials.prenom || currentUser?.prenom, authCredentials.nom || currentUser?.nom].filter(Boolean).join(' ') || 'Administrateur'
+                  : [currentUser?.prenom, currentUser?.nom].filter(Boolean).join(' ') || 'Enquêteur Terrain'}
               </span>
               <div className="flex items-center gap-1.5 mt-0.5">
                 <span className="relative flex h-2 w-2">
@@ -613,7 +616,9 @@ export const Topbar: React.FC = () => {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-1">
                       <p className="font-bold text-[#0F172A] truncate text-xs leading-tight">
-                        {isAdmin ? 'Administrateur' : 'Enquêteur'}
+                        {isAdmin
+                          ? [authCredentials.prenom || currentUser?.prenom, authCredentials.nom || currentUser?.nom].filter(Boolean).join(' ') || 'Administrateur'
+                          : [currentUser?.prenom, currentUser?.nom].filter(Boolean).join(' ') || 'Enquêteur'}
                       </p>
                     </div>
                     <div className="flex items-center gap-1 mt-0.5">

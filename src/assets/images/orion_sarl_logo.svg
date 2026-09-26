@@ -1,31 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" width="100%" height="100%" shape-rendering="geometricPrecision" text-rendering="geometricPrecision">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 168" width="100%" height="100%" shape-rendering="geometricPrecision" text-rendering="geometricPrecision">
   <defs>
-    <!-- Brand Deep Royal Blue Gradient -->
-    <linearGradient id="orionBlueGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stopColor="#1E40AF" />
-      <stop offset="100%" stopColor="#1E3A8A" />
+    <!-- Brand Navy Blue Solid & Gradient -->
+    <linearGradient id="orionNavyBlue" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stopColor="#003882" />
+      <stop offset="100%" stopColor="#002D6E" />
     </linearGradient>
   </defs>
 
-  <g id="orion-emblem" fill="#1E3A8A" stroke="#1E3A8A">
+  <g id="orion-emblem" fill="#003882" stroke="#003882">
     <!-- ========================================== -->
-    <!-- CENTRAL STAR (5-POINTED ROYAL BLUE STAR)   -->
+    <!-- CENTRAL STAR (5-POINTED ROYAL NAVY STAR)   -->
     <!-- ========================================== -->
-    <!-- Center: (120, 70), R=22, r=9.5 -->
+    <!-- Center: (120, 68), Outer R=21, Inner r=8.6 -->
     <polygon
       points="
-        120,48
-        125.8,63.5
-        142,64.2
-        129.3,74.5
-        133.7,90
-        120,80.8
-        106.3,90
-        110.7,74.5
-        98,64.2
-        114.2,63.5
+        120,47
+        125.1,60.8
+        139.9,61.5
+        128.0,70.5
+        132.3,84.9
+        120,76.2
+        107.7,84.9
+        112.0,70.5
+        100.1,61.5
+        114.9,60.8
       "
-      fill="#1E3A8A"
+      fill="#003882"
       stroke="none"
     />
 
@@ -35,74 +35,74 @@
     <!-- Inner Ring -->
     <circle
       cx="120"
-      cy="70"
-      r="33"
+      cy="68"
+      r="32"
       fill="none"
-      stroke="#1E3A8A"
+      stroke="#003882"
       stroke-width="4.5"
     />
 
     <!-- Outer Ring -->
     <circle
       cx="120"
-      cy="70"
+      cy="68"
       r="41"
       fill="none"
-      stroke="#1E3A8A"
-      stroke-width="3.5"
+      stroke="#003882"
+      stroke-width="3.6"
     />
 
     <!-- ========================================== -->
     <!-- LAUREL WREATH BRANCHES (LEFT & RIGHT)      -->
     <!-- ========================================== -->
-    <g stroke="none" fill="#1E3A8A">
+    <g stroke="none" fill="#003882">
       <!-- LEFT LAUREL LEAVES -->
       <!-- Leaf 1 (Bottom) -->
-      <path d="M 85 106 C 75 107 68 101 67 94 C 74 95 82 99 85 106 Z" />
-      <path d="M 81 101 C 73 99 69 92 70 85 C 77 88 81 94 81 101 Z" />
+      <path d="M 85 104 C 75 105 68 99 67 92 C 74 93 82 97 85 104 Z" />
+      <path d="M 81 99 C 73 97 69 90 70 83 C 77 86 81 92 81 99 Z" />
       
       <!-- Leaf 2 (Mid-lower) -->
-      <path d="M 72 90 C 62 90 56 83 56 75 C 64 77 70 82 72 90 Z" />
-      <path d="M 70 82 C 60 79 56 71 58 63 C 65 67 69 74 70 82 Z" />
+      <path d="M 72 88 C 62 88 56 81 56 73 C 64 75 70 80 72 88 Z" />
+      <path d="M 70 80 C 60 77 56 69 58 61 C 65 65 69 72 70 80 Z" />
 
       <!-- Leaf 3 (Mid) -->
-      <path d="M 64 69 C 54 67 50 59 52 51 C 60 54 64 61 64 69 Z" />
-      <path d="M 66 59 C 58 54 56 46 60 38 C 67 43 68 51 66 59 Z" />
+      <path d="M 64 67 C 54 65 50 57 52 49 C 60 52 64 59 64 67 Z" />
+      <path d="M 66 57 C 58 52 56 44 60 36 C 67 41 68 49 66 57 Z" />
 
       <!-- Leaf 4 (Mid-upper) -->
-      <path d="M 65 47 C 59 40 60 31 66 24 C 71 31 70 40 65 47 Z" />
-      <path d="M 71 38 C 67 30 70 21 78 16 C 81 24 78 32 71 38 Z" />
+      <path d="M 65 45 C 59 38 60 29 66 22 C 71 29 70 38 65 45 Z" />
+      <path d="M 71 36 C 67 28 70 19 78 14 C 81 22 78 30 71 36 Z" />
 
       <!-- Leaf 5 (Top tip) -->
-      <path d="M 80 27 C 78 19 84 12 92 8 C 93 16 88 23 80 27 Z" />
-      <path d="M 89 20 C 89 12 97 7 105 5 C 104 13 97 18 89 20 Z" />
+      <path d="M 80 25 C 78 17 84 10 92 6 C 93 14 88 21 80 25 Z" />
+      <path d="M 89 18 C 89 10 97 5 105 3 C 104 11 97 16 89 18 Z" />
 
       <!-- RIGHT LAUREL LEAVES (Mirrored across x=120) -->
       <!-- Leaf 1 (Bottom) -->
-      <path d="M 155 106 C 165 107 172 101 173 94 C 166 95 158 99 155 106 Z" />
-      <path d="M 159 101 C 167 99 171 92 170 85 C 163 88 159 94 159 101 Z" />
+      <path d="M 155 104 C 165 105 172 99 173 92 C 166 93 158 97 155 104 Z" />
+      <path d="M 159 99 C 167 97 171 90 170 83 C 163 86 159 92 159 99 Z" />
 
       <!-- Leaf 2 (Mid-lower) -->
-      <path d="M 168 90 C 178 90 184 83 184 75 C 176 77 170 82 168 90 Z" />
-      <path d="M 170 82 C 180 79 184 71 182 63 C 175 67 171 74 170 82 Z" />
+      <path d="M 168 88 C 178 88 184 81 184 73 C 176 75 170 80 168 88 Z" />
+      <path d="M 170 80 C 180 77 184 69 182 61 C 175 65 171 72 170 80 Z" />
 
       <!-- Leaf 3 (Mid) -->
-      <path d="M 176 69 C 186 67 190 59 188 51 C 180 54 176 61 176 69 Z" />
-      <path d="M 174 59 C 182 54 184 46 180 38 C 173 43 172 51 174 59 Z" />
+      <path d="M 176 67 C 186 65 190 57 188 49 C 180 52 176 59 176 67 Z" />
+      <path d="M 174 57 C 182 52 184 44 180 36 C 173 41 172 49 174 57 Z" />
 
       <!-- Leaf 4 (Mid-upper) -->
-      <path d="M 175 47 C 181 40 180 31 174 24 C 169 31 170 40 175 47 Z" />
-      <path d="M 169 38 C 173 30 170 21 162 16 C 159 24 162 32 169 38 Z" />
+      <path d="M 175 45 C 181 38 180 29 174 22 C 169 29 170 38 175 45 Z" />
+      <path d="M 169 36 C 173 28 170 19 162 14 C 159 22 162 30 169 36 Z" />
 
       <!-- Leaf 5 (Top tip) -->
-      <path d="M 160 27 C 162 19 156 12 148 8 C 147 16 152 23 160 27 Z" />
-      <path d="M 151 20 C 151 12 143 7 135 5 C 136 13 143 18 151 20 Z" />
+      <path d="M 160 25 C 162 17 156 10 148 6 C 147 14 152 21 160 25 Z" />
+      <path d="M 151 18 C 151 10 143 5 135 3 C 136 11 143 16 151 18 Z" />
 
-      <!-- Laurel Branch Base Stems (curved arc ribbon/stem) -->
+      <!-- Laurel Branch Base Stems (curved arc) -->
       <path
-        d="M 87 106 C 96 113 107 116 120 116 C 133 116 144 113 153 106"
+        d="M 86 104 C 95 112 107 115 120 115 C 133 115 145 112 154 104"
         fill="none"
-        stroke="#1E3A8A"
+        stroke="#003882"
         stroke-width="3.5"
         stroke-linecap="round"
       />
@@ -113,11 +113,11 @@
     <!-- ========================================== -->
     <text
       x="120"
-      y="152"
-      fill="#1E3A8A"
+      y="148"
+      fill="#003882"
       stroke="none"
       font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
-      font-size="21"
+      font-size="20"
       font-weight="900"
       letter-spacing="3.5"
       text-anchor="middle"
