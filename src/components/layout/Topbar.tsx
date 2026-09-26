@@ -29,6 +29,8 @@ import {
   FileText,
   AlertCircle,
   Wifi,
+  Moon,
+  Sun,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { formatRelativeTime } from '../../utils/formatters';
@@ -66,6 +68,8 @@ export const Topbar: React.FC = () => {
     triggerTestRealNotification,
     requestDesktopNotifications,
     desktopNotificationStatus,
+    isDarkMode,
+    toggleDarkMode,
   } = useApp();
 
   const [notifOpen, setNotifOpen] = useState(false);
@@ -609,13 +613,13 @@ export const Topbar: React.FC = () => {
                 animate={{ opacity: 1, x: 0, scale: 1 }}
                 exit={{ opacity: 0, x: 16, scale: 0.96 }}
                 transition={{ type: 'spring', damping: 25, stiffness: 380 }}
-                className="absolute right-0 top-full mt-2 w-60 bg-white rounded-xl shadow-lg border border-[#E2E8F0] p-1 z-50 text-xs origin-top-right overflow-hidden"
+                className="absolute right-0 top-full mt-2 w-64 bg-white dark:bg-slate-800 rounded-xl shadow-lg border border-[#E2E8F0] dark:border-slate-700 p-1 z-50 text-xs origin-top-right overflow-hidden transition-colors"
               >
-                <div className="px-2.5 py-2 border-b border-[#E2E8F0] bg-slate-50/70 rounded-lg flex items-center gap-2.5">
+                <div className="px-2.5 py-2 border-b border-[#E2E8F0] dark:border-slate-700 bg-slate-50/70 dark:bg-slate-750/70 rounded-lg flex items-center gap-2.5">
                   <AdminAvatar className="w-8 h-8 shrink-0" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-1">
-                      <p className="font-bold text-[#0F172A] truncate text-xs leading-tight">
+                      <p className="font-bold text-[#0F172A] dark:text-slate-100 truncate text-xs leading-tight">
                         {isAdmin
                           ? [authCredentials.prenom || currentUser?.prenom, authCredentials.nom || currentUser?.nom].filter(Boolean).join(' ') || 'Administrateur'
                           : [currentUser?.prenom, currentUser?.nom].filter(Boolean).join(' ') || 'Enquêteur'}
@@ -626,24 +630,60 @@ export const Topbar: React.FC = () => {
                         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                         <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
                       </span>
-                      <span className="text-[10px] text-emerald-600 font-medium leading-none">
+                      <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium leading-none">
                         Connecté
                       </span>
                     </div>
-                    <p className="text-[#64748B] text-[10px] font-mono truncate mt-0.5">
+                    <p className="text-[#64748B] dark:text-slate-400 text-[10px] font-mono truncate mt-0.5">
                       {authCredentials.email || 'admin@enquetes.mg'}
                     </p>
                   </div>
                 </div>
 
                 <div className="py-1 space-y-0.5">
+                  {/* Bouton On / Off Mode Sombre */}
+                  <button
+                    id="topbar-toggle-dark-mode-btn"
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleDarkMode();
+                    }}
+                    className="w-full px-2.5 py-1.5 text-left rounded-lg hover:bg-[#EAF2F8]/70 dark:hover:bg-slate-700/60 active:scale-[0.98] flex items-center justify-between text-[#0F172A] dark:text-slate-200 cursor-pointer transition-all duration-150 ease-out group"
+                  >
+                    <div className="flex items-center gap-2">
+                      {isDarkMode ? (
+                        <Moon className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                      ) : (
+                        <Sun className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                      )}
+                      <span className="text-xs font-medium">Mode sombre</span>
+                    </div>
+
+                    {/* Switch ON / OFF */}
+                    <div
+                      className={`relative inline-flex h-4 w-7 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out border ${
+                        isDarkMode
+                          ? 'bg-blue-600 border-blue-500'
+                          : 'bg-stone-300 dark:bg-slate-600 border-stone-300'
+                      }`}
+                      aria-label="Basculer le mode sombre"
+                    >
+                      <span
+                        className={`pointer-events-none inline-block h-3 w-3 transform rounded-full bg-white shadow-xs ring-0 transition duration-200 ease-in-out mt-[1px] ml-[1px] ${
+                          isDarkMode ? 'translate-x-3' : 'translate-x-0'
+                        }`}
+                      />
+                    </div>
+                  </button>
+
                   <button
                     id="topbar-profile-credentials-btn"
                     onClick={() => {
                       setIsCredentialsModalOpen(true);
                       setProfileOpen(false);
                     }}
-                    className="w-full px-2.5 py-1.5 text-left rounded-lg hover:bg-[#EAF2F8]/70 hover:text-[#1F4E79] active:scale-[0.98] flex items-center gap-2 text-[#0F172A] cursor-pointer transition-all duration-150 ease-out"
+                    className="w-full px-2.5 py-1.5 text-left rounded-lg hover:bg-[#EAF2F8]/70 dark:hover:bg-slate-700/60 hover:text-[#1F4E79] dark:hover:text-blue-400 active:scale-[0.98] flex items-center gap-2 text-[#0F172A] dark:text-slate-200 cursor-pointer transition-all duration-150 ease-out"
                   >
                     <KeyRound className="w-3.5 h-3.5 text-[#14B8A6] shrink-0" />
                     <span className="text-xs">Identifiants de connexion</span>
@@ -656,22 +696,22 @@ export const Topbar: React.FC = () => {
                         setActiveTab('parametres');
                         setProfileOpen(false);
                       }}
-                      className="w-full px-2.5 py-1.5 text-left rounded-lg hover:bg-[#EAF2F8]/70 hover:text-[#1F4E79] active:scale-[0.98] flex items-center gap-2 text-[#0F172A] cursor-pointer transition-all duration-150 ease-out"
+                      className="w-full px-2.5 py-1.5 text-left rounded-lg hover:bg-[#EAF2F8]/70 dark:hover:bg-slate-700/60 hover:text-[#1F4E79] dark:hover:text-blue-400 active:scale-[0.98] flex items-center gap-2 text-[#0F172A] dark:text-slate-200 cursor-pointer transition-all duration-150 ease-out"
                     >
-                      <Settings className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
+                      <Settings className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-400 shrink-0" />
                       <span className="text-xs">Paramètres</span>
                     </button>
                   )}
                 </div>
 
-                <div className="border-t border-[#E2E8F0] pt-1 mt-0.5">
+                <div className="border-t border-[#E2E8F0] dark:border-slate-700 pt-1 mt-0.5">
                   <button
                     id="topbar-profile-logout-btn"
                     onClick={() => {
                       setProfileOpen(false);
                       triggerLogout();
                     }}
-                    className="w-full px-2.5 py-1.5 text-left rounded-lg hover:bg-rose-50 active:scale-[0.98] text-[#DC2626] font-medium flex items-center gap-2 cursor-pointer transition-all duration-150 ease-out"
+                    className="w-full px-2.5 py-1.5 text-left rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 active:scale-[0.98] text-[#DC2626] font-medium flex items-center gap-2 cursor-pointer transition-all duration-150 ease-out"
                   >
                     <LogOut className="w-3.5 h-3.5 text-[#DC2626] shrink-0" />
                     <span className="text-xs">Déconnexion</span>
