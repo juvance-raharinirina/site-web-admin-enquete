@@ -144,14 +144,7 @@ export const EnquetesView: React.FC = () => {
     const dossiers: Enquete[] = [];
 
     map.forEach((groupItems) => {
-      // Sourced strictly from Questionnaire 1 (Info personnelle).
-      // Standalone Questionnaire 2 entries must NOT be counted as separate respondent dossiers.
-      const q1Candidates = groupItems.filter((s) => isQuestionnaire1(s) && !isQuestionnaire2(s));
-      if (q1Candidates.length === 0) {
-        return;
-      }
-
-      // Find Q1 (Questionnaire 1) strictly
+      // Find primary survey dossier
       const q1 = getQ1Survey(groupItems);
 
       const qTitlesSet = new Set<string>();

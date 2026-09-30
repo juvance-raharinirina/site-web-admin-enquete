@@ -157,8 +157,8 @@ export const DeleteQuestionnaireModal: React.FC<DeleteQuestionnaireModalProps> =
               >
                 {isDeleting ? (
                   <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>Suppression...</span>
+                    <Loader2 className="w-4 h-4 animate-spin text-white" />
+                    <span>Suppression en cours...</span>
                   </>
                 ) : (
                   <>

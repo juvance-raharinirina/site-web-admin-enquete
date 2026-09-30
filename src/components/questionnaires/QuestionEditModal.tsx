@@ -24,7 +24,7 @@ import { optionsContainer, optionItem } from '../../utils/motionVariants';
 interface QuestionEditModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (question: Question) => void;
+  onSave: (question: Question) => Promise<boolean | void> | boolean | void;
   initialQuestion?: Question | null;
   defaultOrdre: number;
 }
@@ -43,6 +43,7 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
   const [options, setOptions] = useState<string[]>([]);
   const [newOptionText, setNewOptionText] = useState('');
   const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Media Config states (Photo / Audio)
   const [allowGallery, setAllowGallery] = useState(true);
@@ -236,8 +237,10 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
+
     if (!libelle.trim()) {
       setError('Le libellé de la question est obligatoire.');
       return;
@@ -277,7 +280,15 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
           : undefined,
     };
 
-    onSave(updatedQuestion);
+    setIsSubmitting(true);
+    setError('');
+    try {
+      await onSave(updatedQuestion);
+    } catch (err: any) {
+      setError(err?.message || "Erreur lors de l'enregistrement");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -633,26 +644,47 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
 
               {/* Quick Presets */}
               <div className="flex flex-wrap gap-1.5 p-2 bg-slate-50 rounded-xl border border-slate-200 text-[11px]">
-                <span className="text-slate-500 font-medium self-center pr-1">Modèles :</span>
+                <span className="text-slate-500 font-medium self-center pr-1">Modèles terrain :</span>
                 <button
                   type="button"
-                  onClick={() => applyPreset(['Masculin (M)', 'Féminin (F)'])}
+                  onClick={() => applyPreset(['Homme', 'Femme'])}
                   className="px-2 py-0.5 bg-white border border-slate-200 rounded-md text-slate-700 hover:border-slate-400 cursor-pointer"
                 >
-                  Sexe (M/F)
+                  Sexe (Homme / Femme)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyPreset(['Célibataire', 'Marié(e)', 'Divorcé(e)', 'Veuf(ve)'])}
+                  className="px-2 py-0.5 bg-white border border-slate-200 rounded-md text-slate-700 hover:border-slate-400 cursor-pointer"
+                >
+                  Situation matrimoniale
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyPreset(['Aucun', 'Primaire', 'Collège', 'Lycée', 'Universitaire'])}
+                  className="px-2 py-0.5 bg-white border border-slate-200 rounded-md text-slate-700 hover:border-slate-400 cursor-pointer"
+                >
+                  Niveau d’instruction
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyPreset(['Salarié', 'Indépendant', 'Agriculteur', 'Commerçant', 'Sans emploi', 'Autre'])}
+                  className="px-2 py-0.5 bg-white border border-slate-200 rounded-md text-slate-700 hover:border-slate-400 cursor-pointer"
+                >
+                  Statut professionnel
                 </button>
                 <button
                   type="button"
                   onClick={() =>
                     applyPreset([
                       'Analamanga',
+                      'Atsimo-Andrefana',
                       'Atsinanana',
-                      'Bongolava',
                       'Vakinankaratra',
-                      'Menabe',
                       'Boeny',
+                      'Menabe',
                       'Diana',
-                      'Autres',
+                      'Autre',
                     ])
                   }
                   className="px-2 py-0.5 bg-white border border-slate-200 rounded-md text-slate-700 hover:border-slate-400 cursor-pointer"
@@ -661,17 +693,17 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => applyPreset(['Synchronisée', 'En attente'])}
-                  className="px-2 py-0.5 bg-white border border-slate-200 rounded-md text-slate-700 hover:border-slate-400 cursor-pointer"
-                >
-                  Statut initial
-                </button>
-                <button
-                  type="button"
                   onClick={() => applyPreset(['Oui', 'Non'])}
                   className="px-2 py-0.5 bg-white border border-slate-200 rounded-md text-slate-700 hover:border-slate-400 cursor-pointer"
                 >
-                  Oui / Non
+                  Oui / Non (Chef ménage)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyPreset(['Lui-même', 'Époux(se)', 'Enfant', 'Parent', 'Autre'])}
+                  className="px-2 py-0.5 bg-white border border-slate-200 rounded-md text-slate-700 hover:border-slate-400 cursor-pointer"
+                >
+                  Lien avec chef de ménage
                 </button>
               </div>
 
@@ -747,16 +779,27 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 border border-slate-300 text-slate-700 hover:bg-slate-100 rounded-xl font-medium transition-colors cursor-pointer"
+              disabled={isSubmitting}
+              className="px-4 py-2 border border-slate-300 text-slate-700 hover:bg-slate-100 rounded-xl font-medium transition-colors cursor-pointer disabled:opacity-50"
             >
               Annuler
             </button>
             <button
               type="submit"
-              className="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
+              disabled={isSubmitting}
+              className="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer disabled:opacity-50 active:scale-95"
             >
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-              <span>Enregistrer la question</span>
+              {isSubmitting ? (
+                <>
+                  <RefreshCw className="w-4 h-4 text-emerald-400 animate-spin" />
+                  <span>Enregistrement...</span>
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                  <span>Enregistrer la question</span>
+                </>
+              )}
             </button>
           </div>
         </form>

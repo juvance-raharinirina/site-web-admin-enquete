@@ -15,11 +15,14 @@ export interface User {
   mot_de_passe?: string | null;
   role: UserRole;
   statut: UserStatut;
+  photo?: string | null;
+  photo_url?: string | null;
   created_at: string;
   updated_at: string;
   // Aliases / helpers
   id?: string | number;
   is_active?: boolean;
+  last_login?: string;
 }
 
 // Table public.questionnaires
@@ -214,6 +217,7 @@ export interface Enquete {
   // Extracted respondent details for table display (derived from reponses)
   nom?: string;
   prenom?: string;
+  cin?: string;
   sexe?: string;
   age?: number | string;
   date_naissance?: string;

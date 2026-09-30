@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { supabase } from '../utils/supabase';
-import { FALLBACK_USERS, FALLBACK_QUESTIONNAIRES, FALLBACK_RAW_ENQUETES } from '../data/fallbackData';
+import { FALLBACK_USERS, FALLBACK_QUESTIONNAIRES } from '../data/fallbackData';
 import { detectDuplicates, DuplicateGroup } from '../utils/duplicateDetector';
 import {
   Enquete,
@@ -290,6 +290,9 @@ interface AppContextType {
   requestDesktopNotifications: () => Promise<boolean>;
   desktopNotificationStatus: NotificationPermission;
   updateSettings: (newSettings: Partial<AppSettings>) => void;
+  clearLocalCache: () => Promise<void>;
+  resetToDefaultData: () => Promise<void>;
+  purgeLocalCacheForEmptyList: (entity?: 'enquetes' | 'questionnaires' | 'notifications' | 'all') => void;
 
   // Real Duplicate Detection & Arbitration Engine
   duplicateGroups: DuplicateGroup[];
@@ -474,6 +477,18 @@ export function isExplicitQst1Indicator(qLib: string): boolean {
 
 export function isActivityOrGeneralQuestion(qLib: string): boolean {
   const lbl = (qLib || '').toLowerCase();
+  if (
+    lbl.includes('profession') ||
+    lbl.includes('statut professionnel') ||
+    lbl.includes('situation matrimoniale') ||
+    lbl.includes('instruction') ||
+    lbl.includes('ménage') ||
+    lbl.includes('menage') ||
+    lbl.includes('enfant') ||
+    lbl.includes('fokontany')
+  ) {
+    return false;
+  }
   return (
     lbl.includes('exercez') ||
     lbl.includes('activité') ||
@@ -593,77 +608,12 @@ export function parseCompositeQst1(rawText?: string | null): Partial<Enquete> | 
 
 export function isQuestionnaire2(raw: any): boolean {
   if (!raw) return false;
-  const qIdNum = Number(raw.id_questionnaire || (raw.questionnaire_id ? String(raw.questionnaire_id).replace(/\D/g, '') : 0));
-  const tit = (raw.questionnaire_titre || raw.questionnaires?.titre || raw.title || raw.titre || '').toLowerCase();
-  
-  // Explicit IDs for Questionnaire 2 / thematic / secondary questionnaires
-  if (qIdNum === 8 || qIdNum === 27 || qIdNum === 22 || qIdNum === 2 || qIdNum === 28 || qIdNum === 29 || qIdNum === 30) {
-    return true;
-  }
-
-  // Keywords in title
-  if (
-    tit.includes('questionnaire 2') ||
-    tit.includes('q2') ||
-    tit.includes('qst 2') ||
-    tit.includes('qst2') ||
-    tit.includes(' gt') ||
-    tit.includes('complément') ||
-    tit.includes('complement') ||
-    tit.includes('activité') ||
-    tit.includes('activite') ||
-    tit.includes('agricole') ||
-    tit.includes('agriculture') ||
-    tit.includes('thématique') ||
-    tit.includes('thematique') ||
-    tit.includes('fambolena') ||
-    tit.includes('fiompiana') ||
-    tit.includes('fidiram-bola') ||
-    tit.includes('fahasalamana') ||
-    tit.includes('fanabeazana')
-  ) {
-    return true;
-  }
-
-  // Check if questions / reponses exist and DO NOT have personal identification questions (Nom, Sexe)
-  if (Array.isArray(raw.questions) && raw.questions.length > 0) {
-    const hasNom = raw.questions.some((q: any) => (q.libelle || '').toLowerCase().includes('nom'));
-    const hasSexe = raw.questions.some((q: any) => (q.libelle || '').toLowerCase().includes('sexe'));
-    if (!hasNom && !hasSexe) return true;
-  }
-
-  if (Array.isArray(raw.reponses) && raw.reponses.length > 0) {
-    const hasNom = raw.reponses.some((r: any) => (r.questions?.libelle || r.question_libelle || '').toLowerCase().includes('nom'));
-    const hasSexe = raw.reponses.some((r: any) => (r.questions?.libelle || r.question_libelle || '').toLowerCase().includes('sexe'));
-    if (!hasNom && !hasSexe) return true;
-  }
-
-  // If questionnaire ID is not 5, not 21, not 1, and title has no Q1 personal indicators
-  if (qIdNum > 0 && qIdNum !== 5 && qIdNum !== 21 && qIdNum !== 1) {
-    if (
-      !tit.includes('questionnaire 1') &&
-      !tit.includes('q1') &&
-      !tit.includes('recensement') &&
-      !tit.includes('démographie') &&
-      !tit.includes('demographie') &&
-      !tit.includes('personnelle') &&
-      !tit.includes('identification')
-    ) {
-      return true;
-    }
-  }
-
-  return false;
-}
-
-export function isQuestionnaire1(raw: any): boolean {
-  if (!raw) return false;
-  if (isQuestionnaire2(raw)) return false;
-  const qIdNum = Number(raw.id_questionnaire || (raw.questionnaire_id ? String(raw.questionnaire_id).replace(/\D/g, '') : 0));
   const tit = (raw.questionnaire_titre || raw.questionnaires?.titre || raw.title || raw.titre || '').toLowerCase();
 
-  if (qIdNum === 5 || qIdNum === 21 || qIdNum === 1) return true;
+  // If title has primary survey indicators, it is NEVER Questionnaire 2
   if (
+    tit.includes('terrain') ||
+    tit.includes('principal') ||
     tit.includes('questionnaire 1') ||
     tit.includes('q1') ||
     tit.includes('qst 1') ||
@@ -671,32 +621,41 @@ export function isQuestionnaire1(raw: any): boolean {
     tit.includes('recensement') ||
     tit.includes('démographie') ||
     tit.includes('demographie') ||
-    tit.includes('information personnelle') ||
-    tit.includes('informations personnelles') ||
-    tit.includes('info personnelle') ||
-    tit.includes('fiche d\'identification')
+    tit.includes('personne') ||
+    tit.includes('menage') ||
+    tit.includes('ménage')
   ) {
-    return true;
+    return false;
   }
 
-  // Check if questions / reponses contain personal fields
-  if (Array.isArray(raw.reponses) && raw.reponses.length > 0) {
-    const hasPersonal = raw.reponses.some((r: any) => {
-      const qLib = (r.questions?.libelle || r.question_libelle || '').toLowerCase();
-      return qLib.includes('nom') || qLib.includes('prénom') || qLib.includes('sexe') || qLib.includes('naissance');
-    });
-    if (hasPersonal) return true;
-  }
-
+  // Check if questions / reponses contain personal identification fields (Nom, Prénom, CIN, Sexe)
   if (Array.isArray(raw.questions) && raw.questions.length > 0) {
-    const hasPersonal = raw.questions.some((q: any) => {
-      const qLib = (q.libelle || '').toLowerCase();
-      return qLib.includes('nom') || qLib.includes('prénom') || qLib.includes('sexe') || qLib.includes('naissance');
-    });
-    if (hasPersonal) return true;
+    const hasNom = raw.questions.some((q: any) => (q.libelle || '').toLowerCase().includes('nom'));
+    const hasSexe = raw.questions.some((q: any) => (q.libelle || '').toLowerCase().includes('sexe'));
+    if (hasNom || hasSexe) return false;
   }
 
-  return false;
+  if (Array.isArray(raw.reponses) && raw.reponses.length > 0) {
+    const hasNom = raw.reponses.some((r: any) => (r.questions?.libelle || r.question_libelle || '').toLowerCase().includes('nom'));
+    const hasSexe = raw.reponses.some((r: any) => (r.questions?.libelle || r.question_libelle || '').toLowerCase().includes('sexe'));
+    if (hasNom || hasSexe) return false;
+  }
+
+  // Explicit secondary / complementary activity survey title
+  return (
+    tit.includes('questionnaire 2') ||
+    tit.includes('q2') ||
+    tit.includes('qst 2') ||
+    tit.includes('qst2') ||
+    tit.includes('complément') ||
+    tit.includes('complement')
+  );
+}
+
+export function isQuestionnaire1(raw: any): boolean {
+  if (!raw) return false;
+  if (isQuestionnaire2(raw)) return false;
+  return true;
 }
 
 // Helper to format an Enquete item with extracted respondent fields strictly from Qst1
@@ -835,10 +794,14 @@ export function formatEnquete(raw: any): Enquete {
         // Qst1 / Personal Information boundary check:
         const isExplicitQ1 = isExplicitQst1Indicator(qLib);
         const isNotActivity = !isActivityOrGeneralQuestion(qLib);
-        const isOrderValid = ordre === undefined || ordre === null || Number(ordre) <= 10;
+        const isOrderValid = ordre === undefined || ordre === null || Number(ordre) <= 30;
         const isQst1Question = isExplicitQ1 || (isNotActivity && isOrderValid);
 
         if (isQst1Question) {
+          // CIN (Numéro de Carte d’Identité Nationale)
+          if (qLib.includes('cin') || qLib.includes('carte d’identité') || qLib.includes('carte d\'identite') || qLib.includes('identite nationale')) {
+            if (!isMediaUrlOrData(val) && !item.cin) item.cin = val;
+          }
           // NOM & PRENOM
           if (qLib.includes('nom') && qLib.includes('prénom')) {
             if (!isMediaUrlOrData(val) && !isGenderVal(val)) {
@@ -1124,7 +1087,7 @@ export function syncPersonInfoFromQ1(items: Enquete[]): Enquete[] {
   });
 }
 
-export const FALLBACK_ENQUETES: Enquete[] = syncPersonInfoFromQ1((FALLBACK_RAW_ENQUETES as any[]).map(formatEnquete));
+export const FALLBACK_ENQUETES: Enquete[] = [];
 
 /**
  * Checks if an error is a transient network or fetch error (e.g. "TypeError: Failed to fetch")
@@ -1353,28 +1316,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [enquetes, setEnquetes] = useState<Enquete[]>(() => {
     try {
       const cached = localStorage.getItem('orion_enquetes_cache');
-      if (cached) {
+      if (cached !== null) {
         const parsed = JSON.parse(cached);
-        if (Array.isArray(parsed) && parsed.length > 0) {
+        if (Array.isArray(parsed)) {
+          if (parsed.length === 0) return [];
+          // Invalidate legacy mock items that contain fake codes
+          const hasMock = parsed.some(
+            (p) => p && (p.code_unique === 'ENQ-2026-603' || p.code_unique === 'ENQ-2026-MG-001' || p.id_enquete === 28)
+          );
+          if (hasMock) {
+            localStorage.setItem('orion_enquetes_cache', JSON.stringify([]));
+            return [];
+          }
           const withRegions = parsed.filter((p) => p && p.region && p.region.trim() !== '' && p.region !== 'Non spécifié');
           if (withRegions.length > 0) {
             return syncPersonInfoFromQ1(parsed);
           }
+          return parsed;
         }
       }
     } catch {}
-    return FALLBACK_ENQUETES;
+    return [];
   });
 
   const [questionnaires, setQuestionnaires] = useState<Questionnaire[]>(() => {
     try {
       const cached = localStorage.getItem('orion_questionnaires_cache');
-      if (cached) {
+      if (cached !== null) {
         const parsed = JSON.parse(cached);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) return parsed;
       }
     } catch {}
-    return FALLBACK_QUESTIONNAIRES;
+    return [];
   });
 
   const [users, setUsers] = useState<User[]>(() => {
@@ -1445,6 +1418,44 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       refreshFnRef.current();
     }, delay);
   }, []);
+
+  /**
+   * Mécanisme de nettoyage du cache local dans le contexte AppContext
+   * Supprime activement les données persistées dans localStorage / sessionStorage
+   * quand Supabase renvoie une liste vide, afin de synchroniser l'affichage
+   * avec la base de données réelle.
+   */
+  const purgeLocalCacheForEmptyList = useCallback(
+    (entity: 'enquetes' | 'questionnaires' | 'notifications' | 'all' = 'enquetes') => {
+      try {
+        if (entity === 'enquetes' || entity === 'all') {
+          localStorage.removeItem('orion_enquetes_cache');
+          sessionStorage.removeItem('orion_enquetes_cache');
+          lastMaxEnqueteIdRef.current = 0;
+          setEnquetes([]);
+          setSelectedEnquete(null);
+          setEnqueteToEdit(null);
+          setIgnoredDuplicateGroupIds(new Set());
+        }
+        if (entity === 'questionnaires' || entity === 'all') {
+          localStorage.removeItem('orion_questionnaires_cache');
+          sessionStorage.removeItem('orion_questionnaires_cache');
+          setQuestionnaires([]);
+        }
+        if (entity === 'notifications' || entity === 'all') {
+          localStorage.removeItem('orion_notifications_cache');
+          sessionStorage.removeItem('orion_notifications_cache');
+          setNotifications([]);
+        }
+        if (entity === 'all') {
+          localStorage.removeItem('orion_users_cache');
+        }
+      } catch (e) {
+        console.warn('Erreur lors du nettoyage du cache local:', e);
+      }
+    },
+    []
+  );
 
   // Fetch all data from Supabase
   const refreshAllData = useCallback(async () => {
@@ -1522,9 +1533,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         } else {
           console.warn('Supabase questionnaires query warning:', qErr);
         }
-      } else if (qData) {
+      } else if (!qData || (Array.isArray(qData) && qData.length === 0)) {
+        // La table questionnaires de Supabase est vide : purge automatique du cache local
+        purgeLocalCacheForEmptyList('questionnaires');
+      } else if (qData && qData.length > 0) {
         const formattedQ: Questionnaire[] = qData.map((q) => {
-          const sortedQuestions = (q.questions || [])
+          const seenQIds = new Set<number>();
+          const uniqueRawQuestions: any[] = [];
+          (q.questions || []).forEach((quest: any) => {
+            const numId = Number(quest.id_question);
+            if (!seenQIds.has(numId)) {
+              seenQIds.add(numId);
+              uniqueRawQuestions.push(quest);
+            }
+          });
+
+          const sortedQuestions = uniqueRawQuestions
             .map((quest: any) => ({
               ...quest,
               type: normalizeQuestionType(quest.type, quest.libelle),
@@ -1615,36 +1639,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (enqErr) {
         if (isNetworkError(enqErr)) {
           console.warn('Network issue fetching enquetes, preserving offline cached enquetes:', enqErr?.message || enqErr);
+          // Load from local storage cache only in case of network connection drop
+          try {
+            const cached = localStorage.getItem('orion_enquetes_cache');
+            if (cached) {
+              const parsed = JSON.parse(cached);
+              if (Array.isArray(parsed) && parsed.length > 0) {
+                formattedEnquetes = syncPersonInfoFromQ1(parsed);
+                setEnquetes(formattedEnquetes);
+              }
+            }
+          } catch {}
+          if (formattedEnquetes.length === 0) {
+            purgeLocalCacheForEmptyList('enquetes');
+          }
         } else {
           console.warn('Supabase enquetes query warning:', enqErr);
+          purgeLocalCacheForEmptyList('enquetes');
         }
-        // Load from local storage cache
+      } else if (!enqData || (Array.isArray(enqData) && enqData.length === 0)) {
+        // La table enquetes de Supabase est vide : purge automatique du cache local
+        // pour synchroniser l'affichage avec la base de données réelle
+        purgeLocalCacheForEmptyList('enquetes');
+      } else if (Array.isArray(enqData) && enqData.length > 0) {
+        formattedEnquetes = syncPersonInfoFromQ1(enqData.map(formatEnquete));
+        setEnquetes(formattedEnquetes);
         try {
-          const cached = localStorage.getItem('orion_enquetes_cache');
-          if (cached) {
-            const parsed = JSON.parse(cached);
-            if (Array.isArray(parsed) && parsed.length > 0) {
-              formattedEnquetes = syncPersonInfoFromQ1(parsed);
-              setEnquetes(formattedEnquetes);
-            }
-          }
+          localStorage.setItem('orion_enquetes_cache', JSON.stringify(formattedEnquetes));
         } catch {}
-        if (formattedEnquetes.length === 0) {
-          formattedEnquetes = FALLBACK_ENQUETES;
-          setEnquetes(formattedEnquetes);
-        }
-      } else if (enqData) {
-        if (Array.isArray(enqData) && enqData.length > 0) {
-          formattedEnquetes = syncPersonInfoFromQ1(enqData.map(formatEnquete));
-          setEnquetes(formattedEnquetes);
-          try {
-            localStorage.setItem('orion_enquetes_cache', JSON.stringify(formattedEnquetes));
-          } catch {}
-        } else {
-          // If Supabase table currently returns 0 records, maintain the reference fallback surveys
-          formattedEnquetes = FALLBACK_ENQUETES;
-          setEnquetes(formattedEnquetes);
-        }
       }
 
       // 4. Fetch notifications from Supabase (table public.notifications) + generate from synchronized enquetes
@@ -2057,7 +2079,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           .order('id_enquete', { ascending: false })
           .limit(15);
 
-        if (latestEnquetes && Array.isArray(latestEnquetes) && latestEnquetes.length > 0) {
+        // Instant detection if table was wiped or emptied in Supabase
+        if (Array.isArray(latestEnquetes) && latestEnquetes.length === 0) {
+          purgeLocalCacheForEmptyList('enquetes');
+        } else if (latestEnquetes && Array.isArray(latestEnquetes) && latestEnquetes.length > 0) {
           const currentMax = Math.max(...latestEnquetes.map((e) => Number(e.id_enquete) || 0));
 
           if (lastMaxEnqueteIdRef.current > 0 && currentMax > lastMaxEnqueteIdRef.current) {
@@ -2235,14 +2260,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const dossiers: Enquete[] = [];
     groups.forEach((surveys) => {
-      // Sourced strictly from Questionnaire 1 (Info personnelle).
-      // Standalone Questionnaire 2 entries must NOT be counted as separate respondent dossiers.
-      const q1Candidates = surveys.filter((s) => isQuestionnaire1(s) && !isQuestionnaire2(s));
-      if (q1Candidates.length === 0) {
-        return;
-      }
-
-      // Find Q1 strictly
+      // Find primary survey dossier
       const q1 = getQ1Survey(surveys);
 
       // Check overall sync status
@@ -3534,6 +3552,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const saveUser = async (userData: Partial<User>): Promise<boolean> => {
     try {
       const numUserId = userData.id_user || (userData.id ? parseUserId(userData.id) : undefined);
+      const photoValue = userData.photo !== undefined ? userData.photo : (userData.photo_url || null);
+      const photoUrlValue = userData.photo_url !== undefined ? userData.photo_url : (userData.photo || null);
+
       if (numUserId && !isNaN(numUserId) && numUserId > 0) {
         // Update user
         const updatePayload: Record<string, any> = {
@@ -3543,6 +3564,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           telephone: userData.telephone ? userData.telephone.trim() : null,
           role: userData.role || 'ENQUETEUR',
           statut: userData.statut || 'ACTIF',
+          photo: photoValue,
+          photo_url: photoUrlValue,
           updated_at: new Date().toISOString(),
         };
 
@@ -3555,10 +3578,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           updatePayload.mot_de_passe = userData.mot_de_passe.trim();
         }
 
-        const { error } = await supabase
+        let { error } = await supabase
           .from('users')
           .update(updatePayload)
           .eq('id_user', numUserId);
+
+        // If photo column does not exist yet in Supabase table (code 42703), retry without photo columns
+        if (error && (error.code === '42703' || error.message?.includes('photo'))) {
+          console.warn('Colonne photo absente dans Supabase users. Veuillez exécuter: ALTER TABLE users ADD COLUMN photo TEXT;');
+          delete updatePayload.photo;
+          delete updatePayload.photo_url;
+          const retryRes = await supabase.from('users').update(updatePayload).eq('id_user', numUserId);
+          error = retryRes.error;
+        }
 
         if (error) {
           console.error('Update user error in Supabase:', error);
@@ -3566,7 +3598,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       } else {
         // Insert user
-        const { error } = await supabase.from('users').insert({
+        const insertPayload: Record<string, any> = {
           nom: (userData.nom || '').trim() || 'NOM',
           prenom: (userData.prenom || '').trim() || 'Prénom',
           email: (userData.email || '').trim().toLowerCase(),
@@ -3577,7 +3609,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               : '123456',
           role: userData.role || 'ENQUETEUR',
           statut: userData.statut || 'ACTIF',
-        });
+          photo: photoValue,
+          photo_url: photoUrlValue,
+        };
+
+        let { error } = await supabase.from('users').insert(insertPayload);
+
+        // If photo column does not exist yet in Supabase table (code 42703), retry without photo columns
+        if (error && (error.code === '42703' || error.message?.includes('photo'))) {
+          console.warn('Colonne photo absente dans Supabase users. Veuillez exécuter: ALTER TABLE users ADD COLUMN photo TEXT;');
+          delete insertPayload.photo;
+          delete insertPayload.photo_url;
+          const retryRes = await supabase.from('users').insert(insertPayload);
+          error = retryRes.error;
+        }
 
         if (error) {
           console.error('Insert user error in Supabase:', error);
@@ -4019,64 +4064,104 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       const normType = normalizeQuestionType(question.type, question.libelle);
 
-      // Determine order
-      let order = question.ordre;
-      if (!order) {
-        const { data: existing } = await supabase
+      // 1. Fetch current orders for this questionnaire to prevent unique constraint collision (uq_question_ordre)
+      const { data: existingQuestions } = await fetchWithRetry(async () => {
+        return await supabase
           .from('questions')
           .select('ordre')
-          .eq('id_questionnaire', qId)
-          .order('ordre', { ascending: false })
-          .limit(1);
-        order = existing && existing.length > 0 ? (existing[0].ordre || 0) + 1 : 1;
-      }
+          .eq('id_questionnaire', qId);
+      }, 2, 300);
 
-      // Direct insert
-      let insQuestion: any = null;
-      const { data: directIns, error: insErr } = await supabase
-        .from('questions')
-        .insert({
-          id_questionnaire: qId,
-          libelle: question.libelle.trim(),
-          type: normType,
-          obligatoire: question.obligatoire ?? false,
-          ordre: order,
-        })
-        .select()
-        .single();
+      const existingOrders = new Set(
+        (existingQuestions || [])
+          .map((q: any) => Number(q.ordre))
+          .filter((n: number) => !isNaN(n) && n > 0)
+      );
 
-      if (insErr) {
-        // If check constraint 23514 fails on PHOTO or AUDIO
-        if (insErr.code === '23514' && (normType === 'PHOTO' || normType === 'AUDIO')) {
-          console.warn(`Supabase check constraint rejected '${normType}', falling back to TEXTE with tag.`);
-          const tag = normType === 'PHOTO' ? '[PHOTO]' : '[AUDIO]';
-          const clean = question.libelle.trim();
-          const taggedLibelle = clean.includes(tag) ? clean : `${clean} ${tag}`;
-
-          const { data: fallbackIns, error: fbErr } = await supabase
-            .from('questions')
-            .insert({
-              id_questionnaire: qId,
-              libelle: taggedLibelle,
-              type: 'TEXTE',
-              obligatoire: question.obligatoire ?? false,
-              ordre: order,
-            })
-            .select()
-            .single();
-
-          if (fbErr || !fallbackIns) {
-            console.error('Fallback question insert error:', fbErr);
-            return null;
-          }
-          insQuestion = fallbackIns;
-        } else {
-          console.error('Add question error:', insErr);
-          return null;
-        }
+      // Determine a guaranteed collision-free order number
+      let safeOrder: number;
+      if (
+        question.ordre &&
+        !isNaN(Number(question.ordre)) &&
+        Number(question.ordre) > 0 &&
+        !existingOrders.has(Number(question.ordre))
+      ) {
+        safeOrder = Number(question.ordre);
       } else {
-        insQuestion = directIns;
+        safeOrder = existingOrders.size > 0 ? Math.max(...Array.from(existingOrders), 0) + 1 : 1;
       }
+
+      // Helper function to perform insertion with automatic fallback
+      const performInsert = async (orderToUse: number) => {
+        const { data: directIns, error: insErr } = await supabase
+          .from('questions')
+          .insert({
+            id_questionnaire: qId,
+            libelle: question.libelle.trim(),
+            type: normType,
+            obligatoire: question.obligatoire ?? false,
+            ordre: orderToUse,
+          })
+          .select()
+          .single();
+
+        if (insErr) {
+          // If check constraint 23514 fails on PHOTO or AUDIO
+          if (insErr.code === '23514' && (normType === 'PHOTO' || normType === 'AUDIO')) {
+            console.warn(`Supabase check constraint rejected '${normType}', falling back to TEXTE with tag.`);
+            const tag = normType === 'PHOTO' ? '[PHOTO]' : '[AUDIO]';
+            const clean = question.libelle.trim();
+            const taggedLibelle = clean.includes(tag) ? clean : `${clean} ${tag}`;
+
+            const { data: fallbackIns, error: fbErr } = await supabase
+              .from('questions')
+              .insert({
+                id_questionnaire: qId,
+                libelle: taggedLibelle,
+                type: 'TEXTE',
+                obligatoire: question.obligatoire ?? false,
+                ordre: orderToUse,
+              })
+              .select()
+              .single();
+
+            if (fbErr || !fallbackIns) {
+              return { data: null, error: fbErr || insErr };
+            }
+            return { data: fallbackIns, error: null };
+          }
+
+          return { data: null, error: insErr };
+        }
+
+        return { data: directIns, error: null };
+      };
+
+      // Attempt 1: Direct insert with calculated safeOrder
+      let insertResult = await performInsert(safeOrder);
+
+      // Attempt 2: If unique constraint on ordre (23505) failed, dynamically re-fetch max and increment
+      if (insertResult.error && insertResult.error.code === '23505') {
+        console.warn('Ordre collision detected in Supabase, recalculating maximum ordre...');
+        const { data: freshList } = await supabase
+          .from('questions')
+          .select('ordre')
+          .eq('id_questionnaire', qId);
+
+        const freshMax = (freshList || []).reduce(
+          (max: number, q: any) => Math.max(max, Number(q.ordre) || 0),
+          0
+        );
+        const retryOrder = freshMax + 1;
+        insertResult = await performInsert(retryOrder);
+      }
+
+      if (insertResult.error || !insertResult.data) {
+        console.error('Add question error:', insertResult.error);
+        return null;
+      }
+
+      const insQuestion = insertResult.data;
 
       // Add options if choice question
       if (
@@ -4839,6 +4924,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setSettings((prev) => ({ ...prev, ...newSettings }));
   };
 
+  const clearLocalCache = async () => {
+    purgeLocalCacheForEmptyList('all');
+    await refreshAllData();
+  };
+
+  const resetToDefaultData = async () => {
+    await clearLocalCache();
+  };
+
   return (
     <AppContext.Provider
       value={{
@@ -4969,6 +5063,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         requestDesktopNotifications,
         desktopNotificationStatus,
         updateSettings,
+        clearLocalCache,
+        resetToDefaultData,
+        purgeLocalCacheForEmptyList,
 
         stats: {
           totalEnquetes,

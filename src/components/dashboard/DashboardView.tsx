@@ -53,10 +53,9 @@ export const DashboardView: React.FC = () => {
   const [enqueteToDelete, setEnqueteToDelete] = useState<Enquete | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Deduplicated enquetes: 1 Code Unique = 1 Enquête dossier (sourced strictly from Q1 personal info)
+  // Deduplicated enquetes: 1 Code Unique = 1 Enquête dossier
   const deduplicatedEnquetes = React.useMemo(() => {
-    const list = uniqueEnquetesDossiers && uniqueEnquetesDossiers.length > 0 ? uniqueEnquetesDossiers : enquetes;
-    return (list || []).filter((e) => isQuestionnaire1(e) && !isQuestionnaire2(e));
+    return uniqueEnquetesDossiers && uniqueEnquetesDossiers.length > 0 ? uniqueEnquetesDossiers : enquetes;
   }, [uniqueEnquetesDossiers, enquetes]);
 
   const confirmDelete = async () => {
@@ -464,7 +463,14 @@ export const DashboardView: React.FC = () => {
               animate="show"
               className="divide-y divide-stone-200/70 text-stone-800"
             >
-              {paginatedEnquetes.map((item, idx) => {
+              {paginatedEnquetes.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="py-12 text-center text-stone-500 font-serif italic text-xs">
+                    Aucune enquête enregistrée dans la base de données Supabase pour le moment.
+                  </td>
+                </tr>
+              ) : (
+                paginatedEnquetes.map((item, idx) => {
                 const displayCode = item.code_unique || item.id;
 
                 return (
@@ -549,7 +555,7 @@ export const DashboardView: React.FC = () => {
                     </td>
                   </motion.tr>
                 );
-              })}
+              }))}
             </motion.tbody>
           </table>
         </div>

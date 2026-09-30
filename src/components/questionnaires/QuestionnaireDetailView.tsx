@@ -74,15 +74,33 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
 
   const [questions, setQuestions] = useState<Question[]>(() => {
     if (liveQuestionnaire.questions && liveQuestionnaire.questions.length > 0) {
-      return [...liveQuestionnaire.questions].sort((a, b) => a.ordre - b.ordre);
+      const seenIds = new Set<number>();
+      const deduped: Question[] = [];
+      liveQuestionnaire.questions.forEach((q) => {
+        const numId = Number(q.id_question || (q as any).id);
+        if (!seenIds.has(numId)) {
+          seenIds.add(numId);
+          deduped.push(q);
+        }
+      });
+      return deduped.sort((a, b) => a.ordre - b.ordre);
     }
     return [];
   });
 
-  // Keep questions in sync with live questionnaire updates
+  // Keep questions in sync with live questionnaire updates with strict deduplication
   useEffect(() => {
     if (liveQuestionnaire?.questions) {
-      setQuestions([...liveQuestionnaire.questions].sort((a, b) => a.ordre - b.ordre));
+      const seenIds = new Set<number>();
+      const deduped: Question[] = [];
+      liveQuestionnaire.questions.forEach((q) => {
+        const numId = Number(q.id_question || (q as any).id);
+        if (!seenIds.has(numId)) {
+          seenIds.add(numId);
+          deduped.push(q);
+        }
+      });
+      setQuestions(deduped.sort((a, b) => a.ordre - b.ordre));
     }
     if (liveQuestionnaire?.statut) {
       setCurrentStatut(liveQuestionnaire.statut);
@@ -99,6 +117,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
 
   // Deletion modal states
   const [isDeleteQuestionnaireOpen, setIsDeleteQuestionnaireOpen] = useState(false);
+  const [isDeletingQuestionnaire, setIsDeletingQuestionnaire] = useState(false);
   const [questionToDelete, setQuestionToDelete] = useState<Question | null>(null);
   const [isClearAllQuestionsModalOpen, setIsClearAllQuestionsModalOpen] = useState(false);
 
@@ -142,7 +161,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
 
   // Quick addition of Photo / Audio questions
   const handleQuickAddPhoto = async () => {
-    const nextOrdre = questions.length + 1;
+    const nextOrdre = (questions.length > 0 ? Math.max(...questions.map((q) => Number(q.ordre) || 0), 0) : 0) + 1;
     if (currentQId) {
       const created = await addQuestionToQuestionnaire(currentQId, {
         libelle: 'Photo du ménage ou pièce d’identité',
@@ -156,14 +175,19 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
         },
       });
       if (created) {
-        setQuestions((prev) => [...prev, created].sort((a, b) => a.ordre - b.ordre));
+        setQuestions((prev) => {
+          const map = new Map<number, Question>();
+          prev.forEach((q) => map.set(Number(q.id_question), q));
+          map.set(Number(created.id_question), created);
+          return Array.from(map.values()).sort((a, b) => a.ordre - b.ordre);
+        });
       }
       showToast('📸 Champ Photo ajouté avec succès !');
     }
   };
 
   const handleQuickAddAudio = async () => {
-    const nextOrdre = questions.length + 1;
+    const nextOrdre = (questions.length > 0 ? Math.max(...questions.map((q) => Number(q.ordre) || 0), 0) : 0) + 1;
     if (currentQId) {
       const created = await addQuestionToQuestionnaire(currentQId, {
         libelle: 'Enregistrement vocal / Déclaration de l’enquêté',
@@ -176,7 +200,12 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
         },
       });
       if (created) {
-        setQuestions((prev) => [...prev, created].sort((a, b) => a.ordre - b.ordre));
+        setQuestions((prev) => {
+          const map = new Map<number, Question>();
+          prev.forEach((q) => map.set(Number(q.id_question), q));
+          map.set(Number(created.id_question), created);
+          return Array.from(map.values()).sort((a, b) => a.ordre - b.ordre);
+        });
       }
       showToast('🎙️ Champ Voix (Audio) ajouté avec succès !');
     }
@@ -243,20 +272,28 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
 
   // Confirm delete of this entire questionnaire
   const handleConfirmDeleteQuestionnaire = async () => {
-    if (currentQId) {
-      await deleteQuestionnaire(currentQId);
+    setIsDeletingQuestionnaire(true);
+    try {
+      if (currentQId) {
+        await deleteQuestionnaire(currentQId);
+      }
+      if (onDeleteQuestionnaire) {
+        onDeleteQuestionnaire(String(currentQId));
+      }
+      onBack();
+    } catch (err) {
+      console.error('Error deleting questionnaire:', err);
+    } finally {
+      setIsDeletingQuestionnaire(false);
     }
-    if (onDeleteQuestionnaire) {
-      onDeleteQuestionnaire(String(currentQId));
-    }
-    onBack();
   };
 
   // Save/Update from Question Modal
   const handleSaveQuestion = async (savedQuestion: Question) => {
     if (!currentQId) return;
 
-    const exists = questions.some((q) => q.id_question === savedQuestion.id_question);
+    const savedId = Number(savedQuestion.id_question);
+    const exists = questions.some((q) => Number(q.id_question) === savedId && savedId > 0 && savedId < 1000000000000);
 
     if (exists) {
       await updateQuestionInQuestionnaire(currentQId, savedQuestion.id_question, {
@@ -267,9 +304,10 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
         options: savedQuestion.options,
         mediaConfig: savedQuestion.mediaConfig,
       });
-      setQuestions((prev) =>
-        prev.map((q) => (q.id_question === savedQuestion.id_question ? savedQuestion : q)).sort((a, b) => a.ordre - b.ordre)
-      );
+      setQuestions((prev) => {
+        const updated = prev.map((q) => (Number(q.id_question) === savedId ? savedQuestion : q));
+        return updated.sort((a, b) => a.ordre - b.ordre);
+      });
       showToast(`✓ Question « ${savedQuestion.libelle} » modifiée avec succès`);
     } else {
       const created = await addQuestionToQuestionnaire(currentQId, {
@@ -281,9 +319,14 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
         mediaConfig: savedQuestion.mediaConfig,
       });
       if (created) {
-        setQuestions((prev) => [...prev, created].sort((a, b) => a.ordre - b.ordre));
+        setQuestions((prev) => {
+          const map = new Map<number, Question>();
+          prev.forEach((q) => map.set(Number(q.id_question), q));
+          map.set(Number(created.id_question), created);
+          return Array.from(map.values()).sort((a, b) => a.ordre - b.ordre);
+        });
+        showToast(`✓ Question « ${savedQuestion.libelle} » ajoutée avec succès`);
       }
-      showToast(`✓ Question « ${savedQuestion.libelle} » ajoutée avec succès`);
     }
 
     setIsQuestionModalOpen(false);
@@ -307,7 +350,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
     }
   };
 
-  const handleLoadStandard13 = async () => {
+  const handleLoadStandard = async () => {
     if (!currentQId) return;
     for (const [idx, q] of initialStandardQuestions.entries()) {
       await addQuestionToQuestionnaire(currentQId, {
@@ -316,9 +359,10 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
         obligatoire: q.obligatoire,
         ordre: idx + 1,
         options: q.options?.map((o) => ({ libelle: o.libelle, ordre: o.ordre })),
+        mediaConfig: q.mediaConfig,
       });
     }
-    showToast('✓ Modèle standard (13 champs) chargé.');
+    showToast('✓ Questions standard terrain (21 questions) chargées.');
   };
 
   // --- Dynamic Mobile Preview Audio & Photo Handlers ---
@@ -647,11 +691,11 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
                       + Ajouter une question
                     </button>
                     <button
-                      onClick={handleLoadStandard13}
-                      className="px-4 py-2 bg-emerald-600 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5"
+                      onClick={handleLoadStandard}
+                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
                     >
                       <Sparkles className="w-4 h-4" />
-                      <span>Charger les 13 champs standard</span>
+                      <span>Charger les 21 questions standard terrain</span>
                     </button>
                   </div>
                 </div>
@@ -670,7 +714,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
 
                     return (
                       <motion.div
-                        key={q.id_question || index}
+                        key={`question-card-${q.id_question ?? 'temp'}-${index}`}
                         variants={questionSlideItem}
                         className={`p-4 bg-white border rounded-xl hover:shadow-xs transition-all group relative ${
                           isPhoto
@@ -736,7 +780,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
                                 </span>
                                 {q.options!.map((opt, optIdx) => (
                                   <motion.span
-                                    key={optIdx}
+                                    key={`opt-tag-${q.id_question ?? index}-${optIdx}-${opt.libelle}`}
                                     variants={optionItem}
                                     className="px-2 py-0.5 bg-slate-100 border border-slate-200 text-slate-700 rounded-md text-[11px] font-medium"
                                   >
@@ -863,12 +907,12 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
             </div>
 
             <div className="py-4 space-y-4 max-h-[640px] overflow-y-auto pr-1 text-xs">
-              {questions.map((q) => {
+              {questions.map((q, qIndex) => {
                 const answer = mobileAnswers[q.id_question];
 
                 return (
                   <div
-                    key={q.id_question}
+                    key={`mobile-preview-q-${q.id_question ?? 'temp'}-${qIndex}`}
                     className="p-3 bg-slate-800/90 rounded-xl border border-slate-700 space-y-1.5"
                   >
                     <label className="font-semibold text-slate-200 block text-xs">
@@ -933,7 +977,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
                         {q.options && q.options.length > 0 ? (
                           q.options.map((opt, oIdx) => (
                             <label
-                              key={oIdx}
+                              key={`mobile-opt-${q.id_question ?? qIndex}-${oIdx}`}
                               className="flex items-center gap-2 p-1.5 rounded-lg hover:bg-slate-700/60 cursor-pointer text-slate-300 text-[11px]"
                             >
                               <input
@@ -1114,6 +1158,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
         questionnaire={questionnaire}
         onClose={() => setIsDeleteQuestionnaireOpen(false)}
         onConfirm={handleConfirmDeleteQuestionnaire}
+        isDeleting={isDeletingQuestionnaire}
       />
 
       {/* Delete Question Confirmation Dialog */}

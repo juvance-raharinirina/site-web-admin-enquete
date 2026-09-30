@@ -30,10 +30,9 @@ export const RapportsView: React.FC = () => {
     downloadAnchor.remove();
   };
 
-  // Deduplicated enquetes: 1 Code Unique = 1 Enquête respondent (derived strictly from Q1 personal info)
+  // Deduplicated enquetes: 1 Code Unique = 1 Enquête respondent
   const deduplicatedEnquetes = React.useMemo(() => {
-    const list = uniqueEnquetesDossiers && uniqueEnquetesDossiers.length > 0 ? uniqueEnquetesDossiers : enquetes;
-    return (list || []).filter((e) => isQuestionnaire1(e) && !isQuestionnaire2(e));
+    return uniqueEnquetesDossiers && uniqueEnquetesDossiers.length > 0 ? uniqueEnquetesDossiers : enquetes;
   }, [uniqueEnquetesDossiers, enquetes]);
 
   // Real territorial coverage

@@ -89,7 +89,7 @@ export const FALLBACK_QUESTIONNAIRES: Questionnaire[] = [
       {
         "type": "TEXTE",
         "ordre": 2,
-        "libelle": "Prénom",
+        "libelle": "Prénom(s)",
         "options": [],
         "created_at": "2026-09-17T14:43:09.304817+00:00",
         "updated_at": "2026-09-17T14:43:09.304817+00:00",
@@ -99,161 +99,281 @@ export const FALLBACK_QUESTIONNAIRES: Questionnaire[] = [
         "id_questionnaire": 5
       },
       {
-        "type": "CHOIX_UNIQUE",
+        "type": "PHOTO",
         "ordre": 3,
-        "libelle": "Sexe",
-        "options": [
-          {
-            "ordre": 1,
-            "libelle": "Masculin",
-            "id_option": 1,
-            "created_at": "2026-09-17T14:43:09.86298+00:00",
-            "id_question": 3
-          },
-          {
-            "ordre": 2,
-            "libelle": "Féminin",
-            "id_option": 2,
-            "created_at": "2026-09-17T14:43:09.86298+00:00",
-            "id_question": 3
-          }
-        ],
-        "created_at": "2026-09-17T14:43:09.552172+00:00",
-        "updated_at": "2026-09-17T14:43:09.552172+00:00",
+        "libelle": "Photo : capture/import depuis téléphone",
+        "options": [],
+        "created_at": "2026-09-17T19:47:26.440052+00:00",
+        "updated_at": "2026-09-17T19:47:26.440052+00:00",
         "id_question": 3,
         "obligatoire": false,
         "est_code_unique": false,
         "id_questionnaire": 5
       },
       {
-        "type": "NOMBRE",
+        "type": "TEXTE",
         "ordre": 4,
-        "libelle": "Âge",
+        "libelle": "CIN : Numéro de Carte d’Identité Nationale",
         "options": [],
-        "created_at": "2026-09-17T14:43:10.113948+00:00",
-        "updated_at": "2026-09-17T14:43:10.113948+00:00",
+        "created_at": "2026-09-17T14:43:09.400000+00:00",
+        "updated_at": "2026-09-17T14:43:09.400000+00:00",
         "id_question": 4,
         "obligatoire": false,
         "est_code_unique": false,
         "id_questionnaire": 5
       },
       {
-        "type": "DATE",
+        "type": "CHOIX_UNIQUE",
         "ordre": 5,
-        "libelle": "Date de naissance",
-        "options": [],
-        "created_at": "2026-09-17T14:43:10.364972+00:00",
-        "updated_at": "2026-09-17T14:43:10.364972+00:00",
+        "libelle": "Sexe : Homme / Femme",
+        "options": [
+          {
+            "ordre": 1,
+            "libelle": "Homme",
+            "id_option": 1,
+            "created_at": "2026-09-17T14:43:09.86298+00:00",
+            "id_question": 5
+          },
+          {
+            "ordre": 2,
+            "libelle": "Femme",
+            "id_option": 2,
+            "created_at": "2026-09-17T14:43:09.86298+00:00",
+            "id_question": 5
+          }
+        ],
+        "created_at": "2026-09-17T14:43:09.552172+00:00",
+        "updated_at": "2026-09-17T14:43:09.552172+00:00",
         "id_question": 5,
         "obligatoire": true,
         "est_code_unique": false,
         "id_questionnaire": 5
       },
       {
-        "type": "TEXTE",
+        "type": "NOMBRE",
         "ordre": 6,
-        "libelle": "Téléphone",
+        "libelle": "Âge",
         "options": [],
-        "created_at": "2026-09-17T14:43:10.608333+00:00",
-        "updated_at": "2026-09-17T14:43:10.608333+00:00",
+        "created_at": "2026-09-17T14:43:10.113948+00:00",
+        "updated_at": "2026-09-17T14:43:10.113948+00:00",
         "id_question": 6,
-        "obligatoire": true,
+        "obligatoire": false,
         "est_code_unique": false,
         "id_questionnaire": 5
       },
       {
-        "type": "CHOIX_UNIQUE",
+        "type": "DATE",
         "ordre": 7,
-        "libelle": "Région",
-        "options": [
-          {
-            "ordre": 1,
-            "libelle": "Analamanga",
-            "id_option": 3,
-            "created_at": "2026-09-17T14:43:11.098008+00:00",
-            "id_question": 7
-          },
-          {
-            "ordre": 2,
-            "libelle": "Atsimo-Andrefana",
-            "id_option": 4,
-            "created_at": "2026-09-17T14:43:11.098008+00:00",
-            "id_question": 7
-          },
-          {
-            "ordre": 3,
-            "libelle": "Menabe",
-            "id_option": 5,
-            "created_at": "2026-09-17T14:43:11.098008+00:00",
-            "id_question": 7
-          },
-          {
-            "ordre": 4,
-            "libelle": "Boeny",
-            "id_option": 6,
-            "created_at": "2026-09-17T14:43:11.098008+00:00",
-            "id_question": 7
-          },
-          {
-            "ordre": 5,
-            "libelle": "Diana",
-            "id_option": 7,
-            "created_at": "2026-09-17T14:43:11.098008+00:00",
-            "id_question": 7
-          }
-        ],
-        "created_at": "2026-09-17T14:43:10.856918+00:00",
-        "updated_at": "2026-09-17T14:43:10.856918+00:00",
+        "libelle": "Date de naissance",
+        "options": [],
+        "created_at": "2026-09-17T14:43:10.364972+00:00",
+        "updated_at": "2026-09-17T14:43:10.364972+00:00",
         "id_question": 7,
-        "obligatoire": false,
+        "obligatoire": true,
         "est_code_unique": false,
         "id_questionnaire": 5
       },
       {
         "type": "TEXTE",
         "ordre": 8,
-        "libelle": "District",
+        "libelle": "Téléphone",
         "options": [],
-        "created_at": "2026-09-17T14:43:11.348337+00:00",
-        "updated_at": "2026-09-17T14:43:11.348337+00:00",
+        "created_at": "2026-09-17T14:43:10.608333+00:00",
+        "updated_at": "2026-09-17T14:43:10.608333+00:00",
         "id_question": 8,
-        "obligatoire": false,
+        "obligatoire": true,
         "est_code_unique": false,
         "id_questionnaire": 5
       },
       {
-        "type": "TEXTE",
+        "type": "CHOIX_UNIQUE",
         "ordre": 9,
-        "libelle": "Commune",
-        "options": [],
-        "created_at": "2026-09-17T14:43:11.601931+00:00",
-        "updated_at": "2026-09-17T14:43:11.601931+00:00",
+        "libelle": "Situation matrimoniale : Célibataire / Marié(e) / Divorcé(e) / Veuf(ve)",
+        "options": [
+          { "ordre": 1, "libelle": "Célibataire", "id_option": 3, "id_question": 9 },
+          { "ordre": 2, "libelle": "Marié(e)", "id_option": 4, "id_question": 9 },
+          { "ordre": 3, "libelle": "Divorcé(e)", "id_option": 5, "id_question": 9 },
+          { "ordre": 4, "libelle": "Veuf(ve)", "id_option": 6, "id_question": 9 }
+        ],
+        "created_at": "2026-09-17T14:43:10.700000+00:00",
+        "updated_at": "2026-09-17T14:43:10.700000+00:00",
         "id_question": 9,
         "obligatoire": false,
         "est_code_unique": false,
         "id_questionnaire": 5
       },
       {
-        "type": "TEXTE",
+        "type": "NOMBRE",
         "ordre": 10,
-        "libelle": "Village",
+        "libelle": "Nombre d’enfants",
         "options": [],
-        "created_at": "2026-09-17T14:43:11.864193+00:00",
-        "updated_at": "2026-09-17T14:43:11.864193+00:00",
+        "created_at": "2026-09-17T14:43:10.800000+00:00",
+        "updated_at": "2026-09-17T14:43:10.800000+00:00",
         "id_question": 10,
         "obligatoire": false,
         "est_code_unique": false,
         "id_questionnaire": 5
       },
       {
-        "type": "TEXTE",
+        "type": "CHOIX_UNIQUE",
         "ordre": 11,
-        "libelle": "photo [PHOTO]",
+        "libelle": "Niveau d’instruction : Aucun / Primaire / Collège / Lycée / Universitaire",
+        "options": [
+          { "ordre": 1, "libelle": "Aucun", "id_option": 7, "id_question": 11 },
+          { "ordre": 2, "libelle": "Primaire", "id_option": 8, "id_question": 11 },
+          { "ordre": 3, "libelle": "Collège", "id_option": 9, "id_question": 11 },
+          { "ordre": 4, "libelle": "Lycée", "id_option": 10, "id_question": 11 },
+          { "ordre": 5, "libelle": "Universitaire", "id_option": 11, "id_question": 11 }
+        ],
+        "created_at": "2026-09-17T14:43:10.850000+00:00",
+        "updated_at": "2026-09-17T14:43:10.850000+00:00",
+        "id_question": 11,
+        "obligatoire": false,
+        "est_code_unique": false,
+        "id_questionnaire": 5
+      },
+      {
+        "type": "TEXTE",
+        "ordre": 12,
+        "libelle": "Profession / Activité principale",
         "options": [],
-        "created_at": "2026-09-17T19:47:26.440052+00:00",
-        "updated_at": "2026-09-17T19:47:26.440052+00:00",
-        "id_question": 24,
+        "created_at": "2026-09-17T14:43:10.900000+00:00",
+        "updated_at": "2026-09-17T14:43:10.900000+00:00",
+        "id_question": 12,
+        "obligatoire": false,
+        "est_code_unique": false,
+        "id_questionnaire": 5
+      },
+      {
+        "type": "CHOIX_UNIQUE",
+        "ordre": 13,
+        "libelle": "Statut professionnel : Salarié / Indépendant / Agriculteur / Commerçant / Sans emploi / Autre",
+        "options": [
+          { "ordre": 1, "libelle": "Salarié", "id_option": 12, "id_question": 13 },
+          { "ordre": 2, "libelle": "Indépendant", "id_option": 13, "id_question": 13 },
+          { "ordre": 3, "libelle": "Agriculteur", "id_option": 14, "id_question": 13 },
+          { "ordre": 4, "libelle": "Commerçant", "id_option": 15, "id_question": 13 },
+          { "ordre": 5, "libelle": "Sans emploi", "id_option": 16, "id_question": 13 },
+          { "ordre": 6, "libelle": "Autre", "id_option": 17, "id_question": 13 }
+        ],
+        "created_at": "2026-09-17T14:43:10.950000+00:00",
+        "updated_at": "2026-09-17T14:43:10.950000+00:00",
+        "id_question": 13,
+        "obligatoire": false,
+        "est_code_unique": false,
+        "id_questionnaire": 5
+      },
+      {
+        "type": "CHOIX_UNIQUE",
+        "ordre": 14,
+        "libelle": "Région",
+        "options": [
+          { "ordre": 1, "libelle": "Analamanga", "id_option": 18, "id_question": 14 },
+          { "ordre": 2, "libelle": "Atsimo-Andrefana", "id_option": 19, "id_question": 14 },
+          { "ordre": 3, "libelle": "Atsinanana", "id_option": 20, "id_question": 14 },
+          { "ordre": 4, "libelle": "Vakinankaratra", "id_option": 21, "id_question": 14 },
+          { "ordre": 5, "libelle": "Boeny", "id_option": 22, "id_question": 14 },
+          { "ordre": 6, "libelle": "Menabe", "id_option": 23, "id_question": 14 },
+          { "ordre": 7, "libelle": "Diana", "id_option": 24, "id_question": 14 },
+          { "ordre": 8, "libelle": "Autre", "id_option": 25, "id_question": 14 }
+        ],
+        "created_at": "2026-09-17T14:43:10.856918+00:00",
+        "updated_at": "2026-09-17T14:43:10.856918+00:00",
+        "id_question": 14,
         "obligatoire": true,
+        "est_code_unique": false,
+        "id_questionnaire": 5
+      },
+      {
+        "type": "TEXTE",
+        "ordre": 15,
+        "libelle": "District",
+        "options": [],
+        "created_at": "2026-09-17T14:43:11.348337+00:00",
+        "updated_at": "2026-09-17T14:43:11.348337+00:00",
+        "id_question": 15,
+        "obligatoire": false,
+        "est_code_unique": false,
+        "id_questionnaire": 5
+      },
+      {
+        "type": "TEXTE",
+        "ordre": 16,
+        "libelle": "Commune",
+        "options": [],
+        "created_at": "2026-09-17T14:43:11.601931+00:00",
+        "updated_at": "2026-09-17T14:43:11.601931+00:00",
+        "id_question": 16,
+        "obligatoire": false,
+        "est_code_unique": false,
+        "id_questionnaire": 5
+      },
+      {
+        "type": "TEXTE",
+        "ordre": 17,
+        "libelle": "Fokontany",
+        "options": [],
+        "created_at": "2026-09-17T14:43:11.700000+00:00",
+        "updated_at": "2026-09-17T14:43:11.700000+00:00",
+        "id_question": 17,
+        "obligatoire": false,
+        "est_code_unique": false,
+        "id_questionnaire": 5
+      },
+      {
+        "type": "TEXTE",
+        "ordre": 18,
+        "libelle": "Village / Quartier",
+        "options": [],
+        "created_at": "2026-09-17T14:43:11.864193+00:00",
+        "updated_at": "2026-09-17T14:43:11.864193+00:00",
+        "id_question": 18,
+        "obligatoire": false,
+        "est_code_unique": false,
+        "id_questionnaire": 5
+      },
+      {
+        "type": "NOMBRE",
+        "ordre": 19,
+        "libelle": "Nombre de personnes dans le ménage",
+        "options": [],
+        "created_at": "2026-09-17T14:43:11.900000+00:00",
+        "updated_at": "2026-09-17T14:43:11.900000+00:00",
+        "id_question": 19,
+        "obligatoire": false,
+        "est_code_unique": false,
+        "id_questionnaire": 5
+      },
+      {
+        "type": "CHOIX_UNIQUE",
+        "ordre": 20,
+        "libelle": "Chef de ménage : Oui / Non",
+        "options": [
+          { "ordre": 1, "libelle": "Oui", "id_option": 26, "id_question": 20 },
+          { "ordre": 2, "libelle": "Non", "id_option": 27, "id_question": 20 }
+        ],
+        "created_at": "2026-09-17T14:43:11.950000+00:00",
+        "updated_at": "2026-09-17T14:43:11.950000+00:00",
+        "id_question": 20,
+        "obligatoire": false,
+        "est_code_unique": false,
+        "id_questionnaire": 5
+      },
+      {
+        "type": "CHOIX_UNIQUE",
+        "ordre": 21,
+        "libelle": "Lien avec le chef de ménage : Lui-même / Époux(se) / Enfant / Parent / Autre",
+        "options": [
+          { "ordre": 1, "libelle": "Lui-même", "id_option": 28, "id_question": 21 },
+          { "ordre": 2, "libelle": "Époux(se)", "id_option": 29, "id_question": 21 },
+          { "ordre": 3, "libelle": "Enfant", "id_option": 30, "id_question": 21 },
+          { "ordre": 4, "libelle": "Parent", "id_option": 31, "id_question": 21 },
+          { "ordre": 5, "libelle": "Autre", "id_option": 32, "id_question": 21 }
+        ],
+        "created_at": "2026-09-17T14:43:12.000000+00:00",
+        "updated_at": "2026-09-17T14:43:12.000000+00:00",
+        "id_question": 21,
+        "obligatoire": false,
         "est_code_unique": false,
         "id_questionnaire": 5
       }

@@ -47,6 +47,7 @@ export const NewQuestionnaireModal: React.FC<NewQuestionnaireModalProps> = ({
               libelle: o.libelle,
               ordre: o.ordre,
             })),
+            mediaConfig: q.mediaConfig,
           }))
         : [];
 
@@ -215,7 +216,7 @@ export const NewQuestionnaireModal: React.FC<NewQuestionnaireModalProps> = ({
                       Initialiser avec les questions standard terrain
                     </span>
                     <span className="text-[11px] text-emerald-800 font-serif font-normal leading-tight block mt-0.5">
-                      Nom, Prénom, Sexe, Âge, Date de naissance, Téléphone, Région, District, Commune, Village.
+                      Collecte des informations sur les personnes (21 questions) : Nom, Prénom(s), Photo, CIN, Sexe, Âge, Date de naissance, Téléphone, Situation matrimoniale, Enfants, Niveau d’instruction, Profession, Statut, Région, District, Commune, Fokontany, Village/Quartier, Ménage, Chef de ménage, Lien.
                     </span>
                   </div>
                 </label>

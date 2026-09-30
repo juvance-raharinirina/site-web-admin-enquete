@@ -32,7 +32,8 @@ export const EnqueteFormModal: React.FC = () => {
     enquetes,
   } = useApp();
 
-  const [selectedQuestionnaireId, setSelectedQuestionnaireId] = useState<number>(2);
+  const defaultInitialQId = questionnaires.find((q) => q.id_questionnaire === 5)?.id_questionnaire || questionnaires[0]?.id_questionnaire || 5;
+  const [selectedQuestionnaireId, setSelectedQuestionnaireId] = useState<number>(defaultInitialQId);
   const [selectedEnqueteurId, setSelectedEnqueteurId] = useState<number>(1);
   const [dateEnquete, setDateEnquete] = useState<string>(
     new Date().toISOString().slice(0, 10)
@@ -86,7 +87,7 @@ export const EnqueteFormModal: React.FC = () => {
       setAnswers(existingAnswers);
     } else if (targetCodeStr) {
       // Pre-filled from an existing Enquête / Code Unique detail view!
-      const defaultQId = questionnaires[0]?.id_questionnaire || 2;
+      const defaultQId = defaultInitialQId;
       setSelectedQuestionnaireId(defaultQId);
       const defaultEnqId = currentUser?.id_user || users.find((u) => u.role === 'ENQUETEUR')?.id_user || users[0]?.id_user || 1;
       setSelectedEnqueteurId(defaultEnqId);
@@ -119,7 +120,7 @@ export const EnqueteFormModal: React.FC = () => {
       });
       setAnswers(initialMap);
     } else {
-      const defaultQId = questionnaires[0]?.id_questionnaire || 2;
+      const defaultQId = defaultInitialQId;
       setSelectedQuestionnaireId(defaultQId);
       const defaultEnqId = currentUser?.id_user || users.find((u) => u.role === 'ENQUETEUR')?.id_user || users[0]?.id_user || 1;
       setSelectedEnqueteurId(defaultEnqId);

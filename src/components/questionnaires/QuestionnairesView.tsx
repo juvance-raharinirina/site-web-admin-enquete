@@ -52,6 +52,7 @@ export const QuestionnairesView: React.FC = () => {
   const [questionnaireToDelete, setQuestionnaireToDelete] = useState<Questionnaire | null>(null);
   const [isBulkDeleteModalOpen, setIsBulkDeleteModalOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Toast feedback
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -196,26 +197,40 @@ export const QuestionnairesView: React.FC = () => {
 
   const handleConfirmSingleDelete = async () => {
     if (!questionnaireToDelete) return;
-    const title = questionnaireToDelete.titre || questionnaireToDelete.title || 'Questionnaire';
-    const targetId = questionnaireToDelete.id_questionnaire || questionnaireToDelete.id!;
-    await deleteQuestionnaire(targetId);
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      next.delete(String(targetId));
-      if (questionnaireToDelete.id) next.delete(questionnaireToDelete.id);
-      return next;
-    });
-    setQuestionnaireToDelete(null);
-    showToast(`✓ Questionnaire « ${title} » supprimé avec succès.`);
+    setIsDeleting(true);
+    try {
+      const title = questionnaireToDelete.titre || questionnaireToDelete.title || 'Questionnaire';
+      const targetId = questionnaireToDelete.id_questionnaire || questionnaireToDelete.id!;
+      await deleteQuestionnaire(targetId);
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        next.delete(String(targetId));
+        if (questionnaireToDelete.id) next.delete(questionnaireToDelete.id);
+        return next;
+      });
+      setQuestionnaireToDelete(null);
+      showToast(`✓ Questionnaire « ${title} » supprimé avec succès.`);
+    } catch (err) {
+      console.error('Single delete questionnaire error:', err);
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   const handleConfirmBulkDelete = async () => {
     const ids = Array.from(selectedIds);
     if (ids.length === 0) return;
-    await deleteMultipleQuestionnaires(ids);
-    setSelectedIds(new Set());
-    setIsBulkDeleteModalOpen(false);
-    showToast(`✓ ${ids.length} questionnaires supprimés avec succès.`);
+    setIsDeleting(true);
+    try {
+      await deleteMultipleQuestionnaires(ids);
+      setSelectedIds(new Set());
+      setIsBulkDeleteModalOpen(false);
+      showToast(`✓ ${ids.length} questionnaires supprimés avec succès.`);
+    } catch (err) {
+      console.error('Bulk delete questionnaires error:', err);
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   // Helper for status badge matching other tables
@@ -642,6 +657,7 @@ export const QuestionnairesView: React.FC = () => {
         questionnaire={questionnaireToDelete}
         onClose={() => setQuestionnaireToDelete(null)}
         onConfirm={handleConfirmSingleDelete}
+        isDeleting={isDeleting}
       />
 
       {/* Bulk Delete Questionnaires Modal */}
@@ -651,6 +667,7 @@ export const QuestionnairesView: React.FC = () => {
         multipleQuestionnaires={questionnaires.filter((q) => selectedIds.has(q.id))}
         onClose={() => setIsBulkDeleteModalOpen(false)}
         onConfirm={handleConfirmBulkDelete}
+        isDeleting={isDeleting}
       />
     </div>
   );
