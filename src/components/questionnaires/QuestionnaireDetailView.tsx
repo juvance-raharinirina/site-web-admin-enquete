@@ -113,7 +113,25 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
 
   const [isQuestionModalOpen, setIsQuestionModalOpen] = useState(false);
   const [editingQuestion, setEditingQuestion] = useState<Question | null>(null);
-  const [showMobilePreview, setShowMobilePreview] = useState(true);
+  const [showMobilePreview, setShowMobilePreview] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('orion_show_mobile_preview');
+      if (saved !== null) {
+        return saved === 'true';
+      }
+    } catch {}
+    return true;
+  });
+
+  const toggleMobilePreview = () => {
+    setShowMobilePreview((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('orion_show_mobile_preview', String(next));
+      } catch {}
+      return next;
+    });
+  };
 
   // Deletion modal states
   const [isDeleteQuestionnaireOpen, setIsDeleteQuestionnaireOpen] = useState(false);
@@ -553,7 +571,7 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
 
         <div className="flex items-center gap-2">
           <button
-            onClick={() => setShowMobilePreview(!showMobilePreview)}
+            onClick={toggleMobilePreview}
             className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
               showMobilePreview
                 ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
