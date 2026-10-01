@@ -55,7 +55,26 @@ export const DashboardView: React.FC = () => {
 
   // Deduplicated enquetes: 1 Code Unique = 1 Enquête dossier
   const deduplicatedEnquetes = React.useMemo(() => {
-    return uniqueEnquetesDossiers && uniqueEnquetesDossiers.length > 0 ? uniqueEnquetesDossiers : enquetes;
+    if (uniqueEnquetesDossiers && uniqueEnquetesDossiers.length > 0) {
+      return uniqueEnquetesDossiers;
+    }
+    const map = new Map<string, Enquete>();
+    (enquetes || []).forEach((e) => {
+      const key =
+        (e.code_unique || '').trim().toLowerCase() ||
+        (e.id_personne ? `personne_${e.id_personne}` : '') ||
+        (e.cin ? `cin_${e.cin.trim()}` : '') ||
+        (e.nom && e.telephone ? `${e.nom}_${e.telephone}`.toLowerCase() : '') ||
+        String(e.id || e.id_enquete);
+      if (!map.has(key)) {
+        map.set(key, e);
+      } else {
+        const existing = map.get(key)!;
+        const resolvedReg = existing.region && existing.region !== 'Non spécifié' ? existing.region : e.region;
+        map.set(key, { ...existing, region: resolvedReg });
+      }
+    });
+    return Array.from(map.values());
   }, [uniqueEnquetesDossiers, enquetes]);
 
   const confirmDelete = async () => {

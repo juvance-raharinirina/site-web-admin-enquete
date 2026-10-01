@@ -967,7 +967,7 @@ export const EnquetesView: React.FC = () => {
                                   setActiveTab('doublons');
                                 }}
                                 className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition-colors cursor-pointer"
-                                title={item.duplicate_reason || 'Doublon détecté - Cliquer pour arbitrer'}
+                                title={item.duplicate_reason || 'Doublon détecté - Cliquer pour voir les doublons'}
                               >
                                 <AlertTriangle className="w-3 h-3 text-rose-600" />
                                 <span>Doublon</span>

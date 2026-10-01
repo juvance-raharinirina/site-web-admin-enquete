@@ -167,13 +167,13 @@ export const SupabasePhotoViewer: React.FC<SupabasePhotoViewerProps> = ({
           )}
         </div>
 
-        {/* Photo Preview with Hover Overlay */}
-        <div className="relative group/img overflow-hidden rounded-xl border border-stone-200/80 bg-stone-900 shadow-sm max-w-xl">
+        {/* Photo Preview with Hover Overlay (Compact width & height) */}
+        <div className="relative group/img overflow-hidden rounded-xl border border-stone-200/80 bg-stone-900 shadow-2xs w-48 sm:w-56 max-w-full">
           <img
             src={resolvedPhotoSrc}
             alt={questionLibelle || 'Photo de terrain'}
             onError={() => setImageHasError(true)}
-            className="w-full h-52 sm:h-64 object-cover object-center transition-transform duration-300 group-hover/img:scale-103 cursor-pointer"
+            className="w-full h-28 sm:h-32 object-cover object-center transition-transform duration-300 group-hover/img:scale-103 cursor-pointer"
             referrerPolicy="no-referrer"
             onClick={() => {
               setZoomScale(1);
@@ -203,29 +203,28 @@ export const SupabasePhotoViewer: React.FC<SupabasePhotoViewerProps> = ({
           </div>
         </div>
 
-        {/* Action Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <div className="flex items-center gap-2">
+        {/* Action Toolbar (Matching compact thumbnail width) */}
+        <div className="flex flex-wrap items-center justify-between gap-1.5 pt-0.5 w-48 sm:w-56 max-w-full">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => {
                 setZoomScale(1);
                 setIsLightboxOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-900 hover:bg-stone-800 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-stone-900 hover:bg-stone-800 text-white text-[11px] font-semibold shadow-2xs transition-colors cursor-pointer"
             >
-              <ZoomIn className="w-3.5 h-3.5" />
-              <span>Agrandir l’image</span>
+              <ZoomIn className="w-3 h-3" />
+              <span>Agrandir</span>
             </button>
 
             <button
               type="button"
               onClick={handleDownload}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-stone-100 text-stone-700 border border-stone-200 text-xs font-medium transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white hover:bg-stone-100 text-stone-700 border border-stone-200 text-[11px] font-medium transition-colors cursor-pointer"
               title="Télécharger l'image sur votre appareil"
             >
-              <Download className="w-3.5 h-3.5 text-stone-500" />
-              <span>Télécharger</span>
+              <Download className="w-3 h-3 text-stone-500" />
             </button>
           </div>
 

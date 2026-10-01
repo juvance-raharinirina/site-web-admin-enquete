@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { useApp, isQuestionnaire1, isQuestionnaire2 } from '../../context/AppContext';
+import { useApp, isQuestionnaire1, isQuestionnaire2, findMatchingMadagascarRegion } from '../../context/AppContext';
+import { Enquete } from '../../types';
 import { ChevronDown, ArrowRight, MapPin, RefreshCw, Loader2 } from 'lucide-react';
 
 export const Sparkline: React.FC<{ data: number[]; color: string }> = ({ data, color }) => {
@@ -43,9 +44,30 @@ export const RegionDonutChart: React.FC = () => {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // Real dossiers resolution
+  // Real dossiers resolution: strictly 1 respondent dossier = 1 count
   const dossiers = React.useMemo(() => {
-    return uniqueEnquetesDossiers && uniqueEnquetesDossiers.length > 0 ? uniqueEnquetesDossiers : (enquetes || []);
+    if (uniqueEnquetesDossiers && uniqueEnquetesDossiers.length > 0) {
+      return uniqueEnquetesDossiers;
+    }
+    // Strict fallback deduplication by respondent
+    const map = new Map<string, Enquete>();
+    (enquetes || []).forEach((e) => {
+      const key =
+        (e.code_unique || '').trim().toLowerCase() ||
+        (e.id_personne ? `personne_${e.id_personne}` : '') ||
+        (e.cin ? `cin_${e.cin.trim()}` : '') ||
+        (e.nom && e.telephone ? `${e.nom}_${e.telephone}`.toLowerCase() : '') ||
+        String(e.id || e.id_enquete);
+      if (!map.has(key)) {
+        map.set(key, e);
+      } else {
+        const existing = map.get(key)!;
+        if ((!existing.region || existing.region === 'Non spécifié') && e.region && e.region !== 'Non spécifié') {
+          map.set(key, { ...existing, region: e.region });
+        }
+      }
+    });
+    return Array.from(map.values());
   }, [uniqueEnquetesDossiers, enquetes]);
 
   const total = dossiers.length;
@@ -102,8 +124,9 @@ export const RegionDonutChart: React.FC = () => {
     const counts: Record<string, number> = {};
 
     dossiers.forEach((e) => {
-      const reg = (e.region || '').trim() || 'Non spécifié';
-      counts[reg] = (counts[reg] || 0) + 1;
+      const rawReg = (e.region || '').trim();
+      const normReg = findMatchingMadagascarRegion(rawReg) || (rawReg !== '' && rawReg !== 'Non spécifié' ? rawReg : 'Non spécifié');
+      counts[normReg] = (counts[normReg] || 0) + 1;
     });
 
     const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
@@ -330,9 +353,11 @@ export const RegionDonutChart: React.FC = () => {
 };
 
 export const EvolutionLineChart: React.FC = () => {
-  const { enquetes } = useApp();
+  const { enquetes, uniqueEnquetesDossiers } = useApp();
   const [timeframe, setTimeframe] = useState<'7j' | '30j' | '90j'>('7j');
   const [hoveredPoint, setHoveredPoint] = useState<{ day: string; count: number; x: number; y: number } | null>(null);
+
+  const dossiers = uniqueEnquetesDossiers && uniqueEnquetesDossiers.length > 0 ? uniqueEnquetesDossiers : enquetes;
 
   // Compute real evolution data from actual enquetes according to selected timeframe
   const data = React.useMemo(() => {
@@ -353,7 +378,7 @@ export const EvolutionLineChart: React.FC = () => {
       let count = 0;
       if (timeframe === '7j') {
         const dayCodes = new Set<string>();
-        enquetes.forEach((e) => {
+        dossiers.forEach((e) => {
           if (e.date_enquete?.startsWith(isoStr) || e.created_at?.startsWith(isoStr)) {
             const key =
               e.code_unique && e.code_unique.trim() !== ''
@@ -367,7 +392,7 @@ export const EvolutionLineChart: React.FC = () => {
         const windowSizeDays = Math.max(1, Math.round(daysBack / numPoints));
         const windowStart = new Date(targetDate.getTime() - (windowSizeDays - 1) * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
         const windowCodes = new Set<string>();
-        enquetes.forEach((e) => {
+        dossiers.forEach((e) => {
           const d = e.date_enquete || e.created_at?.slice(0, 10) || '';
           if (d >= windowStart && d <= isoStr) {
             const key =
@@ -388,7 +413,7 @@ export const EvolutionLineChart: React.FC = () => {
     }
 
     return pointsList;
-  }, [enquetes, timeframe]);
+  }, [dossiers, timeframe]);
 
   const width = 480;
   const height = 180;

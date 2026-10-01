@@ -13,7 +13,8 @@ import {
   Mail,
   Copy,
 } from 'lucide-react';
-import { useApp, isQuestionnaire1, isQuestionnaire2 } from '../../context/AppContext';
+import { useApp, isQuestionnaire1, isQuestionnaire2, findMatchingMadagascarRegion } from '../../context/AppContext';
+import { Enquete } from '../../types';
 import { regionStatsData } from '../../data/initialData';
 import { ActionMenu, ActionMenuItem } from '../common/ActionMenu';
 
@@ -30,9 +31,31 @@ export const RapportsView: React.FC = () => {
     downloadAnchor.remove();
   };
 
-  // Deduplicated enquetes: 1 Code Unique = 1 Enquête respondent
+  // Deduplicated enquetes: strictly 1 Code Unique = 1 Enquête respondent
   const deduplicatedEnquetes = React.useMemo(() => {
-    return uniqueEnquetesDossiers && uniqueEnquetesDossiers.length > 0 ? uniqueEnquetesDossiers : enquetes;
+    if (uniqueEnquetesDossiers && uniqueEnquetesDossiers.length > 0) {
+      return uniqueEnquetesDossiers;
+    }
+    // Strict fallback deduplication by respondent
+    const map = new Map<string, Enquete>();
+    (enquetes || []).forEach((e) => {
+      const key =
+        (e.code_unique || '').trim().toLowerCase() ||
+        (e.id_personne ? `personne_${e.id_personne}` : '') ||
+        (e.cin ? `cin_${e.cin.trim()}` : '') ||
+        (e.nom && e.telephone ? `${e.nom}_${e.telephone}`.toLowerCase() : '') ||
+        String(e.id || e.id_enquete);
+      if (!map.has(key)) {
+        map.set(key, e);
+      } else {
+        const existing = map.get(key)!;
+        const resolvedReg = existing.region && existing.region !== 'Non spécifié' ? existing.region : e.region;
+        const resolvedSexe = existing.sexe || e.sexe;
+        const resolvedAge = existing.age || e.age;
+        map.set(key, { ...existing, region: resolvedReg, sexe: resolvedSexe, age: resolvedAge });
+      }
+    });
+    return Array.from(map.values());
   }, [uniqueEnquetesDossiers, enquetes]);
 
   // Real territorial coverage
@@ -40,7 +63,10 @@ export const RapportsView: React.FC = () => {
     const regions = new Set<string>();
     const districts = new Set<string>();
     deduplicatedEnquetes.forEach((e) => {
-      if (e.region?.trim() && e.region !== 'Non spécifié') regions.add(e.region.trim());
+      if (e.region?.trim() && e.region !== 'Non spécifié') {
+        const norm = findMatchingMadagascarRegion(e.region) || e.region.trim();
+        regions.add(norm);
+      }
       if (e.district?.trim()) districts.add(e.district.trim());
       if (e.commune?.trim()) districts.add(e.commune.trim());
     });
@@ -69,7 +95,6 @@ export const RapportsView: React.FC = () => {
     let f = 0;
     let m = 0;
     deduplicatedEnquetes.forEach((e) => {
-      if (isQuestionnaire2(e)) return;
       const s = (e.sexe || '').trim().toUpperCase();
       if (s.startsWith('F')) f++;
       else if (s.startsWith('M') || s.startsWith('H')) m++;
@@ -115,50 +140,72 @@ export const RapportsView: React.FC = () => {
 
     const counts: Record<string, number> = {};
     deduplicatedEnquetes.forEach((e) => {
-      const reg = (e.region || '').trim() || 'Non spécifié';
-      counts[reg] = (counts[reg] || 0) + 1;
+      const rawReg = (e.region || '').trim();
+      const normReg = findMatchingMadagascarRegion(rawReg) || (rawReg !== '' && rawReg !== 'Non spécifié' ? rawReg : 'Non spécifié');
+      counts[normReg] = (counts[normReg] || 0) + 1;
     });
 
     const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
-    const total = deduplicatedEnquetes.length;
+    const totalValid = Object.values(counts).reduce((sum, c) => sum + c, 0);
     return entries.map(([name, count], idx) => ({
       name,
       count,
-      percentage: total > 0 ? Math.round((count / total) * 100) : 0,
+      percentage: totalValid > 0 ? Math.round((count / totalValid) * 100) : 0,
       color: regionColors[name] || defaultColors[idx % defaultColors.length],
     }));
   }, [deduplicatedEnquetes]);
 
-  // Real surveyor productivity calculation from actual enquetes & users (1 unique respondent code = 1 survey)
+  // Real surveyor productivity calculation from actual completed questionnaires in enquetes:
+  // Every questionnaire completed by a surveyor (including Questionnaire 2 for an existing respondent code_unique)
+  // represents field work and counts as +1 survey/fiche in the Leaderboard.
   const rankedSurveyors = React.useMemo(() => {
     const enqueteurs = users.filter((u) => u.role === 'ENQUETEUR');
     return enqueteurs
       .map((usr) => {
-        const userEnquetes = enquetes.filter((e) => {
-          const idMatch =
-            (e.id_enqueteur && String(e.id_enqueteur) === String(usr.id_user || usr.id)) ||
-            (e.enqueteur_id && String(e.enqueteur_id) === String(usr.id_user || usr.id));
-          const nameMatch =
-            e.enqueteur_nom &&
-            (e.enqueteur_nom.toLowerCase().includes(usr.nom.toLowerCase()) ||
-              usr.nom.toLowerCase().includes(e.enqueteur_nom.toLowerCase()));
-          return idMatch || nameMatch;
+        const usrIdNum = Number(usr.id_user || (usr.id ? String(usr.id).replace(/\D/g, '') : 0));
+        const usrIdStr = String(usr.id_user || usr.id || '');
+        const cleanUsrNom = (usr.nom || '').trim().toLowerCase();
+        const cleanUsrPrenom = (usr.prenom || '').trim().toLowerCase();
+        const usrFullName = `${cleanUsrNom} ${cleanUsrPrenom}`.trim();
+        const usrReverseName = `${cleanUsrPrenom} ${cleanUsrNom}`.trim();
+        const cleanUsrTel = (usr.telephone || '').replace(/\D/g, '');
+
+        // Every survey questionnaire submitted by this surveyor in `enquetes`
+        const userSurveys = (enquetes || []).filter((e) => {
+          const eIdNum = Number(e.id_enqueteur || (e.enqueteur_id ? String(e.enqueteur_id).replace(/\D/g, '') : 0));
+          const eIdStr = String(e.id_enqueteur || e.enqueteur_id || '');
+
+          if (usrIdNum > 0 && eIdNum > 0 && usrIdNum === eIdNum) return true;
+          if (usrIdStr && (eIdStr === usrIdStr || eIdStr.includes(usrIdStr))) return true;
+
+          const cleanEnqNom = (e.enqueteur_nom || '').trim().toLowerCase();
+          if (cleanEnqNom) {
+            if (cleanEnqNom === usrFullName || cleanEnqNom === usrReverseName) return true;
+            if (cleanUsrNom && cleanEnqNom.includes(cleanUsrNom)) return true;
+            if (cleanUsrPrenom && cleanEnqNom.includes(cleanUsrPrenom)) return true;
+          }
+
+          if (cleanUsrTel && e.enqueteur_telephone) {
+            const cleanEnqTel = String(e.enqueteur_telephone).replace(/\D/g, '');
+            if (cleanEnqTel && cleanEnqTel === cleanUsrTel) return true;
+          }
+
+          return false;
         });
 
-        // Count unique respondent dossiers for this surveyor
-        const surveyorCodes = new Set<string>();
-        userEnquetes.forEach((e) => {
-          const codeKey = (e.code_unique || '').trim().toLowerCase() || String(e.id_enquete || e.id);
-          surveyorCodes.add(codeKey);
-        });
+        const fiches = userSurveys.length > 0 ? userSurveys.length : (usr.enquetes_count || 0);
+        const synced = userSurveys.filter((e) => e.sync_status === 'SYNCHRONISEE').length;
+        const syncRate = userSurveys.length > 0 ? Math.round((synced / userSurveys.length) * 100) : 100;
 
-        const fiches = surveyorCodes.size || usr.enquetes_count || 0;
-        const synced = userEnquetes.filter((e) => e.sync_status === 'SYNCHRONISEE').length;
-        const syncRate = userEnquetes.length > 0 ? Math.round((synced / userEnquetes.length) * 100) : 100;
+        // Count Q1 vs Q2+ breakdown
+        const q1Count = userSurveys.filter((e) => isQuestionnaire1(e)).length;
+        const q2Count = userSurveys.filter((e) => isQuestionnaire2(e)).length;
 
         return {
           usr,
           fiches,
+          q1Count,
+          q2Count,
           syncRate,
         };
       })
@@ -289,10 +336,15 @@ export const RapportsView: React.FC = () => {
 
         {/* Surveyor Productivity Leaderboard Table */}
         <div className="w-full">
-          <h3 className="font-serif font-bold text-stone-900 text-base mb-4 flex items-center gap-2">
-            <Award className="w-4 h-4 text-amber-700" />
-            Classement Productivité des Enquêteurs
-          </h3>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-4">
+            <h3 className="font-serif font-bold text-stone-900 text-base flex items-center gap-2">
+              <Award className="w-4 h-4 text-amber-700" />
+              Classement Productivité des Enquêteurs
+            </h3>
+            <span className="text-[11px] text-stone-500 font-serif italic">
+              Performance globale des équipes
+            </span>
+          </div>
 
           <div className="overflow-x-auto min-h-[320px] pb-12">
             <table className="w-full text-left border-collapse text-sm">

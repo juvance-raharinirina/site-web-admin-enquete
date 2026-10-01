@@ -222,7 +222,7 @@ export const DoublonsView: React.FC = () => {
         <div>
           <h1 className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 tracking-tight flex items-center gap-2.5">
             <AlertTriangle className="w-6 h-6 text-rose-600 shrink-0" />
-            <span>Détection & Arbitrage des Doublons</span>
+            <span>Détection des Doublons</span>
           </h1>
           <p className="text-xs sm:text-sm text-stone-500 mt-1 font-sans">
             Contrôle d'intégrité en temps réel des fiches et répondants dans la base de données

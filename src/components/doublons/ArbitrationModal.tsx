@@ -141,7 +141,7 @@ export const ArbitrationModal: React.FC<ArbitrationModalProps> = ({
                   {group.matchType}
                 </span>
                 <h3 className="font-serif font-bold text-stone-900 text-base sm:text-lg">
-                  Arbitrage & Comparaison de Doublons
+                  Comparaison de Doublons
                 </h3>
               </div>
               <p className="text-xs text-stone-500 mt-0.5">{group.reason}</p>
@@ -482,7 +482,7 @@ export const ArbitrationModal: React.FC<ArbitrationModalProps> = ({
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>
                     {isProcessing
-                      ? 'Arbitrage en cours...'
+                      ? 'Traitement en cours...'
                       : `Conserver ${primaryEnquete.code_unique} & Supprimer les doublons`}
                   </span>
                 </button>
