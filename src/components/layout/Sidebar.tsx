@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { NavTab } from '../../types';
-import orionSarlLogo from '../../assets/images/orion_sarl_logo.svg';
+import { OrionEmblem } from '../common/OrionEmblem';
 
 interface SidebarItem {
   id: NavTab | 'logout';
@@ -193,92 +193,135 @@ export const Sidebar: React.FC = () => {
         aria-label="Navigation principale"
       >
         {/* =======================================================================
-            HEADER: PRO REFERENCE BANNER MATCHING pro.png
-            - Background: Pure White (#FFFFFF)
-            - Top-Right & Bottom-Left: Dynamic blue curved gradient waves
-            - Left: Orion SARL deep royal navy insignia (#003882)
+            HEADER: EXECUTIVE PRO REFERENCE BANNER
+            - Background: Pure White / Dark Slate 900 with bottom border
+            - Multi-layered organic curved dynamic blue gradient waves
+            - Left: Official Orion SARL emblem (star, rings & laurel foliage)
             - Center: Crisp soft sky-steel vertical divider line (#93B4D7)
-            - Right: Bold "ENQUÊTES DE TERRAIN" (#002B66)
-            - Subtitle: "Collecter  •  Analyser  •  Agir" (#4C729E)
+            - Right: Bold "ENQUÊTES DE TERRAIN" with brand kicker & slogan
            ======================================================================= */}
         <div
-          className={`relative overflow-hidden shrink-0 transition-all rounded-none bg-white ${
-            sidebarCollapsed ? 'p-2' : 'px-3 py-3.5'
+          className={`relative overflow-hidden shrink-0 transition-all bg-white dark:bg-slate-900 ${
+            sidebarCollapsed
+              ? 'p-2 h-16 flex items-center justify-center'
+              : 'px-3 py-2 h-16 flex items-center'
           }`}
         >
-          {/* Dynamic Corner Curved Waves matching pro.png */}
+          {/* Dynamic Corner Curved Waves matching reference design */}
           <svg
             className="absolute inset-0 w-full h-full pointer-events-none select-none overflow-hidden"
-            viewBox="0 0 275 80"
+            viewBox="0 0 275 64"
             fill="none"
             preserveAspectRatio="none"
             aria-hidden="true"
           >
             <defs>
               {/* Top Right Blue Wave Gradient */}
-              <linearGradient id="proTopRightGrad" x1="1" y1="0" x2="0.55" y2="0.95">
-                <stop offset="0%" stopColor="#0046B8" />
+              <linearGradient id="proTopRightGrad" x1="1" y1="0" x2="0.3" y2="1">
+                <stop offset="0%" stopColor="#003E9E" />
                 <stop offset="45%" stopColor="#0066EE" />
-                <stop offset="100%" stopColor="#00A3FF" />
+                <stop offset="100%" stopColor="#00A8FF" />
               </linearGradient>
               {/* Bottom Left Blue Wave Gradient */}
-              <linearGradient id="proBottomLeftGrad" x1="0" y1="1" x2="0.55" y2="0.25">
-                <stop offset="0%" stopColor="#004CBF" />
-                <stop offset="55%" stopColor="#006CEF" />
-                <stop offset="100%" stopColor="#00A3FF" />
+              <linearGradient id="proBottomLeftGrad" x1="0" y1="1" x2="0.7" y2="0">
+                <stop offset="0%" stopColor="#003585" />
+                <stop offset="55%" stopColor="#0060E6" />
+                <stop offset="100%" stopColor="#38BDF8" />
               </linearGradient>
             </defs>
 
-            {/* Top-Right Corner Blue Wave matching pro.png */}
+            {/* Top-Right Ambient Translucent Wave */}
             <path
-              d="M 180 0 C 210 4, 245 18, 275 58 L 275 0 Z"
+              d="M 160 0 C 190 0, 220 6, 240 22 C 255 36, 268 48, 275 56 L 275 0 Z"
+              fill="#38BDF8"
+              opacity="0.18"
+            />
+            {/* Top-Right Primary Dynamic Curved Wave */}
+            <path
+              d="M 185 0 C 208 0, 228 5, 246 18 C 258 30, 268 42, 275 48 L 275 0 Z"
               fill="url(#proTopRightGrad)"
             />
-
-            {/* Bottom-Left Corner Blue Wave matching pro.png */}
+            {/* Top-Right Wave Specular Highlight */}
             <path
-              d="M 0 46 C 14 58, 30 68, 58 80 L 0 80 Z"
+              d="M 185 0 C 208 0, 228 5, 246 18 C 258 30, 268 42, 275 48"
+              stroke="rgba(255,255,255,0.7)"
+              strokeWidth="1.2"
+              strokeLinecap="round"
+            />
+
+            {/* Bottom-Left Ambient Translucent Wave */}
+            <path
+              d="M 0 32 C 22 32, 40 40, 56 50 C 65 56, 74 64, 88 64 L 0 64 Z"
+              fill="#38BDF8"
+              opacity="0.16"
+            />
+            {/* Bottom-Left Primary Curved Wave */}
+            <path
+              d="M 0 40 C 16 40, 30 46, 44 54 C 52 58, 60 64, 72 64 L 0 64 Z"
               fill="url(#proBottomLeftGrad)"
+            />
+            {/* Bottom-Left Wave Specular Highlight */}
+            <path
+              d="M 0 40 C 16 40, 30 46, 44 54 C 52 58, 60 64, 72 64"
+              stroke="rgba(255,255,255,0.6)"
+              strokeWidth="1"
+              strokeLinecap="round"
             />
           </svg>
 
           <button
             type="button"
             onClick={() => setActiveTab('dashboard')}
-            className={`group relative z-10 cursor-pointer hover:opacity-95 active:scale-[0.99] transition-all flex items-center bg-transparent border-0 outline-hidden select-none w-full rounded-none ${
-              sidebarCollapsed ? 'justify-center py-1' : 'justify-between gap-1.5'
+            className={`group relative z-10 cursor-pointer hover:opacity-95 active:scale-[0.99] transition-all flex items-center bg-transparent border-0 outline-hidden select-none w-full ${
+              sidebarCollapsed ? 'justify-center' : 'justify-start'
             }`}
             title="Orion SARL - Enquêtes de terrain"
           >
-            {/* Deep Navy Orion SARL Logo on Left */}
-            <div className="shrink-0 flex items-center justify-center">
-              <img
-                src={orionSarlLogo}
-                alt="ORION SARL"
-                className={`object-contain transition-transform duration-200 select-none ${
-                  sidebarCollapsed
-                    ? 'h-10 w-auto max-w-[48px] group-hover:scale-105'
-                    : 'h-13 sm:h-14 w-auto max-w-[56px] group-hover:scale-102'
-                }`}
-              />
-            </div>
+            {sidebarCollapsed ? (
+              /* Collapsed Rail Seal: Pure logo without background or border */
+              <div className="flex items-center justify-center p-1">
+                <OrionEmblem className="w-10 h-8 text-[#003882] dark:text-[#38BDF8] transition-transform duration-200 group-hover:scale-110" />
+              </div>
+            ) : (
+              /* Expanded Header Lockup: Pure logo without background or border */
+              <div className="flex items-center w-full min-w-0">
+                {/* 1. Official Orion Emblem (pure vector, no background, no border) */}
+                <div className="shrink-0 flex items-center justify-center">
+                  <OrionEmblem className="w-10.5 h-8.5 text-[#003882] dark:text-[#38BDF8] transition-transform duration-200 group-hover:scale-105" />
+                </div>
 
-            {!sidebarCollapsed && (
-              <div className="flex-1 text-left min-w-0 pl-1">
-                <span className="font-extrabold text-[14px] sm:text-[14.5px] tracking-tight text-[#002B66] uppercase leading-snug block">
-                  ENQUÊTES DE TERRAIN
-                </span>
+                {/* 2. Soft sky-steel vertical divider line */}
+                <div
+                  className="h-8 w-[1.5px] rounded-full bg-gradient-to-b from-[#93B4D7]/15 via-[#93B4D7] to-[#93B4D7]/15 dark:from-slate-700/20 dark:via-slate-500/60 dark:to-slate-700/20 mx-2.5 shrink-0"
+                  aria-hidden="true"
+                />
+
+                {/* 3. Typography Hierarchy */}
+                <div className="flex-1 text-left min-w-0 flex flex-col justify-center">
+                  {/* Top Brand Kicker */}
+                  <div className="flex items-center gap-1.5 leading-none">
+                    <span className="font-extrabold text-[10.5px] tracking-[0.16em] text-[#003882] dark:text-[#60A5FA] uppercase select-none">
+                      ORION SARL
+                    </span>
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#0066EE] dark:bg-sky-400" />
+                  </div>
+
+                  {/* Main Product Title */}
+                  <span className="font-black text-[13.5px] tracking-tight text-[#002B66] dark:text-white uppercase leading-snug block mt-1 truncate">
+                    ENQUÊTES DE TERRAIN
+                  </span>
+                </div>
               </div>
             )}
           </button>
         </div>
 
         {/* =======================================================================
-            NAVIGATION ITEMS LIST (Original untouched button styling)
+            NAVIGATION ITEMS LIST (Well-spaced, rounded buttons with ample breathing room)
             ======================================================================= */}
         <nav
           id="sidebar-nav"
-          className="flex-1 overflow-y-auto overflow-x-visible pt-5 pb-6 flex flex-col space-y-2.5"
+          className="flex-1 overflow-y-auto overflow-x-visible pt-7 pb-6 flex flex-col space-y-2.5"
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
           {sidebarItems.map((item) => {
@@ -308,8 +351,8 @@ export const Sidebar: React.FC = () => {
                   }}
                   className={`group relative flex items-center cursor-pointer transition-all duration-150 active:scale-[0.97] rounded-none ${
                     sidebarCollapsed
-                      ? 'w-11 h-11 justify-center'
-                      : 'w-full h-11 justify-between px-3.5'
+                      ? 'w-9.5 h-9.5 justify-center'
+                      : 'w-full h-9.5 justify-between px-3'
                   } ${
                     active
                       ? 'bg-[#EAF2F8] text-[#1F4E79] font-semibold shadow-xs'
@@ -320,20 +363,20 @@ export const Sidebar: React.FC = () => {
                   {/* Icon & Label */}
                   <div
                     className={`flex items-center min-w-0 ${
-                      sidebarCollapsed ? 'justify-center' : 'gap-3'
+                      sidebarCollapsed ? 'justify-center' : 'gap-2.5'
                     }`}
                   >
                     <Icon
-                      className={`w-5 h-5 shrink-0 transition-transform duration-150 ${
+                      className={`w-4.5 h-4.5 shrink-0 transition-transform duration-150 ${
                         active
                           ? `${item.activeColor} stroke-[2.2]`
-                          : `${item.color} group-hover:scale-110 stroke-[1.85]`
+                          : `${item.color} group-hover:scale-105 stroke-[1.85]`
                       }`}
                     />
 
                     {!sidebarCollapsed && (
                       <span
-                        className={`text-[13.5px] tracking-tight truncate leading-none transition-colors duration-150 ${
+                        className={`text-[13px] tracking-tight truncate leading-none transition-colors duration-150 ${
                           active
                             ? 'text-[#1F4E79] font-bold'
                             : 'text-[#64748B] font-medium group-hover:text-[#1F4E79]'
@@ -350,7 +393,7 @@ export const Sidebar: React.FC = () => {
                       initial={{ opacity: 0, scale: 0.7 }}
                       animate={{ opacity: 1, scale: 1 }}
                       transition={{ duration: 0.18, ease: 'easeOut' }}
-                      className={`text-[11px] px-2 py-0.5 rounded-full font-mono font-bold shrink-0 transition-colors ${
+                      className={`text-[10.5px] px-1.5 py-0.25 rounded-full font-mono font-bold shrink-0 transition-colors ${
                         active
                           ? 'bg-[#1F4E79] text-white'
                           : 'bg-slate-100 text-[#64748B] border border-slate-200 group-hover:bg-[#EAF2F8] group-hover:text-[#1F4E79]'

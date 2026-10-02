@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Menu,
@@ -33,7 +33,7 @@ import {
   Sun,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { formatRelativeTime } from '../../utils/formatters';
+import { formatRelativeTime, formatRespondentName } from '../../utils/formatters';
 import { AdminAvatar } from '../common/AdminAvatar';
 
 export const Topbar: React.FC = () => {
@@ -89,21 +89,78 @@ export const Topbar: React.FC = () => {
       ? notifications.filter((n) => !n.lu && !n.read)
       : notifications;
 
-  const searchResults =
-    searchQuery.trim() === ''
-      ? []
-      : enquetes
-          .filter(
-            (e) =>
-              `${e.nom || ''} ${e.prenom || ''}`
-                .toLowerCase()
-                .includes(searchQuery.toLowerCase()) ||
-              (e.telephone && e.telephone.includes(searchQuery)) ||
-              (e.id && e.id.toLowerCase().includes(searchQuery.toLowerCase())) ||
-              (e.region && e.region.toLowerCase().includes(searchQuery.toLowerCase())) ||
-              (e.commune && e.commune.toLowerCase().includes(searchQuery.toLowerCase()))
-          )
-          .slice(0, 5);
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return [];
+
+    const seenCodeUniques = new Set<string>();
+    const results: typeof enquetes = [];
+
+    for (const e of enquetes) {
+      const codeUnique = (e.code_unique || '').trim();
+      const codeKey = codeUnique.toUpperCase();
+
+      // Deduplication: if code_unique is already seen, only show it once
+      if (codeKey) {
+        if (seenCodeUniques.has(codeKey)) {
+          continue;
+        }
+      } else {
+        const fallbackKey = `NO_CU_${e.id || ''}_${(e.nom || '').trim()}_${(e.prenom || '').trim()}`.toUpperCase();
+        if (seenCodeUniques.has(fallbackKey)) {
+          continue;
+        }
+      }
+
+      const formattedName = formatRespondentName(e.nom, e.prenom).toLowerCase();
+      const fullName = `${e.nom || ''} ${e.prenom || ''}`.toLowerCase();
+      const id = (e.id || '').toLowerCase();
+      const idEnquete = e.id_enquete ? String(e.id_enquete).toLowerCase() : '';
+      const idPersonne = e.id_personne ? String(e.id_personne).toLowerCase() : '';
+      const phone = (e.telephone || '').toLowerCase();
+      const region = (e.region || '').toLowerCase();
+      const commune = (e.commune || '').toLowerCase();
+      const district = (e.district || '').toLowerCase();
+      const enqueteur = (e.enqueteur_nom || '').toLowerCase();
+      const questionnaire = (e.questionnaire_titre || '').toLowerCase();
+
+      // Also check if any linked survey for code_unique matches
+      const hasMatchingChild =
+        e.all_enquetes_for_code &&
+        e.all_enquetes_for_code.some(
+          (c) =>
+            (c.code_unique && c.code_unique.toLowerCase().includes(q)) ||
+            (c.id && c.id.toLowerCase().includes(q))
+        );
+
+      const matches =
+        codeUnique.toLowerCase().includes(q) ||
+        hasMatchingChild ||
+        formattedName.includes(q) ||
+        fullName.includes(q) ||
+        id.includes(q) ||
+        idEnquete.includes(q) ||
+        idPersonne.includes(q) ||
+        phone.includes(q) ||
+        region.includes(q) ||
+        commune.includes(q) ||
+        district.includes(q) ||
+        enqueteur.includes(q) ||
+        questionnaire.includes(q);
+
+      if (matches) {
+        if (codeKey) {
+          seenCodeUniques.add(codeKey);
+        } else {
+          seenCodeUniques.add(`NO_CU_${e.id || ''}_${(e.nom || '').trim()}_${(e.prenom || '').trim()}`.toUpperCase());
+        }
+        results.push(e);
+        if (results.length >= 8) break;
+      }
+    }
+
+    return results;
+  }, [enquetes, searchQuery]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -209,9 +266,16 @@ export const Topbar: React.FC = () => {
             id="topbar-search-input"
             type="text"
             placeholder="Rechercher..."
+            title="Rechercher..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             onFocus={() => setSearchFocused(true)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && searchQuery.trim()) {
+                setActiveTab('enquetes');
+                setSearchFocused(false);
+              }
+            }}
             className="w-full pl-9 pr-8 py-1.5 bg-[#F8FAFC] hover:bg-slate-100/80 focus:bg-white border border-[#E2E8F0] focus:border-[#1F4E79] rounded-xl text-xs sm:text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-hidden focus:ring-2 focus:ring-[#1F4E79]/15 transition-all"
           />
           {searchQuery ? (
@@ -253,32 +317,27 @@ export const Topbar: React.FC = () => {
                 {searchResults.length > 0 ? (
                   searchResults.map((item, idx) => (
                     <div
-                      key={item.id_enquete ? `search_${item.id_enquete}` : `search_${item.id}_${idx}`}
+                      key={
+                        item.code_unique
+                          ? `search_cu_${item.code_unique}`
+                          : item.id_enquete
+                          ? `search_${item.id_enquete}`
+                          : `search_${item.id}_${idx}`
+                      }
                       onClick={() => {
                         viewEnqueteDetail(item);
                         setSearchFocused(false);
                       }}
-                      className="p-3 hover:bg-[#EAF2F8]/60 cursor-pointer text-xs flex justify-between items-center transition-colors"
+                      className="px-3.5 py-2.5 hover:bg-[#EAF2F8]/70 cursor-pointer text-xs flex justify-between items-center transition-colors group"
                     >
-                      <div className="min-w-0 pr-2">
-                        <p className="font-semibold text-[#0F172A] truncate">
-                          {item.nom} {item.prenom}
-                        </p>
-                        <p className="text-[#64748B] text-[11px] truncate">
-                          {item.code_unique || item.id} • {item.telephone || 'Sans tél'} • {item.region || 'Région non précisée'}
-                        </p>
-                      </div>
-                      <span
-                        className={`text-[10px] px-2 py-0.5 rounded-full font-bold shrink-0 ${
-                          item.sync_status === 'SYNCHRONISEE'
-                            ? 'bg-emerald-50 text-[#16A34A] border border-emerald-200'
-                            : item.sync_status === 'EN_ATTENTE'
-                            ? 'bg-amber-50 text-[#F59E0B] border border-amber-200'
-                            : 'bg-rose-50 text-[#DC2626] border border-rose-200'
-                        }`}
-                      >
-                        {item.sync_status}
+                      <span className="font-semibold text-[#0F172A] group-hover:text-[#1F4E79] truncate text-xs sm:text-[13px] transition-colors pr-2">
+                        {formatRespondentName(item.nom, item.prenom)}
                       </span>
+                      {item.code_unique && (
+                        <span className="font-mono text-[11px] px-2 py-0.5 bg-[#EAF2F8] group-hover:bg-[#1F4E79] text-[#1F4E79] group-hover:text-white font-bold rounded border border-[#1F4E79]/20 shrink-0 transition-colors">
+                          {item.code_unique}
+                        </span>
+                      )}
                     </div>
                   ))
                 ) : (

@@ -1239,55 +1239,6 @@ export const UsersView: React.FC = () => {
                       </div>
                     </div>
                   </div>
-
-                  {/* Section 2: Enquêtes Récentes Collectées */}
-                  <div className="bg-white rounded-2xl p-5 border border-stone-200/80 shadow-2xs space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-mono uppercase tracking-wider text-stone-400 font-bold">
-                        Enquêtes Récentes de Terrain
-                      </span>
-                      <span className="text-xs font-mono font-semibold text-[#1F4E79]">
-                        {userSurveys.length} au total
-                      </span>
-                    </div>
-
-                    {userSurveys.length > 0 ? (
-                      <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
-                        {userSurveys.slice(0, 5).map((srv, sIdx) => (
-                          <div
-                            key={srv.id || srv.id_enquete || sIdx}
-                            onClick={() => {
-                              setSelectedUserForDetail(null);
-                              viewEnqueteDetail(srv);
-                            }}
-                            className="p-3 rounded-xl bg-stone-50/70 hover:bg-stone-100/80 border border-stone-200/60 transition-all cursor-pointer flex items-center justify-between group"
-                          >
-                            <div className="min-w-0 flex-1 pr-3">
-                              <div className="flex items-center gap-2 mb-0.5">
-                                <span className="text-xs font-mono font-bold text-stone-900 group-hover:text-[#1F4E79] transition-colors">
-                                  {srv.code_unique || `ENQ-${srv.id_enquete}`}
-                                </span>
-                                <span className="inline-block px-1.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-sm text-[9px] font-mono font-semibold">
-                                  SYNCHRONISÉE
-                                </span>
-                              </div>
-                              <p className="text-[11px] font-serif text-stone-600 truncate">
-                                {srv.questionnaire_titre || 'Recensement Ménages & Démographie'}
-                              </p>
-                            </div>
-                            <ChevronRight className="w-4 h-4 text-stone-400 group-hover:text-[#1F4E79] group-hover:translate-x-0.5 transition-all shrink-0" />
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="py-6 text-center text-stone-400 bg-stone-50/50 rounded-xl border border-dashed border-stone-200">
-                        <FileText className="w-6 h-6 mx-auto mb-1.5 opacity-40" />
-                        <p className="text-xs font-serif text-stone-500">
-                          Aucune enquête enregistrée pour le moment.
-                        </p>
-                      </div>
-                    )}
-                  </div>
                 </div>
 
                 {/* Footer d'actions professionnelles */}

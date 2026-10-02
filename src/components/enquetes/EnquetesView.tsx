@@ -39,6 +39,7 @@ import { EmptyState } from '../common/EmptyState';
 import { AnimatedTablePagination } from '../common/AnimatedTablePagination';
 import { AnimatedCounter } from '../common/AnimatedCounter';
 import { staggeredContainer, staggeredRowItem, staggeredCardItem } from '../../utils/motionVariants';
+import { exportEnquetesToPdf } from '../../utils/pdfExporter';
 
 export const EnquetesView: React.FC = () => {
   const {
@@ -62,6 +63,8 @@ export const EnquetesView: React.FC = () => {
     refreshAllData,
     stats,
     setActiveTab,
+    searchQuery,
+    setSearchQuery,
   } = useApp();
 
   // Deletion modals state
@@ -112,6 +115,13 @@ export const EnquetesView: React.FC = () => {
       setSelectedRegion(selectedRegionFilter);
     }
   }, [selectedRegionFilter]);
+
+  // Sync with global searchQuery from Topbar/Navbar
+  useEffect(() => {
+    if (searchQuery !== undefined && searchQuery.trim() !== '') {
+      setLocalSearch(searchQuery);
+    }
+  }, [searchQuery]);
 
   // Multi selection
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -443,6 +453,70 @@ export const EnquetesView: React.FC = () => {
     });
   };
 
+  // Export PDF (Reporting terrain)
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
+
+  const handleExportPDF = (onlySelected = false) => {
+    const dataToExport =
+      onlySelected && selectedIds.length > 0
+        ? filteredEnquetes.filter((e) => selectedIds.includes(e.id))
+        : filteredEnquetes;
+
+    if (dataToExport.length === 0) {
+      showToast({
+        type: 'warning',
+        title: 'Aucune donnée à exporter',
+        message: 'La vue actuelle ne contient aucune enquête à exporter au format PDF.',
+      });
+      return;
+    }
+
+    setIsExportingPdf(true);
+    try {
+      let customTitle = 'Rapport des Enquêtes de Terrain';
+      if (selectedQuestionnaire !== 'TOUS') {
+        const qTitle = dynamicQuestionnaires.find((q) => q.id === selectedQuestionnaire)?.titre;
+        if (qTitle) {
+          customTitle = `Rapport Terrain • ${qTitle}`;
+        }
+      } else if (selectedRegion !== 'TOUS') {
+        customTitle = `Rapport Terrain • Région ${selectedRegion}`;
+      }
+
+      exportEnquetesToPdf(
+        dataToExport,
+        {
+          searchQuery: localSearch,
+          selectedQuestionnaire:
+            selectedQuestionnaire !== 'TOUS'
+              ? dynamicQuestionnaires.find((q) => q.id === selectedQuestionnaire)?.titre || selectedQuestionnaire
+              : 'TOUS',
+          selectedRegion,
+          selectedEnqueteur,
+          selectedSync,
+          selectedDateRange,
+          filterDuplicatesOnly,
+        },
+        customTitle
+      );
+
+      showToast({
+        type: 'success',
+        title: 'Export PDF généré avec succès',
+        message: `${dataToExport.length} dossier(s) d'enquêtes exporté(s) en PDF pour le reporting terrain.`,
+      });
+    } catch (err) {
+      console.error('Erreur lors de la génération du PDF:', err);
+      showToast({
+        type: 'error',
+        title: 'Erreur exportation',
+        message: 'Impossible de générer le rapport PDF. Veuillez réessayer.',
+      });
+    } finally {
+      setIsExportingPdf(false);
+    }
+  };
+
   return (
     <div className="space-y-5 pb-12 animate-in fade-in duration-150">
       {/* Page Title & Main Action Buttons */}
@@ -481,6 +555,24 @@ export const EnquetesView: React.FC = () => {
                   <RotateCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-stone-800' : ''}`} />
                   <span className="absolute -bottom-8 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-stone-800/90 backdrop-blur-xs text-stone-100 text-[10px] font-serif rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none shadow-2xs z-30">
                     Actualiser
+                  </span>
+                </button>
+
+                {/* Exporter PDF Button */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleExportPDF(false);
+                    setIsActionsOpen(false);
+                  }}
+                  disabled={filteredEnquetes.length === 0 || isExportingPdf}
+                  className="p-2 text-stone-600 hover:text-rose-700 hover:bg-rose-50/80 rounded-xl transition-all cursor-pointer relative group disabled:opacity-50"
+                  title="Exporter la vue actuelle en PDF (reporting terrain)"
+                  aria-label="Exporter en PDF"
+                >
+                  <FileText className="w-4 h-4 text-rose-600" />
+                  <span className="absolute -bottom-8 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-stone-800/90 backdrop-blur-xs text-stone-100 text-[10px] font-serif rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none shadow-2xs z-30">
+                    Exporter PDF
                   </span>
                 </button>
 
@@ -551,8 +643,8 @@ export const EnquetesView: React.FC = () => {
                 setLocalSearch(e.target.value);
                 setCurrentPage(1);
               }}
-              placeholder="Rechercher..."
-              title="Rechercher par répondant, code unique, commune, enquêteur..."
+              placeholder="Rechercher code unique, nom..."
+              title="Rechercher par Code Unique, nom de répondant, commune, enquêteur..."
               className="w-full pl-6 pr-8 py-1.5 bg-transparent border-b-2 border-stone-200 focus:border-[#1F4E79] text-xs text-stone-900 placeholder:text-stone-400 font-serif focus:outline-none transition-colors"
             />
             {localSearch && (
@@ -560,6 +652,7 @@ export const EnquetesView: React.FC = () => {
                 type="button"
                 onClick={() => {
                   setLocalSearch('');
+                  if (searchQuery) setSearchQuery('');
                   setCurrentPage(1);
                 }}
                 className="absolute right-1 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 p-1 cursor-pointer transition-colors"
@@ -832,6 +925,18 @@ export const EnquetesView: React.FC = () => {
               </button>
             </div>
             <div className="flex items-center gap-3">
+              {/* Batch Export to PDF */}
+              <button
+                type="button"
+                onClick={() => handleExportPDF(true)}
+                disabled={isExportingPdf}
+                className="hover:text-rose-700 text-stone-700 font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+                title="Exporter uniquement les enquêtes sélectionnées au format PDF"
+              >
+                <FileText className="w-3.5 h-3.5 text-rose-600" />
+                <span>Exporter PDF ({selectedIds.length})</span>
+              </button>
+
               <button
                 type="button"
                 onClick={handleBatchSync}
