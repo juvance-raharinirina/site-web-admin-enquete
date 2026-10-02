@@ -699,17 +699,17 @@ export const EnqueteDetailModal: React.FC = () => {
 
             {/* Questionnaire Dropdown Selector (Shown if 2 or more questionnaires exist for this code) */}
             {segregatedQuestionnaires.length > 1 && (
-              <div className="px-6 py-2 border-b border-stone-200 shrink-0 bg-stone-50/80 flex items-center justify-end">
+              <div className="px-6 py-2 shrink-0 flex items-center justify-end bg-transparent">
                 <div className="relative inline-block w-auto min-w-[200px] max-w-[320px]">
                   <select
                     id="questionnaire-selector"
                     value={activeQuestionnaireId}
                     onChange={(e) => setSelectedQuestionnaireId(e.target.value)}
                     aria-label="Questionnaire"
-                    className="w-full bg-white border border-stone-300 hover:border-stone-400 focus:border-[#1F4E79] rounded-lg py-1 pl-3 pr-7 text-xs font-serif font-semibold text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#1F4E79]/20 cursor-pointer shadow-2xs transition-colors truncate"
+                    className="w-full bg-transparent border-none py-1 pl-2 pr-7 text-xs font-serif font-semibold text-stone-800 hover:text-[#1F4E79] focus:outline-none focus:ring-0 cursor-pointer transition-colors truncate"
                   >
                     {segregatedQuestionnaires.map((qItem) => (
-                      <option key={qItem.qId} value={String(qItem.qId)}>
+                      <option key={qItem.qId} value={String(qItem.qId)} className="bg-white text-stone-900">
                         Q{qItem.indexNumber} : {qItem.title}
                       </option>
                     ))}
