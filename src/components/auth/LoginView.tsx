@@ -576,62 +576,146 @@ export const LoginView: React.FC = () => {
     <div className="min-h-screen w-full relative bg-[#F0F6FF] flex items-center justify-center p-3 sm:p-5 lg:p-6 selection:bg-[#0066FF] selection:text-white overflow-hidden text-slate-900">
       
       {/* ========================================================================= */}
-      {/* BACKGROUND SCENE IDENTICAL TO REFERENCE IMAGE                             */}
+      {/* BACKGROUND SCENE: CLEAR & CRISP LIKE BEFORE + REFERENCE GLOWING WAVE      */}
       {/* ========================================================================= */}
 
       <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden select-none">
-        {/* 1. Realistic survey workplace photo on the desk (Left half) */}
+        {/* 1. Realistic survey workplace photo on the desk - Mazava tsara, tsy misy zavona */}
         <img
           src={surveyDeskBg}
           alt="Desk survey workplace"
-          className="absolute left-0 top-0 h-full w-full lg:w-[65%] object-cover object-left md:object-center opacity-65 filter contrast-[1.04]"
+          className="absolute left-0 top-0 h-full w-full lg:w-[65%] object-cover object-left md:object-center opacity-75 filter contrast-[1.06] brightness-[0.98]"
         />
 
-        {/* 2. Deep Royal Blue Vibrant Gradient Overlay on the Left */}
+        {/* 2. Deep Royal Blue Vibrant Gradient Overlay on the Left - Madio tahaka teo aloha */}
         <div
-          className="absolute inset-0 bg-gradient-to-r from-[#033785]/95 via-[#004bb3]/88 to-[#0055d4]/25 lg:w-[65%]"
+          className="absolute inset-0 bg-gradient-to-r from-[#033785]/90 via-[#004bb3]/80 to-[#0055d4]/20 lg:w-[65%]"
           style={{
             maskImage: 'linear-gradient(to right, black 65%, transparent 100%)',
             WebkitMaskImage: 'linear-gradient(to right, black 65%, transparent 100%)',
           }}
         />
 
-        {/* Soft blending into the light blue canvas on the right */}
+        {/* Soft blending into the clean canvas on the right */}
         <div className="hidden lg:block absolute left-[45%] top-0 bottom-0 w-[25%] bg-gradient-to-r from-transparent via-[#F0F6FF]/70 to-[#F0F6FF]" />
 
-        {/* 4. Bottom-Left Blue Fluid Waves (Head/crest lowered smoothly as requested) */}
-        <svg
-          className="absolute -bottom-3 sm:-bottom-4 md:-bottom-5 left-0 w-[420px] sm:w-[560px] h-auto pointer-events-none opacity-95 z-0"
-          viewBox="0 0 600 240"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <path
-            d="M 0,145 C 140,125 260,200 440,170 C 510,160 560,180 600,200 L 600,240 L 0,240 Z"
-            fill="url(#bottomLeftBlueGrad2)"
-          />
-          <path
-            d="M 0,180 C 120,160 220,220 380,195 C 470,180 540,212 600,222 L 600,240 L 0,240 Z"
-            fill="#0052CC"
-          />
-          <defs>
-            <linearGradient id="bottomLeftBlueGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#0284C7" />
-              <stop offset="50%" stopColor="#0066FF" />
-              <stop offset="100%" stopColor="#003D99" />
-            </linearGradient>
-          </defs>
-        </svg>
+        {/* 3. Tilted Geometric Squares on the Right (nampidinina mba tsy ho eny ambony loatra) */}
+        <div className="absolute top-0 right-0 w-[50%] sm:w-[42%] lg:w-[38%] h-full pointer-events-none overflow-hidden select-none z-0">
+          {/* Square 1: Large mid-right */}
+          <div className="absolute top-[22%] right-[6%] w-32 h-32 rounded-2xl border-2 border-sky-400/40 bg-sky-300/10 rotate-45" />
 
-        {/* 5. Bottom-Right Subtle Blue Dot Grid Pattern (from reference image) */}
-        <div className="absolute bottom-6 right-6 sm:bottom-10 sm:right-10 pointer-events-none select-none opacity-70">
-          <svg width="130" height="130" viewBox="0 0 130 130" fill="none">
+          {/* Square 2: Medium nested */}
+          <div className="absolute top-[32%] right-[16%] w-[100px] h-[100px] rounded-xl border-2 border-blue-400/35 bg-sky-400/5 rotate-45" />
+
+          {/* Square 3: Middle overlapping */}
+          <div className="absolute top-[44%] right-[8%] w-20 h-20 rounded-lg border-2 border-sky-500/35 bg-sky-200/10 rotate-45" />
+
+          {/* Square 4: Mid-left accent */}
+          <div className="absolute top-[38%] right-[24%] w-14 h-14 rounded-md border border-sky-500/30 bg-blue-500/5 rotate-45" />
+
+          {/* Square 5: Lower-middle accent */}
+          <div className="absolute top-[54%] right-[19%] w-16 h-16 rounded-md border-2 border-sky-400/40 bg-sky-300/15 rotate-45" />
+
+          {/* Square 6: Far right lower accent */}
+          <div className="absolute top-[64%] right-[6%] w-24 h-24 rounded-xl border border-sky-400/30 bg-sky-100/20 rotate-45" />
+        </div>
+
+        {/* 4. Full-Width Sweeping Liquid Waves with Glowing Neon Edge (tahaka ilay sary nalefan'ny mpampiasa) */}
+        <div className="absolute bottom-0 left-0 right-0 w-full h-[170px] sm:h-[210px] md:h-[250px] lg:h-[280px] pointer-events-none select-none z-0 overflow-hidden">
+          <svg
+            className="w-full h-full"
+            viewBox="0 0 1440 280"
+            preserveAspectRatio="none"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
             <defs>
-              <pattern id="dot-grid-ref2" width="22" height="22" patternUnits="userSpaceOnUse">
-                <circle cx="4" cy="4" r="2.5" fill="#93C5FD" />
-              </pattern>
+              {/* Deep Navy/Royal Blue Underwave Gradient (Left side) */}
+              <linearGradient id="refWaveUnderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#00184A" />
+                <stop offset="50%" stopColor="#002772" />
+                <stop offset="100%" stopColor="#003899" />
+              </linearGradient>
+
+              {/* Vibrant Electric Azure to Royal Blue Main Wave Gradient */}
+              <linearGradient id="refWaveMainBodyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stopColor="#0088FF" />
+                <stop offset="25%" stopColor="#0066FF" />
+                <stop offset="65%" stopColor="#003EB8" />
+                <stop offset="100%" stopColor="#001859" />
+              </linearGradient>
+
+              {/* Glowing Neon Cyan Highlight for Wave Crest */}
+              <linearGradient id="refWaveNeonCrestGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#0284C7" stopOpacity="0.85" />
+                <stop offset="20%" stopColor="#38BDF8" stopOpacity="0.95" />
+                <stop offset="42%" stopColor="#BAE6FD" stopOpacity="1" />
+                <stop offset="56%" stopColor="#FFFFFF" stopOpacity="1" />
+                <stop offset="72%" stopColor="#38BDF8" stopOpacity="0.95" />
+                <stop offset="90%" stopColor="#0284C7" stopOpacity="0.8" />
+                <stop offset="100%" stopColor="#0052CC" stopOpacity="0.4" />
+              </linearGradient>
+
+              {/* Soft glow filter for the wave ridge */}
+              <filter id="refWaveNeonGlow" x="-10%" y="-40%" width="120%" height="200%">
+                <feGaussianBlur stdDeviation="3" result="blur1" />
+                <feGaussianBlur stdDeviation="6" result="blur2" />
+                <feMerge>
+                  <feMergeNode in="blur2" />
+                  <feMergeNode in="blur1" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+
+              {/* Specular flare hotspot on the wave curve */}
+              <radialGradient id="refWaveSpecularFlare" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.95" />
+                <stop offset="35%" stopColor="#38BDF8" stopOpacity="0.8" />
+                <stop offset="70%" stopColor="#0284C7" stopOpacity="0.25" />
+                <stop offset="100%" stopColor="#0066FF" stopOpacity="0.4" />
+              </radialGradient>
             </defs>
-            <rect width="130" height="130" fill="url(#dot-grid-ref2)" />
+
+            {/* 1. Deep Navy Accent Underwave on the Left */}
+            <path
+              d="M 0,110 C 90,105 180,125 260,155 C 340,185 410,225 510,250 C 580,268 660,278 740,280 L 0,280 Z"
+              fill="url(#refWaveUnderGrad)"
+              opacity="0.95"
+            />
+
+            {/* 2. Main Dynamic Flowing Wave Body spanning 100% width */}
+            <path
+              d="M 0,165 C 90,140 180,135 280,150 C 400,168 490,208 630,208 C 760,208 860,175 990,170 C 1130,165 1270,198 1440,230 L 1440,280 L 0,280 Z"
+              fill="url(#refWaveMainBodyGrad)"
+            />
+
+            {/* 3. Luminous Specular Flare Hotspot on the wave curve */}
+            <ellipse
+              cx="610"
+              cy="208"
+              rx="90"
+              ry="10"
+              fill="url(#refWaveSpecularFlare)"
+              opacity="0.85"
+            />
+
+            {/* 4. Glowing Neon Cyan Edge Stroke along the Crest */}
+            <path
+              d="M 0,165 C 90,140 180,135 280,150 C 400,168 490,208 630,208 C 760,208 860,175 990,170 C 1130,165 1270,198 1440,230"
+              stroke="url(#refWaveNeonCrestGrad)"
+              strokeWidth="3"
+              fill="none"
+              strokeLinecap="round"
+              filter="url(#refWaveNeonGlow)"
+            />
+            <path
+              d="M 0,165 C 90,140 180,135 280,150 C 400,168 490,208 630,208 C 760,208 860,175 990,170 C 1130,165 1270,198 1440,230"
+              stroke="#FFFFFF"
+              strokeWidth="1.2"
+              strokeOpacity="0.9"
+              fill="none"
+              strokeLinecap="round"
+            />
           </svg>
         </div>
       </div>
@@ -806,13 +890,19 @@ export const LoginView: React.FC = () => {
             </div>
           </div>
 
-          {/* Left Footer: Website Domain & Motto */}
-          <div className="mt-auto pt-6 border-t border-white/15 flex flex-wrap items-center justify-between gap-3 text-sky-100">
-            <AnimatedDomainBadge />
+          {/* Left Footer: Website Domain & Motto matching reference image */}
+          <div className="mt-auto pt-6 flex items-center justify-between gap-3 sm:gap-4 text-sky-100 relative">
+            <div className="flex items-center gap-2 shrink-0">
+              <AnimatedDomainBadge />
+            </div>
 
-            <div className="flex items-center gap-1.5 text-cyan-200/90 text-[11px] font-semibold tracking-wider uppercase">
-              <span className="w-1.5 h-1.5 rounded-none bg-[#38BDF8]" />
-              <span>DÉCISIONS TERRAIN</span>
+            {/* Glowing horizontal divider line stretching between badge and motto (matching reference image) */}
+            <div className="flex-1 h-[1.5px] bg-gradient-to-r from-[#38BDF8]/60 via-white/50 to-white/75 shadow-[0_0_6px_rgba(56,189,248,0.4)] min-w-[20px]" />
+
+            {/* DÉCISIONS TERRAIN with glowing cyan square matching reference image */}
+            <div className="flex items-center gap-2 text-white text-xs sm:text-[13px] font-bold tracking-[0.22em] uppercase shrink-0 drop-shadow-[0_2px_6px_rgba(0,12,36,0.6)]">
+              <span className="w-2.5 h-2.5 bg-[#38BDF8] shadow-[0_0_8px_#38BDF8] shrink-0" />
+              <span className="text-white">DÉCISIONS TERRAIN</span>
             </div>
           </div>
         </div>
