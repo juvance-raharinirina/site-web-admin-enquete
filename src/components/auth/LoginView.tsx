@@ -576,11 +576,11 @@ export const LoginView: React.FC = () => {
     <div className="min-h-screen w-full relative bg-[#F0F6FF] flex items-center justify-center p-3 sm:p-5 lg:p-6 selection:bg-[#0066FF] selection:text-white overflow-hidden text-slate-900">
       
       {/* ========================================================================= */}
-      {/* BACKGROUND SCENE IDENTICAL TO REFERENCE IMAGE                             */}
+      {/* BACKGROUND SCENE IDENTICAL TO REFERENCE IMAGE (image.png)                 */}
       {/* ========================================================================= */}
 
       <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden select-none">
-        {/* 1. Realistic survey workplace photo on the desk (Left half) */}
+        {/* 1. Realistic survey workplace photo on the desk (Left half - clearly visible) */}
         <img
           src={surveyDeskBg}
           alt="Desk survey workplace"
@@ -589,7 +589,7 @@ export const LoginView: React.FC = () => {
 
         {/* 2. Deep Royal Blue Vibrant Gradient Overlay on the Left */}
         <div
-          className="absolute inset-0 bg-gradient-to-r from-[#033785]/95 via-[#004bb3]/88 to-[#0055d4]/25 lg:w-[65%]"
+          className="absolute inset-0 bg-gradient-to-r from-[#033785]/92 via-[#004bb3]/82 to-[#0055d4]/20 lg:w-[65%]"
           style={{
             maskImage: 'linear-gradient(to right, black 65%, transparent 100%)',
             WebkitMaskImage: 'linear-gradient(to right, black 65%, transparent 100%)',
@@ -599,39 +599,123 @@ export const LoginView: React.FC = () => {
         {/* Soft blending into the light blue canvas on the right */}
         <div className="hidden lg:block absolute left-[45%] top-0 bottom-0 w-[25%] bg-gradient-to-r from-transparent via-[#F0F6FF]/70 to-[#F0F6FF]" />
 
-        {/* 4. Bottom-Left Blue Fluid Waves */}
-        <svg
-          className="absolute bottom-0 left-0 w-[420px] sm:w-[560px] h-auto pointer-events-none opacity-95 z-0"
-          viewBox="0 0 600 240"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <path
-            d="M 0,110 C 140,80 260,180 440,140 C 510,125 560,150 600,180 L 600,240 L 0,240 Z"
-            fill="url(#bottomLeftBlueGrad2)"
-          />
-          <path
-            d="M 0,160 C 120,130 220,210 380,170 C 470,145 540,200 600,210 L 600,240 L 0,240 Z"
-            fill="#0052CC"
-          />
-          <defs>
-            <linearGradient id="bottomLeftBlueGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#0284C7" />
-              <stop offset="50%" stopColor="#0066FF" />
-              <stop offset="100%" stopColor="#003D99" />
-            </linearGradient>
-          </defs>
-        </svg>
-
-        {/* 5. Bottom-Right Subtle Blue Dot Grid Pattern (from reference image) */}
-        <div className="absolute bottom-6 right-6 sm:bottom-10 sm:right-10 pointer-events-none select-none opacity-70">
-          <svg width="130" height="130" viewBox="0 0 130 130" fill="none">
+        {/* Top-Left Decorative Art from image.png: Dot Matrix & Diagonal Cyan Streaks */}
+        <div className="absolute top-6 left-6 sm:top-10 sm:left-10 pointer-events-none opacity-85 z-0">
+          {/* Dot matrix */}
+          <svg width="80" height="80" viewBox="0 0 80 80" fill="none">
             <defs>
-              <pattern id="dot-grid-ref2" width="22" height="22" patternUnits="userSpaceOnUse">
-                <circle cx="4" cy="4" r="2.5" fill="#93C5FD" />
+              <pattern id="dot-matrix-top-left" width="16" height="16" patternUnits="userSpaceOnUse">
+                <circle cx="3" cy="3" r="1.8" fill="#93C5FD" opacity="0.7" />
               </pattern>
             </defs>
-            <rect width="130" height="130" fill="url(#dot-grid-ref2)" />
+            <rect width="80" height="80" fill="url(#dot-matrix-top-left)" />
+          </svg>
+
+          {/* Diagonal Cyan Light Streak */}
+          <div className="absolute top-4 left-16 w-20 h-[2px] bg-gradient-to-r from-[#00F0FF] to-transparent -rotate-45 shadow-[0_0_8px_#00F0FF] opacity-80" />
+          
+          {/* Glowing Orbital Atom / Globe Icon from image.png */}
+          <div className="absolute top-16 left-6 w-7 h-7 rounded-full border border-cyan-300/70 shadow-[0_0_12px_rgba(0,240,255,0.8)] flex items-center justify-center opacity-90">
+            <div className="w-4 h-4 rounded-full border border-cyan-200/90 rotate-45" />
+            <div className="absolute -top-1 right-0 w-1.5 h-1.5 rounded-full bg-cyan-300 shadow-[0_0_6px_#00F0FF]" />
+          </div>
+        </div>
+
+        {/* Right-Side Decorative Glassmorphic Floating Squares & Neon Streaks from image.png */}
+        <div className="hidden md:block absolute right-8 top-1/4 w-72 h-72 pointer-events-none opacity-40 z-0">
+          <div className="absolute top-4 right-12 w-24 h-24 rounded-2xl bg-white/5 border border-cyan-300/30 backdrop-blur-xs rotate-12 shadow-[0_8px_32px_rgba(0,102,255,0.15)]" />
+          <div className="absolute top-20 right-4 w-28 h-28 rounded-2xl bg-cyan-500/10 border border-cyan-400/40 backdrop-blur-xs rotate-45 shadow-[0_8px_32px_rgba(0,240,255,0.15)]" />
+          <div className="absolute bottom-4 right-16 w-36 h-[2px] bg-gradient-to-r from-transparent via-[#00F0FF] to-transparent -rotate-45 shadow-[0_0_10px_#00F0FF]" />
+        </div>
+
+        {/* 4. Bottom Fluid Waves matching image.png (Exact curves, multi-layer glow, and cyan ribbon) */}
+        <div className="absolute bottom-0 left-0 right-0 w-full h-[180px] sm:h-[220px] md:h-[250px] pointer-events-none select-none z-0 overflow-hidden">
+          <svg
+            className="w-full h-full"
+            viewBox="0 0 1440 280"
+            fill="none"
+            preserveAspectRatio="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <defs>
+              {/* Layer 1: Glowing Cyan to Royal Blue Front Ribbon Gradient */}
+              <linearGradient id="imageWaveCyanRibbon" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#00E5FF" stopOpacity="0.95" />
+                <stop offset="20%" stopColor="#00A3FF" stopOpacity="0.95" />
+                <stop offset="55%" stopColor="#0055E6" stopOpacity="0.98" />
+                <stop offset="100%" stopColor="#0035A8" stopOpacity="1" />
+              </linearGradient>
+
+              {/* Glowing Neon Cyan Top Edge Highlight Stroke */}
+              <linearGradient id="imageWaveNeonRim" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#00F0FF" stopOpacity="1" />
+                <stop offset="35%" stopColor="#38BDF8" stopOpacity="0.9" />
+                <stop offset="70%" stopColor="#00E5FF" stopOpacity="0.85" />
+                <stop offset="100%" stopColor="#0088FF" stopOpacity="0.35" />
+              </linearGradient>
+
+              {/* Layer 2: Middle Saturated Royal Blue Wave */}
+              <linearGradient id="imageWaveMiddle" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#0047BA" stopOpacity="0.95" />
+                <stop offset="50%" stopColor="#003099" stopOpacity="0.98" />
+                <stop offset="100%" stopColor="#011B60" stopOpacity="1" />
+              </linearGradient>
+
+              {/* Layer 3: Deep Midnight Navy Base Wave */}
+              <linearGradient id="imageWaveDeepNavy" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#021C59" stopOpacity="1" />
+                <stop offset="100%" stopColor="#010D2C" stopOpacity="1" />
+              </linearGradient>
+
+              {/* Subtle Cyan Glow Filter */}
+              <filter id="cyanRimGlow" x="-10%" y="-10%" width="120%" height="120%">
+                <feGaussianBlur stdDeviation="2.5" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+
+            {/* Layer 3: Deepest midnight navy base wave */}
+            <path
+              d="M 0,210 C 320,210 540,250 820,240 C 1100,230 1280,260 1440,270 L 1440,280 L 0,280 Z"
+              fill="url(#imageWaveDeepNavy)"
+            />
+
+            {/* Layer 2: Middle Royal Cobalt rolling wave */}
+            <path
+              d="M 0,175 C 240,165 420,240 680,230 C 940,220 1140,175 1300,190 C 1380,198 1420,225 1440,245 L 1440,280 L 0,280 Z"
+              fill="url(#imageWaveMiddle)"
+            />
+
+            {/* Layer 1: Front luminous cyan-to-royal wave (Exact curve as in image.png) */}
+            <path
+              d="M 0,140 C 220,135 360,205 540,205 C 720,205 880,150 1060,150 C 1220,150 1340,210 1440,240 L 1440,280 L 0,280 Z"
+              fill="url(#imageWaveCyanRibbon)"
+            />
+
+            {/* Glowing Neon Cyan Rim Stroke along the top crest */}
+            <path
+              d="M 0,140 C 220,135 360,205 540,205 C 720,205 880,150 1060,150 C 1220,150 1340,210 1440,240"
+              stroke="url(#imageWaveNeonRim)"
+              strokeWidth="2.5"
+              fill="none"
+              strokeLinecap="round"
+              filter="url(#cyanRimGlow)"
+            />
+          </svg>
+        </div>
+
+        {/* 5. Bottom-Right Subtle Blue Dot Grid Pattern (from reference image) */}
+        <div className="absolute bottom-6 right-6 sm:bottom-10 sm:right-10 pointer-events-none select-none opacity-70 z-10">
+          <svg width="100" height="100" viewBox="0 0 100 100" fill="none">
+            <defs>
+              <pattern id="dot-grid-bottom-right" width="18" height="18" patternUnits="userSpaceOnUse">
+                <circle cx="3" cy="3" r="2" fill="#67E8F9" opacity="0.6" />
+              </pattern>
+            </defs>
+            <rect width="100" height="100" fill="url(#dot-grid-bottom-right)" />
           </svg>
         </div>
       </div>

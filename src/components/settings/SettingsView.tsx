@@ -4,8 +4,6 @@ import {
   Save,
   CheckCircle2,
   Server,
-  FileText,
-  ShieldAlert,
   RotateCw,
   Database,
   Check,
@@ -74,7 +72,7 @@ export const SettingsView: React.FC = () => {
         <div>
           <h1 className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 tracking-tight">Paramètres du Système</h1>
           <p className="text-xs sm:text-sm text-stone-500 font-serif italic mt-0.5">
-            Configuration du formulaire d’enquête, contraintes de validation et passerelle de synchronisation
+            Passerelle de synchronisation, sécurité d’accès et gestion des alertes
           </p>
         </div>
         {savedSuccess && (
@@ -165,80 +163,7 @@ export const SettingsView: React.FC = () => {
       </div>
 
       <form onSubmit={handleSave} className="space-y-6">
-        {/* Section 1: Champs obligatoires */}
-        <div className="bg-white p-6 rounded-xl border border-stone-200 shadow-xs">
-          <div className="flex items-center gap-2.5 mb-2">
-            <FileText className="w-5 h-5 text-stone-700" />
-            <h3 className="font-serif font-bold text-stone-900 text-base">Configuration du Questionnaire Terrain</h3>
-          </div>
-          <p className="text-xs text-stone-500 font-serif italic mb-5">
-            Définissez les champs indispensables que les enquêteurs mobiles doivent obligatoirement renseigner avant validation.
-          </p>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <label className="flex items-start gap-3 p-3.5 rounded-lg border border-stone-200 bg-stone-50/50 hover:bg-stone-100/60 cursor-pointer transition-colors">
-              <input
-                type="checkbox"
-                checked={form.requirePhone}
-                onChange={e => setForm({ ...form, requirePhone: e.target.checked })}
-                className="mt-0.5 accent-stone-900"
-              />
-              <div>
-                <span className="font-serif font-semibold text-stone-900 text-xs block">Numéro de téléphone requis</span>
-                <span className="text-[11px] text-stone-500 mt-0.5 block font-serif italic">
-                  Oblige la saisie d’un numéro mobile pour la détection automatique des doublons.
-                </span>
-              </div>
-            </label>
-
-            <label className="flex items-start gap-3 p-3.5 rounded-lg border border-stone-200 bg-stone-50/50 hover:bg-stone-100/60 cursor-pointer transition-colors">
-              <input
-                type="checkbox"
-                checked={form.requireGps}
-                onChange={e => setForm({ ...form, requireGps: e.target.checked })}
-                className="mt-0.5 accent-stone-900"
-              />
-              <div>
-                <span className="font-serif font-semibold text-stone-900 text-xs block">Capture GPS obligatoire</span>
-                <span className="text-[11px] text-stone-500 mt-0.5 block font-serif italic">
-                  Empêche la validation si le terminal mobile n’a pas verrouillé les coordonnées satellite.
-                </span>
-              </div>
-            </label>
-
-            <label className="flex items-start gap-3 p-3.5 rounded-lg border border-stone-200 bg-stone-50/50 hover:bg-stone-100/60 cursor-pointer transition-colors">
-              <input
-                type="checkbox"
-                checked={form.requireBirthDate}
-                onChange={e => setForm({ ...form, requireBirthDate: e.target.checked })}
-                className="mt-0.5 accent-stone-900"
-              />
-              <div>
-                <span className="font-serif font-semibold text-stone-900 text-xs block">Date de naissance obligatoire</span>
-                <span className="text-[11px] text-stone-500 mt-0.5 block font-serif italic">
-                  Nécessaire pour le calcul automatisé de la pyramide des âges et cohortes.
-                </span>
-              </div>
-            </label>
-
-            <label className="flex items-start gap-3 p-3.5 rounded-lg border border-stone-200 bg-stone-50/50 hover:bg-stone-100/60 cursor-pointer transition-colors">
-              <input
-                type="checkbox"
-                checked={form.requireObservations}
-                onChange={e => setForm({ ...form, requireObservations: e.target.checked })}
-                className="mt-0.5 accent-stone-900"
-              />
-              <div>
-                <span className="font-serif font-semibold text-stone-900 text-xs block">Observations de terrain obligatoires</span>
-                <span className="text-[11px] text-stone-500 mt-0.5 block font-serif italic">
-                  Force l’enquêteur à saisir un commentaire descriptif qualitatif.
-                </span>
-              </div>
-            </label>
-          </div>
-        </div>
-
-        {/* Section 2: Synchronisation & API */}
+        {/* Section 1: Synchronisation & API */}
         <div className="bg-white p-6 rounded-xl border border-stone-200 shadow-xs">
           <div className="flex items-center gap-2.5 mb-2">
             <Server className="w-5 h-5 text-stone-700" />
