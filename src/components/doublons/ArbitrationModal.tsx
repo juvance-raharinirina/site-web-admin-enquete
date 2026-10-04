@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { Enquete, Question } from '../../types';
 import { DuplicateGroup, calculateEnqueteScore } from '../../utils/duplicateDetector';
-import { formatRespondentName } from '../../utils/formatters';
+import { formatRespondentName, cleanResponseValue } from '../../utils/formatters';
 
 interface ArbitrationModalProps {
   isOpen: boolean;
@@ -400,7 +400,9 @@ export const ArbitrationModal: React.FC<ArbitrationModalProps> = ({
                             (r) =>
                               (r.id_question || r.questions?.id_question) === q.id
                           );
-                          return rep ? rep.valeur || rep.options?.libelle || '—' : '—';
+                          if (!rep) return '—';
+                          const valStr = rep.valeur || rep.options?.libelle || '—';
+                          return valStr === '—' ? '—' : cleanResponseValue(valStr) || '—';
                         });
 
                         const allSame = answers.every((a) => a === answers[0] && a !== '—');

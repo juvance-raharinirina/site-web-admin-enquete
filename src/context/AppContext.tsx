@@ -694,6 +694,13 @@ export function isQuestionnaire2(raw: any): boolean {
   return !isQuestionnaire1(raw);
 }
 
+// Global reference for active users loaded from Supabase database
+let globalUsersList: User[] = [];
+
+export function setGlobalUsersList(list: User[]) {
+  globalUsersList = list;
+}
+
 // Helper to format an Enquete item with extracted respondent fields strictly from Qst1
 export function formatEnquete(raw: any): Enquete {
   // Respect raw code_unique strictly from database/mobile - never modify or override
@@ -709,13 +716,12 @@ export function formatEnquete(raw: any): Enquete {
 
   if (raw.users && (raw.users.nom || raw.users.prenom)) {
     enqueteurNom = `${raw.users.nom || ''} ${raw.users.prenom || ''}`.trim();
-  } else if (!enqueteurNom || enqueteurNom === 'Enquêteur') {
-    if (raw.id_enqueteur) {
-      const matched = FALLBACK_USERS.find((u) => Number(u.id_user) === Number(raw.id_enqueteur));
-      if (matched) {
-        enqueteurNom = `${matched.nom} ${matched.prenom}`.trim();
-        enqueteurTel = enqueteurTel || matched.telephone;
-      }
+  } else if (raw.id_enqueteur) {
+    const matched = globalUsersList.find((u) => Number(u.id_user) === Number(raw.id_enqueteur)) ||
+                    FALLBACK_USERS.find((u) => Number(u.id_user) === Number(raw.id_enqueteur));
+    if (matched) {
+      enqueteurNom = `${matched.nom || ''} ${matched.prenom || ''}`.trim();
+      enqueteurTel = enqueteurTel || matched.telephone;
     }
   }
 
@@ -1431,14 +1437,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   const [users, setUsers] = useState<User[]>(() => {
+    let initialList = FALLBACK_USERS;
     try {
       const cached = localStorage.getItem('orion_users_cache');
       if (cached) {
         const parsed = JSON.parse(cached);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) initialList = parsed;
       }
     } catch {}
-    return FALLBACK_USERS;
+    setGlobalUsersList(initialList);
+    return initialList;
   });
 
   // Notifications & Settings - Pure Supabase data
@@ -1567,13 +1575,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           console.warn('Supabase users query warning:', usersErr);
         }
       } else if (usersData && usersData.length > 0) {
-        setUsers(
-          usersData.map((u) => ({
-            ...u,
-            id: String(u.id_user),
-            is_active: u.statut === 'ACTIF',
-          }))
-        );
+        const mappedUsers = usersData.map((u) => ({
+          ...u,
+          id: String(u.id_user),
+          is_active: u.statut === 'ACTIF',
+        }));
+        setUsers(mappedUsers);
+        setGlobalUsersList(mappedUsers);
         try {
           localStorage.setItem('orion_users_cache', JSON.stringify(usersData));
         } catch {}

@@ -80,3 +80,31 @@ export function formatRelativeTime(dateString?: string | null): string {
 
   return date.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
 }
+
+/**
+ * Cleans a response value by stripping unnecessary prefixes such as "Autre:", "Autre :", "Autre -", "Autre –".
+ * For example:
+ * - "Autre: betafo2" -> "betafo2"
+ * - "Autre : betafo2" -> "betafo2"
+ * - "Autre - betafo2" -> "betafo2"
+ * - "Autre: Betafo" -> "Betafo"
+ * - "Autre" -> "Autre"
+ */
+export function cleanResponseValue(val: string | undefined | null): string {
+  if (!val) return '';
+  const trimmed = String(val).trim();
+  if (!trimmed) return '';
+
+  // Strip "Autre:", "Autre :", "Autre -", "Autre –", "autre:", "AUTRE -", "Autre: "
+  const stripped = trimmed.replace(/^autre\s*[:\-–]\s*/i, '').trim();
+
+  if (stripped.length > 0) {
+    return stripped;
+  }
+
+  if (/^autre\s*[:\-–]?$/i.test(trimmed)) {
+    return 'Autre';
+  }
+
+  return trimmed;
+}

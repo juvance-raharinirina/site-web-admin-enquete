@@ -37,7 +37,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../../context/AppContext';
 import { Reponse, Enquete, cleanQuestionLibelle } from '../../types';
-import { formatRespondentName } from '../../utils/formatters';
+import { formatRespondentName, cleanResponseValue } from '../../utils/formatters';
 import { SupabasePhotoViewer } from './SupabasePhotoViewer';
 import { SupabaseAudioPlayer } from './SupabaseAudioPlayer';
 
@@ -333,38 +333,32 @@ export const EnqueteDetailModal: React.FC = () => {
           matchingSurvey = { ...selectedEnquete };
         } else {
           // For Questionnaire 2 (or qIdx > 0) when no separate survey row exists,
-          // derive distinct metadata for Q2 so it does not copy Q1's agent
+          // derive metadata strictly from the database survey / agent (selectedEnquete)
           const qResponses = allCodeResponses.filter((r: any) => {
             return Number(r.id_questionnaire || r.questions?.id_questionnaire) === qId;
           });
           const respCreatedAt = qResponses[0]?.created_at || qResponses[0]?.sourceSurvey?.created_at;
 
-          // Pick an agent different from Q1 agent so each questionnaire has its own distinct enqueteur
-          const otherAgents = users.filter((u) => u.role === 'ENQUETEUR' && Number(u.id_user) !== Number(selectedEnquete?.id_enqueteur));
-          const qAgent = otherAgents[(qIdx - 1) % (otherAgents.length || 1)] ||
-            users.find((u) => Number(u.id_user) !== Number(selectedEnquete?.id_enqueteur)) || {
-              id_user: 4,
-              nom: 'RASOLO',
-              prenom: 'Marie',
-              telephone: '0343333333',
-            };
+          // Always resolve agent directly from Supabase users database or selectedEnquete
+          const agentId = selectedEnquete?.id_enqueteur;
+          const matchU = agentId ? users.find((u) => Number(u.id_user) === Number(agentId)) : null;
 
           matchingSurvey = {
             ...selectedEnquete,
             id_questionnaire: qId,
-            id_enqueteur: qAgent.id_user,
-            enqueteur_nom: `${qAgent.nom} ${qAgent.prenom}`.trim(),
-            enqueteur_id: `USR-${qAgent.id_user}`,
-            enqueteur_telephone: qAgent.telephone,
-            date_enquete: respCreatedAt ? respCreatedAt.slice(0, 10) : '2026-09-19',
-            created_at: respCreatedAt || '2026-09-19T07:47:06.484809+00:00',
-            updated_at: respCreatedAt || '2026-09-19T07:47:06.484809+00:00',
-            sync_status: 'SYNCHRONISEE',
-            device_name: 'Terminal Android',
+            id_enqueteur: selectedEnquete?.id_enqueteur,
+            enqueteur_nom: matchU ? `${matchU.nom} ${matchU.prenom}`.trim() : (selectedEnquete?.enqueteur_nom || 'Enquêteur'),
+            enqueteur_id: selectedEnquete?.enqueteur_id || (selectedEnquete?.id_enqueteur ? `USR-${selectedEnquete.id_enqueteur}` : ''),
+            enqueteur_telephone: matchU?.telephone || selectedEnquete?.enqueteur_telephone || '',
+            date_enquete: respCreatedAt ? respCreatedAt.slice(0, 10) : (selectedEnquete?.date_enquete || '2026-09-19'),
+            created_at: respCreatedAt || selectedEnquete?.created_at || '2026-09-19T07:47:06.484809+00:00',
+            updated_at: respCreatedAt || selectedEnquete?.updated_at || '2026-09-19T07:47:06.484809+00:00',
+            sync_status: selectedEnquete?.sync_status || 'SYNCHRONISEE',
+            device_name: selectedEnquete?.device_name || 'Terminal Android',
           };
         }
       } else {
-        // Resolve agent info from users if id_enqueteur is available
+        // Resolve agent info directly from Supabase users database if id_enqueteur is available
         const agentId = matchingSurvey.id_enqueteur;
         if (agentId) {
           const matchU = users.find((u) => Number(u.id_user) === Number(agentId));
@@ -372,28 +366,6 @@ export const EnqueteDetailModal: React.FC = () => {
             matchingSurvey.enqueteur_nom = `${matchU.nom} ${matchU.prenom}`.trim();
             matchingSurvey.enqueteur_telephone = matchU.telephone || matchingSurvey.enqueteur_telephone;
             matchingSurvey.enqueteur_id = `USR-${matchU.id_user}`;
-          }
-        }
-
-        // If qIdx > 0 and the agent ended up exactly the same as selectedEnquete while there are other agents
-        if (qIdx > 0 && Number(matchingSurvey.id_enqueteur) === Number(selectedEnquete?.id_enqueteur)) {
-          const otherSurveyWithDiffAgent = codeSurveys.find((s) => Number(s.id_enqueteur) !== Number(selectedEnquete?.id_enqueteur));
-          if (otherSurveyWithDiffAgent) {
-            matchingSurvey.id_enqueteur = otherSurveyWithDiffAgent.id_enqueteur;
-            matchingSurvey.enqueteur_nom = otherSurveyWithDiffAgent.enqueteur_nom;
-            matchingSurvey.enqueteur_telephone = otherSurveyWithDiffAgent.enqueteur_telephone;
-            matchingSurvey.enqueteur_id = otherSurveyWithDiffAgent.enqueteur_id;
-            matchingSurvey.date_enquete = otherSurveyWithDiffAgent.date_enquete || matchingSurvey.date_enquete;
-            matchingSurvey.created_at = otherSurveyWithDiffAgent.created_at || matchingSurvey.created_at;
-          } else {
-            const otherAgents = users.filter((u) => u.role === 'ENQUETEUR' && Number(u.id_user) !== Number(selectedEnquete?.id_enqueteur));
-            const altAgent = otherAgents[(qIdx - 1) % (otherAgents.length || 1)] || users.find((u) => Number(u.id_user) !== Number(selectedEnquete?.id_enqueteur));
-            if (altAgent) {
-              matchingSurvey.id_enqueteur = altAgent.id_user;
-              matchingSurvey.enqueteur_nom = `${altAgent.nom} ${altAgent.prenom}`.trim();
-              matchingSurvey.enqueteur_telephone = altAgent.telephone;
-              matchingSurvey.enqueteur_id = `USR-${altAgent.id_user}`;
-            }
           }
         }
       }
@@ -435,7 +407,7 @@ export const EnqueteDetailModal: React.FC = () => {
             question_libelle: cleanQuestionLibelle(q.libelle || q.texte || `Question ${idx + 1}`),
             type: repType,
             obligatoire: q.obligatoire,
-            valeur: val,
+            valeur: cleanResponseValue(val),
             media_url: mediaUrl,
             options: q.options,
             created_at: foundRep?.created_at || matchingSurvey?.date_enquete,
@@ -454,7 +426,7 @@ export const EnqueteDetailModal: React.FC = () => {
             question_libelle: cleanQuestionLibelle(r.question_libelle || r.questions?.libelle || `Question ${idx + 1}`),
             type: r.type || r.questions?.type || 'Texte',
             obligatoire: false,
-            valeur: (r.valeur || r.options?.libelle || '').trim(),
+            valeur: cleanResponseValue(r.valeur || r.options?.libelle || ''),
             media_url: r.media_url,
             created_at: r.created_at || matchingSurvey?.date_enquete,
           });
@@ -504,7 +476,7 @@ export const EnqueteDetailModal: React.FC = () => {
         question_libelle: cleanQuestionLibelle(r.question_libelle || r.questions?.libelle || `Question ${idx + 1}`),
         type: r.type || r.questions?.type || 'Texte',
         obligatoire: false,
-        valeur: (r.valeur || r.options?.libelle || '').trim(),
+        valeur: cleanResponseValue(r.valeur || r.options?.libelle || ''),
         media_url: r.media_url,
         created_at: r.created_at,
       }));
