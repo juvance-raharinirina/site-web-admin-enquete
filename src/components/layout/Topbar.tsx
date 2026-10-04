@@ -360,11 +360,11 @@ export const Topbar: React.FC = () => {
             whileTap={{ scale: 0.92 }}
             whileHover={{ scale: 1.04 }}
             onClick={() => setNotifOpen(!notifOpen)}
-            className="p-2 rounded-xl text-[#64748B] hover:text-[#1F4E79] hover:bg-[#F6F8FB] transition-colors cursor-pointer relative"
+            className="p-2 rounded-xl text-[#0F225A] hover:bg-[#F6F8FB] transition-colors cursor-pointer relative"
             title="Notifications"
             aria-label="Notifications"
           >
-            <Bell className="w-5 h-5" />
+            <Bell className="w-5 h-5 text-[#0F225A]" />
             {unreadCount > 0 && (
               <span className="absolute -top-0.5 -right-0.5 flex h-4.5 w-4.5">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
@@ -373,7 +373,7 @@ export const Topbar: React.FC = () => {
                   initial={{ opacity: 0, scale: 0.6 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ duration: 0.2, type: 'spring', damping: 20, stiffness: 450 }}
-                  className="relative inline-flex rounded-full h-4.5 w-4.5 bg-[#DC2626] text-white text-[10px] font-bold items-center justify-center font-mono ring-2 ring-white shadow-xs"
+                  className="relative inline-flex rounded-full h-4.5 w-4.5 bg-[#DC2626] text-white text-[10px] font-bold items-center justify-center font-sans ring-2 ring-white shadow-2xs"
                 >
                   {unreadCount > 99 ? '99+' : unreadCount}
                 </motion.span>
@@ -608,32 +608,29 @@ export const Topbar: React.FC = () => {
         </div>
 
         {/* User Profile Menu */}
-        <div className="relative" ref={profileRef}>
+        <div className="relative flex items-center gap-2.5 sm:gap-3" ref={profileRef}>
+          {/* Thin Vertical Separator Line */}
+          <div className="h-7 w-[1px] bg-slate-200/90 my-auto hidden sm:block" />
+
           <button
             id="topbar-user-profile-btn"
             onClick={() => setProfileOpen(!profileOpen)}
-            className="btn-interactive flex items-center gap-2.5 p-1.5 pr-2.5 rounded-xl hover:bg-[#F6F8FB] active:scale-95 transition-all duration-150 ease-out cursor-pointer group"
+            className="btn-interactive flex items-center gap-2.5 p-1 rounded-xl hover:bg-slate-50 active:scale-95 transition-all duration-150 ease-out cursor-pointer group"
           >
-            {/* Executive Administrator Logo with Colors */}
-            <AdminAvatar className="w-9 h-9" />
+            {/* Exact 2-Tone Blue Admin Avatar matching screenshot */}
+            <AdminAvatar className="w-9.5 h-9.5 sm:w-10 sm:h-10" />
 
             <div className="hidden sm:flex flex-col text-left">
-              <span className="font-serif font-bold text-[#0F172A] text-xs leading-tight tracking-tight truncate max-w-[150px]">
+              <span className="font-sans font-bold text-[#1E2B5B] text-[13.5px] leading-tight tracking-tight truncate max-w-[190px]">
                 {isAdmin
-                  ? [authCredentials.prenom || currentUser?.prenom, authCredentials.nom || currentUser?.nom].filter(Boolean).join(' ') || 'Administrateur'
+                  ? [authCredentials.prenom || currentUser?.prenom, authCredentials.nom || currentUser?.nom].filter(Boolean).join(' ') || 'Juvance RAHARINIRINA'
                   : [currentUser?.prenom, currentUser?.nom].filter(Boolean).join(' ') || 'Enquêteur Terrain'}
               </span>
-              <div className="flex items-center gap-1.5 mt-0.5">
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                </span>
-                <span className="text-[11px] text-emerald-600 font-medium leading-none">
-                  Connecté
-                </span>
-              </div>
+              <span className="text-[11.5px] text-[#5F739C] font-normal leading-tight mt-0.5">
+                {isAdmin ? 'Administrateur' : 'Connecté'}
+              </span>
             </div>
-            <ChevronDown className="w-3.5 h-3.5 text-[#64748B] ml-0.5 transition-transform duration-150 ease-out group-hover:text-[#1F4E79]" style={{ transform: profileOpen ? 'rotate(180deg)' : 'none' }} />
+            <ChevronDown className="w-4 h-4 text-[#1E2B5B] ml-0.5 transition-transform duration-150 ease-out group-hover:text-[#1F4E79]" style={{ transform: profileOpen ? 'rotate(180deg)' : 'none' }} />
           </button>
 
           <AnimatePresence>
@@ -664,9 +661,6 @@ export const Topbar: React.FC = () => {
                         Connecté
                       </span>
                     </div>
-                    <p className="text-[#64748B] dark:text-slate-400 text-[10px] font-mono truncate mt-0.5">
-                      {authCredentials.email || 'admin@enquetes.mg'}
-                    </p>
                   </div>
                 </div>
 

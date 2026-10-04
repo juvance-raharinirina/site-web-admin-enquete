@@ -22,6 +22,8 @@ import {
   ArrowRight,
   Filter,
   FileSpreadsheet,
+  Users,
+  Database,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { DuplicateGroup, calculateEnqueteScore } from '../../utils/duplicateDetector';
@@ -254,122 +256,129 @@ export const DoublonsView: React.FC = () => {
         </div>
       </div>
 
-      {/* Summary KPI Cards with Dynamic Interactive Borders */}
+      {/* Summary KPI Cards matching uploaded mockup zer.png */}
       <motion.div
         variants={staggeredContainer}
         initial="hidden"
         animate="show"
-        className="grid grid-cols-2 lg:grid-cols-4 gap-4 pt-1"
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-1"
       >
         {/* 1. Fiches en doublon */}
         <motion.div
           variants={staggeredCardItem}
-          className={`p-4.5 rounded-xl transition-all duration-300 ease-out hover:-translate-y-0.5 space-y-1.5 shadow-2xs ${
-            stats.doublonsDetectes > 0
-              ? 'border-2 border-rose-300 hover:border-rose-500 bg-rose-50/30 hover:bg-rose-50/60'
-              : 'border border-emerald-200/90 hover:border-emerald-400 bg-emerald-50/20 hover:bg-emerald-50/40'
-          }`}
+          className="p-4 sm:p-5 rounded-2xl bg-[#F4F8FF] border border-blue-100/80 shadow-2xs flex items-start gap-3.5 transition-all duration-200 hover:shadow-xs"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-stone-500 font-semibold">
+          <FileText className="w-6 h-6 text-blue-600 shrink-0 mt-0.5" />
+          <div>
+            <span className="text-xs font-semibold text-stone-800 tracking-tight block">
               Fiches en doublon
             </span>
-            {stats.doublonsDetectes > 0 ? (
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
-              </span>
-            ) : (
-              <span className="inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-            )}
-          </div>
-          <div className="flex items-baseline gap-2 pt-0.5">
-            <span
-              className={`text-2xl sm:text-3xl font-bold font-mono ${
-                stats.doublonsDetectes > 0 ? 'text-rose-600' : 'text-emerald-700'
-              }`}
-            >
+            <span className="text-2xl sm:text-3xl font-bold font-sans text-stone-900 mt-1 block leading-none">
               <AnimatedCounter value={stats.doublonsDetectes} />
             </span>
-            <span
-              className={`text-[11px] font-medium px-1.5 py-0.5 rounded-full font-mono ${
-                stats.doublonsDetectes > 0
-                  ? 'text-rose-700 bg-rose-100/80 border border-rose-200'
-                  : 'text-emerald-700 bg-emerald-100/80 border border-emerald-200'
-              }`}
-            >
-              {stats.doublonsDetectes > 0 ? 'à arbitrer' : '0 conflit'}
+            <span className="text-xs font-serif text-stone-500 block mt-1.5">
+              fiches
             </span>
           </div>
         </motion.div>
 
-        {/* 2. Groupes d'arbitrage */}
+        {/* 2. Conflits */}
         <motion.div
           variants={staggeredCardItem}
-          className={`p-4.5 rounded-xl transition-all duration-300 ease-out hover:-translate-y-0.5 space-y-1.5 shadow-2xs ${
-            duplicateGroups.length > 0
-              ? 'border-2 border-amber-300 hover:border-amber-500 bg-amber-50/20 hover:bg-amber-50/50'
-              : 'border border-stone-200/90 hover:border-stone-400 bg-white hover:bg-stone-50/50'
-          }`}
+          className="p-4 sm:p-5 rounded-2xl bg-[#FFF5F5] border border-rose-100/80 shadow-2xs flex items-start gap-3.5 transition-all duration-200 hover:shadow-xs"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-stone-500 font-semibold">
+          <AlertTriangle className="w-6 h-6 text-rose-500 shrink-0 mt-0.5" />
+          <div>
+            <span className="text-xs font-semibold text-stone-800 tracking-tight block">
+              Conflits
+            </span>
+            <span className="text-2xl sm:text-3xl font-bold font-sans text-stone-900 mt-1 block leading-none">
+              <AnimatedCounter value={duplicateGroups.length > 0 ? duplicateGroups.length : 0} />
+            </span>
+            <span className="text-xs font-serif text-stone-500 block mt-1.5">
+              conflit
+            </span>
+          </div>
+        </motion.div>
+
+        {/* 3. Groupes d'arbitrage */}
+        <motion.div
+          variants={staggeredCardItem}
+          className="p-4 sm:p-5 rounded-2xl bg-[#F2FBF5] border border-emerald-100/80 shadow-2xs flex items-start gap-3.5 transition-all duration-200 hover:shadow-xs"
+        >
+          <Users className="w-6 h-6 text-emerald-600 shrink-0 mt-0.5" />
+          <div>
+            <span className="text-xs font-semibold text-stone-800 tracking-tight block">
               Groupes d'arbitrage
             </span>
-            <Layers
-              className={`w-3.5 h-3.5 ${
-                duplicateGroups.length > 0 ? 'text-amber-600' : 'text-stone-400'
-              }`}
-            />
-          </div>
-          <div className="flex items-baseline gap-2 pt-0.5">
-            <span className="text-2xl sm:text-3xl font-bold font-mono text-stone-900">
+            <span className="text-2xl sm:text-3xl font-bold font-sans text-stone-900 mt-1 block leading-none">
               <AnimatedCounter value={duplicateGroups.length} />
             </span>
-            <span className="text-[11px] text-stone-500 font-mono">cluster(s)</span>
+            <span className="text-xs font-serif text-stone-500 block mt-1.5">
+              groupe
+            </span>
           </div>
         </motion.div>
 
-        {/* 3. Taux d'unicité */}
+        {/* 4. Taux d'unicité */}
         <motion.div
           variants={staggeredCardItem}
-          className={`p-4.5 rounded-xl transition-all duration-300 ease-out hover:-translate-y-0.5 space-y-1.5 shadow-2xs ${
-            uniquenessRate >= 98
-              ? 'border-2 border-emerald-300 hover:border-emerald-500 bg-emerald-50/20 hover:bg-emerald-50/50'
-              : 'border-2 border-amber-300 hover:border-amber-500 bg-amber-50/20 hover:bg-amber-50/50'
-          }`}
+          className="p-4 sm:p-5 rounded-2xl bg-[#F8F5FF] border border-purple-100/80 shadow-2xs flex items-start gap-3.5 transition-all duration-200 hover:shadow-xs"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-stone-500 font-semibold">
+          <ShieldCheck className="w-6 h-6 text-purple-600 shrink-0 mt-0.5" />
+          <div>
+            <span className="text-xs font-semibold text-stone-800 tracking-tight block">
               Taux d'unicité
             </span>
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-          </div>
-          <div className="flex items-baseline gap-2 pt-0.5">
-            <span className="text-2xl sm:text-3xl font-bold font-mono text-emerald-700">
+            <span className="text-2xl sm:text-3xl font-bold font-sans text-stone-900 mt-1 block leading-none">
               <AnimatedCounter value={uniquenessRate} />%
             </span>
-            <span className="text-[11px] text-emerald-700 bg-emerald-100/80 border border-emerald-200 px-1.5 py-0.5 rounded-full font-mono font-medium">
+            <span className="text-xs font-serif text-stone-500 block mt-1.5">
               intégrité
             </span>
           </div>
         </motion.div>
+      </motion.div>
 
-        {/* 4. Base surveillée */}
-        <motion.div variants={staggeredCardItem} className="p-4.5 rounded-xl border border-stone-200/90 hover:border-stone-900 bg-white hover:bg-stone-50/50 transition-all duration-300 ease-out hover:-translate-y-0.5 space-y-1.5 shadow-2xs">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-stone-500 font-semibold">
+      {/* Bottom Wide Progress Banner Card matching zer.png */}
+      <motion.div
+        variants={staggeredCardItem}
+        className="p-5 sm:p-6 rounded-2xl bg-gradient-to-r from-[#EEF4FF] via-[#F4F8FF] to-[#EEF4FF] border border-blue-100/90 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-6"
+      >
+        {/* Left Side: Circular Progress Ring + Taux d'unicité Title & Subtitle */}
+        <div className="flex items-center gap-4">
+          <div className="relative w-14 h-14 rounded-full border-[5px] border-blue-600 bg-white flex items-center justify-center shrink-0 shadow-2xs">
+            <span className="text-xs font-bold font-sans text-blue-600">
+              {uniquenessRate}%
+            </span>
+          </div>
+
+          <div>
+            <h4 className="text-base font-bold text-stone-900 tracking-tight">
+              Taux d'unicité
+            </h4>
+            <p className="text-xs font-serif text-stone-500 mt-0.5">
+              {uniquenessRate === 100
+                ? "Toutes les fiches respectent les règles d'unicité."
+                : "Des doublons ont été détectés, veuillez procéder à l'arbitrage."}
+            </p>
+          </div>
+        </div>
+
+        {/* Right Side: Base surveillée */}
+        <div className="flex items-center gap-3.5 pl-0 md:pl-8 border-t md:border-t-0 md:border-l border-blue-200/60 pt-4 md:pt-0">
+          <div className="w-11 h-11 rounded-2xl bg-white shadow-2xs border border-blue-100 text-blue-600 flex items-center justify-center shrink-0">
+            <Database className="w-5 h-5 text-blue-600" />
+          </div>
+          <div>
+            <span className="text-xs font-semibold text-stone-600 tracking-tight block">
               Base surveillée
             </span>
-            <FileText className="w-3.5 h-3.5 text-stone-500" />
-          </div>
-          <div className="flex items-baseline gap-2 pt-0.5">
-            <span className="text-2xl sm:text-3xl font-bold font-mono text-stone-900">
-              <AnimatedCounter value={enquetes.length} />
+            <span className="text-xl font-bold font-sans text-stone-900 mt-0.5 block leading-none">
+              <AnimatedCounter value={enquetes.length} /> fiches
             </span>
-            <span className="text-[11px] text-stone-500 font-mono">fiches</span>
           </div>
-        </motion.div>
+        </div>
       </motion.div>
 
       {/* Filter and Search Bar (Clean without heavy borders) */}

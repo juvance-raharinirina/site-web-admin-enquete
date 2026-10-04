@@ -727,7 +727,7 @@ export const UsersView: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block font-serif font-bold text-stone-800 mb-1">Email professionnel</label>
+                  <label className="block font-serif font-bold text-stone-800 mb-1">Email</label>
                   <input
                     type="email"
                     value={formData.email || ''}
@@ -1131,14 +1131,14 @@ export const UsersView: React.FC = () => {
                     </span>
 
                     {/* Email */}
-                    <div className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-stone-50/60 hover:bg-stone-50 transition-colors">
+                    <div className="flex items-center justify-between gap-3 py-1.5">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-8 h-8 rounded-lg bg-blue-50 text-[#1F4E79] flex items-center justify-center shrink-0">
+                        <div className="text-[#1F4E79] flex items-center justify-center shrink-0">
                           <Mail className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
                           <span className="block text-[10px] font-mono text-stone-400 uppercase font-semibold">
-                            Email professionnel
+                            Email
                           </span>
                           <a
                             href={`mailto:${selectedUserForDetail.email}`}
@@ -1151,7 +1151,7 @@ export const UsersView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => copyToClipboard(selectedUserForDetail.email, 'email')}
-                        className="p-1.5 text-stone-400 hover:text-[#1F4E79] hover:bg-white rounded-lg transition-colors cursor-pointer shrink-0 border border-transparent hover:border-stone-200"
+                        className="p-1.5 text-stone-400 hover:text-[#1F4E79] rounded-lg transition-colors cursor-pointer shrink-0"
                         title="Copier l'adresse email"
                       >
                         {copiedField === 'email' ? (
@@ -1163,9 +1163,9 @@ export const UsersView: React.FC = () => {
                     </div>
 
                     {/* Téléphone */}
-                    <div className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-stone-50/60 hover:bg-stone-50 transition-colors">
+                    <div className="flex items-center justify-between gap-3 py-1.5">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                        <div className="text-emerald-700 flex items-center justify-center shrink-0">
                           <Smartphone className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
@@ -1184,7 +1184,7 @@ export const UsersView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => copyToClipboard(selectedUserForDetail.telephone || '', 'phone')}
-                          className="p-1.5 text-stone-400 hover:text-emerald-700 hover:bg-white rounded-lg transition-colors cursor-pointer shrink-0 border border-transparent hover:border-stone-200"
+                          className="p-1.5 text-stone-400 hover:text-emerald-700 rounded-lg transition-colors cursor-pointer shrink-0"
                           title="Copier le numéro de téléphone"
                         >
                           {copiedField === 'phone' ? (
@@ -1197,9 +1197,9 @@ export const UsersView: React.FC = () => {
                     </div>
 
                     {/* Mot de passe */}
-                    <div className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-stone-50/60 hover:bg-stone-50 transition-colors">
+                    <div className="flex items-center justify-between gap-3 py-1.5">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
+                        <div className="text-amber-700 flex items-center justify-center shrink-0">
                           <Key className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
@@ -1217,7 +1217,7 @@ export const UsersView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setShowDetailPassword(prev => !prev)}
-                          className="p-1.5 text-stone-400 hover:text-stone-700 hover:bg-white rounded-lg transition-colors cursor-pointer border border-transparent hover:border-stone-200"
+                          className="p-1.5 text-stone-400 hover:text-stone-700 rounded-lg transition-colors cursor-pointer"
                           title={showDetailPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
                         >
                           {showDetailPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -1226,7 +1226,7 @@ export const UsersView: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => copyToClipboard(selectedUserForDetail.mot_de_passe || '', 'password')}
-                            className="p-1.5 text-stone-400 hover:text-amber-700 hover:bg-white rounded-lg transition-colors cursor-pointer border border-transparent hover:border-stone-200"
+                            className="p-1.5 text-stone-400 hover:text-amber-700 rounded-lg transition-colors cursor-pointer"
                             title="Copier le mot de passe"
                           >
                             {copiedField === 'password' ? (

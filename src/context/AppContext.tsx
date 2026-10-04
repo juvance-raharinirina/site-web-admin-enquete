@@ -82,7 +82,7 @@ export const DEFAULT_AUTH_CREDENTIALS: AuthCredentials = {
   hasCustomCredentials: false,
   id_user: 1,
   nom: 'RAHARINIRINA',
-  prenom: 'Tahintsoa Juvance',
+  prenom: 'Juvance',
   telephone: '0345812888',
   role: 'ADMIN',
   statut: 'ACTIF',
