@@ -220,7 +220,7 @@ export const DoublonsView: React.FC = () => {
   return (
     <div className="space-y-6 pb-12 animate-in fade-in duration-200">
       {/* Page Header (Clean, minimalist layout) */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-1">
         <div>
           <h1 className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 tracking-tight flex items-center gap-2.5">
             <AlertTriangle className="w-6 h-6 text-rose-600 shrink-0" />
@@ -256,7 +256,7 @@ export const DoublonsView: React.FC = () => {
         </div>
       </div>
 
-      {/* Summary KPI Cards matching uploaded mockup zer.png */}
+      {/* Summary KPI Cards placed at the top (eny ambony tahaka ny taloha) */}
       <motion.div
         variants={staggeredContainer}
         initial="hidden"
@@ -340,7 +340,7 @@ export const DoublonsView: React.FC = () => {
         </motion.div>
       </motion.div>
 
-      {/* Bottom Wide Progress Banner Card matching zer.png */}
+      {/* Wide Progress Banner Card matching zer.png */}
       <motion.div
         variants={staggeredCardItem}
         className="p-5 sm:p-6 rounded-2xl bg-gradient-to-r from-[#EEF4FF] via-[#F4F8FF] to-[#EEF4FF] border border-blue-100/90 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-6"
@@ -381,21 +381,27 @@ export const DoublonsView: React.FC = () => {
         </div>
       </motion.div>
 
-      {/* Filter and Search Bar (Clean without heavy borders) */}
-      <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <div className="relative flex-1 max-w-md">
+      {/* Filter and Search Bar */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1 pb-1">
+        <div className="relative flex-1 max-w-lg">
           <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              setCurrentPage(1);
+            }}
             placeholder="Rechercher (nom, téléphone, code unique, région)..."
-            className="w-full pl-9 pr-8 py-2 bg-stone-50 hover:bg-stone-100/70 focus:bg-white rounded-lg text-xs text-stone-900 placeholder:text-stone-400 focus:outline-hidden focus:ring-1 focus:ring-stone-400 transition-all font-sans border-none"
+            className="w-full pl-9 pr-8 py-2 bg-stone-50 hover:bg-stone-100/70 focus:bg-white rounded-xl text-xs text-stone-900 placeholder:text-stone-400 focus:outline-hidden focus:ring-1.5 focus:ring-stone-400/40 transition-all font-sans border border-stone-200/90 shadow-2xs"
           />
           {searchTerm && (
             <button
               type="button"
-              onClick={() => setSearchTerm('')}
+              onClick={() => {
+                setSearchTerm('');
+                setCurrentPage(1);
+              }}
               className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 p-0.5 cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
@@ -406,8 +412,11 @@ export const DoublonsView: React.FC = () => {
         <div className="flex items-center gap-2">
           <select
             value={selectedMatchType}
-            onChange={(e) => setSelectedMatchType(e.target.value)}
-            className="px-3 py-2 bg-stone-50 rounded-lg text-xs font-serif font-medium text-stone-800 focus:outline-hidden cursor-pointer border-none"
+            onChange={(e) => {
+              setSelectedMatchType(e.target.value);
+              setCurrentPage(1);
+            }}
+            className="px-3.5 py-2 bg-stone-50 hover:bg-stone-100/70 rounded-xl text-xs font-serif font-medium text-stone-800 focus:outline-hidden cursor-pointer border border-stone-200/90 shadow-2xs"
           >
             <option value="TOUS">Tous les types ({duplicateGroups.length})</option>
             <option value="TELEPHONE">📞 Téléphone identique</option>

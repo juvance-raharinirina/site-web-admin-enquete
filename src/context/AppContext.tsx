@@ -1739,11 +1739,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             }
           } catch {}
           if (formattedEnquetes.length === 0) {
-            purgeLocalCacheForEmptyList('enquetes');
+            console.warn('No cached enquetes available after network failure.');
           }
         } else {
           console.warn('Supabase enquetes query warning:', enqErr);
-          purgeLocalCacheForEmptyList('enquetes');
+          // Preserve local storage cache on query errors rather than wiping data
+          try {
+            const cached = localStorage.getItem('orion_enquetes_cache');
+            if (cached) {
+              const parsed = JSON.parse(cached);
+              if (Array.isArray(parsed) && parsed.length > 0) {
+                formattedEnquetes = syncPersonInfoFromQ1(parsed);
+                setEnquetes(formattedEnquetes);
+              }
+            }
+          } catch {}
         }
       } else if (!enqData || (Array.isArray(enqData) && enqData.length === 0)) {
         // La table enquetes de Supabase est vide : purge automatique du cache local
@@ -2163,7 +2173,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         // 1. Poll for newly synced enquetes
         const { data: latestEnquetes } = await supabase
           .from('enquetes')
-          .select('id_enquete, code_unique, created_at, date_enquete, id_questionnaire, id_enqueteur, enqueteur_nom, questionnaire_titre, prenom, nom, sync_status')
+          .select('id_enquete, created_at, date_enquete, id_questionnaire, id_enqueteur, sync_status, personnes(id_personne, code_unique), questionnaires(id_questionnaire, titre), users!fk_enquete_enqueteur(id_user, nom, prenom)')
           .order('id_enquete', { ascending: false })
           .limit(15);
 
@@ -2171,22 +2181,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (Array.isArray(latestEnquetes) && latestEnquetes.length === 0) {
           purgeLocalCacheForEmptyList('enquetes');
         } else if (latestEnquetes && Array.isArray(latestEnquetes) && latestEnquetes.length > 0) {
-          const currentMax = Math.max(...latestEnquetes.map((e) => Number(e.id_enquete) || 0));
+          const currentMax = Math.max(...latestEnquetes.map((e: any) => Number(e.id_enquete) || 0));
 
           if (lastMaxEnqueteIdRef.current > 0 && currentMax > lastMaxEnqueteIdRef.current) {
             const newSurveys = latestEnquetes
-              .filter((e) => Number(e.id_enquete) > lastMaxEnqueteIdRef.current)
-              .sort((a, b) => Number(a.id_enquete) - Number(b.id_enquete));
+              .filter((e: any) => Number(e.id_enquete) > lastMaxEnqueteIdRef.current)
+              .sort((a: any, b: any) => Number(a.id_enquete) - Number(b.id_enquete));
 
             if (newSurveys.length > 0) {
               lastMaxEnqueteIdRef.current = currentMax;
               playNotificationChime();
 
-              for (const s of newSurveys) {
+              for (const s of newSurveys as any[]) {
                 const enqId = Number(s.id_enquete);
-                const enqCode = s.code_unique || '';
-                const enqueteurNom = s.enqueteur_nom || 'Enquêteur terrain';
-                const qTitre = s.questionnaire_titre || 'Recensement Ménages & Démographie';
+                const enqCode = s.personnes?.code_unique || s.code_unique || '';
+                const enqueteurNom = s.users ? `${s.users.prenom || ''} ${s.users.nom || ''}`.trim() : 'Enquêteur terrain';
+                const qTitre = s.questionnaires?.titre || 'Recensement Ménages & Démographie';
                 const isDeleted = deletedNotifIds.has(String(enqId)) || deletedNotifIds.has(`enq_${enqId}`) || deletedNotifIds.has(enqCode);
 
                 if (!isDeleted) {

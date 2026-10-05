@@ -20,6 +20,7 @@ import {
   Radio,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { SupabaseDomainManager } from './SupabaseDomainManager';
 
 export const SettingsView: React.FC = () => {
   const {
@@ -161,6 +162,9 @@ export const SettingsView: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Section Connexion Domaine Supabase */}
+      <SupabaseDomainManager />
 
       <form onSubmit={handleSave} className="space-y-6">
         {/* Section 1: Synchronisation & API */}
