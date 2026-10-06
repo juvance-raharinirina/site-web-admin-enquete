@@ -182,26 +182,26 @@ export const RegionDonutChart: React.FC = () => {
   };
 
   return (
-    <div className="bg-[#FFFFFF] rounded-xl p-5 border border-[#E2E8F0] shadow-[0_1px_3px_0_rgba(15,23,42,0.06)] flex flex-col justify-between h-full">
+    <div className="bg-white dark:bg-[#242526] rounded-2xl p-5 border border-[#CED0D4]/70 dark:border-[#393A3B] shadow-[0_1px_2px_rgba(0,0,0,0.06)] flex flex-col justify-between h-full">
       <div>
         <div className="flex items-center justify-between mb-4">
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="font-serif font-bold text-stone-900 text-base tracking-tight">Enquêtes par région</h3>
+              <h3 className="font-serif font-bold text-[#050505] dark:text-[#E4E6EB] text-base tracking-tight">Enquêtes par région</h3>
               <button
                 onClick={handleManualRefresh}
                 disabled={isRefreshing || isLoading}
                 title="Actualiser les données depuis Supabase"
-                className="p-1 rounded-md text-stone-400 hover:text-[#1F4E79] hover:bg-stone-100 transition-colors cursor-pointer"
+                className="p-1 rounded-md text-stone-400 hover:text-[#1877F2] hover:bg-[#E4E6EB]/60 dark:hover:bg-[#3A3B3C] transition-colors cursor-pointer"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing || isLoading ? 'animate-spin text-[#1F4E79]' : ''}`} />
+                <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing || isLoading ? 'animate-spin text-[#1877F2]' : ''}`} />
               </button>
             </div>
-            <p className="text-[11px] text-stone-500 font-serif italic mt-0.5">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 font-serif italic mt-0.5">
               Répartition territoriale des {total.toLocaleString('fr-FR')} fiche{total > 1 ? 's' : ''}
             </p>
           </div>
-          <span className="text-[11px] font-mono text-stone-700 bg-stone-100 px-2.5 py-1 rounded-md border border-stone-200 font-semibold shadow-2xs">
+          <span className="text-[11px] font-mono text-[#050505] dark:text-[#E4E6EB] bg-[#E4E6EB]/60 dark:bg-[#3A3B3C] px-2.5 py-1 rounded-md border border-[#CED0D4]/60 dark:border-[#393A3B] font-semibold shadow-2xs">
             {regionStats.filter((r) => r.count > 0).length} région{regionStats.filter((r) => r.count > 0).length > 1 ? 's' : ''}
           </span>
         </div>
@@ -451,17 +451,17 @@ export const EvolutionLineChart: React.FC = () => {
   ];
 
   return (
-    <div className="bg-[#FFFFFF] rounded-xl p-5 border border-[#E2E8F0] shadow-[0_1px_3px_0_rgba(15,23,42,0.06)] flex flex-col justify-between h-full relative">
+    <div className="bg-white dark:bg-[#242526] rounded-2xl p-5 border border-[#CED0D4]/70 dark:border-[#393A3B] shadow-[0_1px_2px_rgba(0,0,0,0.06)] flex flex-col justify-between h-full relative">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h3 className="font-serif font-bold text-stone-900 text-base tracking-tight">Évolution des enquêtes</h3>
-          <p className="text-xs text-stone-500 font-serif italic mt-0.5">Progression réelle collectée par date</p>
+          <h3 className="font-serif font-bold text-[#050505] dark:text-[#E4E6EB] text-base tracking-tight">Évolution des enquêtes</h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 font-serif italic mt-0.5">Progression réelle collectée par date</p>
         </div>
         <div className="relative">
           <select
             value={timeframe}
             onChange={(e) => setTimeframe(e.target.value as any)}
-            className="text-xs font-mono bg-stone-50 border border-stone-200 hover:border-stone-300 text-stone-700 py-1.5 pl-2.5 pr-7 rounded-lg appearance-none font-medium focus:outline-hidden cursor-pointer"
+            className="text-xs font-mono bg-[#E4E6EB]/60 dark:bg-[#3A3B3C] border border-[#CED0D4]/70 dark:border-[#393A3B] hover:border-[#1877F2]/40 text-[#050505] dark:text-[#E4E6EB] py-1.5 pl-2.5 pr-7 rounded-lg appearance-none font-medium focus:outline-hidden cursor-pointer"
           >
             <option value="7j">7 derniers jours</option>
             <option value="30j">30 derniers jours</option>

@@ -83,7 +83,7 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -4, scale: 0.98 }}
             transition={{ duration: 0.15, ease: [0.25, 1, 0.5, 1] }}
-            className={`absolute z-50 mt-1 w-48 rounded-xl bg-white shadow-xl border border-stone-200/90 py-1.5 text-xs font-medium focus:outline-hidden ${
+            className={`absolute z-50 mt-1 w-48 rounded-2xl bg-white dark:bg-[#242526] shadow-[0_12px_28px_0_rgba(0,0,0,0.18)] border border-[#CED0D4]/70 dark:border-[#393A3B] py-1.5 text-xs font-medium focus:outline-hidden ${
               align === 'right' ? 'right-0' : 'left-0'
             }`}
             onClick={e => e.stopPropagation()}

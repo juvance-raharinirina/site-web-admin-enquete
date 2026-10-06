@@ -279,42 +279,42 @@ export const RapportsView: React.FC = () => {
 
       {/* Overview Analytics Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-xl border border-stone-200 shadow-xs">
-          <span className="text-[11px] font-mono uppercase tracking-wider text-stone-500 font-medium">Couverture territoriale</span>
-          <p className="text-3xl font-serif font-bold text-stone-900 mt-1 tracking-tight">
+        <div className="bg-white dark:bg-[#242526] p-5 rounded-2xl border border-[#CED0D4]/70 dark:border-[#393A3B] shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
+          <span className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 font-medium">Couverture territoriale</span>
+          <p className="text-3xl font-serif font-bold text-[#050505] dark:text-[#E4E6EB] mt-1 tracking-tight">
             {distinctRegions.length > 0 ? `${distinctRegions.length} Région${distinctRegions.length > 1 ? 's' : ''}` : '0 Région'}
           </p>
-          <span className="text-xs font-serif italic text-stone-600 mt-1 inline-block">
+          <span className="text-xs font-serif italic text-slate-500 dark:text-slate-400 mt-1 inline-block">
             {distinctDistricts.length > 0 ? `${distinctDistricts.length} zone(s) couverte(s)` : 'En attente de relevé'}
           </span>
         </div>
 
-        <div className="bg-white p-5 rounded-xl border border-stone-200 shadow-xs">
-          <span className="text-[11px] font-mono uppercase tracking-wider text-stone-500 font-medium">Âge moyen répondants</span>
-          <p className="text-3xl font-serif font-bold text-stone-900 mt-1 tracking-tight font-mono">
+        <div className="bg-white dark:bg-[#242526] p-5 rounded-2xl border border-[#CED0D4]/70 dark:border-[#393A3B] shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
+          <span className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 font-medium">Âge moyen répondants</span>
+          <p className="text-3xl font-serif font-bold text-[#050505] dark:text-[#E4E6EB] mt-1 tracking-tight font-mono">
             {ageStats.avg ? `${ageStats.avg} ans` : 'N/D'}
           </p>
-          <span className="text-xs font-serif italic text-stone-600 mt-1 inline-block">
+          <span className="text-xs font-serif italic text-slate-500 dark:text-slate-400 mt-1 inline-block">
             {ageStats.min && ageStats.max ? `Tranche ${ageStats.min} - ${ageStats.max} ans` : 'Données d’âge en attente'}
           </span>
         </div>
 
-        <div className="bg-white p-5 rounded-xl border border-stone-200 shadow-xs">
-          <span className="text-[11px] font-mono uppercase tracking-wider text-stone-500 font-medium">Répartition par genre</span>
-          <p className="text-3xl font-serif font-bold text-stone-900 mt-1 tracking-tight font-mono">
+        <div className="bg-white dark:bg-[#242526] p-5 rounded-2xl border border-[#CED0D4]/70 dark:border-[#393A3B] shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
+          <span className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 font-medium">Répartition par genre</span>
+          <p className="text-3xl font-serif font-bold text-[#050505] dark:text-[#E4E6EB] mt-1 tracking-tight font-mono">
             {genderStats.fPct}% F / {genderStats.mPct}% M
           </p>
-          <span className="text-xs font-serif italic text-stone-600 mt-1 inline-block">
+          <span className="text-xs font-serif italic text-slate-500 dark:text-slate-400 mt-1 inline-block">
             {genderStats.f} femmes • {genderStats.m} hommes
           </span>
         </div>
 
-        <div className="bg-white p-5 rounded-xl border border-stone-200 shadow-xs">
-          <span className="text-[11px] font-mono uppercase tracking-wider text-stone-500 font-medium">Taux d’intégrité fiches</span>
-          <p className="text-3xl font-serif font-bold text-stone-900 mt-1 tracking-tight font-mono">
+        <div className="bg-white dark:bg-[#242526] p-5 rounded-2xl border border-[#CED0D4]/70 dark:border-[#393A3B] shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
+          <span className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 font-medium">Taux d’intégrité fiches</span>
+          <p className="text-3xl font-serif font-bold text-[#050505] dark:text-[#E4E6EB] mt-1 tracking-tight font-mono">
             {integrityRate}
           </p>
-          <span className={`text-xs font-serif italic mt-1 inline-block ${stats.doublonsDetectes > 0 ? 'text-amber-800' : 'text-emerald-800'}`}>
+          <span className={`text-xs font-serif italic mt-1 inline-block ${stats.doublonsDetectes > 0 ? 'text-amber-800 dark:text-amber-300' : 'text-emerald-800 dark:text-emerald-300'}`}>
             {stats.doublonsDetectes > 0 ? `${stats.doublonsDetectes} doublon(s) sous surveillance` : 'Doublons filtrés avec succès'}
           </span>
         </div>

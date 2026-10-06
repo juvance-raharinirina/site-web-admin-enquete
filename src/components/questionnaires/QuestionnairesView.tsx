@@ -428,7 +428,7 @@ export const QuestionnairesView: React.FC = () => {
             <div className="overflow-x-auto min-h-[360px] pb-16">
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
-                  <tr className="border-b border-stone-200 bg-stone-50/70 text-stone-500 text-[11px] font-serif uppercase tracking-wider font-semibold">
+                  <tr className="border-b border-[#CED0D4]/70 dark:border-[#393A3B] bg-[#E4E6EB]/60 dark:bg-[#3A3B3C]/60 text-[#050505] dark:text-[#E4E6EB] text-[11px] font-serif uppercase tracking-wider font-semibold">
                     <th className="py-3 px-4 w-10 text-center">
                       <button
                         type="button"

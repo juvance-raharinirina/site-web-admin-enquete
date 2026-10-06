@@ -587,24 +587,24 @@ export const SchemaView: React.FC = () => {
   return (
     <div id="schema-view-root" className="max-w-7xl mx-auto space-y-6 pb-12">
       {/* HEADER SECTION */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs relative overflow-hidden">
-        <div className="absolute top-0 right-0 -mt-8 -mr-8 w-64 h-64 bg-blue-50 rounded-full blur-2xl pointer-events-none opacity-60" />
+      <div className="bg-white dark:bg-[#242526] rounded-2xl border border-[#CED0D4]/70 dark:border-[#393A3B] p-6 shadow-[0_1px_2px_rgba(0,0,0,0.06)] relative overflow-hidden">
+        <div className="absolute top-0 right-0 -mt-8 -mr-8 w-64 h-64 bg-blue-50/30 rounded-full blur-2xl pointer-events-none opacity-60" />
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-start gap-4">
-            <div className="p-3 bg-[#1F4E79]/10 text-[#1F4E79] rounded-xl shrink-0 mt-1">
+            <div className="p-3 bg-[#1877F2]/10 text-[#1877F2] rounded-xl shrink-0 mt-1">
               <Database className="w-7 h-7" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+                <h1 className="text-2xl font-bold text-[#050505] dark:text-[#E4E6EB] tracking-tight">
                   Schéma Supabase / PostgreSQL
                 </h1>
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                   Version Officielle
                 </span>
               </div>
-              <p className="text-sm text-slate-600 mt-1 max-w-3xl">
+              <p className="text-sm text-slate-600 dark:text-slate-400 mt-1 max-w-3xl">
                 Structure complète de la base de données relationnelle ORION Enquêtes de Terrain.
                 Conforme avec clés primaires, clés étrangères, contraintes d’unicité et vérifications d’intégrité.
               </p>
@@ -619,7 +619,7 @@ export const SchemaView: React.FC = () => {
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-medium text-sm transition-all shadow-xs cursor-pointer ${
                 copied
                   ? 'bg-emerald-600 text-white shadow-emerald-200'
-                  : 'bg-[#1F4E79] hover:bg-[#1A4267] text-white shadow-blue-200'
+                  : 'bg-[#1877F2] hover:bg-[#166FE5] text-white shadow-blue-200'
               }`}
             >
               {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
@@ -630,31 +630,31 @@ export const SchemaView: React.FC = () => {
               id="download-sql-btn"
               type="button"
               onClick={handleDownload}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-medium text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition-all cursor-pointer"
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-medium text-sm bg-[#E4E6EB] hover:bg-[#D8DADF] dark:bg-[#3A3B3C] dark:hover:bg-[#4E4F50] text-[#050505] dark:text-[#E4E6EB] border border-[#CED0D4]/70 dark:border-[#393A3B] transition-all cursor-pointer"
             >
-              <Download className="w-4 h-4 text-slate-600" />
+              <Download className="w-4 h-4 text-slate-600 dark:text-slate-300" />
               <span>Télécharger .sql</span>
             </button>
           </div>
         </div>
 
         {/* STATS STRIP */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6 pt-6 border-t border-slate-100">
-          <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-100">
-            <span className="text-xs font-medium text-slate-500 uppercase tracking-wider">Tables Métier</span>
-            <div className="text-xl font-bold text-slate-900 mt-0.5">8 Tables</div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6 pt-6 border-t border-[#CED0D4]/60 dark:border-[#393A3B]">
+          <div className="bg-[#E4E6EB]/50 dark:bg-[#3A3B3C] p-3.5 rounded-xl border border-[#CED0D4]/60 dark:border-[#393A3B]">
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Tables Métier</span>
+            <div className="text-xl font-bold text-[#050505] dark:text-[#E4E6EB] mt-0.5">8 Tables</div>
           </div>
-          <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-100">
-            <span className="text-xs font-medium text-slate-500 uppercase tracking-wider">Moteur SQL</span>
-            <div className="text-xl font-bold text-slate-900 mt-0.5">PostgreSQL 15+</div>
+          <div className="bg-[#E4E6EB]/50 dark:bg-[#3A3B3C] p-3.5 rounded-xl border border-[#CED0D4]/60 dark:border-[#393A3B]">
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Moteur SQL</span>
+            <div className="text-xl font-bold text-[#050505] dark:text-[#E4E6EB] mt-0.5">PostgreSQL 15+</div>
           </div>
-          <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-100">
-            <span className="text-xs font-medium text-slate-500 uppercase tracking-wider">Clés Étrangères</span>
-            <div className="text-xl font-bold text-[#1F4E79] mt-0.5">12 Relations</div>
+          <div className="bg-[#E4E6EB]/50 dark:bg-[#3A3B3C] p-3.5 rounded-xl border border-[#CED0D4]/60 dark:border-[#393A3B]">
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Clés Étrangères</span>
+            <div className="text-xl font-bold text-[#1877F2] dark:text-sky-400 mt-0.5">12 Relations</div>
           </div>
-          <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-100">
-            <span className="text-xs font-medium text-slate-500 uppercase tracking-wider">Intégrité Referentielle</span>
-            <div className="text-xl font-bold text-emerald-600 mt-0.5">CASCADE & RESTRICT</div>
+          <div className="bg-[#E4E6EB]/50 dark:bg-[#3A3B3C] p-3.5 rounded-xl border border-[#CED0D4]/60 dark:border-[#393A3B]">
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Intégrité Referentielle</span>
+            <div className="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">CASCADE & RESTRICT</div>
           </div>
         </div>
       </div>

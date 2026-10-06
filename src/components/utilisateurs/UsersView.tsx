@@ -363,37 +363,37 @@ export const UsersView: React.FC = () => {
         animate="show"
         className="grid grid-cols-1 sm:grid-cols-3 gap-4"
       >
-        <motion.div variants={staggeredCardItem} className="bg-[#FFFFFF] p-5 rounded-xl border border-[#E2E8F0] shadow-[0_1px_3px_0_rgba(15,23,42,0.06)] flex items-center gap-4 hover:border-[#1F4E79]/30 transition-colors">
-          <div className="w-11 h-11 rounded-full bg-[#1F4E79] text-white flex items-center justify-center shadow-xs shrink-0">
+        <motion.div variants={staggeredCardItem} className="bg-white dark:bg-[#242526] p-5 rounded-2xl border border-[#CED0D4]/70 dark:border-[#393A3B] shadow-[0_1px_2px_rgba(0,0,0,0.06)] flex items-center gap-4 hover:border-[#1877F2]/40 transition-colors">
+          <div className="w-11 h-11 rounded-full bg-[#1877F2] text-white flex items-center justify-center shadow-xs shrink-0">
             <Users className="w-5 h-5" />
           </div>
           <div>
-            <span className="text-[11px] font-mono uppercase tracking-wider text-slate-500 font-semibold">Enquêteurs terrain</span>
-            <p className="text-2xl sm:text-3xl font-serif font-bold text-slate-900 mt-0.5 tracking-tight font-mono">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold">Enquêteurs terrain</span>
+            <p className="text-2xl sm:text-3xl font-serif font-bold text-[#050505] dark:text-[#E4E6EB] mt-0.5 tracking-tight font-mono">
               <AnimatedCounter value={enqueteursCount} />
             </p>
           </div>
         </motion.div>
 
-        <motion.div variants={staggeredCardItem} className="bg-[#FFFFFF] p-5 rounded-xl border border-[#E2E8F0] shadow-[0_1px_3px_0_rgba(15,23,42,0.06)] flex items-center gap-4 hover:border-emerald-200 transition-colors">
+        <motion.div variants={staggeredCardItem} className="bg-white dark:bg-[#242526] p-5 rounded-2xl border border-[#CED0D4]/70 dark:border-[#393A3B] shadow-[0_1px_2px_rgba(0,0,0,0.06)] flex items-center gap-4 hover:border-emerald-200 transition-colors">
           <div className="w-11 h-11 rounded-full bg-[#16A34A] text-white flex items-center justify-center shadow-xs shrink-0">
             <UserCheck className="w-5 h-5" />
           </div>
           <div>
-            <span className="text-[11px] font-mono uppercase tracking-wider text-emerald-800 font-semibold">Comptes actifs</span>
-            <p className="text-2xl sm:text-3xl font-serif font-bold text-emerald-800 mt-0.5 tracking-tight font-mono">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-emerald-800 dark:text-emerald-300 font-semibold">Comptes actifs</span>
+            <p className="text-2xl sm:text-3xl font-serif font-bold text-emerald-800 dark:text-emerald-300 mt-0.5 tracking-tight font-mono">
               <AnimatedCounter value={activeCount} />
             </p>
           </div>
         </motion.div>
 
-        <motion.div variants={staggeredCardItem} className="bg-[#FFFFFF] p-5 rounded-xl border border-[#E2E8F0] shadow-[0_1px_3px_0_rgba(15,23,42,0.06)] flex items-center gap-4 hover:border-[#163A5C]/30 transition-colors">
+        <motion.div variants={staggeredCardItem} className="bg-white dark:bg-[#242526] p-5 rounded-2xl border border-[#CED0D4]/70 dark:border-[#393A3B] shadow-[0_1px_2px_rgba(0,0,0,0.06)] flex items-center gap-4 hover:border-[#1877F2]/40 transition-colors">
           <div className="w-11 h-11 rounded-full bg-[#163A5C] text-white flex items-center justify-center shadow-xs shrink-0">
             <Shield className="w-5 h-5" />
           </div>
           <div>
-            <span className="text-[11px] font-mono uppercase tracking-wider text-slate-500 font-semibold">Administrateurs</span>
-            <p className="text-2xl sm:text-3xl font-serif font-bold text-slate-900 mt-0.5 tracking-tight font-mono">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold">Administrateurs</span>
+            <p className="text-2xl sm:text-3xl font-serif font-bold text-[#050505] dark:text-[#E4E6EB] mt-0.5 tracking-tight font-mono">
               <AnimatedCounter value={adminsCount} />
             </p>
           </div>
@@ -405,7 +405,7 @@ export const UsersView: React.FC = () => {
         <div className="overflow-x-auto min-h-[360px] pb-16">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr className="border-b border-stone-200 bg-stone-50/70 text-stone-500 text-[11px] font-serif uppercase tracking-wider font-semibold">
+              <tr className="border-b border-[#CED0D4]/70 dark:border-[#393A3B] bg-[#E4E6EB]/60 dark:bg-[#3A3B3C]/60 text-[#050505] dark:text-[#E4E6EB] text-[11px] font-serif uppercase tracking-wider font-semibold">
                 <th className="py-3 px-4">Utilisateur</th>
                 <th className="py-3 px-4">Email</th>
                 <th className="py-3 px-4">Téléphone</th>

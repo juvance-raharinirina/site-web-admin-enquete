@@ -54,14 +54,14 @@ const AppContent: React.FC = () => {
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="min-h-screen bg-[#F8FAFC] flex text-[#0F172A] font-sans antialiased"
+            className="min-h-screen bg-[#F0F2F5] dark:bg-[#18191A] flex text-[#050505] dark:text-[#E4E6EB] font-sans antialiased"
           >
             {/* Floating Collapsible Sidebar with Icon Rail */}
             <Sidebar />
 
             {/* Main Content Area */}
             <div
-              className={`flex-1 flex flex-col min-w-0 transition-[padding] duration-300 ease-[cubic-bezier(0.25,1,0.5,1)] main-panel-custom ${
+              className={`flex-1 flex flex-col min-w-0 bg-[#F0F2F5] dark:bg-[#18191A] transition-[padding] duration-300 ease-[cubic-bezier(0.25,1,0.5,1)] main-panel-custom ${
                 sidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[260px]'
               }`}
             >

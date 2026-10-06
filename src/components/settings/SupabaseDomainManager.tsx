@@ -131,7 +131,7 @@ export const SupabaseDomainManager: React.FC<SupabaseDomainManagerProps> = ({
   };
 
   return (
-    <div className={`bg-white rounded-2xl border border-stone-200/90 shadow-xs overflow-hidden ${compact ? 'p-4 sm:p-5' : 'p-5 sm:p-7'}`}>
+    <div className={`bg-white dark:bg-[#242526] rounded-2xl border border-[#CED0D4]/70 dark:border-[#393A3B] shadow-[0_1px_2px_rgba(0,0,0,0.06)] overflow-hidden ${compact ? 'p-4 sm:p-5' : 'p-5 sm:p-7'}`}>
       {/* Title & Active Domain Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-stone-100">
         <div className="flex items-start gap-3">

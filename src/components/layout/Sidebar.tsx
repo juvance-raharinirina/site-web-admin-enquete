@@ -8,20 +8,20 @@ import {
   Users,
   FileBarChart,
   AlertTriangle,
-  LogOut,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { NavTab } from '../../types';
 import { OrionEmblem } from '../common/OrionEmblem';
 
 interface SidebarItem {
-  id: NavTab | 'logout';
+  id: NavTab;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   badge?: number;
   adminOnly?: boolean;
   color: string;
   activeColor: string;
+  gradient: string;
 }
 
 export const Sidebar: React.FC = () => {
@@ -34,12 +34,10 @@ export const Sidebar: React.FC = () => {
     toggleSidebarCollapsed,
     stats,
     isAdmin,
-    triggerLogout,
   } = useApp();
 
   // Floating tooltip hover state for collapsed rail mode
   const [hoveredItemId, setHoveredItemId] = useState<string | null>(null);
-  const [hoveredFooterLabel, setHoveredFooterLabel] = useState<string | null>(null);
   const [hoveredRect, setHoveredRect] = useState<DOMRect | null>(null);
 
   const sidebarRef = useRef<HTMLElement>(null);
@@ -51,6 +49,7 @@ export const Sidebar: React.FC = () => {
       icon: Monitor,
       color: 'text-blue-600',
       activeColor: 'text-blue-700',
+      gradient: 'from-[#1877F2] to-[#0A64E0]',
     },
     {
       id: 'enquetes',
@@ -59,6 +58,7 @@ export const Sidebar: React.FC = () => {
       badge: stats.totalEnquetes,
       color: 'text-emerald-600',
       activeColor: 'text-emerald-700',
+      gradient: 'from-[#10B981] to-[#059669]',
     },
     {
       id: 'questionnaires',
@@ -67,6 +67,7 @@ export const Sidebar: React.FC = () => {
       badge: stats.totalQuestionnaires,
       color: 'text-purple-600',
       activeColor: 'text-purple-700',
+      gradient: 'from-[#8B5CF6] to-[#7C3AED]',
     },
     {
       id: 'synchronisation',
@@ -75,6 +76,7 @@ export const Sidebar: React.FC = () => {
       badge: stats.nonSynchronisees > 0 ? stats.nonSynchronisees : undefined,
       color: 'text-cyan-600',
       activeColor: 'text-cyan-700',
+      gradient: 'from-[#06B6D4] to-[#0891B2]',
     },
     {
       id: 'utilisateurs',
@@ -84,6 +86,7 @@ export const Sidebar: React.FC = () => {
       adminOnly: true,
       color: 'text-indigo-600',
       activeColor: 'text-indigo-700',
+      gradient: 'from-[#2563EB] to-[#1D4ED8]',
     },
     {
       id: 'rapports',
@@ -91,6 +94,7 @@ export const Sidebar: React.FC = () => {
       icon: FileBarChart,
       color: 'text-rose-600',
       activeColor: 'text-rose-700',
+      gradient: 'from-[#EC4899] to-[#DB2777]',
     },
     {
       id: 'doublons',
@@ -99,6 +103,7 @@ export const Sidebar: React.FC = () => {
       badge: stats.doublonsDetectes > 0 ? stats.doublonsDetectes : undefined,
       color: 'text-amber-600',
       activeColor: 'text-amber-700',
+      gradient: 'from-[#F59E0B] to-[#D97706]',
     },
   ];
 
@@ -109,12 +114,7 @@ export const Sidebar: React.FC = () => {
   };
 
   const handleItemClick = (item: SidebarItem) => {
-    if (item.id === 'logout') {
-      triggerLogout();
-      return;
-    }
-
-    setActiveTab(item.id as NavTab);
+    setActiveTab(item.id);
 
     if (window.innerWidth < 1024) {
       setSidebarOpen(false);
@@ -175,7 +175,7 @@ export const Sidebar: React.FC = () => {
       <aside
         ref={sidebarRef}
         id="app-sidebar"
-        className={`fixed top-0 bottom-0 left-0 z-40 select-none flex flex-col bg-white border-r border-[#E2E8F0] shadow-[1px_0_6px_0_rgba(0,0,0,0.03)]
+        className={`fixed top-0 bottom-0 left-0 z-40 select-none flex flex-col bg-white dark:bg-[#242526] border-r border-[#CED0D4]/70 dark:border-[#393A3B] shadow-[1px_0_6px_0_rgba(0,0,0,0.03)]
           transition-all duration-300 ease-[cubic-bezier(0.25,1,0.5,1)]
           ${
             sidebarOpen
@@ -317,11 +317,11 @@ export const Sidebar: React.FC = () => {
         </div>
 
         {/* =======================================================================
-            NAVIGATION ITEMS LIST (Well-spaced, rounded buttons with ample breathing room)
+            NAVIGATION ITEMS LIST (Placed comfortably lower down, without border-radius)
             ======================================================================= */}
         <nav
           id="sidebar-nav"
-          className="flex-1 overflow-y-auto overflow-x-visible pt-7 pb-6 flex flex-col space-y-2.5"
+          className="flex-1 overflow-y-auto overflow-x-visible pt-9 sm:pt-11 pb-6 flex flex-col space-y-1 px-2"
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
           {sidebarItems.map((item) => {
@@ -332,7 +332,7 @@ export const Sidebar: React.FC = () => {
               <div
                 key={item.id}
                 className={`relative w-full ${
-                  sidebarCollapsed ? 'flex justify-center px-2' : 'px-3'
+                  sidebarCollapsed ? 'flex justify-center' : ''
                 }`}
               >
                 <button
@@ -349,38 +349,30 @@ export const Sidebar: React.FC = () => {
                     setHoveredItemId(null);
                     setHoveredRect(null);
                   }}
-                  className={`group relative flex items-center cursor-pointer transition-all duration-150 active:scale-[0.97] rounded-none ${
+                  className={`group relative flex items-center cursor-pointer transition-colors duration-150 active:scale-[0.98] rounded-none ${
                     sidebarCollapsed
-                      ? 'w-9.5 h-9.5 justify-center'
-                      : 'w-full h-9.5 justify-between px-3'
+                      ? 'w-11 h-11 justify-center'
+                      : 'w-full h-12 justify-between px-2.5'
                   } ${
                     active
-                      ? 'bg-[#EAF2F8] text-[#1F4E79] font-semibold shadow-xs'
-                      : 'bg-transparent text-[#64748B] hover:text-[#1F4E79] hover:bg-[#F6F8FB]'
+                      ? 'bg-[#E4E6EB] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] rounded-none'
+                      : 'bg-transparent text-[#050505] dark:text-[#E4E6EB] hover:bg-[#E4E6EB]/60 dark:hover:bg-[#3A3B3C]/60 rounded-none'
                   }`}
                   aria-current={active ? 'page' : undefined}
                 >
-                  {/* Icon & Label */}
+                  {/* Icon & Label (Clean Facebook style without background or border) */}
                   <div
                     className={`flex items-center min-w-0 ${
-                      sidebarCollapsed ? 'justify-center' : 'gap-2.5'
+                      sidebarCollapsed ? 'justify-center' : 'gap-3.5'
                     }`}
                   >
                     <Icon
-                      className={`w-4.5 h-4.5 shrink-0 transition-transform duration-150 ${
-                        active
-                          ? `${item.activeColor} stroke-[2.2]`
-                          : `${item.color} group-hover:scale-105 stroke-[1.85]`
-                      }`}
+                      className={`w-7 h-7 shrink-0 ${item.color} transition-transform duration-150 group-hover:scale-105 stroke-[2]`}
                     />
 
                     {!sidebarCollapsed && (
                       <span
-                        className={`text-[13px] tracking-tight truncate leading-none transition-colors duration-150 ${
-                          active
-                            ? 'text-[#1F4E79] font-bold'
-                            : 'text-[#64748B] font-medium group-hover:text-[#1F4E79]'
-                        }`}
+                        className="text-[15px] tracking-tight truncate leading-tight font-semibold text-[#050505] dark:text-[#E4E6EB]"
                       >
                         {item.label}
                       </span>
@@ -393,10 +385,10 @@ export const Sidebar: React.FC = () => {
                       initial={{ opacity: 0, scale: 0.7 }}
                       animate={{ opacity: 1, scale: 1 }}
                       transition={{ duration: 0.18, ease: 'easeOut' }}
-                      className={`text-[10.5px] px-1.5 py-0.25 rounded-full font-mono font-bold shrink-0 transition-colors ${
+                      className={`text-[11px] px-2 py-0.5 rounded-full font-sans font-bold shrink-0 transition-colors ${
                         active
-                          ? 'bg-[#1F4E79] text-white'
-                          : 'bg-slate-100 text-[#64748B] border border-slate-200 group-hover:bg-[#EAF2F8] group-hover:text-[#1F4E79]'
+                          ? 'bg-[#1877F2] text-white'
+                          : 'bg-slate-200/80 dark:bg-slate-700 text-[#050505] dark:text-[#E4E6EB]'
                       }`}
                     >
                       {item.badge}
@@ -407,60 +399,13 @@ export const Sidebar: React.FC = () => {
             );
           })}
         </nav>
-
-        {/* =======================================================================
-            FOOTER SIDEBAR: DECONNECTE
-            ======================================================================= */}
-        <div className="shrink-0 transition-colors">
-          {!sidebarCollapsed ? (
-            /* Expanded Sidebar Footer */
-            <div className="py-2.5 px-3 flex flex-col items-center justify-center gap-1">
-              <div className="flex items-center justify-end w-full px-1">
-                <button
-                  id="sidebar-footer-logout-btn"
-                  type="button"
-                  onClick={triggerLogout}
-                  className="w-8 h-8 rounded-none text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-all duration-150 cursor-pointer flex items-center justify-center"
-                  title="Se déconnecter"
-                  aria-label="Se déconnecter"
-                >
-                  <LogOut className="w-4 h-4 transition-transform hover:-translate-x-0.5" />
-                </button>
-              </div>
-            </div>
-          ) : (
-            /* Collapsed Rail Sidebar Footer */
-            <div className="py-2 px-2 flex flex-col items-center justify-center gap-1.5">
-              <button
-                id="sidebar-footer-logout-collapsed-btn"
-                type="button"
-                onClick={triggerLogout}
-                onMouseEnter={(e) => {
-                  if (window.innerWidth >= 1024) {
-                    setHoveredFooterLabel('Déconnexion');
-                    setHoveredRect(e.currentTarget.getBoundingClientRect());
-                  }
-                }}
-                onMouseLeave={() => {
-                  setHoveredFooterLabel(null);
-                  setHoveredRect(null);
-                }}
-                className="w-8 h-8 flex items-center justify-center rounded-none text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-all cursor-pointer"
-                title="Se déconnecter"
-                aria-label="Se déconnecter"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
-            </div>
-          )}
-        </div>
       </aside>
 
       {/* Floating Hover Tooltip for Inactive Items in Collapsed Rail Mode */}
       <AnimatePresence>
-        {sidebarCollapsed && (hoveredItemId || hoveredFooterLabel) && hoveredRect && (
+        {sidebarCollapsed && hoveredItemId && hoveredRect && (
           <motion.div
-            key={`tooltip-${hoveredItemId || hoveredFooterLabel}`}
+            key={`tooltip-${hoveredItemId}`}
             initial={{ opacity: 0, scale: 0.9, x: -4 }}
             animate={{ opacity: 1, scale: 1, x: 0 }}
             exit={{ opacity: 0, scale: 0.95, x: -2 }}
@@ -479,9 +424,7 @@ export const Sidebar: React.FC = () => {
               aria-hidden="true"
             />
             <div className="bg-white dark:bg-slate-800 text-[#0F172A] dark:text-white font-semibold text-xs px-3.5 py-1.5 rounded-lg shadow-lg border border-[#E2E8F0] dark:border-slate-700 whitespace-nowrap flex items-center gap-2">
-              {hoveredFooterLabel ? (
-                <span className="text-rose-600 font-medium">{hoveredFooterLabel}</span>
-              ) : (() => {
+              {(() => {
                 const currentHovered = sidebarItems.find((i) => i.id === hoveredItemId);
                 if (!currentHovered) return null;
                 const HoverIcon = currentHovered.icon;

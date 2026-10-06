@@ -85,7 +85,7 @@ export const SettingsView: React.FC = () => {
       </div>
 
       {/* Section Connexion & Sécurité du Compte */}
-      <div className="bg-white p-6 rounded-xl border border-stone-200 shadow-xs">
+      <div className="bg-white dark:bg-[#242526] p-6 rounded-2xl border border-[#CED0D4]/70 dark:border-[#393A3B] shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-100">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-stone-900 text-stone-100 flex items-center justify-center shrink-0 shadow-xs">
@@ -168,7 +168,7 @@ export const SettingsView: React.FC = () => {
 
       <form onSubmit={handleSave} className="space-y-6">
         {/* Section 1: Synchronisation & API */}
-        <div className="bg-white p-6 rounded-xl border border-stone-200 shadow-xs">
+        <div className="bg-white dark:bg-[#242526] p-6 rounded-2xl border border-[#CED0D4]/70 dark:border-[#393A3B] shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
           <div className="flex items-center gap-2.5 mb-2">
             <Server className="w-5 h-5 text-stone-700" />
             <h3 className="font-serif font-bold text-stone-900 text-base">Passerelle API & Synchronisation Hors-ligne</h3>
@@ -362,7 +362,7 @@ export const SettingsView: React.FC = () => {
         </div>
 
         {/* Section 3: Sauvegarde & Restauration */}
-        <div className="bg-white p-6 rounded-xl border border-stone-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="bg-white dark:bg-[#242526] p-6 rounded-2xl border border-[#CED0D4]/70 dark:border-[#393A3B] shadow-[0_1px_2px_rgba(0,0,0,0.06)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
               <Database className="w-5 h-5 text-stone-700" />
