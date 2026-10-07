@@ -256,7 +256,7 @@ export const DoublonsView: React.FC = () => {
         </div>
       </div>
 
-      {/* Summary KPI Cards placed at the top (eny ambony tahaka ny taloha) */}
+      {/* Summary KPI Cards placed at the top */}
       <motion.div
         variants={staggeredContainer}
         initial="hidden"
@@ -340,50 +340,9 @@ export const DoublonsView: React.FC = () => {
         </motion.div>
       </motion.div>
 
-      {/* Wide Progress Banner Card matching zer.png */}
-      <motion.div
-        variants={staggeredCardItem}
-        className="p-5 sm:p-6 rounded-2xl bg-gradient-to-r from-[#EEF4FF] via-[#F4F8FF] to-[#EEF4FF] border border-blue-100/90 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-6"
-      >
-        {/* Left Side: Circular Progress Ring + Taux d'unicité Title & Subtitle */}
-        <div className="flex items-center gap-4">
-          <div className="relative w-14 h-14 rounded-full border-[5px] border-blue-600 bg-white flex items-center justify-center shrink-0 shadow-2xs">
-            <span className="text-xs font-bold font-sans text-blue-600">
-              {uniquenessRate}%
-            </span>
-          </div>
-
-          <div>
-            <h4 className="text-base font-bold text-stone-900 tracking-tight">
-              Taux d'unicité
-            </h4>
-            <p className="text-xs font-serif text-stone-500 mt-0.5">
-              {uniquenessRate === 100
-                ? "Toutes les fiches respectent les règles d'unicité."
-                : "Des doublons ont été détectés, veuillez procéder à l'arbitrage."}
-            </p>
-          </div>
-        </div>
-
-        {/* Right Side: Base surveillée */}
-        <div className="flex items-center gap-3.5 pl-0 md:pl-8 border-t md:border-t-0 md:border-l border-blue-200/60 pt-4 md:pt-0">
-          <div className="w-11 h-11 rounded-2xl bg-white shadow-2xs border border-blue-100 text-blue-600 flex items-center justify-center shrink-0">
-            <Database className="w-5 h-5 text-blue-600" />
-          </div>
-          <div>
-            <span className="text-xs font-semibold text-stone-600 tracking-tight block">
-              Base surveillée
-            </span>
-            <span className="text-xl font-bold font-sans text-stone-900 mt-0.5 block leading-none">
-              <AnimatedCounter value={enquetes.length} /> fiches
-            </span>
-          </div>
-        </div>
-      </motion.div>
-
-      {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1 pb-1">
-        <div className="relative flex-1 max-w-lg">
+      {/* Filter and Search Bar (Search on the left, 'Tous les types' aligned to the right) */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-0.5 pb-1">
+        <div className="relative flex-1 max-w-md">
           <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
@@ -409,7 +368,7 @@ export const DoublonsView: React.FC = () => {
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center justify-end sm:ml-auto shrink-0">
           <select
             value={selectedMatchType}
             onChange={(e) => {

@@ -1278,6 +1278,11 @@ export const LoginView: React.FC = () => {
                       </button>
                     </div>
 
+                    {/* Footer version */}
+                    <div className="text-center pt-4 text-[11px] font-mono text-slate-400 select-none">
+                      v1.0.0 • © 2026
+                    </div>
+
                   </form>
                 </motion.div>
               )}

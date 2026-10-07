@@ -153,6 +153,11 @@ const AppContent: React.FC = () => {
                   )}
                 </AnimatePresence>
               </main>
+
+              {/* Application Footer - Aligned to the right */}
+              <footer className="mt-auto py-3 px-6 sm:px-8 text-right text-xs text-[#65676B] dark:text-[#B0B3B8] select-none font-medium tracking-wide">
+                v1.0.0 • © 2026
+              </footer>
             </div>
 
             {/* Global Modals & Drawers */}

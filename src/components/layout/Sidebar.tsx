@@ -8,6 +8,7 @@ import {
   Users,
   FileBarChart,
   AlertTriangle,
+  LogOut,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { NavTab } from '../../types';
@@ -34,6 +35,7 @@ export const Sidebar: React.FC = () => {
     toggleSidebarCollapsed,
     stats,
     isAdmin,
+    triggerLogout,
   } = useApp();
 
   // Floating tooltip hover state for collapsed rail mode
@@ -363,16 +365,16 @@ export const Sidebar: React.FC = () => {
                   {/* Icon & Label (Clean Facebook style without background or border) */}
                   <div
                     className={`flex items-center min-w-0 ${
-                      sidebarCollapsed ? 'justify-center' : 'gap-3.5'
+                      sidebarCollapsed ? 'justify-center' : 'gap-3'
                     }`}
                   >
                     <Icon
-                      className={`w-7 h-7 shrink-0 ${item.color} transition-transform duration-150 group-hover:scale-105 stroke-[2]`}
+                      className={`w-5 h-5 shrink-0 ${item.color} transition-transform duration-150 group-hover:scale-105 stroke-[2]`}
                     />
 
                     {!sidebarCollapsed && (
                       <span
-                        className="text-[15px] tracking-tight truncate leading-tight font-semibold text-[#050505] dark:text-[#E4E6EB]"
+                        className="text-[14.5px] tracking-tight truncate leading-tight font-medium text-[#050505] dark:text-[#E4E6EB]"
                       >
                         {item.label}
                       </span>
@@ -399,6 +401,20 @@ export const Sidebar: React.FC = () => {
             );
           })}
         </nav>
+
+        {/* Sidebar Footer - Small Logout Button aligned to the right */}
+        <div className={`shrink-0 py-2.5 px-3 flex items-center ${sidebarCollapsed ? 'justify-center' : 'justify-end'}`}>
+          <button
+            type="button"
+            onClick={() => triggerLogout()}
+            className="p-2 text-[#65676B] dark:text-[#B0B3B8] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50/80 dark:hover:bg-rose-950/40 rounded-xl transition-all duration-150 cursor-pointer active:scale-95 group relative"
+            title="Se déconnecter"
+            aria-label="Se déconnecter"
+          >
+            <LogOut className="w-4 h-4 transition-transform duration-150 group-hover:-translate-x-0.5" />
+            <span className="sr-only">Se déconnecter</span>
+          </button>
+        </div>
       </aside>
 
       {/* Floating Hover Tooltip for Inactive Items in Collapsed Rail Mode */}
