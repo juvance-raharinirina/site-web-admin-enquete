@@ -17,6 +17,7 @@ import {
   Phone,
   Loader2,
   RefreshCw,
+  LogOut,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../../context/AppContext';
@@ -33,6 +34,7 @@ export const AccountCredentialsModal: React.FC = () => {
     updateAuthProfile,
     deleteAuthCredentials,
     refreshAllData,
+    confirmLogout,
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<'email' | 'password' | 'profile' | 'delete'>('email');
@@ -764,73 +766,101 @@ export const AccountCredentialsModal: React.FC = () => {
 
               {/* TAB 4: REINITIALISATION / DECONNEXION */}
               {activeTab === 'delete' && (
-                <form onSubmit={handleStartReset} className="space-y-4">
-                  <div className="p-4 rounded-xl border border-rose-200 bg-rose-50/70 text-xs space-y-2.5">
-                    <div className="flex items-center gap-2 font-bold text-rose-900 text-sm">
-                      <AlertTriangle className="w-4 h-4 text-rose-600" />
-                      <span>Réinitialisation de la session locale</span>
-                    </div>
-                    <p className="text-rose-700 leading-relaxed">
-                      Cette option réinitialise les identifiants locaux en mémoire pour ce terminal et clôture la session active. Les données sauvegardées dans la base de données demeurent intactes.
-                    </p>
-                    <div className="pt-1 text-[11px] text-rose-800 font-mono space-y-1">
-                      <p>• Clôture immédiate de la session active</p>
-                      <p>• Réinitialisation des paramètres temporaires</p>
-                      <p>• Redirection vers l’écran d'authentification</p>
-                    </div>
-                  </div>
-
-                  {/* Saisie obligatoire du mot de passe */}
-                  <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
-                    <div className="flex items-center gap-2">
-                      <Lock className="w-4 h-4 text-slate-700" />
-                      <label className="block text-xs font-bold text-slate-800">
-                        Mot de passe administrateur requis :
-                      </label>
-                    </div>
-                    <p className="text-[11px] text-slate-500 leading-relaxed">
-                      Par mesure de sécurité, veuillez saisir votre mot de passe actuel avant de pouvoir réinitialiser la session et vous déconnecter.
-                    </p>
-                    <div className="relative">
-                      <input
-                        id="tab-input-confirm-delete-password"
-                        type={showDeletePassword ? 'text' : 'password'}
-                        value={deletePasswordConfirm}
-                        onChange={(e) => {
-                          setDeletePasswordConfirm(e.target.value);
-                          if (deleteErrorMsg) setDeleteErrorMsg(null);
-                        }}
-                        placeholder="Saisissez votre mot de passe actuel"
-                        className="w-full pl-3.5 pr-10 py-2.5 bg-white border border-slate-300 rounded-xl text-xs font-mono text-slate-900 focus:outline-none focus:border-rose-600 focus:ring-1 focus:ring-rose-500 shadow-2xs"
-                      />
+                <div className="space-y-5">
+                  {/* Option 1: Simple déconnexion (SANS mot de passe) */}
+                  <div className="p-4 rounded-xl border border-stone-200 bg-white space-y-3 shadow-2xs">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-lg bg-stone-100 text-stone-700 flex items-center justify-center shrink-0">
+                          <LogOut className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <h4 className="font-bold text-stone-900 text-xs">
+                            Se déconnecter de la session
+                          </h4>
+                          <p className="text-[11px] text-stone-500 mt-0.5">
+                            Quitter la session immédiatement sans mot de passe requis.
+                          </p>
+                        </div>
+                      </div>
                       <button
                         type="button"
-                        onClick={() => setShowDeletePassword(!showDeletePassword)}
-                        className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer"
-                        title={showDeletePassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                        onClick={() => {
+                          setIsCredentialsModalOpen(false);
+                          confirmLogout();
+                        }}
+                        className="px-4 py-2 bg-stone-800 hover:bg-stone-900 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 shadow-2xs"
                       >
-                        {showDeletePassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        <LogOut className="w-3.5 h-3.5" />
+                        <span>Se déconnecter</span>
                       </button>
                     </div>
-                    {deleteErrorMsg && (
-                      <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-lg text-rose-700 text-xs flex items-center gap-2 animate-in fade-in">
-                        <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
-                        <span className="font-medium">{deleteErrorMsg}</span>
-                      </div>
-                    )}
                   </div>
 
-                  <div className="pt-2 flex justify-end">
-                    <button
-                      id="drawer-trigger-delete-credentials-btn"
-                      type="submit"
-                      className="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-sm transition-colors cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                      <span>Réinitialiser et se déconnecter</span>
-                    </button>
-                  </div>
-                </form>
+                  {/* Option 2: Réinitialisation des identifiants (Mot de passe requis) */}
+                  <form onSubmit={handleStartReset} className="space-y-4">
+                    <div className="p-4 rounded-xl border border-rose-200 bg-rose-50/70 text-xs space-y-2.5">
+                      <div className="flex items-center gap-2 font-bold text-rose-900 text-sm">
+                        <AlertTriangle className="w-4 h-4 text-rose-600" />
+                        <span>Réinitialisation des accès Super Admin</span>
+                      </div>
+                      <p className="text-rose-700 leading-relaxed">
+                        Cette option rétablit les identifiants administrateur par défaut. Les données dans la base distante Supabase restent préservées.
+                      </p>
+                    </div>
+
+                    {/* Saisie obligatoire du mot de passe pour la réinitialisation */}
+                    <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
+                      <div className="flex items-center gap-2">
+                        <Lock className="w-4 h-4 text-slate-700" />
+                        <label className="block text-xs font-bold text-slate-800">
+                          Mot de passe requis pour réinitialiser :
+                        </label>
+                      </div>
+                      <p className="text-[11px] text-slate-500 leading-relaxed">
+                        Saisissez votre mot de passe actuel pour autoriser la réinitialisation des identifiants :
+                      </p>
+                      <div className="relative">
+                        <input
+                          id="tab-input-confirm-delete-password"
+                          type={showDeletePassword ? 'text' : 'password'}
+                          value={deletePasswordConfirm}
+                          onChange={(e) => {
+                            setDeletePasswordConfirm(e.target.value);
+                            if (deleteErrorMsg) setDeleteErrorMsg(null);
+                          }}
+                          placeholder="Saisissez votre mot de passe actuel"
+                          className="w-full pl-3.5 pr-10 py-2.5 bg-white border border-slate-300 rounded-xl text-xs font-mono text-slate-900 focus:outline-none focus:border-rose-600 focus:ring-1 focus:ring-rose-500 shadow-2xs"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowDeletePassword(!showDeletePassword)}
+                          className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer"
+                          title={showDeletePassword ? 'Masquer' : 'Afficher'}
+                        >
+                          {showDeletePassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
+                      {deleteErrorMsg && (
+                        <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-lg text-rose-700 text-xs flex items-center gap-2 animate-in fade-in">
+                          <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+                          <span className="font-medium">{deleteErrorMsg}</span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="pt-1 flex justify-end">
+                      <button
+                        id="drawer-trigger-delete-credentials-btn"
+                        type="submit"
+                        className="px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                        <span>Réinitialiser les identifiants</span>
+                      </button>
+                    </div>
+                  </form>
+                </div>
               )}
             </div>
 

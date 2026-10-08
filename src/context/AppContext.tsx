@@ -1922,9 +1922,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (payload.eventType === 'INSERT' && payload.new) {
           const newEnq = payload.new;
           const enqId = Number(newEnq.id_enquete);
-          const code = newEnq.code_unique || '';
 
           try {
+            let code = newEnq.code_unique || '';
+            if (!code && newEnq.id_personne) {
+              try {
+                const { data: pData } = await supabase
+                  .from('personnes')
+                  .select('code_unique')
+                  .eq('id_personne', newEnq.id_personne)
+                  .maybeSingle();
+                if (pData?.code_unique) {
+                  code = pData.code_unique;
+                }
+              } catch {}
+            }
+            if (!code && enqId > 0) {
+              code = `ENQ-${enqId}`;
+            }
+
             const qId = newEnq.id_questionnaire || 2;
             const enqueteurId = newEnq.id_enqueteur || 1;
 
@@ -1941,81 +1957,41 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             }
 
             if (!newEnq.enqueteur_nom) {
-              const { data: uData } = await supabase
-                .from('users')
-                .select('nom, prenom')
-                .eq('id_user', enqueteurId)
-                .maybeSingle();
-              if (uData) {
-                enqueteurNom = `${uData.prenom || ''} ${uData.nom || ''}`.trim() || enqueteurNom;
+              const matchedUser = users.find((u) => Number(u.id_user) === enqueteurId);
+              if (matchedUser) {
+                enqueteurNom = `${matchedUser.prenom || ''} ${matchedUser.nom || ''}`.trim() || enqueteurNom;
+              } else {
+                const { data: uData } = await supabase
+                  .from('users')
+                  .select('nom, prenom')
+                  .eq('id_user', enqueteurId)
+                  .maybeSingle();
+                if (uData) {
+                  enqueteurNom = `${uData.prenom || ''} ${uData.nom || ''}`.trim() || enqueteurNom;
+                }
               }
             }
-
-            const notifItem: NotificationItem = {
-              id_notification: enqId || Date.now(),
-              id_user: 2,
-              type: 'NOUVELLE_ENQUETE',
-              titre: '📝 Nouvelle enquête reçue',
-              message: `L’enquête ${code} a été synchronisée par ${enqueteurNom}.`,
-              id_enquete: enqId || undefined,
-              id_questionnaire: qId,
-              lu: false,
-              lu_at: null,
-              created_at: newEnq.created_at || new Date().toISOString(),
-              updated_at: newEnq.created_at || new Date().toISOString(),
-              id: String(enqId || Date.now()),
-              title: '📝 Nouvelle enquête reçue',
-              read: false,
-              timestamp: 'À l’instant',
-              enquete_code: code,
-              enqueteur_nom: enqueteurNom,
-              questionnaire_titre: qTitre,
-              respondent_nom: newEnq.nom ? `${newEnq.prenom || ''} ${newEnq.nom || ''}`.trim() : undefined,
-              sync_status: newEnq.sync_status || 'SYNCHRONISEE',
-              answers_count: 0,
-            };
-
-            // Update UI state immediately
-            playNotificationChime();
-            showDesktopNotification(notifItem.titre, notifItem.message);
-            setNotifications((prev) => {
-              const exists = prev.some((p) => (enqId && p.id_enquete === enqId) || (code && p.enquete_code === code));
-              if (exists) return prev;
-              const next = [notifItem, ...prev];
-              try {
-                localStorage.setItem('orion_notifications_cache', JSON.stringify(next));
-              } catch {}
-              return next;
-            });
 
             if (enqId > 0) {
               lastMaxEnqueteIdRef.current = Math.max(lastMaxEnqueteIdRef.current, enqId);
             }
 
-            // Save to Supabase notifications table if possible
-            try {
-              await supabase.from('notifications').insert({
-                id_user: 2,
-                type: 'NOUVELLE_ENQUETE',
-                titre: notifItem.titre,
-                message: notifItem.message,
-                id_enquete: enqId || null,
-                id_questionnaire: qId,
-                lu: false,
-                lu_at: null,
-                created_at: notifItem.created_at,
-              });
-            } catch {}
+            // Création et enregistrement automatique de la notification dans Supabase
+            await createNotification({
+              titre: '📝 Nouvelle enquête reçue',
+              message: `L’enquête ${code} a été synchronisée avec succès par ${enqueteurNom}.`,
+              type: 'NOUVELLE_ENQUETE',
+              id_enquete: enqId && enqId < 1000000000 ? enqId : null,
+              id_questionnaire: qId && qId < 1000000000 ? qId : null,
+              id_user: enqueteurId || currentUser?.id_user || 1,
+              enquete_code: code,
+              enqueteur_nom: enqueteurNom,
+              questionnaire_titre: qTitre,
+              showToastNotification: true,
+            });
           } catch (err) {
             console.warn('Realtime check/insert notification warning:', err);
           }
-
-          showToast({
-            type: 'success',
-            title: '📝 Nouvelle enquête reçue',
-            message: `Une nouvelle enquête (${code}) a été synchronisée avec succès.`,
-            duration: 5000,
-          });
         }
         scheduleDebouncedRefresh(300);
       })
@@ -2200,46 +2176,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 const isDeleted = deletedNotifIds.has(String(enqId)) || deletedNotifIds.has(`enq_${enqId}`) || deletedNotifIds.has(enqCode);
 
                 if (!isDeleted) {
-                  const notifItem: NotificationItem = {
-                    id_notification: enqId,
-                    id_user: 2,
+                  await createNotification({
                     titre: '📝 Nouvelle enquête reçue',
                     message: `L’enquête ${enqCode} a été synchronisée par ${enqueteurNom}.`,
                     type: 'NOUVELLE_ENQUETE',
-                    lu: false,
-                    lu_at: null,
-                    id_enquete: enqId,
-                    id_questionnaire: s.id_questionnaire,
-                    created_at: s.date_enquete || s.created_at || new Date().toISOString(),
-                    updated_at: new Date().toISOString(),
-                    id: String(enqId),
-                    title: '📝 Nouvelle enquête reçue',
-                    read: false,
-                    timestamp: 'À l’instant',
+                    id_enquete: enqId && enqId < 1000000000 ? enqId : null,
+                    id_questionnaire: s.id_questionnaire && s.id_questionnaire < 1000000000 ? s.id_questionnaire : null,
+                    id_user: s.id_enqueteur || currentUser?.id_user || 1,
                     enquete_code: enqCode,
                     enqueteur_nom: enqueteurNom,
                     questionnaire_titre: qTitre,
-                    respondent_nom: s.nom ? `${s.prenom || ''} ${s.nom || ''}`.trim() : undefined,
-                    sync_status: s.sync_status || 'SYNCHRONISEE',
-                  };
-
-                  setNotifications((prev) => {
-                    const exists = prev.some((p) => p.id_enquete === enqId || p.enquete_code === enqCode);
-                    if (exists) return prev;
-                    const next = [notifItem, ...prev];
-                    try {
-                      localStorage.setItem('orion_notifications_cache', JSON.stringify(next));
-                    } catch {}
-                    return next;
+                    showToastNotification: true,
                   });
-
-                  showToast({
-                    type: 'success',
-                    title: '📝 Nouvelle enquête reçue',
-                    message: `Une nouvelle enquête (${enqCode}) a été synchronisée avec succès.`,
-                    duration: 5000,
-                  });
-                  showDesktopNotification('📝 Nouvelle enquête reçue', `L’enquête ${enqCode} a été synchronisée par ${enqueteurNom}.`);
                 }
               }
 
@@ -2852,7 +2800,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             message: `Les réponses pour l’enquête ${code} (${respNom}) ont été enregistrées avec succès par ${enqueteurNom}.`,
             type: 'NOUVELLE_REPONSE',
             id_enquete: targetId,
-            id_user: 2,
+            id_user: enqueteData.id_enqueteur || currentUser?.id_user || 1,
             enquete_code: code,
             enqueteur_nom: enqueteurNom,
             questionnaire_titre: qTitre,
@@ -3025,7 +2973,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           message: `L’enquête ${code} a été synchronisée\npar ${enqueteurNom}.`,
           type: 'NOUVELLE_ENQUETE',
           id_enquete: newEnqId,
-          id_user: 2,
+          id_user: enqueteurId || currentUser?.id_user || 1,
           enquete_code: code,
           enqueteur_nom: enqueteurNom,
           questionnaire_titre: qTitre,
@@ -3828,6 +3776,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           console.error('Insert user error in Supabase:', error);
           return false;
         }
+
+        try {
+          await createNotification({
+            titre: '👤 Nouvel agent enregistré',
+            message: `L’agent ${userData.prenom || ''} ${userData.nom || ''} (${userData.role || 'ENQUETEUR'}) a été ajouté avec succès.`,
+            type: 'SYSTEME',
+            id_user: 1,
+            showToastNotification: false,
+          });
+        } catch {}
       }
 
       await refreshAllData();
@@ -3990,6 +3948,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           }
         }
       }
+
+      try {
+        await createNotification({
+          titre: `📋 Questionnaire créé : ${insertedQ.titre}`,
+          message: `Le questionnaire "${insertedQ.titre}" a été créé avec succès et est prêt pour la collecte terrain.`,
+          type: 'QUESTIONNAIRE_PUBLIE',
+          id_questionnaire: insertedQ.id_questionnaire,
+          id_user: creatorId,
+          questionnaire_titre: insertedQ.titre,
+          showToastNotification: true,
+        });
+      } catch {}
 
       await refreshAllData();
       await ensure2Seconds();
@@ -4840,16 +4810,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const triggerTestRealNotification = async (): Promise<void> => {
-    const candidateEnq = enquetes[0] || null;
-    const code = candidateEnq?.code_unique || 'ENQ-2026-473';
-    const enqueteur = candidateEnq?.enqueteur_nom || 'Marie Rabe';
+    // Retrouver une enquête valide existante en base
+    const candidateEnq = enquetes.find((e) => Number(e.id_enquete) > 0 && Number(e.id_enquete) < 1000000000) || enquetes[0] || null;
+    const code = candidateEnq?.code_unique || 'ENQ-2026-MG';
+    const enqueteur = candidateEnq?.enqueteur_nom || 'Jean Rakoto';
 
     await createNotification({
-      titre: '🔔 Notification de test',
-      message: `L’enquête ${code} a été synchronisée avec succès depuis le terrain. Les alertes fonctionnent !`,
-      type: 'SYNCHRONISATION',
-      id_enquete: candidateEnq?.id_enquete || 141,
-      id_user: currentUser?.id_user || 2,
+      titre: '🔔 Notification de test Supabase',
+      message: `Connexion active ! L’alerte a été transmise avec succès à la base de données distante Supabase.`,
+      type: 'SYSTEME',
+      id_enquete: candidateEnq && Number(candidateEnq.id_enquete) < 1000000000 ? Number(candidateEnq.id_enquete) : undefined,
+      id_user: currentUser?.id_user || 1,
       enquete_code: code,
       enqueteur_nom: enqueteur,
       questionnaire_titre: candidateEnq?.questionnaire_titre || 'Recensement Ménages & Démographie',
@@ -4878,69 +4849,89 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     answers_count?: number;
     showToastNotification?: boolean;
   }): Promise<NotificationItem> => {
-    const targetUserId =
-      notif.id_user && !isNaN(Number(notif.id_user))
-        ? Number(notif.id_user)
-        : (currentUser?.id_user || users[0]?.id_user || 2);
+    // 1. Résolution d'un id_user valide présent dans la table users (contrainte fk_notification_user)
+    let targetUserId = notif.id_user && !isNaN(Number(notif.id_user)) ? Number(notif.id_user) : null;
+    const userFound = users.some((u) => Number(u.id_user) === targetUserId);
+    if (!targetUserId || !userFound) {
+      const admin = users.find((u) => u.role === 'ADMIN');
+      targetUserId = admin?.id_user
+        ? Number(admin.id_user)
+        : currentUser?.id_user
+        ? Number(currentUser.id_user)
+        : users[0]?.id_user
+        ? Number(users[0].id_user)
+        : 1;
+    }
+
     const nowIso = new Date().toISOString();
     const dbType = normalizeNotificationType(notif.type);
 
+    // 2. Validation de la clé étrangère id_enquete (ne doit être envoyée à Supabase que si l'enregistrement existe)
+    const rawEnqId = notif.id_enquete && !isNaN(Number(notif.id_enquete)) ? Number(notif.id_enquete) : null;
     const validEnqueteId =
-      notif.id_enquete && !isNaN(Number(notif.id_enquete)) && Number(notif.id_enquete) > 0
-        ? Number(notif.id_enquete)
+      rawEnqId && rawEnqId > 0 && rawEnqId < 1000000000 && enquetes.some((e) => Number(e.id_enquete) === rawEnqId)
+        ? rawEnqId
         : null;
 
+    // 3. Validation de la clé étrangère id_questionnaire
+    const rawQstId = notif.id_questionnaire && !isNaN(Number(notif.id_questionnaire)) ? Number(notif.id_questionnaire) : null;
     const validQuestionnaireId =
-      notif.id_questionnaire && !isNaN(Number(notif.id_questionnaire)) && Number(notif.id_questionnaire) > 0
-        ? Number(notif.id_questionnaire)
+      rawQstId && rawQstId > 0 && rawQstId < 1000000000 && questionnaires.some((q) => Number(q.id_questionnaire) === rawQstId)
+        ? rawQstId
         : null;
 
     let insertedId = Date.now();
 
-    // Insert directly into Supabase table public.notifications matching SQL schema constraints
+    // 4. Insertion directe et résiliente dans Supabase table public.notifications
     try {
+      const insertPayload = {
+        id_user: targetUserId,
+        type: dbType,
+        titre: notif.titre.trim(),
+        message: notif.message.trim(),
+        id_enquete: validEnqueteId,
+        id_questionnaire: validQuestionnaireId,
+        lu: false,
+        lu_at: null,
+        created_at: nowIso,
+      };
+
       const { data, error } = await supabase
         .from('notifications')
-        .insert({
-          id_user: targetUserId,
+        .insert(insertPayload)
+        .select();
+
+      if (!error && data && data.length > 0) {
+        insertedId = Number(data[0].id_notification);
+      } else {
+        // En cas d'erreur de contrainte (par exemple 23503), tentative sécurisée de repli
+        let fallbackUserId = targetUserId;
+        try {
+          const { data: dbUser } = await supabase.from('users').select('id_user').limit(1).maybeSingle();
+          if (dbUser?.id_user) fallbackUserId = Number(dbUser.id_user);
+        } catch {}
+
+        const fallbackPayload = {
+          id_user: fallbackUserId,
           type: dbType,
           titre: notif.titre.trim(),
           message: notif.message.trim(),
-          id_enquete: validEnqueteId,
-          id_questionnaire: validQuestionnaireId,
+          id_enquete: null,
+          id_questionnaire: null,
           lu: false,
           lu_at: null,
           created_at: nowIso,
-        })
-        .select()
-        .single();
+        };
 
-      if (data && !error) {
-        insertedId = Number(data.id_notification);
-      } else if (error) {
-        if (error.code === '23503') {
-          // Fallback if foreign key constraint failed
-          const { data: fallbackData } = await supabase
-            .from('notifications')
-            .insert({
-              id_user: targetUserId,
-              type: dbType,
-              titre: notif.titre.trim(),
-              message: notif.message.trim(),
-              id_enquete: null,
-              id_questionnaire: null,
-              lu: false,
-              lu_at: null,
-              created_at: nowIso,
-            })
-            .select()
-            .single();
+        const { data: fbData, error: fbErr } = await supabase
+          .from('notifications')
+          .insert(fallbackPayload)
+          .select();
 
-          if (fallbackData) {
-            insertedId = Number(fallbackData.id_notification);
-          }
+        if (!fbErr && fbData && fbData.length > 0) {
+          insertedId = Number(fbData[0].id_notification);
         } else {
-          console.warn('Supabase notifications insert error:', error);
+          console.warn('Supabase notifications fallback insert error:', fbErr);
         }
       }
     } catch (e) {
