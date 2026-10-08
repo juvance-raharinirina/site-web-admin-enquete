@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Mail,
   Lock,
@@ -12,6 +12,8 @@ import {
   Phone,
   CheckCircle2,
   ShieldCheck,
+  Shield,
+  UserPlus,
   MapPin,
   TrendingUp,
   Globe,
@@ -252,13 +254,14 @@ const OrionArchitecturalLogo: React.FC<{ className?: string }> = ({ className = 
 );
 
 // Professional Enter & Exit animated domain badge: mivoaka tsikelikely avy ao amin'ny icon dia miditra ao indray
+// Misy largeur fixe voatokana (w-[190px] sm:w-[220px]) mba tsy hihetsika mihitsy ny soratra "DÉCISIONS TERRAIN"
 const AnimatedDomainBadge: React.FC = () => {
   return (
     <a
       href="https://www.orion-enquetes.mg"
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center group cursor-pointer select-none relative py-1 hover:opacity-95"
+      className="inline-flex items-center group cursor-pointer select-none relative py-1 hover:opacity-95 w-[190px] sm:w-[220px] shrink-0 overflow-hidden"
       title="Accéder au portail officiel www.orion-enquetes.mg"
     >
       {/* Icon Globe madio: tsy misy background na border */}
@@ -337,8 +340,11 @@ export const LoginView: React.FC = () => {
   const {
     setIsAuthenticated,
     authCredentials,
+    setAuthCredentials,
     users,
     setCurrentUser,
+    saveUser,
+    showToast,
   } = useApp();
 
   // Form states
@@ -350,7 +356,36 @@ export const LoginView: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [showPlugConnect, setShowPlugConnect] = useState(false);
-  const [showForgotModal, setShowForgotModal] = useState(false);
+  const [showSupportModal, setShowSupportModal] = useState(false);
+  const [showRegisterAdminModal, setShowRegisterAdminModal] = useState(false);
+
+  // Registration form states when no admin exists (compte admin 1 iany)
+  const [regNom, setRegNom] = useState('');
+  const [regPrenom, setRegPrenom] = useState('');
+  const [regEmail, setRegEmail] = useState('');
+  const [regTelephone, setRegTelephone] = useState('');
+  const [regPassword, setRegPassword] = useState('');
+  const [regConfirmPassword, setRegConfirmPassword] = useState('');
+  const [regShowPassword, setRegShowPassword] = useState(false);
+  const [regLoading, setRegLoading] = useState(false);
+  const [regError, setRegError] = useState<string | null>(null);
+
+  // Check if an admin account already exists (System rule: Exactly 1 Admin account allowed)
+  const hasExistingAdmin = useMemo(() => {
+    // 1. Check users in memory/database
+    const adminUser = users.find(
+      (u) => (u.role || '').toUpperCase() === 'ADMIN'
+    );
+    if (adminUser) return true;
+
+    // 2. Check if authCredentials has a configured email
+    if (authCredentials?.email && authCredentials.email.trim().length > 0) {
+      return true;
+    }
+
+    return false;
+  }, [users, authCredentials]);
+
   const [authView, setAuthView] = useState<'LOGIN' | 'FORGOT_PASSWORD'>('LOGIN');
   const [recoverySuccessMessage, setRecoverySuccessMessage] = useState<string | null>(null);
 
@@ -569,6 +604,87 @@ export const LoginView: React.FC = () => {
       await ensure4Seconds();
       setLoading(false);
       setError(err?.message || 'Une erreur est survenue lors de la tentative de connexion.');
+    }
+  };
+
+  const handleRegisterClick = () => {
+    if (hasExistingAdmin) {
+      // Un compte admin existe déjà -> Afficher Assistance & Inscription (compte unique)
+      setShowSupportModal(true);
+    } else {
+      // Aucun compte admin n'existe -> Permettre l'initialisation du compte Super Admin
+      setRegError(null);
+      setShowRegisterAdminModal(true);
+    }
+  };
+
+  const handleCreateAdmin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!regNom.trim() || !regPrenom.trim()) {
+      setRegError('Le nom et le prénom sont obligatoires.');
+      return;
+    }
+    if (!regEmail.trim() || !regEmail.includes('@')) {
+      setRegError('Une adresse e-mail valide est obligatoire.');
+      return;
+    }
+    if (!regPassword || regPassword.length < 4) {
+      setRegError('Le mot de passe doit comporter au moins 4 caractères.');
+      return;
+    }
+    if (regPassword !== regConfirmPassword) {
+      setRegError('Les mots de passe ne correspondent pas.');
+      return;
+    }
+
+    setRegLoading(true);
+    setRegError(null);
+
+    try {
+      const cleanEmail = regEmail.trim().toLowerCase();
+      const newAdminData: Partial<User> = {
+        nom: regNom.trim().toUpperCase(),
+        prenom: regPrenom.trim(),
+        email: cleanEmail,
+        telephone: regTelephone.trim() || '0345812888',
+        mot_de_passe: regPassword,
+        role: 'ADMIN',
+        statut: 'ACTIF',
+      };
+
+      if (saveUser) {
+        await saveUser(newAdminData);
+      }
+
+      if (setAuthCredentials) {
+        setAuthCredentials({
+          email: cleanEmail,
+          password: regPassword,
+          nom: regNom.trim().toUpperCase(),
+          prenom: regPrenom.trim(),
+          telephone: regTelephone.trim() || '0345812888',
+          role: 'ADMIN',
+          statut: 'ACTIF',
+          lastUpdated: new Date().toISOString(),
+          hasCustomCredentials: true,
+        });
+      }
+
+      setEmail(cleanEmail);
+      setPassword(regPassword);
+      setShowRegisterAdminModal(false);
+
+      if (showToast) {
+        showToast({
+          type: 'success',
+          title: 'Compte Administrateur créé',
+          message: 'Le compte Super Administrateur a été configuré avec succès.',
+        });
+      }
+    } catch (err: any) {
+      setRegError(err?.message || "Erreur lors de la création de l'administrateur.");
+    } finally {
+      setRegLoading(false);
     }
   };
 
@@ -891,16 +1007,16 @@ export const LoginView: React.FC = () => {
           </div>
 
           {/* Left Footer: Website Domain & Motto matching reference image */}
-          <div className="mt-auto pt-6 flex items-center justify-between gap-3 sm:gap-4 text-sky-100 relative">
-            <div className="flex items-center gap-2 shrink-0">
+          <div className="mt-auto pt-6 flex items-center justify-between gap-3 sm:gap-4 text-sky-100 relative w-full">
+            <div className="w-[190px] sm:w-[220px] shrink-0 flex items-center">
               <AnimatedDomainBadge />
             </div>
 
             {/* Glowing horizontal divider line stretching between badge and motto (matching reference image) */}
-            <div className="flex-1 h-[1.5px] bg-gradient-to-r from-[#38BDF8]/60 via-white/50 to-white/75 shadow-[0_0_6px_rgba(56,189,248,0.4)] min-w-[20px]" />
+            <div className="flex-1 h-[1.5px] bg-gradient-to-r from-[#38BDF8]/60 via-white/50 to-white/75 shadow-[0_0_6px_rgba(56,189,248,0.4)] min-w-[16px]" />
 
-            {/* DÉCISIONS TERRAIN with glowing cyan square matching reference image */}
-            <div className="flex items-center gap-2 text-white text-xs sm:text-[13px] font-bold tracking-[0.22em] uppercase shrink-0 drop-shadow-[0_2px_6px_rgba(0,12,36,0.6)]">
+            {/* DÉCISIONS TERRAIN with glowing cyan square matching reference image - Tsy mihetsika mihitsy (stationary & pro) */}
+            <div className="flex items-center gap-2 text-white text-xs sm:text-[13px] font-bold tracking-[0.22em] uppercase shrink-0 drop-shadow-[0_2px_6px_rgba(0,12,36,0.6)] ml-auto whitespace-nowrap select-none">
               <span className="w-2.5 h-2.5 bg-[#38BDF8] shadow-[0_0_8px_#38BDF8] shrink-0" />
               <span className="text-white">DÉCISIONS TERRAIN</span>
             </div>
@@ -1271,7 +1387,7 @@ export const LoginView: React.FC = () => {
                     <div className="text-center pt-2">
                       <button
                         type="button"
-                        onClick={() => setShowForgotModal(true)}
+                        onClick={handleRegisterClick}
                         className="text-xs sm:text-[13px] font-medium text-slate-500 hover:text-[#0066FF] transition-colors duration-200 cursor-pointer"
                       >
                         ou <span className="font-bold underline underline-offset-4 text-[#0066FF]">Créer un compte</span>
@@ -1285,9 +1401,9 @@ export const LoginView: React.FC = () => {
         </div>
         </div>
 
-        {/* Support / Technical Assistance Modal */}
+        {/* Support / Technical Assistance Modal (quand un compte admin existe déjà - 1 compte admin seulement) */}
       <AnimatePresence>
-        {showForgotModal && (
+        {showSupportModal && (
           <motion.div
             variants={modalOverlayVariants}
             initial="hidden"
@@ -1296,7 +1412,7 @@ export const LoginView: React.FC = () => {
             role="dialog"
             aria-modal="true"
             className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
-            onClick={() => setShowForgotModal(false)}
+            onClick={() => setShowSupportModal(false)}
           >
             <motion.div
               variants={modalDialogVariants}
@@ -1313,7 +1429,7 @@ export const LoginView: React.FC = () => {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setShowForgotModal(false)}
+                  onClick={() => setShowSupportModal(false)}
                   className="text-slate-400 hover:text-slate-600 p-1.5 rounded-none hover:bg-slate-100 transition-colors cursor-pointer"
                   title="Fermer"
                 >
@@ -1347,13 +1463,168 @@ export const LoginView: React.FC = () => {
 
               <motion.button
                 type="button"
-                onClick={() => setShowForgotModal(false)}
+                onClick={() => setShowSupportModal(false)}
                 whileHover={{ scale: 1.01 }}
                 whileTap={{ scale: 0.98 }}
                 className="w-full py-2.5 bg-[#0066FF] hover:bg-[#0052CC] shadow-md hover:shadow-lg text-white text-xs font-semibold rounded-none transition-all duration-200 cursor-pointer"
               >
                 Fermer
               </motion.button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Modal de création du compte Administrateur unique (si aucun admin n'existe encore) */}
+      <AnimatePresence>
+        {showRegisterAdminModal && (
+          <motion.div
+            variants={modalOverlayVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            role="dialog"
+            aria-modal="true"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+            onClick={() => setShowRegisterAdminModal(false)}
+          >
+            <motion.div
+              variants={modalDialogVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              className="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl border border-slate-200 space-y-4 text-slate-800"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center">
+                    <ShieldCheck className="w-5 h-5 text-emerald-400" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-slate-900 text-sm">Créer le compte Administrateur</h3>
+                    <p className="text-[11px] text-slate-500 font-normal">Compte Super Administrateur unique (1 seul autorisé)</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowRegisterAdminModal(false)}
+                  className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+                  title="Fermer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {regError && (
+                <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                  <span>{regError}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleCreateAdmin} className="space-y-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-semibold text-slate-700">Nom</label>
+                    <input
+                      type="text"
+                      value={regNom}
+                      onChange={(e) => setRegNom(e.target.value)}
+                      placeholder="RAHARINIRINA"
+                      required
+                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs bg-slate-50 text-slate-900 focus:bg-white focus:outline-hidden focus:border-slate-800"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-semibold text-slate-700">Prénom</label>
+                    <input
+                      type="text"
+                      value={regPrenom}
+                      onChange={(e) => setRegPrenom(e.target.value)}
+                      placeholder="Juvance"
+                      required
+                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs bg-slate-50 text-slate-900 focus:bg-white focus:outline-hidden focus:border-slate-800"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-semibold text-slate-700">Adresse e-mail active</label>
+                  <input
+                    type="email"
+                    value={regEmail}
+                    onChange={(e) => setRegEmail(e.target.value)}
+                    placeholder="juvanceraharinirina@gmail.com"
+                    required
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-mono bg-slate-50 text-slate-900 focus:bg-white focus:outline-hidden focus:border-slate-800"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-semibold text-slate-700">Téléphone mobile</label>
+                  <input
+                    type="tel"
+                    value={regTelephone}
+                    onChange={(e) => setRegTelephone(e.target.value)}
+                    placeholder="0345812888"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-mono bg-slate-50 text-slate-900 focus:bg-white focus:outline-hidden focus:border-slate-800"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-semibold text-slate-700">Mot de passe</label>
+                    <div className="relative">
+                      <input
+                        type={regShowPassword ? 'text' : 'password'}
+                        value={regPassword}
+                        onChange={(e) => setRegPassword(e.target.value)}
+                        placeholder="••••••••"
+                        required
+                        className="w-full px-3 py-2 pr-8 border border-slate-200 rounded-xl text-xs font-mono bg-slate-50 text-slate-900 focus:bg-white focus:outline-hidden focus:border-slate-800"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setRegShowPassword(!regShowPassword)}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                      >
+                        {regShowPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-semibold text-slate-700">Confirmer</label>
+                    <input
+                      type={regShowPassword ? 'text' : 'password'}
+                      value={regConfirmPassword}
+                      onChange={(e) => setRegConfirmPassword(e.target.value)}
+                      placeholder="••••••••"
+                      required
+                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-mono bg-slate-50 text-slate-900 focus:bg-white focus:outline-hidden focus:border-slate-800"
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => setShowRegisterAdminModal(false)}
+                    className="px-4 py-2 border border-slate-200 text-slate-600 hover:bg-slate-50 rounded-xl text-xs font-medium cursor-pointer"
+                  >
+                    Annuler
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={regLoading}
+                    className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shadow-xs"
+                  >
+                    {regLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />}
+                    <span>Créer le compte Super Admin</span>
+                  </button>
+                </div>
+              </form>
             </motion.div>
           </motion.div>
         )}

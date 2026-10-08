@@ -76,7 +76,7 @@ export const recordDeletedNotifId = (id: string | number | null | undefined) => 
 };
 
 export const DEFAULT_AUTH_CREDENTIALS: AuthCredentials = {
-  email: 'admin@enquetes.mg',
+  email: 'juvanceraharinirina@gmail.com',
   password: 'admin',
   lastUpdated: new Date().toISOString(),
   hasCustomCredentials: false,

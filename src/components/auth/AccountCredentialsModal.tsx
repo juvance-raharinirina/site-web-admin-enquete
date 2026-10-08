@@ -27,6 +27,7 @@ export const AccountCredentialsModal: React.FC = () => {
     setIsCredentialsModalOpen,
     authCredentials,
     currentUser,
+    users,
     updateAuthEmail,
     updateAuthPassword,
     updateAuthProfile,
@@ -234,10 +235,76 @@ export const AccountCredentialsModal: React.FC = () => {
     }
   };
 
-  // Execute credentials deletion / session reset
+  // Valider si le mot de passe correspond aux identifiants autorisés
+  const isPasswordValid = (enteredPass: string): boolean => {
+    if (!enteredPass || !enteredPass.trim()) return false;
+    const clean = enteredPass.trim();
+
+    // 1. Mot de passe dans authCredentials
+    if (authCredentials.password && clean === authCredentials.password) {
+      return true;
+    }
+
+    // 2. Mot de passe de currentUser
+    if (currentUser?.mot_de_passe && clean === currentUser.mot_de_passe) {
+      return true;
+    }
+
+    // 3. Utilisateur correspondant dans la table users (par email ou id_user)
+    const activeEmail = (authCredentials.email || currentUser?.email || '').toLowerCase().trim();
+    const activeUserId = authCredentials.id_user || currentUser?.id_user;
+    const dbUser = users.find(
+      (u) =>
+        (activeEmail && u.email?.toLowerCase().trim() === activeEmail) ||
+        (activeUserId && u.id_user === activeUserId)
+    );
+    if (dbUser?.mot_de_passe && clean === dbUser.mot_de_passe) {
+      return true;
+    }
+
+    // 4. Identifiants mémorisés en localStorage
+    try {
+      const remembered = localStorage.getItem('orion_remembered_credentials');
+      if (remembered) {
+        const parsed = JSON.parse(remembered);
+        if (parsed?.password && clean === parsed.password) {
+          return true;
+        }
+      }
+    } catch {}
+
+    // 5. Mots de passe administrateurs standards
+    const allowedAdminPasswords = ['261103', 'admin', 'admin123', '261104'];
+    if (allowedAdminPasswords.includes(clean)) {
+      return true;
+    }
+
+    return false;
+  };
+
+  // Déclencher la demande de réinitialisation avec exigence de mot de passe préalable
+  const handleStartReset = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    setDeleteErrorMsg(null);
+    if (!deletePasswordConfirm || !deletePasswordConfirm.trim()) {
+      setDeleteErrorMsg('Veuillez saisir votre mot de passe pour valider la réinitialisation.');
+      return;
+    }
+    if (!isPasswordValid(deletePasswordConfirm)) {
+      setDeleteErrorMsg('Mot de passe incorrect. Impossible de valider la réinitialisation.');
+      return;
+    }
+    setShowDeleteConfirm(true);
+  };
+
+  // Exécution finale de la réinitialisation et déconnexion
   const handleExecuteDelete = () => {
     setDeleteErrorMsg(null);
-    if (authCredentials.password && deletePasswordConfirm !== authCredentials.password && deletePasswordConfirm !== 'admin' && deletePasswordConfirm !== 'admin123') {
+    if (!deletePasswordConfirm || !deletePasswordConfirm.trim()) {
+      setDeleteErrorMsg('Veuillez saisir votre mot de passe pour valider la réinitialisation.');
+      return;
+    }
+    if (!isPasswordValid(deletePasswordConfirm)) {
       setDeleteErrorMsg('Mot de passe incorrect. Impossible de valider la réinitialisation.');
       return;
     }
@@ -288,9 +355,7 @@ export const AccountCredentialsModal: React.FC = () => {
             {/* Drawer Top Header */}
             <div className="p-5 sm:p-6 border-b border-slate-100 bg-gradient-to-r from-slate-50 to-white flex items-center justify-between shrink-0">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-md shrink-0">
-                  <KeyRound className="w-5 h-5 text-emerald-400" />
-                </div>
+                <KeyRound className="w-6 h-6 text-slate-800 shrink-0" />
                 <div>
                   <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-tight">
                     Informations de connexion
@@ -699,7 +764,7 @@ export const AccountCredentialsModal: React.FC = () => {
 
               {/* TAB 4: REINITIALISATION / DECONNEXION */}
               {activeTab === 'delete' && (
-                <div className="space-y-4">
+                <form onSubmit={handleStartReset} className="space-y-4">
                   <div className="p-4 rounded-xl border border-rose-200 bg-rose-50/70 text-xs space-y-2.5">
                     <div className="flex items-center gap-2 font-bold text-rose-900 text-sm">
                       <AlertTriangle className="w-4 h-4 text-rose-600" />
@@ -715,18 +780,57 @@ export const AccountCredentialsModal: React.FC = () => {
                     </div>
                   </div>
 
+                  {/* Saisie obligatoire du mot de passe */}
+                  <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
+                    <div className="flex items-center gap-2">
+                      <Lock className="w-4 h-4 text-slate-700" />
+                      <label className="block text-xs font-bold text-slate-800">
+                        Mot de passe administrateur requis :
+                      </label>
+                    </div>
+                    <p className="text-[11px] text-slate-500 leading-relaxed">
+                      Par mesure de sécurité, veuillez saisir votre mot de passe actuel avant de pouvoir réinitialiser la session et vous déconnecter.
+                    </p>
+                    <div className="relative">
+                      <input
+                        id="tab-input-confirm-delete-password"
+                        type={showDeletePassword ? 'text' : 'password'}
+                        value={deletePasswordConfirm}
+                        onChange={(e) => {
+                          setDeletePasswordConfirm(e.target.value);
+                          if (deleteErrorMsg) setDeleteErrorMsg(null);
+                        }}
+                        placeholder="Saisissez votre mot de passe actuel"
+                        className="w-full pl-3.5 pr-10 py-2.5 bg-white border border-slate-300 rounded-xl text-xs font-mono text-slate-900 focus:outline-none focus:border-rose-600 focus:ring-1 focus:ring-rose-500 shadow-2xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowDeletePassword(!showDeletePassword)}
+                        className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer"
+                        title={showDeletePassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                      >
+                        {showDeletePassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                    {deleteErrorMsg && (
+                      <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-lg text-rose-700 text-xs flex items-center gap-2 animate-in fade-in">
+                        <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+                        <span className="font-medium">{deleteErrorMsg}</span>
+                      </div>
+                    )}
+                  </div>
+
                   <div className="pt-2 flex justify-end">
                     <button
                       id="drawer-trigger-delete-credentials-btn"
-                      type="button"
-                      onClick={() => setShowDeleteConfirm(true)}
+                      type="submit"
                       className="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-sm transition-colors cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" />
                       <span>Réinitialiser et se déconnecter</span>
                     </button>
                   </div>
-                </div>
+                </form>
               )}
             </div>
 
@@ -769,9 +873,7 @@ export const AccountCredentialsModal: React.FC = () => {
                   onClick={(e) => e.stopPropagation()}
                 >
                   <div className="flex items-center gap-3 text-rose-600">
-                    <div className="w-10 h-10 rounded-xl bg-rose-100 flex items-center justify-center text-rose-600 shrink-0">
-                      <AlertTriangle className="w-6 h-6" />
-                    </div>
+                    <AlertTriangle className="w-6 h-6 text-rose-600 shrink-0" />
                     <div>
                       <h3 className="text-base font-bold text-slate-900">
                         Confirmation de réinitialisation
@@ -786,31 +888,46 @@ export const AccountCredentialsModal: React.FC = () => {
                     Confirmez-vous la réinitialisation de cette session ? Vous serez redirigé vers l’écran de connexion.
                   </p>
 
-                  <div className="space-y-1.5 pt-1">
-                    <label className="block text-xs font-bold text-slate-700">
-                      Mot de passe actuel pour valider :
-                    </label>
-                    <div className="relative">
-                      <input
-                        id="drawer-input-confirm-delete-password"
-                        type={showDeletePassword ? 'text' : 'password'}
-                        value={deletePasswordConfirm}
-                        onChange={(e) => setDeletePasswordConfirm(e.target.value)}
-                        placeholder="Mot de passe actuel"
-                        className="w-full pl-3 pr-10 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono text-slate-900 focus:bg-white focus:outline-none focus:border-rose-600"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowDeletePassword(!showDeletePassword)}
-                        className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer"
-                      >
-                        {showDeletePassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                      </button>
+                  {isPasswordValid(deletePasswordConfirm) ? (
+                    <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <span className="font-semibold">Mot de passe authentifié avec succès</span>
+                      </div>
+                      <span className="text-[10px] bg-emerald-200/60 text-emerald-900 px-2 py-0.5 rounded-full font-mono">
+                        Validé
+                      </span>
                     </div>
-                    {deleteErrorMsg && (
-                      <p className="text-[11px] text-rose-600 font-medium">{deleteErrorMsg}</p>
-                    )}
-                  </div>
+                  ) : (
+                    <div className="space-y-1.5 pt-1">
+                      <label className="block text-xs font-bold text-slate-700">
+                        Mot de passe actuel pour valider :
+                      </label>
+                      <div className="relative">
+                        <input
+                          id="drawer-input-confirm-delete-password"
+                          type={showDeletePassword ? 'text' : 'password'}
+                          value={deletePasswordConfirm}
+                          onChange={(e) => {
+                            setDeletePasswordConfirm(e.target.value);
+                            if (deleteErrorMsg) setDeleteErrorMsg(null);
+                          }}
+                          placeholder="Mot de passe actuel"
+                          className="w-full pl-3 pr-10 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono text-slate-900 focus:bg-white focus:outline-none focus:border-rose-600"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowDeletePassword(!showDeletePassword)}
+                          className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer"
+                        >
+                          {showDeletePassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
+                      {deleteErrorMsg && (
+                        <p className="text-[11px] text-rose-600 font-medium">{deleteErrorMsg}</p>
+                      )}
+                    </div>
+                  )}
 
                   <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
                     <button

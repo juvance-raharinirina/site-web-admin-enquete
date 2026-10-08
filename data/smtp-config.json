@@ -1,0 +1,10 @@
+{
+  "preset": "gmail",
+  "host": "smtp.gmail.com",
+  "port": 465,
+  "secure": true,
+  "user": "raharinirinajuvance2611@gmail.com",
+  "pass": "qxuxdlqoexblbziq",
+  "fromName": "Orion SARL",
+  "fromEmail": "raharinirinajuvance2611@gmail.com"
+}

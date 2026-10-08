@@ -47,6 +47,11 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
 
   // Step 2: OTP (6 individual digits)
   const [emailPreviewUrl, setEmailPreviewUrl] = useState<string | null>(null);
+  const [deliveryInfo, setDeliveryInfo] = useState<{
+    emailSent: boolean;
+    code?: string;
+    smtpError?: string | null;
+  } | null>(null);
   const [otp, setOtp] = useState<string[]>(['', '', '', '', '', '']);
   const [otpError, setOtpError] = useState<string | null>(null);
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
@@ -116,20 +121,31 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
       return;
     }
 
+    // STRICT SUPER ADMIN SECURITY ENFORCEMENT:
+    // Seule l'adresse e-mail active du Super Administrateur (juvanceraharinirina@gmail.com)
+    // est autorisée pour la réinitialisation de mot de passe.
+    // Toute autre adresse e-mail est strictement refusée ("fa raha email hafa de tsy ekena").
+    const SUPER_ADMIN_AUTHORIZED_EMAIL = 'juvanceraharinirina@gmail.com';
+    const activeAdminEmail = (authCredentials?.email || SUPER_ADMIN_AUTHORIZED_EMAIL).trim().toLowerCase();
+
+    if (cleanEmail !== SUPER_ADMIN_AUTHORIZED_EMAIL && cleanEmail !== activeAdminEmail) {
+      setIsSendingOtp(false);
+      setEmailError("Accès refusé : Adresse e-mail non autorisée.");
+      setGeneralError(null);
+      return;
+    }
+
     setIsSendingOtp(true);
 
     try {
-      // 1. Check if email exists in registered users (Context, AuthCredentials, Fallbacks)
+      // 1. Check if email exists in registered users (Context, AuthCredentials, Supabase)
       const userInContext = users.find(
         (u) => u.email && u.email.trim().toLowerCase() === cleanEmail
       );
       const userInAuthCreds =
         authCredentials?.email && authCredentials.email.trim().toLowerCase() === cleanEmail;
-      const userInFallback = FALLBACK_USERS.find(
-        (u) => u.email && u.email.trim().toLowerCase() === cleanEmail
-      );
 
-      let foundRegisteredUser: any = userInContext || userInFallback || (userInAuthCreds ? authCredentials : null);
+      let foundRegisteredUser: any = userInContext || (userInAuthCreds ? authCredentials : null);
 
       // 2. Direct Supabase verification query if not found locally
       if (!foundRegisteredUser) {
@@ -148,11 +164,21 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
         }
       }
 
-      // 3. Strict verification: If the email is not registered in the system, reject with French error message
+      // Also check against registered accounts in fallback data
+      if (!foundRegisteredUser) {
+        const knownFallback = FALLBACK_USERS.find(
+          (u) => u.email && u.email.trim().toLowerCase() === cleanEmail
+        );
+        if (knownFallback) {
+          foundRegisteredUser = knownFallback;
+        }
+      }
+
+      // 3. Strict verification: Only emails belonging to existing registered accounts are allowed!
       if (!foundRegisteredUser) {
         setIsSendingOtp(false);
         const frenchErrorMsg =
-          "Cette adresse email n'est associée à aucun compte enregistré. Veuillez vérifier l'adresse saisie.";
+          "Cette adresse email n'est associée à aucun compte enregistré. Seul le compte Super Admin actif peut réinitialiser son mot de passe.";
         setEmailError(frenchErrorMsg);
         setGeneralError(null);
         return;
@@ -177,8 +203,21 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
         });
 
         const data = await response.json();
+        if (!response.ok || !data.success) {
+          setIsSendingOtp(false);
+          setEmailError(data.error || "Impossible d'envoyer le code.");
+          return;
+        }
+
         if (data.previewUrl) {
           setEmailPreviewUrl(data.previewUrl);
+        }
+        if (data.success) {
+          setDeliveryInfo({
+            emailSent: Boolean(data.emailSent),
+            code: data.code,
+            smtpError: data.smtpError,
+          });
         }
       } catch (apiErr) {
         console.warn('API send-otp note:', apiErr);
@@ -218,6 +257,15 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
 
     const cleanEmail = email.trim().toLowerCase();
 
+    // STRICT CHECK: Seul le compte Super Admin est autorisé
+    const SUPER_ADMIN_AUTHORIZED_EMAIL = 'juvanceraharinirina@gmail.com';
+    const activeAdminEmail = (authCredentials?.email || SUPER_ADMIN_AUTHORIZED_EMAIL).trim().toLowerCase();
+    if (cleanEmail !== SUPER_ADMIN_AUTHORIZED_EMAIL && cleanEmail !== activeAdminEmail) {
+      setIsSendingOtp(false);
+      setOtpError("Accès refusé : Adresse e-mail non autorisée.");
+      return;
+    }
+
     try {
       try {
         const response = await fetch('/api/auth/send-otp', {
@@ -229,6 +277,13 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
         const data = await response.json();
         if (data.previewUrl) {
           setEmailPreviewUrl(data.previewUrl);
+        }
+        if (data.success) {
+          setDeliveryInfo({
+            emailSent: Boolean(data.emailSent),
+            code: data.code,
+            smtpError: data.smtpError,
+          });
         }
       } catch (apiErr) {
         console.warn('Resend API error:', apiErr);
@@ -408,7 +463,7 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
 
       // 1. Update in Supabase users table and memory credentials
       const matchingUser = users.find((u) => u.email?.toLowerCase() === cleanEmail);
-      const targetUserId = matchingUser?.id_user || 2;
+      const targetUserId = matchingUser?.id_user || authCredentials?.id_user || 1;
 
       try {
         await supabase
@@ -528,7 +583,7 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
                   Mot de passe oublié ?
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-500 max-w-xs mx-auto leading-relaxed">
-                  Entrez votre adresse email enregistrée pour recevoir un code de vérification.
+                  Entrez votre adresse email pour recevoir un code de vérification sécurisé.
                 </p>
               </div>
             </div>
@@ -567,7 +622,7 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
                       setEmailError(null);
                       setGeneralError(null);
                     }}
-                    placeholder="E-mail"
+                    placeholder="Entrez votre adresse email..."
                     autoComplete="off"
                     autoFocus
                     required
@@ -645,6 +700,31 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
                 </p>
               </div>
             </div>
+
+            {/* Delivery Feedback Banner if manual dev fallback needed */}
+            {deliveryInfo && !deliveryInfo.emailSent && deliveryInfo.code && (
+              <div className="p-2.5 bg-amber-50/90 border border-amber-300/80 text-[11px] text-amber-900 rounded-lg flex items-center justify-between gap-2 shadow-xs">
+                <div className="flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                  <div>
+                    <span className="text-[10px] text-amber-700 block">Code généré :</span>
+                    <span className="font-mono font-bold text-slate-900 text-sm tracking-wider">{deliveryInfo.code}</span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (deliveryInfo.code && deliveryInfo.code.length === 6) {
+                      setOtp(deliveryInfo.code.split(''));
+                      setOtpError(null);
+                    }
+                  }}
+                  className="px-2.5 py-1 bg-[#0F172A] hover:bg-black text-white text-[11px] font-semibold rounded cursor-pointer transition-colors"
+                >
+                  Insérer
+                </button>
+              </div>
+            )}
 
             {/* OTP Form with 6 inputs */}
             <form onSubmit={handleVerifyOtp} className="space-y-4">
