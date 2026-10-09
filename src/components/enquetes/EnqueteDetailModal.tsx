@@ -608,56 +608,11 @@ export const EnqueteDetailModal: React.FC = () => {
                   >
                     {copiedId ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                   </button>
-
-                  <span
-                    className={`text-xs font-serif font-medium inline-flex items-center gap-1.5 ${
-                      selectedEnquete.sync_status === 'SYNCHRONISEE'
-                        ? 'text-emerald-700'
-                        : selectedEnquete.sync_status === 'EN_ATTENTE'
-                        ? 'text-amber-700'
-                        : 'text-rose-700'
-                    }`}
-                  >
-                    <span
-                      className={`w-2 h-2 rounded-full ${
-                        selectedEnquete.sync_status === 'SYNCHRONISEE'
-                          ? 'bg-emerald-500'
-                          : selectedEnquete.sync_status === 'EN_ATTENTE'
-                          ? 'bg-amber-500'
-                          : 'bg-rose-500'
-                      }`}
-                    />
-                    {selectedEnquete.sync_status === 'SYNCHRONISEE'
-                      ? 'Synchronisée'
-                      : selectedEnquete.sync_status === 'EN_ATTENTE'
-                      ? 'En attente'
-                      : 'Échec'}
-                  </span>
                 </div>
               </div>
 
               {/* Navigation controls & close */}
               <div className="flex items-center gap-2 shrink-0">
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={handlePrev}
-                    className="p-1.5 text-stone-500 hover:text-stone-900 hover:bg-stone-100 rounded-lg transition-colors cursor-pointer active:scale-95"
-                    title="Enquête précédente (Flèche gauche)"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-                  <span className="text-[11px] font-mono font-bold text-stone-500 px-1 select-none">
-                    {currentIndex + 1}/{totalCount}
-                  </span>
-                  <button
-                    onClick={handleNext}
-                    className="p-1.5 text-stone-500 hover:text-stone-900 hover:bg-stone-100 rounded-lg transition-colors cursor-pointer active:scale-95"
-                    title="Enquête suivante (Flèche droite)"
-                  >
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
-
                 <button
                   onClick={() => setIsDetailOpen(false)}
                   className="p-2 text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-xl transition-colors cursor-pointer active:scale-95"
@@ -724,7 +679,7 @@ export const EnqueteDetailModal: React.FC = () => {
                           <div className="flex items-start justify-between gap-3 pb-3 border-b border-stone-200">
                             <div>
                               <div className="flex items-center gap-2 flex-wrap">
-                                <span className="w-6 h-6 rounded-md bg-stone-900 text-white flex items-center justify-center font-mono text-xs font-bold shrink-0">
+                                <span className="font-mono text-xs font-bold text-stone-900 shrink-0">
                                   {indexNumber}
                                 </span>
                                 <h3 className="font-serif font-bold text-stone-900 text-base sm:text-lg">

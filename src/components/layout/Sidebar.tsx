@@ -301,11 +301,10 @@ export const Sidebar: React.FC = () => {
                 {/* 3. Typography Hierarchy */}
                 <div className="flex-1 text-left min-w-0 flex flex-col justify-center">
                   {/* Top Brand Kicker */}
-                  <div className="flex items-center gap-1.5 leading-none">
+                  <div className="flex items-center leading-none">
                     <span className="font-extrabold text-[10.5px] tracking-[0.16em] text-[#003882] dark:text-[#60A5FA] uppercase select-none">
                       ORION SARL
                     </span>
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#0066EE] dark:bg-sky-400" />
                   </div>
 
                   {/* Main Product Title */}

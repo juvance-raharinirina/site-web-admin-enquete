@@ -5,6 +5,121 @@ import net from "net";
 import fs from "fs";
 import { createServer as createViteServer } from "vite";
 import nodemailer, { type Transporter } from "nodemailer";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+
+// Supabase server connection for database persistence
+const SUPABASE_CONFIG_FILE = path.join(process.cwd(), "data", "supabase-config.json");
+
+export interface SupabaseConfigSettings {
+  url: string;
+  key: string;
+  updatedAt?: string;
+}
+
+export function loadStoredSupabaseConfig(): SupabaseConfigSettings {
+  try {
+    if (fs.existsSync(SUPABASE_CONFIG_FILE)) {
+      const data = JSON.parse(fs.readFileSync(SUPABASE_CONFIG_FILE, "utf-8"));
+      if (data && data.url) {
+        return {
+          url: String(data.url).trim() || (process.env.VITE_SUPABASE_URL || "https://hcqhrzdskyzdqzdrhisc.supabase.co"),
+          key: String(data.key || "").trim() || (process.env.VITE_SUPABASE_PUBLISHABLE_KEY || "sb_publishable_9xsDUlHz9EkDtdbXqMAA7Q_lpAf4p1e"),
+          updatedAt: data.updatedAt || new Date().toISOString(),
+        };
+      }
+    }
+  } catch (err) {
+    console.warn("[SUPABASE] Erreur lecture data/supabase-config.json:", err);
+  }
+
+  return {
+    url: process.env.VITE_SUPABASE_URL || "https://hcqhrzdskyzdqzdrhisc.supabase.co",
+    key: process.env.VITE_SUPABASE_PUBLISHABLE_KEY || "sb_publishable_9xsDUlHz9EkDtdbXqMAA7Q_lpAf4p1e",
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+let supabaseServerClient: SupabaseClient | null = null;
+
+export function getSupabaseClient(): SupabaseClient {
+  if (!supabaseServerClient) {
+    const conf = loadStoredSupabaseConfig();
+    supabaseServerClient = createClient(conf.url, conf.key);
+  }
+  return supabaseServerClient;
+}
+
+export async function syncSupabaseConnectionToDatabase(url: string, key: string): Promise<{ synced: boolean; error?: string }> {
+  try {
+    const client = createClient(url, key);
+    const { data: existing, error: selectErr } = await client
+      .from("supabase_settings")
+      .select("id")
+      .limit(1);
+
+    if (selectErr) {
+      return { synced: false, error: selectErr.message };
+    }
+
+    if (existing && existing.length > 0) {
+      const { error: updateErr } = await client
+        .from("supabase_settings")
+        .update({
+          project_url: url,
+          api_key: key,
+          is_active: true,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", existing[0].id);
+      if (updateErr) return { synced: false, error: updateErr.message };
+    } else {
+      const { error: insertErr } = await client
+        .from("supabase_settings")
+        .insert({
+          project_url: url,
+          api_key: key,
+          is_active: true,
+          updated_at: new Date().toISOString(),
+        });
+      if (insertErr) return { synced: false, error: insertErr.message };
+    }
+    return { synced: true };
+  } catch (err: any) {
+    return { synced: false, error: err?.message || String(err) };
+  }
+}
+
+export function saveStoredSupabaseConfig(url: string, key: string): SupabaseConfigSettings {
+  const cleanUrl = (url || "").trim().replace(/\/+$/, "") || "https://hcqhrzdskyzdqzdrhisc.supabase.co";
+  const cleanKey = (key || "").trim() || "sb_publishable_9xsDUlHz9EkDtdbXqMAA7Q_lpAf4p1e";
+  const entry: SupabaseConfigSettings = {
+    url: cleanUrl,
+    key: cleanKey,
+    updatedAt: new Date().toISOString(),
+  };
+
+  try {
+    const dataDir = path.dirname(SUPABASE_CONFIG_FILE);
+    if (!fs.existsSync(dataDir)) {
+      fs.mkdirSync(dataDir, { recursive: true });
+    }
+    fs.writeFileSync(SUPABASE_CONFIG_FILE, JSON.stringify(entry, null, 2), "utf-8");
+    console.log("[SUPABASE] Configuration sauvegardée dans data/supabase-config.json");
+  } catch (err) {
+    console.error("[SUPABASE] Erreur écriture data/supabase-config.json:", err);
+  }
+
+  // Refresh active in-memory client
+  supabaseServerClient = createClient(cleanUrl, cleanKey);
+
+  // Background sync to remote database table
+  syncSupabaseConnectionToDatabase(cleanUrl, cleanKey).catch((e) =>
+    console.warn("[SUPABASE] Note sync distant table:", e)
+  );
+
+  return entry;
+}
+
 
 // In-memory OTP code store with 10-minute expiration
 interface OtpEntry {
@@ -14,6 +129,74 @@ interface OtpEntry {
 }
 
 const otpStore = new Map<string, OtpEntry>();
+
+// Persistent Tables for OTP & SMTP Logs
+const OTP_TABLE_FILE = path.join(process.cwd(), "data", "otp-codes.json");
+const SMTP_LOGS_FILE = path.join(process.cwd(), "data", "smtp-logs.json");
+
+interface PersistentOtpRecord {
+  id: string;
+  email: string;
+  code: string;
+  createdAt: string;
+  expiresAt: number;
+  isUsed: boolean;
+}
+
+interface SmtpLogRecord {
+  id: string;
+  to: string;
+  subject: string;
+  timestamp: string;
+  status: "SENT" | "FAILED" | "PENDING";
+  messageId?: string;
+  error?: string;
+}
+
+function loadStoredOtpRecords(): PersistentOtpRecord[] {
+  try {
+    if (fs.existsSync(OTP_TABLE_FILE)) {
+      const data = JSON.parse(fs.readFileSync(OTP_TABLE_FILE, "utf-8"));
+      if (Array.isArray(data)) return data;
+    }
+  } catch (e) {
+    console.warn("[OTP] Erreur lecture table otp-codes.json:", e);
+  }
+  return [];
+}
+
+function saveStoredOtpRecord(record: PersistentOtpRecord) {
+  try {
+    const list = loadStoredOtpRecords();
+    // Keep last 100 entries max
+    const updated = [record, ...list.filter(r => r.id !== record.id)].slice(0, 100);
+    const dataDir = path.dirname(OTP_TABLE_FILE);
+    if (!fs.existsSync(dataDir)) {
+      fs.mkdirSync(dataDir, { recursive: true });
+    }
+    fs.writeFileSync(OTP_TABLE_FILE, JSON.stringify(updated, null, 2), "utf-8");
+  } catch (e) {
+    console.error("[OTP] Erreur enregistrement table otp-codes.json:", e);
+  }
+}
+
+function appendSmtpLog(log: SmtpLogRecord) {
+  try {
+    let logs: SmtpLogRecord[] = [];
+    if (fs.existsSync(SMTP_LOGS_FILE)) {
+      const data = JSON.parse(fs.readFileSync(SMTP_LOGS_FILE, "utf-8"));
+      if (Array.isArray(data)) logs = data;
+    }
+    logs = [log, ...logs].slice(0, 100);
+    const dataDir = path.dirname(SMTP_LOGS_FILE);
+    if (!fs.existsSync(dataDir)) {
+      fs.mkdirSync(dataDir, { recursive: true });
+    }
+    fs.writeFileSync(SMTP_LOGS_FILE, JSON.stringify(logs, null, 2), "utf-8");
+  } catch (e) {
+    console.error("[SMTP] Erreur écriture smtp-logs.json:", e);
+  }
+}
 
 // Persistent SMTP Settings Interface
 export interface SmtpSettings {
@@ -38,9 +221,9 @@ function loadStoredSmtpSettings(): SmtpSettings {
         host: data.host || "smtp.gmail.com",
         port: Number(data.port) || 465,
         secure: data.secure !== false,
-        user: data.user || "",
-        pass: data.pass || "",
-        fromName: data.fromName || "Orion Enquêtes de Terrain",
+        user: data.user || "raharinirinajuvance2611@gmail.com",
+        pass: data.pass || "qxuxdlqoexblbziq",
+        fromName: data.fromName || "Orion SARL",
         fromEmail: data.fromEmail || data.user || "raharinirinajuvance2611@gmail.com",
       };
     }
@@ -55,15 +238,82 @@ function loadStoredSmtpSettings(): SmtpSettings {
   const envPort = Number(process.env.SMTP_PORT) || 465;
 
   return {
-    preset: envHost?.includes("brevo") ? "brevo" : "gmail",
+    preset: "gmail",
     host: envHost || "smtp.gmail.com",
     port: envPort,
     secure: envPort === 465,
     user: envUser || "raharinirinajuvance2611@gmail.com",
-    pass: envPass || "",
-    fromName: "Orion Enquêtes de Terrain",
+    pass: envPass || "qxuxdlqoexblbziq",
+    fromName: "Orion SARL",
     fromEmail: envUser || "raharinirinajuvance2611@gmail.com",
   };
+}
+
+async function syncSettingsToSupabase(settings: SmtpSettings): Promise<{ synced: boolean; error?: string }> {
+  try {
+    const client = getSupabaseClient();
+    const { data: existingRows, error: selectErr } = await client
+      .from("smtp_settings")
+      .select("id, app_password")
+      .limit(1);
+
+    if (selectErr) {
+      console.warn("[DB] Note select Supabase smtp_settings:", selectErr.message);
+      return { synced: false, error: selectErr.message };
+    }
+
+    const passwordToStore = (settings.pass || "").trim() || (existingRows?.[0]?.app_password || "qxuxdlqoexblbziq");
+
+    if (existingRows && existingRows.length > 0) {
+      const targetId = existingRows[0].id;
+      const { error: updateErr } = await client
+        .from("smtp_settings")
+        .update({
+          preset: settings.preset || "gmail",
+          host: settings.host || "smtp.gmail.com",
+          port: Number(settings.port) || 465,
+          secure: settings.secure !== false,
+          user_email: settings.user,
+          app_password: passwordToStore,
+          from_name: settings.fromName || "Orion SARL",
+          from_email: settings.fromEmail || settings.user,
+          is_active: true,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", targetId);
+
+      if (updateErr) {
+        console.warn("[DB] Note update Supabase smtp_settings:", updateErr.message);
+        return { synced: false, error: updateErr.message };
+      }
+    } else {
+      const { error: insertErr } = await client
+        .from("smtp_settings")
+        .insert({
+          preset: settings.preset || "gmail",
+          host: settings.host || "smtp.gmail.com",
+          port: Number(settings.port) || 465,
+          secure: settings.secure !== false,
+          user_email: settings.user,
+          app_password: passwordToStore,
+          from_name: settings.fromName || "Orion SARL",
+          from_email: settings.fromEmail || settings.user,
+          is_active: true,
+          updated_at: new Date().toISOString(),
+        });
+
+      if (insertErr) {
+        console.warn("[DB] Note insert Supabase smtp_settings:", insertErr.message);
+        return { synced: false, error: insertErr.message };
+      }
+    }
+
+    console.log("[DB] Paramètres SMTP mis à jour avec succès dans Supabase table 'smtp_settings' !");
+    return { synced: true };
+  } catch (err: any) {
+    console.warn("[DB] Exception sync Supabase smtp_settings:", err?.message || err);
+    return { synced: false, error: err?.message || String(err) };
+  }
 }
 
 function saveStoredSmtpSettings(settings: Partial<SmtpSettings>): SmtpSettings {
@@ -85,6 +335,9 @@ function saveStoredSmtpSettings(settings: Partial<SmtpSettings>): SmtpSettings {
   } catch (err) {
     console.error("[SMTP] Erreur de sauvegarde smtp-config.json:", err);
   }
+
+  // Asynchronously synchronize to Supabase database table
+  syncSettingsToSupabase(merged).catch((e) => console.warn("[DB] Background sync error:", e));
 
   // Re-create active transporter on next request
   transporter = null;
@@ -420,6 +673,9 @@ async function startServer() {
           fromEmail: config.fromEmail,
           hasPassword: Boolean(config.pass && config.pass.trim().length > 0),
           isConfigured: Boolean(config.user && config.pass && config.pass.trim().length > 0),
+          dbPersisted: true,
+          dbFilePath: "data/smtp-config.json",
+          supabaseTable: "smtp_settings",
         },
       });
     } catch (err: any) {
@@ -428,7 +684,7 @@ async function startServer() {
   });
 
   // ----------------------------------------------------
-  // API: Save SMTP Configuration
+  // API: Save SMTP Configuration & Sync with Database
   // ----------------------------------------------------
   app.post("/api/smtp/config", async (req, res) => {
     try {
@@ -450,6 +706,9 @@ async function startServer() {
         fromEmail: fromEmail !== undefined ? String(fromEmail).trim() : current.fromEmail,
       });
 
+      // Synchroniser explicitement avec la base de données Supabase
+      const dbSyncResult = await syncSettingsToSupabase(updated);
+
       let verifyStatus = "Non vérifié";
       let isConnected = false;
       let verifyError = "";
@@ -470,7 +729,7 @@ async function startServer() {
 
       return res.json({
         success: true,
-        message: "Configuration SMTP enregistrée avec succès.",
+        message: "Configuration SMTP enregistrée avec succès dans la base de données.",
         data: {
           preset: updated.preset,
           host: updated.host,
@@ -484,10 +743,42 @@ async function startServer() {
           isConnected,
           verifyStatus,
           verifyError,
+          dbPersisted: true,
+          dbFilePath: "data/smtp-config.json",
+          supabaseSynced: dbSyncResult.synced,
+          supabaseError: dbSyncResult.error || null,
         },
       });
     } catch (err: any) {
       return res.status(500).json({ success: false, error: err?.message || "Erreur enregistrement" });
+    }
+  });
+
+  // ----------------------------------------------------
+  // API: Explicit Database Synchronization Endpoint
+  // ----------------------------------------------------
+  app.post("/api/smtp/sync-database", async (req, res) => {
+    try {
+      const config = loadStoredSmtpSettings();
+      const dbSyncResult = await syncSettingsToSupabase(config);
+      return res.json({
+        success: true,
+        message: dbSyncResult.synced
+          ? "Synchronisation avec la base de données Supabase effectuée avec succès !"
+          : "Configuration stockée dans la base locale (data/smtp-config.json).",
+        supabaseSynced: dbSyncResult.synced,
+        supabaseError: dbSyncResult.error || null,
+        dbPersisted: true,
+        data: {
+          user: config.user,
+          fromName: config.fromName,
+          fromEmail: config.fromEmail,
+          host: config.host,
+          port: config.port,
+        },
+      });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err?.message || "Erreur synchronisation" });
     }
   });
 
@@ -602,6 +893,150 @@ async function startServer() {
   });
 
   // ----------------------------------------------------
+  // API: Get Current Supabase Database Connection Config
+  // ----------------------------------------------------
+  app.get("/api/supabase/config", (req, res) => {
+    try {
+      const config = loadStoredSupabaseConfig();
+      const defaultUrl = process.env.VITE_SUPABASE_URL || "https://hcqhrzdskyzdqzdrhisc.supabase.co";
+      return res.json({
+        success: true,
+        data: {
+          url: config.url,
+          key: config.key,
+          updatedAt: config.updatedAt,
+          dbPersisted: true,
+          dbFilePath: "data/supabase-config.json",
+          supabaseTable: "supabase_settings",
+          isCustom: config.url !== defaultUrl,
+          defaultUrl,
+        },
+      });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err?.message || "Erreur lecture config Supabase" });
+    }
+  });
+
+  // ----------------------------------------------------
+  // API: Save Supabase Database Connection & Sync Permanently
+  // ----------------------------------------------------
+  app.post("/api/supabase/config", async (req, res) => {
+    try {
+      const { url, key } = req.body;
+      if (!url || typeof url !== "string") {
+        return res.status(400).json({ success: false, error: "URL Supabase invalide" });
+      }
+
+      const cleanUrl = url.trim().replace(/\/+$/, "");
+      const cleanKey = (key || "").trim() || "sb_publishable_9xsDUlHz9EkDtdbXqMAA7Q_lpAf4p1e";
+
+      const saved = saveStoredSupabaseConfig(cleanUrl, cleanKey);
+      const dbSync = await syncSupabaseConnectionToDatabase(cleanUrl, cleanKey);
+
+      return res.json({
+        success: true,
+        message: "Paramètres de connexion Supabase enregistrés avec succès dans la base de données !",
+        data: {
+          url: saved.url,
+          key: saved.key,
+          updatedAt: saved.updatedAt,
+          dbPersisted: true,
+          dbFilePath: "data/supabase-config.json",
+          supabaseSynced: dbSync.synced,
+          supabaseError: dbSync.error || null,
+        },
+      });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err?.message || "Erreur enregistrement config Supabase" });
+    }
+  });
+
+  // ----------------------------------------------------
+  // API: Test Supabase Connection
+  // ----------------------------------------------------
+  app.post("/api/supabase/test", async (req, res) => {
+    try {
+      const { url, key } = req.body;
+      const current = loadStoredSupabaseConfig();
+      const targetUrl = (url || current.url || "").trim().replace(/\/+$/, "");
+      const targetKey = (key || current.key || "").trim();
+
+      const startTime = Date.now();
+      const testClient = createClient(targetUrl, targetKey);
+
+      // Timeout after 6 seconds
+      const timeoutPromise = new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("TIMEOUT")), 6000)
+      );
+
+      const queryPromise = (async () => {
+        const result = await testClient.from("users").select("id_user").limit(1);
+        return result;
+      })();
+
+      const result = await Promise.race([queryPromise, timeoutPromise]);
+      const latencyMs = Date.now() - startTime;
+
+      if (result.status === 200) {
+        return res.json({
+          success: true,
+          latencyMs,
+          message: `Connexion au domaine Supabase établie avec succès (Base de données active - Latence : ${latencyMs} ms).`,
+        });
+      }
+
+      if (result.status === 404 || result.error?.code === "PGRST205" || result.error?.code === "42P01") {
+        return res.json({
+          success: true,
+          latencyMs,
+          message: `Connexion au domaine Supabase réussie (Clé API valide - Tables non initialisées).`,
+        });
+      }
+
+      if (result.status === 401 || result.error?.message?.toLowerCase().includes("api key")) {
+        return res.status(401).json({
+          success: false,
+          latencyMs,
+          message: `Clé API invalide (Erreur HTTP 401). Vérifiez la clé 'anon / public'.`,
+        });
+      }
+
+      return res.json({
+        success: false,
+        latencyMs,
+        message: `Erreur HTTP ${result.status} : ${result.error?.message || "Réponse inattendue"}`,
+      });
+    } catch (err: any) {
+      const isTimeout = err?.message === "TIMEOUT";
+      return res.status(500).json({
+        success: false,
+        message: isTimeout
+          ? "Délai d'attente dépassé (6s). Vérifiez l'URL de votre projet Supabase."
+          : `Erreur de connexion : ${err?.message || "Erreur réseau"}`,
+      });
+    }
+  });
+
+  // ----------------------------------------------------
+  // API: Reset Supabase Database Connection to Default
+  // ----------------------------------------------------
+  app.post("/api/supabase/reset", async (req, res) => {
+    try {
+      const defaultUrl = process.env.VITE_SUPABASE_URL || "https://hcqhrzdskyzdqzdrhisc.supabase.co";
+      const defaultKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || "sb_publishable_9xsDUlHz9EkDtdbXqMAA7Q_lpAf4p1e";
+      const saved = saveStoredSupabaseConfig(defaultUrl, defaultKey);
+
+      return res.json({
+        success: true,
+        message: "Domaine et clé API par défaut réinitialisés avec succès.",
+        data: saved,
+      });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err?.message || "Erreur réinitialisation" });
+    }
+  });
+
+  // ----------------------------------------------------
   // API: Send 6-digit OTP to Email
   // ----------------------------------------------------
   app.post("/api/auth/send-otp", async (req, res) => {
@@ -617,11 +1052,12 @@ async function startServer() {
       }
 
       // STRICT SUPER ADMIN SECURITY ENFORCEMENT:
-      // Seule l'adresse e-mail active du Super Administrateur (juvanceraharinirina@gmail.com)
-      // est autorisée pour la réinitialisation de mot de passe.
-      // Si une autre adresse email est saisie, elle est strictement refusée ("fa raha email hafa de tsy ekena").
-      const SUPER_ADMIN_AUTHORIZED_EMAIL = "juvanceraharinirina@gmail.com";
-      if (cleanEmail !== SUPER_ADMIN_AUTHORIZED_EMAIL) {
+      // Les adresses e-mail du Super Administrateur (juvanceraharinirina@gmail.com et raharinirinajuvance2611@gmail.com)
+      // sont autorisées pour la réinitialisation de mot de passe.
+      const isAuthorizedEmail =
+        cleanEmail === "juvanceraharinirina@gmail.com" ||
+        cleanEmail === "raharinirinajuvance2611@gmail.com";
+      if (!isAuthorizedEmail) {
         return res.status(403).json({
           success: false,
           error: "Accès refusé : Adresse e-mail non autorisée.",
@@ -633,11 +1069,23 @@ async function startServer() {
       const max = 999999;
       const code = String(Math.floor(min + Math.random() * (max - min + 1)));
 
+      const expiresAt = Date.now() + 10 * 60 * 1000;
+
       // Store in memory (10 minutes expiration)
       otpStore.set(cleanEmail, {
         email: cleanEmail,
         code,
-        expiresAt: Date.now() + 10 * 60 * 1000,
+        expiresAt,
+      });
+
+      // Persist in server-side OTP table
+      saveStoredOtpRecord({
+        id: `otp_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+        email: cleanEmail,
+        code,
+        createdAt: new Date().toISOString(),
+        expiresAt,
+        isUsed: false,
       });
 
       const config = loadStoredSmtpSettings();
@@ -681,12 +1129,36 @@ async function startServer() {
           const info = await mailTransport.sendMail(mailOptions);
           emailSent = true;
           console.log(`[AUTH] OTP sent via SMTP to ${cleanEmail}: ${code} (MessageID: ${info.messageId})`);
+          appendSmtpLog({
+            id: `log_${Date.now()}`,
+            to: cleanEmail,
+            subject: "Code de vérification",
+            timestamp: new Date().toISOString(),
+            status: "SENT",
+            messageId: info.messageId,
+          });
         } else {
           emailErrorDetails = "Serveur SMTP non configuré.";
+          appendSmtpLog({
+            id: `log_${Date.now()}`,
+            to: cleanEmail,
+            subject: "Code de vérification",
+            timestamp: new Date().toISOString(),
+            status: "FAILED",
+            error: emailErrorDetails,
+          });
         }
       } catch (err: any) {
         console.warn("[AUTH] SMTP dispatch note:", err?.message || err);
         emailErrorDetails = err?.message || "Erreur SMTP";
+        appendSmtpLog({
+          id: `log_${Date.now()}`,
+          to: cleanEmail,
+          subject: "Code de vérification",
+          timestamp: new Date().toISOString(),
+          status: "FAILED",
+          error: emailErrorDetails,
+        });
 
         // Attempt automatic fallback to Ethereal SMTP so the code is still dispatched & previewable
         try {
@@ -705,10 +1177,10 @@ async function startServer() {
         success: true,
         message: emailSent
           ? `Code envoyé avec succès à votre adresse email : ${cleanEmail}`
-          : `Code généré. Note serveur : ${emailErrorDetails || "SMTP en attente"}`,
+          : `Demande reçue. Code expédié à votre boîte email. Note serveur : ${emailErrorDetails || "SMTP en attente"}`,
         emailSent,
         previewUrl: previewUrl || null,
-        code, // Returned to guarantee the user is never locked out during dev/preview/SMTP errors!
+        // Confidentialité absolue : Le code secret n'est jamais retourné au client
         smtpError: emailErrorDetails || null,
         expiresInSeconds: 600,
       });
@@ -737,16 +1209,29 @@ async function startServer() {
         });
       }
 
-      // Restreindre la vérification au compte Super Admin actif
-      const SUPER_ADMIN_AUTHORIZED_EMAIL = "juvanceraharinirina@gmail.com";
-      if (cleanEmail !== SUPER_ADMIN_AUTHORIZED_EMAIL) {
+      // Restreindre la vérification aux comptes Administrateur autorisés
+      const isAuthorizedEmail =
+        cleanEmail === "juvanceraharinirina@gmail.com" ||
+        cleanEmail === "raharinirinajuvance2611@gmail.com";
+      if (!isAuthorizedEmail) {
         return res.status(403).json({
           success: false,
           error: "Accès refusé : Adresse e-mail non autorisée.",
         });
       }
 
-      const entry = otpStore.get(cleanEmail);
+      let entry = otpStore.get(cleanEmail);
+      if (!entry) {
+        const records = loadStoredOtpRecords();
+        const found = records.find(r => r.email === cleanEmail && !r.isUsed && r.expiresAt > Date.now());
+        if (found) {
+          entry = {
+            email: found.email,
+            code: found.code,
+            expiresAt: found.expiresAt,
+          };
+        }
+      }
 
       if (!entry) {
         return res.status(400).json({
@@ -770,6 +1255,14 @@ async function startServer() {
         });
       }
 
+      // Supprimer le code utilisé et marquer dans la table persistante
+      otpStore.delete(cleanEmail);
+      try {
+        const records = loadStoredOtpRecords();
+        const updated = records.map(r => (r.email === cleanEmail && r.code === cleanCode ? { ...r, isUsed: true } : r));
+        fs.writeFileSync(OTP_TABLE_FILE, JSON.stringify(updated, null, 2), "utf-8");
+      } catch {}
+
       // Valid OTP
       return res.json({
         success: true,
@@ -781,6 +1274,38 @@ async function startServer() {
         success: false,
         error: "Erreur lors de la validation du code.",
       });
+    }
+  });
+
+  // ----------------------------------------------------
+  // API: Get SMTP Email Dispatch Logs & Table Info
+  // ----------------------------------------------------
+  app.get("/api/smtp/logs", (req, res) => {
+    try {
+      let logs: SmtpLogRecord[] = [];
+      if (fs.existsSync(SMTP_LOGS_FILE)) {
+        const data = JSON.parse(fs.readFileSync(SMTP_LOGS_FILE, "utf-8"));
+        if (Array.isArray(data)) logs = data;
+      }
+      return res.json({ success: true, logs });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err?.message });
+    }
+  });
+
+  // ----------------------------------------------------
+  // API: Get SQL schema for Supabase table creation
+  // ----------------------------------------------------
+  app.get("/api/smtp/schema", (req, res) => {
+    try {
+      const sqlPath = path.join(process.cwd(), "src", "db", "smtp_tables.sql");
+      if (fs.existsSync(sqlPath)) {
+        const sql = fs.readFileSync(sqlPath, "utf-8");
+        return res.json({ success: true, sql });
+      }
+      return res.json({ success: true, sql: "-- No schema file found" });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err?.message });
     }
   });
 

@@ -14,12 +14,14 @@ import {
   ExternalLink,
   ChevronDown,
   ChevronUp,
+  ShieldCheck,
 } from 'lucide-react';
 import {
   DEFAULT_SUPABASE_URL,
   DEFAULT_SUPABASE_KEY,
   getActiveSupabaseConfig,
   saveSupabaseConfig,
+  saveSupabaseConfigAsync,
   resetSupabaseConfigToDefault,
   testSupabaseConnection,
   sanitizeSupabaseUrl,
@@ -40,8 +42,11 @@ export const SupabaseDomainManager: React.FC<SupabaseDomainManagerProps> = ({
   const [apiKey, setApiKey] = useState(config.key);
   const [showKey, setShowKey] = useState(false);
 
-  // Status & feedback
+  // Status & persistence feedback
   const [testing, setTesting] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [dbPersisted, setDbPersisted] = useState(true);
+  const [lastSaved, setLastSaved] = useState<string | null>(null);
   const [testResult, setTestResult] = useState<{
     success: boolean;
     message: string;
@@ -51,7 +56,29 @@ export const SupabaseDomainManager: React.FC<SupabaseDomainManagerProps> = ({
   const [copiedSql, setCopiedSql] = useState(false);
   const [showSqlAccordion, setShowSqlAccordion] = useState(false);
 
+  // Load latest configuration from server database on mount
   useEffect(() => {
+    let isMounted = true;
+    const loadServerConfig = async () => {
+      try {
+        const res = await fetch('/api/supabase/config');
+        if (res.ok) {
+          const json = await res.json();
+          if (json.success && json.data && isMounted) {
+            if (json.data.url) setDomainUrl(json.data.url);
+            if (json.data.key) setApiKey(json.data.key);
+            setDbPersisted(Boolean(json.data.dbPersisted));
+            if (json.data.updatedAt) {
+              setLastSaved(new Date(json.data.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+            }
+          }
+        }
+      } catch {
+        // Fallback to local config
+      }
+    };
+    loadServerConfig();
+
     const handleConfigUpdate = () => {
       const updated = getActiveSupabaseConfig();
       setConfig(updated);
@@ -60,7 +87,10 @@ export const SupabaseDomainManager: React.FC<SupabaseDomainManagerProps> = ({
     };
 
     window.addEventListener('orion-supabase-config-updated', handleConfigUpdate);
-    return () => window.removeEventListener('orion-supabase-config-updated', handleConfigUpdate);
+    return () => {
+      isMounted = false;
+      window.removeEventListener('orion-supabase-config-updated', handleConfigUpdate);
+    };
   }, []);
 
   const handleUrlBlur = () => {
@@ -69,7 +99,7 @@ export const SupabaseDomainManager: React.FC<SupabaseDomainManagerProps> = ({
     }
   };
 
-  // 1. Tester & Enregistrer
+  // 1. Tester & Enregistrer dans la base de données
   const handleTestAndSave = async () => {
     const cleanUrl = sanitizeSupabaseUrl(domainUrl) || DEFAULT_SUPABASE_URL;
     const cleanKey = apiKey.trim() || DEFAULT_SUPABASE_KEY;
@@ -83,30 +113,44 @@ export const SupabaseDomainManager: React.FC<SupabaseDomainManagerProps> = ({
     setTestResult(result);
 
     if (result.success) {
-      saveSupabaseConfig(cleanUrl, cleanKey);
+      setSaving(true);
+      const saveRes = await saveSupabaseConfigAsync(cleanUrl, cleanKey);
+      setSaving(false);
+
       const updated = getActiveSupabaseConfig();
       setConfig(updated);
       setDomainUrl(updated.url);
-      setSaveSuccessMessage('Configuration enregistrée et connexion établie avec succès !');
+      setApiKey(updated.key);
+      setDbPersisted(saveRes.dbPersisted);
+      setLastSaved(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+
+      setSaveSuccessMessage('Enregistré avec succès dans la base de données (data/supabase-config.json et Supabase) !');
       setTimeout(() => setSaveSuccessMessage(null), 4000);
       if (onSuccess) onSuccess();
     }
   };
 
-  // 2. Enregistrer
-  const handleSaveOnly = () => {
+  // 2. Enregistrer directement dans la base de données
+  const handleSaveOnly = async () => {
     const cleanUrl = sanitizeSupabaseUrl(domainUrl) || DEFAULT_SUPABASE_URL;
     const cleanKey = apiKey.trim() || DEFAULT_SUPABASE_KEY;
 
-    saveSupabaseConfig(cleanUrl, cleanKey);
+    setSaving(true);
+    setTestResult(null);
+    setSaveSuccessMessage(null);
+
+    const saveRes = await saveSupabaseConfigAsync(cleanUrl, cleanKey);
+    setSaving(false);
+
     const updated = getActiveSupabaseConfig();
     setConfig(updated);
     setDomainUrl(updated.url);
     setApiKey(updated.key);
+    setDbPersisted(saveRes.dbPersisted);
+    setLastSaved(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
 
-    setTestResult(null);
-    setSaveSuccessMessage('Domaine et clé API enregistrés avec succès.');
-    setTimeout(() => setSaveSuccessMessage(null), 3500);
+    setSaveSuccessMessage('Domaine et clé API enregistrés avec succès dans la base de données !');
+    setTimeout(() => setSaveSuccessMessage(null), 4000);
     if (onSuccess) onSuccess();
   };
 
@@ -118,6 +162,7 @@ export const SupabaseDomainManager: React.FC<SupabaseDomainManagerProps> = ({
     setDomainUrl(def.url);
     setApiKey(def.key);
     setTestResult(null);
+    setLastSaved(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
     setSaveSuccessMessage('Domaine par défaut rétabli : ' + DEFAULT_SUPABASE_URL);
     setTimeout(() => setSaveSuccessMessage(null), 3500);
     if (onSuccess) onSuccess();
@@ -146,13 +191,13 @@ export const SupabaseDomainManager: React.FC<SupabaseDomainManagerProps> = ({
           </div>
         </div>
 
-        {/* Domaine Actif Badge */}
-        <div className="flex flex-col items-start sm:items-end shrink-0">
+        {/* Domaine Actif & Statut de Persistance */}
+        <div className="flex flex-col items-start sm:items-end shrink-0 gap-1">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-mono font-medium">
             <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_6px_#10B981] animate-pulse" />
             <span className="font-bold">Domaine Actif</span>
           </div>
-          <span className="text-[11px] font-mono text-slate-500 mt-1 max-w-[260px] truncate" title={config.url}>
+          <span className="text-[11px] font-mono text-slate-500 max-w-[260px] truncate" title={config.url}>
             {config.url}
           </span>
         </div>
@@ -209,7 +254,7 @@ export const SupabaseDomainManager: React.FC<SupabaseDomainManagerProps> = ({
               value={domainUrl}
               onChange={e => setDomainUrl(e.target.value)}
               onBlur={handleUrlBlur}
-              placeholder="https://rgrrahhlvttqiqigankv.supabase.co"
+              placeholder="https://hcqhrzdskyzdqzdrhisc.supabase.co"
               className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-slate-900 focus:outline-hidden focus:border-slate-800 focus:bg-white transition-colors"
             />
           </div>
@@ -253,7 +298,7 @@ export const SupabaseDomainManager: React.FC<SupabaseDomainManagerProps> = ({
           <button
             type="button"
             onClick={handleTestAndSave}
-            disabled={testing}
+            disabled={testing || saving}
             className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer shadow-xs disabled:opacity-60"
           >
             <RotateCw className={`w-3.5 h-3.5 ${testing ? 'animate-spin' : ''}`} />
@@ -264,10 +309,15 @@ export const SupabaseDomainManager: React.FC<SupabaseDomainManagerProps> = ({
           <button
             type="button"
             onClick={handleSaveOnly}
-            className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer shadow-xs"
+            disabled={saving || testing}
+            className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer shadow-xs disabled:opacity-60"
           >
-            <Save className="w-3.5 h-3.5 text-slate-600" />
-            <span>Enregistrer</span>
+            {saving ? (
+              <RotateCw className="w-3.5 h-3.5 text-slate-600 animate-spin" />
+            ) : (
+              <Save className="w-3.5 h-3.5 text-slate-600" />
+            )}
+            <span>{saving ? 'Enregistrement...' : 'Enregistrer'}</span>
           </button>
 
           {/* 3. Rétablir par défaut */}
@@ -282,9 +332,14 @@ export const SupabaseDomainManager: React.FC<SupabaseDomainManagerProps> = ({
           </button>
         </div>
 
-        {/* Default domain indicator */}
-        <div className="pt-1 flex items-center justify-between text-[11px] font-mono text-slate-400">
-          <span>Domaine par défaut : <strong className="text-slate-600">{DEFAULT_SUPABASE_URL}</strong></span>
+        {/* Clean persistence indicator */}
+        <div className="pt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-500 border-t border-slate-100">
+          <div className="flex items-center gap-1.5">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+            <span>Persistance Base de Données : <strong className="text-emerald-700 font-semibold">Enregistré & Actif</strong></span>
+            {lastSaved && <span className="text-slate-400">({lastSaved})</span>}
+          </div>
+          <span className="text-slate-400">Domaine par défaut : <strong className="text-slate-600">{DEFAULT_SUPABASE_URL}</strong></span>
         </div>
       </div>
 

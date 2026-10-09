@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   Settings,
   Save,
@@ -164,7 +165,7 @@ export const SettingsView: React.FC = () => {
       </div>
 
       {/* Tabs Navigation - UI Madio sy Tsotra */}
-      <div className="flex items-center gap-1.5 p-1 bg-slate-100/80 rounded-xl border border-slate-200/80 overflow-x-auto no-scrollbar">
+      <div className="flex items-center gap-1.5 p-1.5 bg-slate-100/90 rounded-xl border border-slate-200/80 overflow-x-auto no-scrollbar shadow-2xs">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -173,22 +174,39 @@ export const SettingsView: React.FC = () => {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium transition-all whitespace-nowrap cursor-pointer ${
+              className={`relative flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-all duration-200 whitespace-nowrap cursor-pointer select-none ${
                 isActive
-                  ? 'bg-white text-slate-900 shadow-xs border border-slate-200/80 font-semibold'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
+                  ? 'bg-white text-slate-900 shadow-xs border border-slate-200/90 font-semibold'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
               }`}
             >
-              <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-slate-900' : 'text-slate-400'}`} />
+              <Icon className={`w-3.5 h-3.5 transition-colors duration-200 ${isActive ? 'text-slate-900' : 'text-slate-400'}`} />
               <span>{tab.label}</span>
+              {isActive && (
+                <motion.span
+                  layoutId="settings-active-tab-glow"
+                  className="absolute inset-0 rounded-lg ring-1 ring-slate-900/10 pointer-events-none"
+                  transition={{ type: 'spring', bounce: 0.15, duration: 0.35 }}
+                />
+              )}
             </button>
           );
         })}
       </div>
 
-      {/* TAB 1: Sécurité & Connexion */}
-      {activeTab === 'security' && (
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6 space-y-6 animate-in fade-in duration-150">
+      {/* Tab Panels with Smooth Professional Animation */}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={activeTab}
+          initial={{ opacity: 0, y: 10, filter: 'blur(2px)' }}
+          animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+          exit={{ opacity: 0, y: -6, filter: 'blur(2px)' }}
+          transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+          className="w-full"
+        >
+          {/* TAB 1: Sécurité & Connexion */}
+          {activeTab === 'security' && (
+            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
             <div>
               <h3 className="font-bold text-slate-900 text-base">
@@ -302,21 +320,21 @@ export const SettingsView: React.FC = () => {
 
       {/* TAB 2: Serveur E-mail Gmail */}
       {activeTab === 'email' && (
-        <div className="animate-in fade-in duration-150">
+        <div>
           <SmtpEmailManager />
         </div>
       )}
 
       {/* TAB 3: Base de Données Supabase */}
       {activeTab === 'supabase' && (
-        <div className="animate-in fade-in duration-150">
+        <div>
           <SupabaseDomainManager />
         </div>
       )}
 
       {/* TAB 4: Notifications & Sons */}
       {activeTab === 'notifications' && (
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6 space-y-6 animate-in fade-in duration-150">
+        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
             <div>
               <h3 className="font-bold text-slate-900 text-base">
@@ -406,7 +424,7 @@ export const SettingsView: React.FC = () => {
 
       {/* TAB 5: Système, Passerelle & Cache */}
       {activeTab === 'system' && (
-        <form onSubmit={handleSave} className="space-y-6 animate-in fade-in duration-150">
+        <form onSubmit={handleSave} className="space-y-6">
           <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6 space-y-5">
             <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
               <Server className="w-5 h-5 text-slate-700" />
@@ -545,6 +563,8 @@ export const SettingsView: React.FC = () => {
           )}
         </form>
       )}
+        </motion.div>
+      </AnimatePresence>
 
       {/* Reset confirmation modal */}
       {showResetModal && (

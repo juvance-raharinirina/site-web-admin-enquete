@@ -73,7 +73,8 @@ let activeClient: SupabaseClient = (() => {
 
 /**
  * Saves a new Supabase domain & API key directly in application localStorage
- * without requiring any .env edits. Instantly updates the live active client!
+ * and asynchronously persists them to the server database (data/supabase-config.json)
+ * and remote Supabase table `supabase_settings`!
  */
 export function saveSupabaseConfig(rawUrl: string, rawKey: string): { url: string; key: string } {
   const url = sanitizeSupabaseUrl(rawUrl) || DEFAULT_SUPABASE_URL;
@@ -86,6 +87,15 @@ export function saveSupabaseConfig(rawUrl: string, rawKey: string): { url: strin
 
   activeClient = createClient(url, key);
 
+  // Background persist to server database
+  if (typeof window !== 'undefined' && typeof fetch !== 'undefined') {
+    fetch('/api/supabase/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url, key }),
+    }).catch((err) => console.warn('[SUPABASE] Erreur sauvegarde serveur:', err));
+  }
+
   if (typeof window !== 'undefined') {
     window.dispatchEvent(
       new CustomEvent('orion-supabase-config-updated', { detail: { url, key } })
@@ -96,7 +106,61 @@ export function saveSupabaseConfig(rawUrl: string, rawKey: string): { url: strin
 }
 
 /**
- * Resets the Supabase domain & key back to the default project (https://rgrrahhlvttqiqigankv.supabase.co)
+ * Async version of saveSupabaseConfig that awaits server confirmation
+ * and returns database persistence status.
+ */
+export async function saveSupabaseConfigAsync(
+  rawUrl: string,
+  rawKey: string
+): Promise<{
+  url: string;
+  key: string;
+  dbPersisted: boolean;
+  supabaseSynced: boolean;
+  message?: string;
+}> {
+  const url = sanitizeSupabaseUrl(rawUrl) || DEFAULT_SUPABASE_URL;
+  const key = (rawKey || '').trim() || DEFAULT_SUPABASE_KEY;
+
+  if (typeof window !== 'undefined' && window.localStorage) {
+    localStorage.setItem(STORAGE_SUPABASE_URL_KEY, url);
+    localStorage.setItem(STORAGE_SUPABASE_KEY_KEY, key);
+  }
+
+  activeClient = createClient(url, key);
+
+  let dbPersisted = false;
+  let supabaseSynced = false;
+  let message = 'Configuration enregistrée.';
+
+  try {
+    const res = await fetch('/api/supabase/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url, key }),
+    });
+    if (res.ok) {
+      const json = await res.json();
+      dbPersisted = Boolean(json.data?.dbPersisted);
+      supabaseSynced = Boolean(json.data?.supabaseSynced);
+      message = json.message || message;
+    }
+  } catch (err: any) {
+    console.warn('[SUPABASE] Erreur appel API config:', err);
+  }
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent('orion-supabase-config-updated', { detail: { url, key, dbPersisted, supabaseSynced } })
+    );
+  }
+
+  return { url, key, dbPersisted, supabaseSynced, message };
+}
+
+/**
+ * Resets the Supabase domain & key back to the default project
+ * in localStorage and on the server database.
  */
 export function resetSupabaseConfigToDefault(): { url: string; key: string } {
   if (typeof window !== 'undefined' && window.localStorage) {
@@ -105,6 +169,12 @@ export function resetSupabaseConfigToDefault(): { url: string; key: string } {
   }
 
   activeClient = createClient(DEFAULT_SUPABASE_URL, DEFAULT_SUPABASE_KEY);
+
+  if (typeof window !== 'undefined' && typeof fetch !== 'undefined') {
+    fetch('/api/supabase/reset', { method: 'POST' }).catch((err) =>
+      console.warn('[SUPABASE] Erreur reset serveur:', err)
+    );
+  }
 
   if (typeof window !== 'undefined') {
     window.dispatchEvent(
@@ -116,6 +186,46 @@ export function resetSupabaseConfigToDefault(): { url: string; key: string } {
 
   return { url: DEFAULT_SUPABASE_URL, key: DEFAULT_SUPABASE_KEY };
 }
+
+/**
+ * Hydrates client config from the server database (data/supabase-config.json)
+ * ensuring persistence across browser sessions, devices and reboots.
+ */
+export async function initSupabaseConfigFromServer(): Promise<void> {
+  if (typeof window === 'undefined' || typeof fetch === 'undefined') return;
+
+  try {
+    const res = await fetch('/api/supabase/config');
+    if (res.ok) {
+      const json = await res.json();
+      if (json.success && json.data?.url) {
+        const serverUrl = sanitizeSupabaseUrl(json.data.url);
+        const serverKey = (json.data.key || '').trim() || DEFAULT_SUPABASE_KEY;
+
+        const localUrl = localStorage.getItem(STORAGE_SUPABASE_URL_KEY);
+        // If local is unset, or matches server, align with server
+        if (!localUrl || localUrl !== serverUrl) {
+          localStorage.setItem(STORAGE_SUPABASE_URL_KEY, serverUrl);
+          localStorage.setItem(STORAGE_SUPABASE_KEY_KEY, serverKey);
+          activeClient = createClient(serverUrl, serverKey);
+          window.dispatchEvent(
+            new CustomEvent('orion-supabase-config-updated', {
+              detail: { url: serverUrl, key: serverKey },
+            })
+          );
+        }
+      }
+    }
+  } catch (err) {
+    // Graceful fallback to existing config
+  }
+}
+
+// Background auto-hydration on script evaluation
+if (typeof window !== 'undefined') {
+  initSupabaseConfigFromServer();
+}
+
 
 /**
  * Tests connectivity to the specified or active Supabase URL and API Key

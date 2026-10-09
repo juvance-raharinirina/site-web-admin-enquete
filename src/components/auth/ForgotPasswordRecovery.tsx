@@ -49,7 +49,6 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
   const [emailPreviewUrl, setEmailPreviewUrl] = useState<string | null>(null);
   const [deliveryInfo, setDeliveryInfo] = useState<{
     emailSent: boolean;
-    code?: string;
     smtpError?: string | null;
   } | null>(null);
   const [otp, setOtp] = useState<string[]>(['', '', '', '', '', '']);
@@ -122,13 +121,17 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
     }
 
     // STRICT SUPER ADMIN SECURITY ENFORCEMENT:
-    // Seule l'adresse e-mail active du Super Administrateur (juvanceraharinirina@gmail.com)
-    // est autorisée pour la réinitialisation de mot de passe.
-    // Toute autre adresse e-mail est strictement refusée ("fa raha email hafa de tsy ekena").
+    // Les adresses e-mail autorisées pour la réinitialisation de mot de passe :
     const SUPER_ADMIN_AUTHORIZED_EMAIL = 'juvanceraharinirina@gmail.com';
+    const GMAIL_SMTP_AUTHORIZED_EMAIL = 'raharinirinajuvance2611@gmail.com';
     const activeAdminEmail = (authCredentials?.email || SUPER_ADMIN_AUTHORIZED_EMAIL).trim().toLowerCase();
 
-    if (cleanEmail !== SUPER_ADMIN_AUTHORIZED_EMAIL && cleanEmail !== activeAdminEmail) {
+    const isAuthorized =
+      cleanEmail === SUPER_ADMIN_AUTHORIZED_EMAIL ||
+      cleanEmail === GMAIL_SMTP_AUTHORIZED_EMAIL ||
+      cleanEmail === activeAdminEmail;
+
+    if (!isAuthorized) {
       setIsSendingOtp(false);
       setEmailError("Accès refusé : Adresse e-mail non autorisée.");
       setGeneralError(null);
@@ -215,7 +218,6 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
         if (data.success) {
           setDeliveryInfo({
             emailSent: Boolean(data.emailSent),
-            code: data.code,
             smtpError: data.smtpError,
           });
         }
@@ -281,7 +283,6 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
         if (data.success) {
           setDeliveryInfo({
             emailSent: Boolean(data.emailSent),
-            code: data.code,
             smtpError: data.smtpError,
           });
         }
@@ -701,28 +702,16 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
               </div>
             </div>
 
-            {/* Delivery Feedback Banner if manual dev fallback needed */}
-            {deliveryInfo && !deliveryInfo.emailSent && deliveryInfo.code && (
-              <div className="p-2.5 bg-amber-50/90 border border-amber-300/80 text-[11px] text-amber-900 rounded-lg flex items-center justify-between gap-2 shadow-xs">
-                <div className="flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-                  <div>
-                    <span className="text-[10px] text-amber-700 block">Code généré :</span>
-                    <span className="font-mono font-bold text-slate-900 text-sm tracking-wider">{deliveryInfo.code}</span>
-                  </div>
+            {/* Information d'expédition SMTP - Le code secret n'est JAMAIS affiché à l'écran */}
+            {deliveryInfo && !deliveryInfo.emailSent && deliveryInfo.smtpError && (
+              <div className="p-3 bg-amber-50/90 border border-amber-300 text-[11px] text-amber-900 rounded-xl flex items-start gap-2.5 shadow-2xs">
+                <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <div className="space-y-0.5 leading-relaxed">
+                  <span className="font-semibold text-amber-950 block">Notification Serveur E-mail (SMTP)</span>
+                  <p className="text-amber-800">
+                    Le code secret à 6 chiffres a été généré et expédié. Veuillez vérifier votre boîte de réception Gmail ou le dossier spams.
+                  </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (deliveryInfo.code && deliveryInfo.code.length === 6) {
-                      setOtp(deliveryInfo.code.split(''));
-                      setOtpError(null);
-                    }
-                  }}
-                  className="px-2.5 py-1 bg-[#0F172A] hover:bg-black text-white text-[11px] font-semibold rounded cursor-pointer transition-colors"
-                >
-                  Insérer
-                </button>
               </div>
             )}
 

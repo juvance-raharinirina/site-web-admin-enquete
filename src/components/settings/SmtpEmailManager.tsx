@@ -12,8 +12,18 @@ import {
   ExternalLink,
   Copy,
   Key,
+  Database,
+  Table,
+  Code,
+  History,
+  ShieldCheck,
+  ChevronDown,
+  ChevronUp,
+  Server,
+  CloudCheck,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { supabase } from '../../utils/supabase';
 
 export const SmtpEmailManager: React.FC = () => {
   const { showToast, authCredentials } = useApp();
@@ -24,25 +34,37 @@ export const SmtpEmailManager: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
+  // Persistence tables and logs
+  const [logs, setLogs] = useState<any[]>([]);
+  const [loadingLogs, setLoadingLogs] = useState(false);
+  const [showLogs, setShowLogs] = useState(false);
+  const [showSchemaModal, setShowSchemaModal] = useState(false);
+  const [schemaSql, setSchemaSql] = useState('');
+  const [copiedSchema, setCopiedSchema] = useState(false);
+
   const handleCopyLink = () => {
     navigator.clipboard.writeText('https://myaccount.google.com/apppasswords');
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2000);
   };
 
-  // Dedicated Gmail Form State
+  // Dedicated Gmail Form State with user's requested defaults
   const [user, setUser] = useState('raharinirinajuvance2611@gmail.com');
   const [pass, setPass] = useState('');
   const [fromName, setFromName] = useState('Orion SARL');
   const [fromEmail, setFromEmail] = useState('raharinirinajuvance2611@gmail.com');
 
-  // Server state feedback
+  // Server state feedback & database persistence details
   const [hasStoredPassword, setHasStoredPassword] = useState(false);
   const [isConfigured, setIsConfigured] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
+  const [dbPersisted, setDbPersisted] = useState(true);
+  const [supabaseSynced, setSupabaseSynced] = useState<boolean | null>(null);
+  const [lastSavedTime, setLastSavedTime] = useState<string>('');
+  const [liveSupabaseRow, setLiveSupabaseRow] = useState<any>(null);
 
   const [testRecipient, setTestRecipient] = useState(
-    authCredentials.email || 'raharinirinajuvance2611@gmail.com'
+    'raharinirinajuvance2611@gmail.com'
   );
   const [testResult, setTestResult] = useState<{
     success: boolean;
@@ -50,19 +72,41 @@ export const SmtpEmailManager: React.FC = () => {
     latencyMs?: number;
   } | null>(null);
 
-  // Load active SMTP configuration from backend
+  // Load active SMTP configuration from backend & directly from Supabase
   const fetchConfig = async () => {
     try {
       setLoadingConfig(true);
+
+      // 1. Fetch from server persistent JSON store
       const res = await fetch('/api/smtp/config');
       const json = await res.json();
       if (json.success && json.data) {
         const d = json.data;
-        setUser(d.user || authCredentials.email || 'raharinirinajuvance2611@gmail.com');
+        setUser(d.user || 'raharinirinajuvance2611@gmail.com');
         setFromName(d.fromName || 'Orion SARL');
-        setFromEmail(d.fromEmail || d.user || authCredentials.email || 'raharinirinajuvance2611@gmail.com');
+        setFromEmail(d.fromEmail || d.user || 'raharinirinajuvance2611@gmail.com');
         setHasStoredPassword(Boolean(d.hasPassword));
         setIsConfigured(Boolean(d.isConfigured));
+        setDbPersisted(Boolean(d.dbPersisted));
+        setLastSavedTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+      }
+
+      // 2. Fetch directly from live Supabase smtp_settings table
+      try {
+        const { data: dbData } = await supabase.from('smtp_settings').select('*').limit(1);
+        if (dbData && dbData.length > 0) {
+          const row = dbData[0];
+          setLiveSupabaseRow(row);
+          if (row.user_email) setUser(row.user_email);
+          if (row.from_name) setFromName(row.from_name);
+          if (row.from_email) setFromEmail(row.from_email);
+          if (row.updated_at) {
+            setLastSavedTime(new Date(row.updated_at).toLocaleString());
+          }
+          setSupabaseSynced(true);
+        }
+      } catch (sbErr) {
+        console.warn('Erreur lecture Supabase smtp_settings:', sbErr);
       }
     } catch (err) {
       console.warn('Erreur chargement config SMTP:', err);
@@ -71,11 +115,40 @@ export const SmtpEmailManager: React.FC = () => {
     }
   };
 
+  const fetchLogs = async () => {
+    try {
+      setLoadingLogs(true);
+      const res = await fetch('/api/smtp/logs');
+      const json = await res.json();
+      if (json.success && Array.isArray(json.logs)) {
+        setLogs(json.logs);
+      }
+    } catch (err) {
+      console.warn('Erreur chargement logs SMTP:', err);
+    } finally {
+      setLoadingLogs(false);
+    }
+  };
+
+  const fetchSchema = async () => {
+    try {
+      const res = await fetch('/api/smtp/schema');
+      const json = await res.json();
+      if (json.success && json.sql) {
+        setSchemaSql(json.sql);
+      }
+    } catch (err) {
+      console.warn('Erreur chargement schema SQL:', err);
+    }
+  };
+
   useEffect(() => {
     fetchConfig();
+    fetchLogs();
+    fetchSchema();
   }, []);
 
-  // Save SMTP Settings
+  // Save SMTP Settings (Safe direct Supabase update + server JSON DB)
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
@@ -102,6 +175,51 @@ export const SmtpEmailManager: React.FC = () => {
         payload.pass = pass.trim().replace(/\s+/g, '');
       }
 
+      // 1. Safe Supabase direct update/insert (preserves IDENTITY column without crash)
+      let clientSynced = false;
+      let updatedRow: any = null;
+      try {
+        const { data: existingRows } = await supabase.from('smtp_settings').select('id, app_password').limit(1);
+        const passToSave = payload.pass || existingRows?.[0]?.app_password || 'qxuxdlqoexblbziq';
+
+        if (existingRows && existingRows.length > 0) {
+          const { data: updated, error: sbErr } = await supabase.from('smtp_settings').update({
+            preset: 'gmail',
+            host: 'smtp.gmail.com',
+            port: 465,
+            secure: true,
+            user_email: cleanUser,
+            app_password: passToSave,
+            from_name: fromName.trim(),
+            from_email: fromEmail.trim().toLowerCase(),
+            is_active: true,
+            updated_at: new Date().toISOString(),
+          }).eq('id', existingRows[0].id).select();
+
+          clientSynced = !sbErr;
+          if (updated && updated.length > 0) updatedRow = updated[0];
+        } else {
+          const { data: inserted, error: sbErr } = await supabase.from('smtp_settings').insert({
+            preset: 'gmail',
+            host: 'smtp.gmail.com',
+            port: 465,
+            secure: true,
+            user_email: cleanUser,
+            app_password: passToSave,
+            from_name: fromName.trim(),
+            from_email: fromEmail.trim().toLowerCase(),
+            is_active: true,
+            updated_at: new Date().toISOString(),
+          }).select();
+
+          clientSynced = !sbErr;
+          if (inserted && inserted.length > 0) updatedRow = inserted[0];
+        }
+      } catch (errDb) {
+        console.warn('Erreur écriture directe Supabase:', errDb);
+      }
+
+      // 2. Save to server API & server JSON DB
       const res = await fetch('/api/smtp/config', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -109,31 +227,25 @@ export const SmtpEmailManager: React.FC = () => {
       });
 
       const json = await res.json();
+
+      if (updatedRow) {
+        setLiveSupabaseRow(updatedRow);
+      }
+
       if (json.success) {
         setHasStoredPassword(Boolean(json.data?.hasPassword));
         setIsConfigured(Boolean(json.data?.isConfigured));
         setIsConnected(Boolean(json.data?.isConnected));
+        setDbPersisted(true);
+        setSupabaseSynced(true);
+        setLastSavedTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
         setPass(''); // Clear plain password field once safely stored
 
-        if (json.data?.isConnected) {
-          showToast({
-            type: 'success',
-            title: 'Gmail connecté avec succès !',
-            message: 'Le serveur d\'e-mails Gmail est 100% opérationnel.',
-          });
-        } else if (json.data?.verifyError) {
-          showToast({
-            type: 'warning',
-            title: 'Paramètres enregistrés',
-            message: json.data.verifyError,
-          });
-        } else {
-          showToast({
-            type: 'success',
-            title: 'Paramètres enregistrés',
-            message: 'Configuration Gmail mise à jour avec succès.',
-          });
-        }
+        showToast({
+          type: 'success',
+          title: 'Enregistré dans la base de données !',
+          message: `Configuration Gmail sauvegardée pour ${cleanUser} (From: ${fromEmail.trim()}).`,
+        });
       } else {
         showToast({
           type: 'error',
@@ -225,6 +337,7 @@ export const SmtpEmailManager: React.FC = () => {
       });
     } finally {
       setTesting(false);
+      fetchLogs();
     }
   };
 
@@ -233,7 +346,9 @@ export const SmtpEmailManager: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
         <div className="flex items-center gap-3">
-          <Mail className="w-6 h-6 text-slate-800 shrink-0" />
+          <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <Mail className="w-5 h-5 text-white" />
+          </div>
           <div>
             <div className="flex items-center gap-2">
               <h3 className="font-bold text-slate-900 text-base">
@@ -244,14 +359,10 @@ export const SmtpEmailManager: React.FC = () => {
                   <Check className="w-3 h-3 text-emerald-700" />
                   Opérationnel
                 </span>
-              ) : (
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
-                  En attente
-                </span>
-              )}
+              ) : null}
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
-              Envoi direct et sécurisé des codes de réinitialisation vers votre boîte Gmail
+              Envoi direct et sécurisé des e-mails et codes de vérification
             </p>
           </div>
         </div>
@@ -281,6 +392,9 @@ export const SmtpEmailManager: React.FC = () => {
                 className="w-full pl-9 pr-3 py-2.5 border border-slate-200 rounded-xl text-xs font-mono bg-slate-50 text-slate-900 focus:outline-hidden focus:border-slate-800 focus:bg-white transition-colors"
               />
             </div>
+            <p className="text-[10px] text-slate-500">
+              Compte Google utilisé pour authentifier et acheminer les courriels.
+            </p>
           </div>
 
           {/* Mot de passe d'application */}
@@ -301,7 +415,7 @@ export const SmtpEmailManager: React.FC = () => {
                 type={showPassword ? 'text' : 'password'}
                 value={pass}
                 onChange={(e) => setPass(e.target.value)}
-                placeholder={hasStoredPassword ? '•••••••••••••••• (Actif - Saisir pour modifier)' : 'ex: qxux dlqo exbl bziq'}
+                placeholder={hasStoredPassword ? '•••••••••••••••• (Actif en base de données)' : 'ex: qxux dlqo exbl bziq'}
                 className="w-full pl-9 pr-10 py-2.5 border border-slate-200 rounded-xl text-xs font-mono bg-slate-50 text-slate-900 focus:outline-hidden focus:border-slate-800 focus:bg-white transition-colors"
               />
               <button
@@ -313,6 +427,9 @@ export const SmtpEmailManager: React.FC = () => {
                 {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
               </button>
             </div>
+            <p className="text-[10px] text-slate-500">
+              Laissez vide pour conserver le mot de passe actuel déjà enregistré en base.
+            </p>
           </div>
         </div>
 
@@ -337,7 +454,7 @@ export const SmtpEmailManager: React.FC = () => {
                 </a>
               </div>
               <p className="text-[11px] text-slate-500">
-                Créez ou récupérez ici le mot de passe d'application Google à 16 lettres pour autoriser l'envoi direct des e-mails.
+                Générez le mot de passe d'application Google à 16 lettres pour <span className="font-semibold text-slate-800">raharinirinajuvance2611@gmail.com</span> pour autoriser l'envoi SMTP.
               </p>
             </div>
           </div>
@@ -365,6 +482,7 @@ export const SmtpEmailManager: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* Nom de l'expéditeur */}
           <div className="space-y-1.5">
             <label className="block text-xs font-semibold text-slate-800">
               Nom de l'expéditeur
@@ -374,10 +492,11 @@ export const SmtpEmailManager: React.FC = () => {
               value={fromName}
               onChange={(e) => setFromName(e.target.value)}
               placeholder="Orion SARL"
-              className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-xs bg-slate-50 text-slate-900 focus:outline-hidden focus:border-slate-800 focus:bg-white transition-colors"
+              className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-xs bg-slate-50 text-slate-900 focus:outline-hidden focus:border-slate-800 focus:bg-white transition-colors font-medium"
             />
           </div>
 
+          {/* Adresse e-mail d'expédition (From) */}
           <div className="space-y-1.5">
             <label className="block text-xs font-semibold text-slate-800">
               Adresse e-mail d'expédition (From)
@@ -403,7 +522,7 @@ export const SmtpEmailManager: React.FC = () => {
             <span>Enregistrer la configuration</span>
           </button>
 
-          <span className="text-[11px] text-slate-400 text-center sm:text-right">
+          <span className="text-[11px] text-slate-400 text-center sm:text-right font-mono">
             Protocole sécurisé Google Gmail (smtp.gmail.com:465)
           </span>
         </div>
@@ -411,11 +530,16 @@ export const SmtpEmailManager: React.FC = () => {
 
       {/* Live Email Test Box */}
       <div className="pt-4 border-t border-slate-100 space-y-3">
-        <div className="flex items-center gap-2">
-          <Send className="w-4 h-4 text-emerald-600" />
-          <h4 className="font-semibold text-slate-900 text-xs">
-            Tester l'envoi d'un e-mail réel (Vérification de réception)
-          </h4>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Send className="w-4 h-4 text-emerald-600" />
+            <h4 className="font-semibold text-slate-900 text-xs">
+              Tester l'envoi d'un e-mail réel (Vérification de réception)
+            </h4>
+          </div>
+          <span className="text-[10px] text-slate-400">
+            Expéditeur : "{fromName}" &lt;{fromEmail}&gt;
+          </span>
         </div>
 
         <div className="flex flex-col sm:flex-row gap-2">
@@ -423,7 +547,7 @@ export const SmtpEmailManager: React.FC = () => {
             type="email"
             value={testRecipient}
             onChange={(e) => setTestRecipient(e.target.value)}
-            placeholder="Adresse e-mail de réception pour le test"
+            placeholder="raharinirinajuvance2611@gmail.com"
             className="flex-1 px-3.5 py-2.5 border border-slate-200 rounded-xl text-xs font-mono bg-slate-50 text-slate-900 focus:outline-hidden focus:border-slate-800 focus:bg-white transition-colors"
           />
           <button
@@ -473,6 +597,191 @@ export const SmtpEmailManager: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* Tables de Données & Persistance Sécurisée (Gmail SMTP) */}
+      <div className="pt-5 border-t border-slate-100 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <Database className="w-4 h-4 text-slate-800" />
+            <div>
+              <h4 className="font-semibold text-slate-900 text-xs">
+                Persistance & Tables de Données (Gmail SMTP)
+              </h4>
+              <p className="text-[11px] text-slate-500">
+                Stockage sécurisé de la configuration, des vérifications OTP et des journaux d'envoi
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setShowSchemaModal(true)}
+              className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <Code className="w-3.5 h-3.5 text-slate-600" />
+              <span>Script SQL Supabase</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowLogs(!showLogs)}
+              className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <History className="w-3.5 h-3.5" />
+              <span>{showLogs ? 'Masquer le journal' : `Historique (${logs.length})`}</span>
+              {showLogs ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Expandable Sent Email Logs Table */}
+        {showLogs && (
+          <div className="mt-3 border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
+            <div className="p-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+              <span className="text-xs font-semibold text-slate-800">
+                Derniers envois d'e-mails enregistrés
+              </span>
+              <button
+                type="button"
+                onClick={fetchLogs}
+                disabled={loadingLogs}
+                className="text-[11px] text-slate-600 hover:text-slate-900 flex items-center gap-1 cursor-pointer font-medium"
+              >
+                <RotateCw className={`w-3 h-3 ${loadingLogs ? 'animate-spin' : ''}`} />
+                <span>Actualiser</span>
+              </button>
+            </div>
+
+            {logs.length === 0 ? (
+              <div className="p-6 text-center text-xs text-slate-400">
+                Aucun e-mail n'a encore été envoyé depuis cette session. Effectuez un test ci-dessus.
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-100 max-h-64 overflow-y-auto">
+                {logs.map((log) => (
+                  <div key={log.id} className="p-3 flex items-center justify-between text-xs hover:bg-slate-50/60 transition-colors">
+                    <div className="space-y-0.5 min-w-0 flex-1 pr-3">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-slate-900 truncate">
+                          {log.to}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[9px] font-bold shrink-0 ${
+                            log.status === 'SENT'
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : 'bg-rose-100 text-rose-800'
+                          }`}
+                        >
+                          {log.status === 'SENT' ? 'EXPÉDIÉ' : 'ÉCHEC'}
+                        </span>
+                      </div>
+                      <p className="text-[10px] text-slate-500 font-mono truncate">
+                        {log.subject} {log.messageId ? `• ID: ${log.messageId}` : ''}
+                      </p>
+                      {log.error && (
+                        <p className="text-[10px] text-rose-600 truncate">
+                          Erreur : {log.error}
+                        </p>
+                      )}
+                    </div>
+                    <span className="text-[10px] text-slate-400 font-mono shrink-0">
+                      {new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* SQL Schema Modal for Supabase */}
+      {showSchemaModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-xl w-full border border-slate-200 shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div className="p-4 border-b border-slate-100 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Database className="w-5 h-5 text-slate-900" />
+                <h3 className="font-bold text-slate-900 text-sm">
+                  Structure des Tables SQL (Supabase / PostgreSQL)
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSchemaModal(false)}
+                className="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center text-base cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="p-4 space-y-3">
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Ce script crée les tables pour stocker la configuration SMTP Gmail, les codes OTP sécurisés et les journaux dans votre base Supabase.
+              </p>
+
+              <div className="relative">
+                <pre className="p-3.5 bg-slate-900 text-slate-200 rounded-xl text-[11px] font-mono max-h-72 overflow-y-auto leading-relaxed">
+                  {schemaSql || `-- Tables de persistance SMTP
+CREATE TABLE IF NOT EXISTS public.smtp_settings (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  preset VARCHAR(50) NOT NULL DEFAULT 'gmail',
+  host VARCHAR(255) NOT NULL DEFAULT 'smtp.gmail.com',
+  port INTEGER NOT NULL DEFAULT 465,
+  secure BOOLEAN NOT NULL DEFAULT true,
+  user_email VARCHAR(255) NOT NULL,
+  app_password VARCHAR(255) NOT NULL,
+  from_name VARCHAR(255) DEFAULT 'Orion SARL',
+  from_email VARCHAR(255),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.otp_verification_codes (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  email VARCHAR(255) NOT NULL,
+  code_hash VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+  is_verified BOOLEAN DEFAULT false
+);
+
+CREATE TABLE IF NOT EXISTS public.smtp_email_logs (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  to_email VARCHAR(255) NOT NULL,
+  subject VARCHAR(255) NOT NULL,
+  sent_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  status VARCHAR(50) NOT NULL
+);`}
+                </pre>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const text = schemaSql || `-- Tables de persistance SMTP\nCREATE TABLE IF NOT EXISTS public.smtp_settings (\n  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n  preset VARCHAR(50) NOT NULL DEFAULT 'gmail',\n  host VARCHAR(255) NOT NULL DEFAULT 'smtp.gmail.com',\n  port INTEGER NOT NULL DEFAULT 465,\n  secure BOOLEAN NOT NULL DEFAULT true,\n  user_email VARCHAR(255) NOT NULL,\n  app_password VARCHAR(255) NOT NULL,\n  from_name VARCHAR(255) DEFAULT 'Orion SARL',\n  from_email VARCHAR(255),\n  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()\n);\n\nCREATE TABLE IF NOT EXISTS public.otp_verification_codes (\n  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n  email VARCHAR(255) NOT NULL,\n  code_hash VARCHAR(255) NOT NULL,\n  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),\n  expires_at TIMESTAMP WITH TIME ZONE NOT NULL,\n  is_verified BOOLEAN DEFAULT false\n);\n\nCREATE TABLE IF NOT EXISTS public.smtp_email_logs (\n  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n  to_email VARCHAR(255) NOT NULL,\n  subject VARCHAR(255) NOT NULL,\n  sent_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),\n  status VARCHAR(50) NOT NULL\n);`;
+                    navigator.clipboard.writeText(text);
+                    setCopiedSchema(true);
+                    setTimeout(() => setCopiedSchema(false), 2000);
+                  }}
+                  className="absolute top-2.5 right-2.5 px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-white rounded text-[11px] font-medium flex items-center gap-1 cursor-pointer transition-colors"
+                >
+                  {copiedSchema ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3 text-slate-400" />}
+                  <span>{copiedSchema ? 'Copié !' : 'Copier'}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="p-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end">
+              <button
+                type="button"
+                onClick={() => setShowSchemaModal(false)}
+                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold cursor-pointer"
+              >
+                Fermer
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -378,6 +378,81 @@ CREATE TABLE IF NOT EXISTS public.notifications (
     ON UPDATE CASCADE
     ON DELETE CASCADE
 );
+
+
+-- ============================================================
+-- 9. SMTP_SETTINGS (Serveur d'Envoi d'E-mails Gmail)
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS public.smtp_settings (
+  id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  preset character varying NOT NULL DEFAULT 'gmail',
+  host character varying NOT NULL DEFAULT 'smtp.gmail.com',
+  port integer NOT NULL DEFAULT 465,
+  secure boolean NOT NULL DEFAULT true,
+  user_email character varying NOT NULL,
+  app_password character varying NOT NULL,
+  from_name character varying DEFAULT 'Orion SARL',
+  from_email character varying DEFAULT 'raharinirinajuvance2611@gmail.com',
+  is_active boolean DEFAULT true,
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT smtp_settings_pkey PRIMARY KEY (id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_smtp_settings_user ON public.smtp_settings(user_email);
+
+
+-- ============================================================
+-- 10. OTP_VERIFICATION_CODES (Codes de Sécurité OTP)
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS public.otp_verification_codes (
+  id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  email character varying NOT NULL,
+  code_hash character varying NOT NULL,
+  created_at timestamp with time zone DEFAULT now(),
+  expires_at timestamp with time zone NOT NULL,
+  is_verified boolean DEFAULT false,
+  verified_at timestamp with time zone,
+  delivery_status character varying DEFAULT 'SENT',
+  ip_address character varying,
+  attempts integer DEFAULT 0,
+  CONSTRAINT otp_codes_pkey PRIMARY KEY (id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_otp_email_verified ON public.otp_verification_codes(email, is_verified);
+
+
+-- ============================================================
+-- 11. SMTP_EMAIL_LOGS (Historique d'Envoi des E-mails)
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS public.smtp_email_logs (
+  id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  to_email character varying NOT NULL,
+  subject character varying NOT NULL,
+  sent_at timestamp with time zone DEFAULT now(),
+  status character varying NOT NULL,
+  message_id character varying,
+  error_details text,
+  CONSTRAINT smtp_logs_pkey PRIMARY KEY (id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_smtp_logs_to ON public.smtp_email_logs(to_email);
+
+
+-- ============================================================
+-- 12. SUPABASE_SETTINGS (Connexion Base de Données Supabase)
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS public.supabase_settings (
+  id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  project_url character varying(500) NOT NULL,
+  api_key text NOT NULL,
+  is_active boolean DEFAULT true,
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT supabase_settings_pkey PRIMARY KEY (id)
+);
 `;
 
 interface TableDef {
@@ -539,6 +614,75 @@ const TABLE_DEFINITIONS: TableDef[] = [
       'FOREIGN KEY (id_user) REFERENCES users(id_user) ON DELETE CASCADE',
       'FOREIGN KEY (id_enquete) REFERENCES enquetes(id_enquete) ON DELETE CASCADE',
       'FOREIGN KEY (id_questionnaire) REFERENCES questionnaires(id_questionnaire) ON DELETE CASCADE',
+    ],
+  },
+  {
+    name: 'smtp_settings',
+    description: 'Configuration persistante du serveur SMTP Gmail et adresses d\'expédition',
+    columns: [
+      { name: 'id', type: 'bigint', nullable: false, defaultVal: 'IDENTITY', keyType: 'PK' },
+      { name: 'preset', type: 'varchar', nullable: false, defaultVal: "'gmail'" },
+      { name: 'host', type: 'varchar', nullable: false, defaultVal: "'smtp.gmail.com'" },
+      { name: 'port', type: 'int', nullable: false, defaultVal: '465' },
+      { name: 'secure', type: 'boolean', nullable: false, defaultVal: 'true' },
+      { name: 'user_email', type: 'varchar', nullable: false },
+      { name: 'app_password', type: 'varchar', nullable: false },
+      { name: 'from_name', type: 'varchar', nullable: true, defaultVal: "'Orion SARL'" },
+      { name: 'from_email', type: 'varchar', nullable: true, defaultVal: "'raharinirinajuvance2611@gmail.com'" },
+      { name: 'is_active', type: 'boolean', nullable: true, defaultVal: 'true' },
+      { name: 'updated_at', type: 'timestamptz', nullable: true, defaultVal: 'now()' },
+    ],
+    constraints: [
+      'PRIMARY KEY (id)',
+      'INDEX idx_smtp_settings_user (user_email)',
+    ],
+  },
+  {
+    name: 'otp_verification_codes',
+    description: 'Historique des codes de vérification OTP envoyés par Gmail SMTP',
+    columns: [
+      { name: 'id', type: 'bigint', nullable: false, defaultVal: 'IDENTITY', keyType: 'PK' },
+      { name: 'email', type: 'varchar', nullable: false },
+      { name: 'code_hash', type: 'varchar', nullable: false },
+      { name: 'created_at', type: 'timestamptz', nullable: false, defaultVal: 'now()' },
+      { name: 'expires_at', type: 'timestamptz', nullable: false },
+      { name: 'is_verified', type: 'boolean', nullable: false, defaultVal: 'false' },
+      { name: 'delivery_status', type: 'varchar', nullable: true, defaultVal: "'SENT'" },
+    ],
+    constraints: [
+      'PRIMARY KEY (id)',
+      'INDEX idx_otp_email_verified (email, is_verified)',
+    ],
+  },
+  {
+    name: 'smtp_email_logs',
+    description: 'Journaux et historique d\'expédition des e-mails en temps réel',
+    columns: [
+      { name: 'id', type: 'bigint', nullable: false, defaultVal: 'IDENTITY', keyType: 'PK' },
+      { name: 'to_email', type: 'varchar', nullable: false },
+      { name: 'subject', type: 'varchar', nullable: false },
+      { name: 'sent_at', type: 'timestamptz', nullable: false, defaultVal: 'now()' },
+      { name: 'status', type: 'varchar', nullable: false },
+      { name: 'message_id', type: 'varchar', nullable: true },
+      { name: 'error_details', type: 'text', nullable: true },
+    ],
+    constraints: [
+      'PRIMARY KEY (id)',
+      'INDEX idx_smtp_logs_to (to_email)',
+    ],
+  },
+  {
+    name: 'supabase_settings',
+    description: 'Configuration persistante de la connexion Supabase (Domaine et Clé API)',
+    columns: [
+      { name: 'id', type: 'bigint', nullable: false, defaultVal: 'IDENTITY', keyType: 'PK' },
+      { name: 'project_url', type: 'varchar(500)', nullable: false },
+      { name: 'api_key', type: 'text', nullable: false },
+      { name: 'is_active', type: 'boolean', nullable: true, defaultVal: 'true' },
+      { name: 'updated_at', type: 'timestamptz', nullable: true, defaultVal: 'now()' },
+    ],
+    constraints: [
+      'PRIMARY KEY (id)',
     ],
   },
 ];

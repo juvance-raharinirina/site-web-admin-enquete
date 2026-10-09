@@ -86,11 +86,62 @@ export const Topbar: React.FC = () => {
   const searchRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  const unreadCount = notifications.filter((n) => !n.lu && !n.read).length;
-  const displayedNotifications =
-    notifTab === 'unread'
-      ? notifications.filter((n) => !n.lu && !n.read)
-      : notifications;
+  const displayedNotifications = useMemo(() => {
+    const list =
+      notifTab === 'unread'
+        ? notifications.filter((n) => !n.lu && !n.read)
+        : notifications;
+
+    const seenIds = new Set<string>();
+    const seenMessages = new Set<string>();
+    const seenEnqueteCodes = new Set<string>();
+    const result: typeof notifications = [];
+
+    for (const item of list) {
+      const idKey = String(item.id_notification || item.id);
+      const rawMsg = (item.message || '').trim();
+      const cleanMsg = rawMsg.toLowerCase().replace(/\s+/g, ' ');
+
+      // Extract survey code (e.g. ENQ-U3-2026-005)
+      const codeMatch = (item.enquete_code || rawMsg).match(/ENQ-[A-Za-z0-9_-]+/i);
+      const enqCodeKey = codeMatch ? codeMatch[0].toUpperCase() : null;
+
+      // Deduplicate: if this survey code is already displayed, do not duplicate
+      if (enqCodeKey && seenEnqueteCodes.has(enqCodeKey)) {
+        continue;
+      }
+
+      if (!seenIds.has(idKey) && !seenMessages.has(cleanMsg)) {
+        seenIds.add(idKey);
+        if (cleanMsg) seenMessages.add(cleanMsg);
+        if (enqCodeKey) seenEnqueteCodes.add(enqCodeKey);
+        result.push(item);
+      }
+    }
+    return result;
+  }, [notifications, notifTab]);
+
+  const unreadCount = useMemo(() => {
+    const seenIds = new Set<string>();
+    const seenEnqueteCodes = new Set<string>();
+    let count = 0;
+
+    for (const n of notifications) {
+      if (n.lu || n.read) continue;
+      const idKey = String(n.id_notification || n.id);
+      const rawMsg = (n.message || '').trim();
+      const codeMatch = (n.enquete_code || rawMsg).match(/ENQ-[A-Za-z0-9_-]+/i);
+      const enqCodeKey = codeMatch ? codeMatch[0].toUpperCase() : null;
+
+      if (enqCodeKey && seenEnqueteCodes.has(enqCodeKey)) continue;
+      if (seenIds.has(idKey)) continue;
+
+      seenIds.add(idKey);
+      if (enqCodeKey) seenEnqueteCodes.add(enqCodeKey);
+      count++;
+    }
+    return count;
+  }, [notifications]);
 
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -470,7 +521,7 @@ export const Topbar: React.FC = () => {
                     </button>
                   ) : (
                     <span className="text-[#65676B] text-[13px]">
-                      {notifications.length} notification{notifications.length > 1 ? 's' : ''}
+                      {displayedNotifications.length} notification{displayedNotifications.length > 1 ? 's' : ''}
                     </span>
                   )}
                 </div>
@@ -601,10 +652,10 @@ export const Topbar: React.FC = () => {
                   )}
                 </div>
 
-                {notifications.length > 0 && (
+                {displayedNotifications.length > 0 && (
                   <div className="px-3 pt-2.5 pb-1 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-[#65676B] dark:text-[#B0B3B8] mt-2">
                     <span>
-                      {unreadCount} non lue{unreadCount > 1 ? 's' : ''} sur {notifications.length}
+                      {unreadCount} non lue{unreadCount > 1 ? 's' : ''} sur {displayedNotifications.length}
                     </span>
                     <button
                       type="button"

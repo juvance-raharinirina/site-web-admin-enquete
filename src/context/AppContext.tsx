@@ -1456,11 +1456,40 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (cached) {
         const parsed = JSON.parse(cached);
         if (Array.isArray(parsed)) {
-          return parsed.map((n: any) => ({
-            ...n,
-            read: Boolean(n.lu),
-            timestamp: formatRelativeTime(n.created_at),
-          }));
+          const seenIds = new Set<string>();
+          const seenSignatures = new Set<string>();
+          const seenSurveyCodes = new Set<string>();
+          const deduped: NotificationItem[] = [];
+
+          for (const n of parsed) {
+            const rawId = n.id_notification || n.id;
+            const strId = String(rawId);
+            const rawMsg = (n.message || '').trim();
+            const sig = `${(n.titre || '').trim()}|${rawMsg.toLowerCase().replace(/\s+/g, ' ')}`;
+
+            // Extract survey code if any (e.g. ENQ-U3-2026-005)
+            const codeMatch = (n.enquete_code || rawMsg).match(/ENQ-[A-Za-z0-9_-]+/i);
+            const enqCode = codeMatch ? codeMatch[0].toUpperCase() : null;
+
+            // Strict deduplication: never allow two notifications for the same survey code
+            if (enqCode && seenSurveyCodes.has(enqCode)) {
+              continue;
+            }
+            if (seenIds.has(strId) || seenSignatures.has(sig)) {
+              continue;
+            }
+
+            seenIds.add(strId);
+            seenSignatures.add(sig);
+            if (enqCode) seenSurveyCodes.add(enqCode);
+
+            deduped.push({
+              ...n,
+              read: Boolean(n.lu),
+              timestamp: formatRelativeTime(n.created_at),
+            });
+          }
+          return deduped;
         }
       }
     } catch {}
@@ -1820,61 +1849,40 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             })
           : [];
 
-        // Build notifications for synchronized enquetes from Supabase
-        const coveredEnqIds = new Set(directNotifs.map((n) => n.id_enquete).filter(Boolean));
-        const enqNotifs: NotificationItem[] = [];
-
-        if (formattedEnquetes && formattedEnquetes.length > 0) {
-          // Track highest enquete ID for real-time polling detection
-          const maxId = Math.max(...formattedEnquetes.map((e) => Number(e.id_enquete) || 0));
-          if (maxId > 0 && lastMaxEnqueteIdRef.current === 0) {
-            lastMaxEnqueteIdRef.current = maxId;
-          }
-
-          formattedEnquetes.slice(0, 100).forEach((e) => {
-            const enqNumId = Number(e.id_enquete);
-            const strId = String(e.id_enquete);
-            const enqNotifId = `enq_${e.id_enquete}`;
-
-            if (coveredEnqIds.has(enqNumId)) return;
-            if (deletedNotifIds.has(strId) || deletedNotifIds.has(enqNotifId) || deletedNotifIds.has(e.code_unique)) return;
-
-            const isRead = readNotifIds.has(strId) || readNotifIds.has(enqNotifId) || readNotifIds.has(e.code_unique);
-            const createdAt = e.date_enquete || e.created_at || new Date().toISOString();
-
-            enqNotifs.push({
-              id_notification: enqNumId,
-              id_user: 2,
-              titre: '📝 Nouvelle enquête reçue',
-              message: `L’enquête ${e.code_unique} a été synchronisée par ${e.enqueteur_nom || 'Enquêteur terrain'}.`,
-              type: 'NOUVELLE_ENQUETE',
-              lu: isRead,
-              lu_at: isRead ? createdAt : null,
-              id_enquete: enqNumId,
-              id_questionnaire: e.id_questionnaire,
-              created_at: createdAt,
-              updated_at: e.updated_at || createdAt,
-              id: strId,
-              title: '📝 Nouvelle enquête reçue',
-              read: isRead,
-              timestamp: formatRelativeTime(createdAt),
-              enquete_code: e.code_unique,
-              enqueteur_nom: e.enqueteur_nom,
-              questionnaire_titre: e.questionnaire_titre || 'Recensement Ménages & Démographie',
-              respondent_nom: e.nom ? `${e.prenom || ''} ${e.nom || ''}`.trim() : undefined,
-              sync_status: e.sync_status || 'SYNCHRONISEE',
-              answers_count: e.reponses?.length || 0,
-            });
-          });
-        }
-
-        const combinedNotifs = [...directNotifs, ...enqNotifs]
-          .filter((n) => !deletedNotifIds.has(String(n.id_notification)) && !deletedNotifIds.has(String(n.id)) && !(n.enquete_code && deletedNotifIds.has(n.enquete_code)))
+        // Utiliser uniquement les vraies notifications issues directement de la table Supabase notifications
+        const finalNotifs = directNotifs
+          .filter(
+            (n) =>
+              !deletedNotifIds.has(String(n.id_notification)) &&
+              !deletedNotifIds.has(String(n.id))
+          )
           .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
-        setNotifications(combinedNotifs);
+        // Déduplication stricte par identifiant, par code enquête et par contenu pour éviter tout doublon
+        const seenIds = new Set<number>();
+        const seenSignatures = new Set<string>();
+        const seenSurveyCodes = new Set<string>();
+        const cleanNotifs: NotificationItem[] = [];
+
+        for (const notif of finalNotifs) {
+          const rawMsg = (notif.message || '').trim();
+          const sig = `${(notif.titre || '').trim()}|${rawMsg.toLowerCase().replace(/\s+/g, ' ')}`;
+          const codeMatch = (notif.enquete_code || rawMsg).match(/ENQ-[A-Za-z0-9_-]+/i);
+          const enqCode = codeMatch ? codeMatch[0].toUpperCase() : null;
+
+          if (seenIds.has(notif.id_notification)) continue;
+          if (enqCode && seenSurveyCodes.has(enqCode)) continue;
+          if (seenSignatures.has(sig)) continue;
+
+          seenIds.add(notif.id_notification);
+          if (enqCode) seenSurveyCodes.add(enqCode);
+          seenSignatures.add(sig);
+          cleanNotifs.push(notif);
+        }
+
+        setNotifications(cleanNotifs);
         try {
-          localStorage.setItem('orion_notifications_cache', JSON.stringify(combinedNotifs));
+          localStorage.setItem('orion_notifications_cache', JSON.stringify(cleanNotifs));
         } catch {}
       } catch (notifFetchErr) {
         console.warn('Notifications Supabase fetch fallback handled:', notifFetchErr);
@@ -1922,75 +1930,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (payload.eventType === 'INSERT' && payload.new) {
           const newEnq = payload.new;
           const enqId = Number(newEnq.id_enquete);
-
-          try {
-            let code = newEnq.code_unique || '';
-            if (!code && newEnq.id_personne) {
-              try {
-                const { data: pData } = await supabase
-                  .from('personnes')
-                  .select('code_unique')
-                  .eq('id_personne', newEnq.id_personne)
-                  .maybeSingle();
-                if (pData?.code_unique) {
-                  code = pData.code_unique;
-                }
-              } catch {}
-            }
-            if (!code && enqId > 0) {
-              code = `ENQ-${enqId}`;
-            }
-
-            const qId = newEnq.id_questionnaire || 2;
-            const enqueteurId = newEnq.id_enqueteur || 1;
-
-            let qTitre = newEnq.questionnaire_titre || 'Recensement Ménages & Démographie';
-            let enqueteurNom = newEnq.enqueteur_nom || 'Jean Rakoto';
-
-            if (!newEnq.questionnaire_titre) {
-              const { data: qData } = await supabase
-                .from('questionnaires')
-                .select('titre')
-                .eq('id_questionnaire', qId)
-                .maybeSingle();
-              if (qData?.titre) qTitre = qData.titre;
-            }
-
-            if (!newEnq.enqueteur_nom) {
-              const matchedUser = users.find((u) => Number(u.id_user) === enqueteurId);
-              if (matchedUser) {
-                enqueteurNom = `${matchedUser.prenom || ''} ${matchedUser.nom || ''}`.trim() || enqueteurNom;
-              } else {
-                const { data: uData } = await supabase
-                  .from('users')
-                  .select('nom, prenom')
-                  .eq('id_user', enqueteurId)
-                  .maybeSingle();
-                if (uData) {
-                  enqueteurNom = `${uData.prenom || ''} ${uData.nom || ''}`.trim() || enqueteurNom;
-                }
-              }
-            }
-
-            if (enqId > 0) {
-              lastMaxEnqueteIdRef.current = Math.max(lastMaxEnqueteIdRef.current, enqId);
-            }
-
-            // Création et enregistrement automatique de la notification dans Supabase
-            await createNotification({
-              titre: '📝 Nouvelle enquête reçue',
-              message: `L’enquête ${code} a été synchronisée avec succès par ${enqueteurNom}.`,
-              type: 'NOUVELLE_ENQUETE',
-              id_enquete: enqId && enqId < 1000000000 ? enqId : null,
-              id_questionnaire: qId && qId < 1000000000 ? qId : null,
-              id_user: enqueteurId || currentUser?.id_user || 1,
-              enquete_code: code,
-              enqueteur_nom: enqueteurNom,
-              questionnaire_titre: qTitre,
-              showToastNotification: true,
-            });
-          } catch (err) {
-            console.warn('Realtime check/insert notification warning:', err);
+          if (enqId > 0) {
+            lastMaxEnqueteIdRef.current = Math.max(lastMaxEnqueteIdRef.current, enqId);
           }
         }
         scheduleDebouncedRefresh(300);
@@ -2073,9 +2014,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
           // Update notifications state immediately
           setNotifications((prev) => {
-            const exists = prev.some((p) => p.id_notification === numId || String(p.id) === strId || (enqId && p.id_enquete === enqId));
+            const rawMsg = (raw.message || '').trim();
+            const codeMatch = (enqueteCode || rawMsg).match(/ENQ-[A-Za-z0-9_-]+/i);
+            const enqKey = codeMatch ? codeMatch[0].toUpperCase() : null;
+
+            const exists = prev.some(
+              (p) =>
+                p.id_notification === numId ||
+                String(p.id) === strId ||
+                (enqId && p.id_enquete === enqId) ||
+                (enqKey && p.enquete_code?.toUpperCase() === enqKey) ||
+                (enqKey && p.message?.toUpperCase().includes(enqKey))
+            );
             if (exists) return prev;
-            const updated = [notifItem, ...prev];
+
+            const updated = [
+              notifItem,
+              ...prev.filter((p) => {
+                if (enqKey && (p.enquete_code?.toUpperCase() === enqKey || p.message?.toUpperCase().includes(enqKey))) {
+                  return false;
+                }
+                return true;
+              }),
+            ];
             try {
               localStorage.setItem('orion_notifications_cache', JSON.stringify(updated));
             } catch {}
@@ -2160,116 +2121,100 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const currentMax = Math.max(...latestEnquetes.map((e: any) => Number(e.id_enquete) || 0));
 
           if (lastMaxEnqueteIdRef.current > 0 && currentMax > lastMaxEnqueteIdRef.current) {
-            const newSurveys = latestEnquetes
-              .filter((e: any) => Number(e.id_enquete) > lastMaxEnqueteIdRef.current)
-              .sort((a: any, b: any) => Number(a.id_enquete) - Number(b.id_enquete));
-
-            if (newSurveys.length > 0) {
-              lastMaxEnqueteIdRef.current = currentMax;
-              playNotificationChime();
-
-              for (const s of newSurveys as any[]) {
-                const enqId = Number(s.id_enquete);
-                const enqCode = s.personnes?.code_unique || s.code_unique || '';
-                const enqueteurNom = s.users ? `${s.users.prenom || ''} ${s.users.nom || ''}`.trim() : 'Enquêteur terrain';
-                const qTitre = s.questionnaires?.titre || 'Recensement Ménages & Démographie';
-                const isDeleted = deletedNotifIds.has(String(enqId)) || deletedNotifIds.has(`enq_${enqId}`) || deletedNotifIds.has(enqCode);
-
-                if (!isDeleted) {
-                  await createNotification({
-                    titre: '📝 Nouvelle enquête reçue',
-                    message: `L’enquête ${enqCode} a été synchronisée par ${enqueteurNom}.`,
-                    type: 'NOUVELLE_ENQUETE',
-                    id_enquete: enqId && enqId < 1000000000 ? enqId : null,
-                    id_questionnaire: s.id_questionnaire && s.id_questionnaire < 1000000000 ? s.id_questionnaire : null,
-                    id_user: s.id_enqueteur || currentUser?.id_user || 1,
-                    enquete_code: enqCode,
-                    enqueteur_nom: enqueteurNom,
-                    questionnaire_titre: qTitre,
-                    showToastNotification: true,
-                  });
-                }
-              }
-
-              scheduleDebouncedRefresh(200);
-            }
+            lastMaxEnqueteIdRef.current = currentMax;
+            scheduleDebouncedRefresh(200);
           } else if (lastMaxEnqueteIdRef.current === 0) {
             lastMaxEnqueteIdRef.current = currentMax;
           }
         }
 
-        // 2. Poll Supabase notifications table
+        // 2. Poll Supabase notifications table directly
         const { data: latestNotifs } = await supabase
           .from('notifications')
           .select('*')
           .order('created_at', { ascending: false })
-          .limit(20);
+          .limit(25);
 
-        if (latestNotifs && Array.isArray(latestNotifs) && latestNotifs.length > 0) {
+        if (latestNotifs && Array.isArray(latestNotifs)) {
+          const seenIds = new Set<number>();
+          const seenSignatures = new Set<string>();
+          const seenSurveyCodes = new Set<string>();
+          const freshList: NotificationItem[] = [];
+
+          for (const n of latestNotifs) {
+            const numId = Number(n.id_notification);
+            const strId = String(n.id_notification);
+            if (deletedNotifIds.has(strId)) continue;
+
+            const rawMsg = (n.message || '').trim();
+            const codeMatch = (n.enquete_code || rawMsg).match(/ENQ-[A-Za-z0-9_-]+/i);
+            const enqCode = codeMatch ? codeMatch[0].toUpperCase() : undefined;
+
+            if (seenIds.has(numId)) continue;
+            if (enqCode && seenSurveyCodes.has(enqCode)) continue;
+
+            const sig = `${(n.titre || '').trim()}|${rawMsg.toLowerCase().replace(/\s+/g, ' ')}`;
+            if (seenSignatures.has(sig)) continue;
+
+            seenIds.add(numId);
+            if (enqCode) seenSurveyCodes.add(enqCode);
+            seenSignatures.add(sig);
+
+            const isRead = Boolean(n.lu) || readNotifIds.has(strId);
+            const enqId = n.id_enquete ? Number(n.id_enquete) : null;
+            const qstId = n.id_questionnaire ? Number(n.id_questionnaire) : null;
+            const targetEnq = enqId ? (enquetes || []).find((e) => e.id_enquete === enqId) : null;
+            const targetQst = qstId ? (questionnaires || []).find((q) => q.id_questionnaire === qstId) : null;
+
+            const newItem: NotificationItem = {
+              id_notification: numId,
+              id_user: n.id_user ? Number(n.id_user) : 2,
+              titre: n.titre || '📝 Notification',
+              message: n.message || (enqCode ? `L’enquête ${enqCode} a été synchronisée.` : ''),
+              type: normalizeNotificationType(n.type),
+              lu: isRead,
+              lu_at: n.lu_at || null,
+              id_enquete: enqId,
+              id_questionnaire: qstId,
+              created_at: n.created_at || new Date().toISOString(),
+              updated_at: n.updated_at || n.created_at || new Date().toISOString(),
+              id: strId,
+              title: n.titre || '📝 Notification',
+              read: isRead,
+              timestamp: formatRelativeTime(n.created_at),
+              enquete_code: enqCode,
+              enqueteur_nom: targetEnq?.enqueteur_nom || n.enqueteur_nom || 'Enquêteur terrain',
+              questionnaire_titre: targetQst?.titre || targetEnq?.questionnaire_titre || n.questionnaire_titre || 'Recensement Ménages & Démographie',
+              respondent_nom: targetEnq ? `${targetEnq.prenom || ''} ${targetEnq.nom || ''}`.trim() : n.respondent_nom,
+              sync_status: 'SYNCHRONISEE',
+            };
+            freshList.push(newItem);
+          }
+
           setNotifications((prev) => {
-            const existingMap = new Map(prev.map((n) => [Number(n.id_notification), n]));
-            let hasNew = false;
-            const updatedList = [...prev];
+            const prevIds = new Set(prev.map((p) => p.id_notification));
+            const brandNew = freshList.filter((f) => !prevIds.has(f.id_notification) && !f.lu);
 
-            for (const n of latestNotifs) {
-              const numId = Number(n.id_notification);
-              const strId = String(n.id_notification);
-              if (deletedNotifIds.has(strId)) continue;
-
-              const isRead = Boolean(n.lu) || readNotifIds.has(strId);
-              const enqId = n.id_enquete ? Number(n.id_enquete) : null;
-              const enqCode = n.enquete_code || undefined;
-
-              if (existingMap.has(numId)) {
-                const idx = updatedList.findIndex((p) => p.id_notification === numId);
-                if (idx !== -1 && updatedList[idx].lu !== isRead) {
-                  updatedList[idx] = { ...updatedList[idx], lu: isRead, read: isRead, lu_at: n.lu_at || updatedList[idx].lu_at };
-                  hasNew = true;
-                }
-              } else {
-                const newItem: NotificationItem = {
-                  id_notification: numId,
-                  id_user: n.id_user ? Number(n.id_user) : 2,
-                  titre: n.titre || '📝 Notification',
-                  message: n.message || (enqCode ? `L’enquête ${enqCode} a été synchronisée.` : ''),
-                  type: normalizeNotificationType(n.type),
-                  lu: isRead,
-                  lu_at: n.lu_at || null,
-                  id_enquete: enqId,
-                  id_questionnaire: n.id_questionnaire ? Number(n.id_questionnaire) : null,
-                  created_at: n.created_at || new Date().toISOString(),
-                  updated_at: n.updated_at || n.created_at || new Date().toISOString(),
-                  id: strId,
-                  title: n.titre || '📝 Notification',
-                  read: isRead,
-                  timestamp: formatRelativeTime(n.created_at),
-                  enquete_code: enqCode,
-                  enqueteur_nom: n.enqueteur_nom || 'Enquêteur terrain',
-                  questionnaire_titre: n.questionnaire_titre || 'Recensement Ménages & Démographie',
-                  respondent_nom: n.respondent_nom,
-                  sync_status: 'SYNCHRONISEE',
-                };
-                updatedList.unshift(newItem);
-                hasNew = true;
-
-                if (!isRead) {
-                  playNotificationChime();
-                  showToast({
-                    type: newItem.type === 'ENQUETE_REJETEE' ? 'error' : 'success',
-                    title: newItem.titre,
-                    message: newItem.message,
-                    duration: 5000,
-                  });
-                  showDesktopNotification(newItem.titre, newItem.message);
-                }
-              }
+            for (const item of brandNew) {
+              playNotificationChime();
+              showToast({
+                type: item.type === 'ENQUETE_REJETEE' ? 'error' : 'success',
+                title: item.titre,
+                message: item.message,
+                duration: 5000,
+              });
+              showDesktopNotification(item.titre, item.message);
             }
 
-            if (hasNew) {
+            const isDifferent =
+              prev.length !== freshList.length ||
+              freshList.some((f, idx) => prev[idx]?.id_notification !== f.id_notification || prev[idx]?.lu !== f.lu);
+
+            if (isDifferent) {
               try {
-                localStorage.setItem('orion_notifications_cache', JSON.stringify(updatedList));
+                localStorage.setItem('orion_notifications_cache', JSON.stringify(freshList));
               } catch {}
-              return updatedList;
+              return freshList;
             }
             return prev;
           });
@@ -4969,7 +4914,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showDesktopNotification(notif.titre, notif.message);
 
     setNotifications((prev) => {
-      const next = [newItem, ...prev.filter((item) => item.id_notification !== insertedId)];
+      const codeMatch = (notif.enquete_code || notif.message).match(/ENQ-[A-Za-z0-9_-]+/i);
+      const enqKey = codeMatch ? codeMatch[0].toUpperCase() : null;
+
+      const alreadyHas = prev.some(
+        (p) =>
+          p.id_notification === insertedId ||
+          String(p.id) === String(insertedId) ||
+          (enqKey && p.enquete_code?.toUpperCase() === enqKey) ||
+          (enqKey && p.message?.toUpperCase().includes(enqKey)) ||
+          (p.titre === notif.titre && p.message.trim().toLowerCase() === notif.message.trim().toLowerCase())
+      );
+      if (alreadyHas) return prev;
+      const next = [
+        newItem,
+        ...prev.filter((item) => {
+          if (item.id_notification === insertedId) return false;
+          if (enqKey && (item.enquete_code?.toUpperCase() === enqKey || item.message?.toUpperCase().includes(enqKey))) return false;
+          return true;
+        }),
+      ];
       try {
         localStorage.removeItem('orion_notifications_cleared');
         localStorage.setItem('orion_notifications_cache', JSON.stringify(next));
