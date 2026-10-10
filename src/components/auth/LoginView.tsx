@@ -254,14 +254,13 @@ const OrionArchitecturalLogo: React.FC<{ className?: string }> = ({ className = 
 );
 
 // Professional Enter & Exit animated domain badge: mivoaka tsikelikely avy ao amin'ny icon dia miditra ao indray
-// Misy largeur fixe voatokana (w-[190px] sm:w-[220px]) mba tsy hihetsika mihitsy ny soratra "DÉCISIONS TERRAIN"
 const AnimatedDomainBadge: React.FC = () => {
   return (
     <a
       href="https://www.orion-enquetes.mg"
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center group cursor-pointer select-none relative py-1 hover:opacity-95 w-[190px] sm:w-[220px] shrink-0 overflow-hidden"
+      className="inline-flex items-center group cursor-pointer select-none relative py-1 hover:opacity-95 w-[240px] sm:w-[255px] shrink-0 overflow-hidden"
       title="Accéder au portail officiel www.orion-enquetes.mg"
     >
       {/* Icon Globe madio: tsy misy background na border */}
@@ -281,7 +280,7 @@ const AnimatedDomainBadge: React.FC = () => {
       <motion.div
         className="overflow-hidden flex items-center whitespace-nowrap z-10"
         animate={{
-          width: [0, 0, 215, 215, 0, 0],
+          width: [0, 0, 220, 220, 0, 0],
           opacity: [0, 0, 1, 1, 0, 0],
         }}
         transition={{
@@ -312,7 +311,7 @@ const AnimatedDomainBadge: React.FC = () => {
           }}
         >
           {/* Main Domain Text */}
-          <span className="relative text-xs sm:text-[13px] font-extrabold tracking-[0.16em] font-mono text-white group-hover:text-cyan-200 transition-colors drop-shadow-sm whitespace-nowrap">
+          <span className="relative text-xs sm:text-[13px] font-bold tracking-wider font-mono text-white group-hover:text-cyan-200 transition-colors drop-shadow-sm whitespace-nowrap">
             www.orion-enquetes.mg
           </span>
         </motion.div>
@@ -322,7 +321,7 @@ const AnimatedDomainBadge: React.FC = () => {
       <motion.div
         className="absolute bottom-0 left-5 h-[1.5px] bg-linear-to-r from-[#38BDF8] via-cyan-300 to-transparent pointer-events-none"
         animate={{
-          width: [0, 0, 195, 195, 0, 0],
+          width: [0, 0, 210, 210, 0, 0],
           opacity: [0, 0, 0.9, 0.9, 0, 0],
         }}
         transition={{
@@ -1006,18 +1005,14 @@ export const LoginView: React.FC = () => {
             </div>
           </div>
 
-          {/* Left Footer: Website Domain & Motto matching reference image */}
-          <div className="mt-auto pt-6 flex items-center justify-between gap-3 sm:gap-4 text-sky-100 relative w-full">
-            <div className="w-[190px] sm:w-[220px] shrink-0 flex items-center">
+          {/* Left Footer: Website Domain & Motto */}
+          <div className="mt-auto pt-4 sm:pt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sky-100 relative">
+            <div className="shrink-0 flex items-center">
               <AnimatedDomainBadge />
             </div>
 
-            {/* Glowing horizontal divider line stretching between badge and motto (matching reference image) */}
-            <div className="flex-1 h-[1.5px] bg-gradient-to-r from-[#38BDF8]/60 via-white/50 to-white/75 shadow-[0_0_6px_rgba(56,189,248,0.4)] min-w-[16px]" />
-
-            {/* DÉCISIONS TERRAIN with glowing cyan square matching reference image - Tsy mihetsika mihitsy (stationary & pro) */}
-            <div className="flex items-center gap-2 text-white text-xs sm:text-[13px] font-bold tracking-[0.22em] uppercase shrink-0 drop-shadow-[0_2px_6px_rgba(0,12,36,0.6)] ml-auto whitespace-nowrap select-none">
-              <span className="w-2.5 h-2.5 bg-[#38BDF8] shadow-[0_0_8px_#38BDF8] shrink-0" />
+            {/* DÉCISIONS TERRAIN - Mipetraka akaiky tsara eo anilany, tsy misitaka lavitra ary tsy manakona ny rohy */}
+            <div className="flex items-center text-white text-xs sm:text-[13px] font-bold tracking-wide uppercase shrink-0 drop-shadow-[0_2px_6px_rgba(0,12,36,0.6)] whitespace-nowrap select-none">
               <span className="text-white">DÉCISIONS TERRAIN</span>
             </div>
           </div>
