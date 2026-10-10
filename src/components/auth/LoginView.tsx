@@ -1084,7 +1084,7 @@ export const LoginView: React.FC = () => {
                       <span className="font-extrabold text-[11px] tracking-widest text-[#0052CC] block uppercase">
                         ORION SARL
                       </span>
-                      <span className="text-[9.5px] text-stone-500 font-serif">
+                      <span className="text-[9.5px] text-slate-500">
                         Enquêtes de Terrain • Madagascar
                       </span>
                     </div>
@@ -1092,7 +1092,7 @@ export const LoginView: React.FC = () => {
 
                   {/* Header: Connexion (Centered & Positioned High) */}
                   <div className="text-center pb-1">
-                    <h2 className="text-2xl sm:text-[26px] font-serif font-bold tracking-tight text-[#0f172a]">
+                    <h2 className="text-2xl sm:text-[26px] font-bold tracking-tight text-slate-900">
                       Connexion
                     </h2>
                   </div>

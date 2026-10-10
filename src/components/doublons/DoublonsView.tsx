@@ -219,39 +219,39 @@ export const DoublonsView: React.FC = () => {
 
   return (
     <div className="space-y-6 pb-12 animate-in fade-in duration-200">
-      {/* Page Header (Clean, minimalist layout) */}
+      {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-1">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 tracking-tight flex items-center gap-2.5">
-            <AlertTriangle className="w-6 h-6 text-rose-600 shrink-0" />
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#050505] dark:text-[#E4E6EB] tracking-tight flex items-center gap-2.5">
+            <AlertTriangle className="w-6 h-6 text-rose-500 shrink-0" />
             <span>Détection des Doublons</span>
           </h1>
-          <p className="text-xs sm:text-sm text-stone-500 mt-1 font-sans">
+          <p className="text-xs sm:text-sm text-[#65676B] dark:text-[#B0B3B8] mt-1">
             Contrôle d'intégrité en temps réel des fiches et répondants dans la base de données
           </p>
         </div>
 
-        {/* Action buttons: Clean borderless transparent icon-only buttons */}
-        <div className="flex items-center gap-1">
+        {/* Action buttons */}
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={handleManualRefresh}
             disabled={isRefreshing}
-            className="p-2 text-stone-500 hover:text-stone-900 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+            className="p-2 text-[#050505] dark:text-[#E4E6EB] hover:bg-[#F2F3F5] dark:hover:bg-[#3A3B3C] rounded-xl transition-all cursor-pointer disabled:opacity-50"
             title="Actualiser la détection des doublons"
             aria-label="Actualiser"
           >
-            <RefreshCw className={`w-5 h-5 ${isRefreshing ? 'animate-spin text-rose-600' : 'text-stone-600'}`} />
+            <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[#1F4E79]' : 'text-slate-500'}`} />
           </button>
 
           <button
             type="button"
             onClick={handleExportCSV}
-            className="p-2 text-stone-500 hover:text-emerald-700 rounded-lg transition-colors cursor-pointer"
+            className="p-2 text-[#050505] dark:text-[#E4E6EB] hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 rounded-xl transition-all cursor-pointer"
             title="Exporter CSV les doublons"
             aria-label="Exporter CSV"
           >
-            <FileSpreadsheet className="w-5 h-5 text-emerald-600" />
+            <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
           </button>
         </div>
       </div>
@@ -266,17 +266,19 @@ export const DoublonsView: React.FC = () => {
         {/* 1. Fiches en doublon */}
         <motion.div
           variants={staggeredCardItem}
-          className="p-4 sm:p-5 rounded-2xl bg-[#F4F8FF] border border-blue-100/80 shadow-2xs flex items-start gap-3.5 transition-all duration-200 hover:shadow-xs"
+          className="stat-card-custom flex items-start gap-3.5"
         >
-          <FileText className="w-6 h-6 text-blue-600 shrink-0 mt-0.5" />
+          <div className="p-2.5 rounded-xl bg-[#1F4E79]/10 text-[#1F4E79] dark:bg-blue-950/50 dark:text-blue-400">
+            <FileText className="w-5 h-5" />
+          </div>
           <div>
-            <span className="text-xs font-semibold text-stone-800 tracking-tight block">
+            <span className="text-xs font-semibold text-[#65676B] dark:text-[#B0B3B8] tracking-tight block">
               Fiches en doublon
             </span>
-            <span className="text-2xl sm:text-3xl font-bold font-sans text-stone-900 mt-1 block leading-none">
+            <span className="text-2xl sm:text-3xl font-bold text-[#050505] dark:text-[#E4E6EB] mt-1 block leading-none">
               <AnimatedCounter value={stats.doublonsDetectes} />
             </span>
-            <span className="text-xs font-serif text-stone-500 block mt-1.5">
+            <span className="text-xs text-[#65676B] dark:text-[#B0B3B8] block mt-1.5">
               fiches
             </span>
           </div>
@@ -285,17 +287,19 @@ export const DoublonsView: React.FC = () => {
         {/* 2. Conflits */}
         <motion.div
           variants={staggeredCardItem}
-          className="p-4 sm:p-5 rounded-2xl bg-[#FFF5F5] border border-rose-100/80 shadow-2xs flex items-start gap-3.5 transition-all duration-200 hover:shadow-xs"
+          className="stat-card-custom flex items-start gap-3.5"
         >
-          <AlertTriangle className="w-6 h-6 text-rose-500 shrink-0 mt-0.5" />
+          <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400">
+            <AlertTriangle className="w-5 h-5" />
+          </div>
           <div>
-            <span className="text-xs font-semibold text-stone-800 tracking-tight block">
+            <span className="text-xs font-semibold text-[#65676B] dark:text-[#B0B3B8] tracking-tight block">
               Conflits
             </span>
-            <span className="text-2xl sm:text-3xl font-bold font-sans text-stone-900 mt-1 block leading-none">
+            <span className="text-2xl sm:text-3xl font-bold text-[#050505] dark:text-[#E4E6EB] mt-1 block leading-none">
               <AnimatedCounter value={duplicateGroups.length > 0 ? duplicateGroups.length : 0} />
             </span>
-            <span className="text-xs font-serif text-stone-500 block mt-1.5">
+            <span className="text-xs text-[#65676B] dark:text-[#B0B3B8] block mt-1.5">
               conflit
             </span>
           </div>
@@ -304,17 +308,19 @@ export const DoublonsView: React.FC = () => {
         {/* 3. Groupes d'arbitrage */}
         <motion.div
           variants={staggeredCardItem}
-          className="p-4 sm:p-5 rounded-2xl bg-[#F2FBF5] border border-emerald-100/80 shadow-2xs flex items-start gap-3.5 transition-all duration-200 hover:shadow-xs"
+          className="stat-card-custom flex items-start gap-3.5"
         >
-          <Users className="w-6 h-6 text-emerald-600 shrink-0 mt-0.5" />
+          <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400">
+            <Users className="w-5 h-5" />
+          </div>
           <div>
-            <span className="text-xs font-semibold text-stone-800 tracking-tight block">
+            <span className="text-xs font-semibold text-[#65676B] dark:text-[#B0B3B8] tracking-tight block">
               Groupes d'arbitrage
             </span>
-            <span className="text-2xl sm:text-3xl font-bold font-sans text-stone-900 mt-1 block leading-none">
+            <span className="text-2xl sm:text-3xl font-bold text-[#050505] dark:text-[#E4E6EB] mt-1 block leading-none">
               <AnimatedCounter value={duplicateGroups.length} />
             </span>
-            <span className="text-xs font-serif text-stone-500 block mt-1.5">
+            <span className="text-xs text-[#65676B] dark:text-[#B0B3B8] block mt-1.5">
               groupe
             </span>
           </div>
@@ -323,27 +329,29 @@ export const DoublonsView: React.FC = () => {
         {/* 4. Taux d'unicité */}
         <motion.div
           variants={staggeredCardItem}
-          className="p-4 sm:p-5 rounded-2xl bg-[#F8F5FF] border border-purple-100/80 shadow-2xs flex items-start gap-3.5 transition-all duration-200 hover:shadow-xs"
+          className="stat-card-custom flex items-start gap-3.5"
         >
-          <ShieldCheck className="w-6 h-6 text-purple-600 shrink-0 mt-0.5" />
+          <div className="p-2.5 rounded-xl bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400">
+            <ShieldCheck className="w-5 h-5" />
+          </div>
           <div>
-            <span className="text-xs font-semibold text-stone-800 tracking-tight block">
+            <span className="text-xs font-semibold text-[#65676B] dark:text-[#B0B3B8] tracking-tight block">
               Taux d'unicité
             </span>
-            <span className="text-2xl sm:text-3xl font-bold font-sans text-stone-900 mt-1 block leading-none">
+            <span className="text-2xl sm:text-3xl font-bold text-[#050505] dark:text-[#E4E6EB] mt-1 block leading-none">
               <AnimatedCounter value={uniquenessRate} />%
             </span>
-            <span className="text-xs font-serif text-stone-500 block mt-1.5">
+            <span className="text-xs text-[#65676B] dark:text-[#B0B3B8] block mt-1.5">
               intégrité
             </span>
           </div>
         </motion.div>
       </motion.div>
 
-      {/* Filter and Search Bar (Search on the left, 'Tous les types' aligned to the right) */}
+      {/* Filter and Search Bar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-0.5 pb-1">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-[#65676B] dark:text-[#B0B3B8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={searchTerm}
@@ -352,7 +360,7 @@ export const DoublonsView: React.FC = () => {
               setCurrentPage(1);
             }}
             placeholder="Rechercher (nom, téléphone, code unique, région)..."
-            className="w-full pl-9 pr-8 py-2 bg-stone-50 hover:bg-stone-100/70 focus:bg-white rounded-xl text-xs text-stone-900 placeholder:text-stone-400 focus:outline-hidden focus:ring-1.5 focus:ring-stone-400/40 transition-all font-sans border border-stone-200/90 shadow-2xs"
+            className="w-full pl-9 pr-8 py-2 bg-white dark:bg-[#242526] rounded-xl text-xs text-[#050505] dark:text-[#E4E6EB] placeholder:text-[#65676B] dark:placeholder:text-[#B0B3B8] focus:outline-hidden focus:border-[#1F4E79] transition-all border border-[#CED0D4]/70 dark:border-[#393A3B]"
           />
           {searchTerm && (
             <button
@@ -361,7 +369,7 @@ export const DoublonsView: React.FC = () => {
                 setSearchTerm('');
                 setCurrentPage(1);
               }}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 p-0.5 cursor-pointer"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#65676B] hover:text-[#050505] dark:hover:text-[#E4E6EB] p-0.5 cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -375,7 +383,7 @@ export const DoublonsView: React.FC = () => {
               setSelectedMatchType(e.target.value);
               setCurrentPage(1);
             }}
-            className="px-3.5 py-2 bg-stone-50 hover:bg-stone-100/70 rounded-xl text-xs font-serif font-medium text-stone-800 focus:outline-hidden cursor-pointer border border-stone-200/90 shadow-2xs"
+            className="px-3.5 py-2 bg-white dark:bg-[#242526] rounded-xl text-xs font-medium text-[#050505] dark:text-[#E4E6EB] focus:outline-hidden cursor-pointer border border-[#CED0D4]/70 dark:border-[#393A3B]"
           >
             <option value="TOUS">Tous les types ({duplicateGroups.length})</option>
             <option value="TELEPHONE">📞 Téléphone identique</option>

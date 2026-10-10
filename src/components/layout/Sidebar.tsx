@@ -177,7 +177,7 @@ export const Sidebar: React.FC = () => {
       <aside
         ref={sidebarRef}
         id="app-sidebar"
-        className={`fixed top-0 bottom-0 left-0 z-40 select-none flex flex-col bg-white dark:bg-[#242526] border-r border-[#CED0D4]/70 dark:border-[#393A3B] shadow-[1px_0_6px_0_rgba(0,0,0,0.03)]
+        className={`fixed top-0 bottom-0 left-0 z-40 select-none flex flex-col bg-white dark:bg-[#18181B] border-r border-stone-200/80 dark:border-stone-800 shadow-[1px_0_4px_0_rgba(0,0,0,0.03)]
           transition-all duration-300 ease-[cubic-bezier(0.25,1,0.5,1)]
           ${
             sidebarOpen
@@ -196,20 +196,20 @@ export const Sidebar: React.FC = () => {
       >
         {/* =======================================================================
             HEADER: EXECUTIVE PRO REFERENCE BANNER
-            - Background: Pure White / Dark Slate 900 with bottom border
+            - Background: Pure White / Dark Slate with subtle bottom border
             - Multi-layered organic curved dynamic blue gradient waves
             - Left: Official Orion SARL emblem (star, rings & laurel foliage)
-            - Center: Crisp soft sky-steel vertical divider line (#93B4D7)
+            - Center: Crisp steel-blue vertical divider line
             - Right: Bold "ENQUÊTES DE TERRAIN" with brand kicker & slogan
            ======================================================================= */}
         <div
-          className={`relative overflow-hidden shrink-0 transition-all bg-white dark:bg-slate-900 ${
+          className={`relative overflow-hidden shrink-0 transition-all bg-white dark:bg-[#18181B] border-b border-stone-200/80 dark:border-stone-800 ${
             sidebarCollapsed
               ? 'p-2 h-16 flex items-center justify-center'
               : 'px-3 py-2 h-16 flex items-center'
           }`}
         >
-          {/* Dynamic Corner Curved Waves matching reference design */}
+          {/* Dynamic Corner Curved Waves with authentic Orion deep royal blues */}
           <svg
             className="absolute inset-0 w-full h-full pointer-events-none select-none overflow-hidden"
             viewBox="0 0 275 64"
@@ -218,25 +218,25 @@ export const Sidebar: React.FC = () => {
             aria-hidden="true"
           >
             <defs>
-              {/* Top Right Blue Wave Gradient */}
+              {/* Top Right Royal Blue Gradient */}
               <linearGradient id="proTopRightGrad" x1="1" y1="0" x2="0.3" y2="1">
-                <stop offset="0%" stopColor="#003E9E" />
-                <stop offset="45%" stopColor="#0066EE" />
-                <stop offset="100%" stopColor="#00A8FF" />
+                <stop offset="0%" stopColor="#0052CC" stopOpacity="0.95" />
+                <stop offset="50%" stopColor="#0066FF" stopOpacity="0.98" />
+                <stop offset="100%" stopColor="#0099FF" stopOpacity="1" />
               </linearGradient>
-              {/* Bottom Left Blue Wave Gradient */}
+              {/* Bottom Left Deep Blue Gradient */}
               <linearGradient id="proBottomLeftGrad" x1="0" y1="1" x2="0.7" y2="0">
-                <stop offset="0%" stopColor="#003585" />
-                <stop offset="55%" stopColor="#0060E6" />
-                <stop offset="100%" stopColor="#38BDF8" />
+                <stop offset="0%" stopColor="#003D99" stopOpacity="0.95" />
+                <stop offset="55%" stopColor="#0052CC" stopOpacity="0.95" />
+                <stop offset="100%" stopColor="#0080FF" stopOpacity="1" />
               </linearGradient>
             </defs>
 
             {/* Top-Right Ambient Translucent Wave */}
             <path
               d="M 160 0 C 190 0, 220 6, 240 22 C 255 36, 268 48, 275 56 L 275 0 Z"
-              fill="#38BDF8"
-              opacity="0.18"
+              fill="#0099FF"
+              opacity="0.3"
             />
             {/* Top-Right Primary Dynamic Curved Wave */}
             <path
@@ -254,8 +254,8 @@ export const Sidebar: React.FC = () => {
             {/* Bottom-Left Ambient Translucent Wave */}
             <path
               d="M 0 32 C 22 32, 40 40, 56 50 C 65 56, 74 64, 88 64 L 0 64 Z"
-              fill="#38BDF8"
-              opacity="0.16"
+              fill="#0052CC"
+              opacity="0.25"
             />
             {/* Bottom-Left Primary Curved Wave */}
             <path
@@ -280,21 +280,21 @@ export const Sidebar: React.FC = () => {
             title="Orion SARL - Enquêtes de terrain"
           >
             {sidebarCollapsed ? (
-              /* Collapsed Rail Seal: Pure logo without background or border */
+              /* Collapsed Rail Seal: Pure logo */
               <div className="flex items-center justify-center p-1">
-                <OrionEmblem className="w-10 h-8 text-[#003882] dark:text-[#38BDF8] transition-transform duration-200 group-hover:scale-110" />
+                <OrionEmblem className="w-10 h-8 text-[#0052CC] dark:text-sky-400 transition-transform duration-200 group-hover:scale-110" />
               </div>
             ) : (
-              /* Expanded Header Lockup: Pure logo without background or border */
+              /* Expanded Header Lockup */
               <div className="flex items-center w-full min-w-0">
-                {/* 1. Official Orion Emblem (pure vector, no background, no border) */}
+                {/* 1. Official Orion Emblem */}
                 <div className="shrink-0 flex items-center justify-center">
-                  <OrionEmblem className="w-10.5 h-8.5 text-[#003882] dark:text-[#38BDF8] transition-transform duration-200 group-hover:scale-105" />
+                  <OrionEmblem className="w-10.5 h-8.5 text-[#0052CC] dark:text-sky-400 transition-transform duration-200 group-hover:scale-105" />
                 </div>
 
-                {/* 2. Soft sky-steel vertical divider line */}
+                {/* 2. Steel-blue vertical divider line */}
                 <div
-                  className="h-8 w-[1.5px] rounded-full bg-gradient-to-b from-[#93B4D7]/15 via-[#93B4D7] to-[#93B4D7]/15 dark:from-slate-700/20 dark:via-slate-500/60 dark:to-slate-700/20 mx-2.5 shrink-0"
+                  className="h-8 w-[1.5px] rounded-full bg-[#0052CC]/25 dark:bg-white/20 mx-2.5 shrink-0"
                   aria-hidden="true"
                 />
 
@@ -302,13 +302,13 @@ export const Sidebar: React.FC = () => {
                 <div className="flex-1 text-left min-w-0 flex flex-col justify-center">
                   {/* Top Brand Kicker */}
                   <div className="flex items-center leading-none">
-                    <span className="font-extrabold text-[10.5px] tracking-[0.16em] text-[#003882] dark:text-[#60A5FA] uppercase select-none">
+                    <span className="font-extrabold text-[10.5px] tracking-[0.16em] text-[#0052CC] dark:text-sky-400 uppercase select-none">
                       ORION SARL
                     </span>
                   </div>
 
                   {/* Main Product Title */}
-                  <span className="font-black text-[13.5px] tracking-tight text-[#002B66] dark:text-white uppercase leading-snug block mt-1 truncate">
+                  <span className="font-bold text-[13.5px] tracking-tight text-stone-900 dark:text-stone-100 uppercase leading-snug block mt-0.5 truncate font-serif">
                     ENQUÊTES DE TERRAIN
                   </span>
                 </div>
@@ -318,11 +318,11 @@ export const Sidebar: React.FC = () => {
         </div>
 
         {/* =======================================================================
-            NAVIGATION ITEMS LIST (Placed comfortably lower down, without border-radius)
+            NAVIGATION ITEMS LIST (Clean List with Pill Badges)
             ======================================================================= */}
         <nav
           id="sidebar-nav"
-          className="flex-1 overflow-y-auto overflow-x-visible pt-9 sm:pt-11 pb-6 flex flex-col space-y-1 px-2"
+          className="flex-1 overflow-y-auto overflow-x-visible pt-6 pb-6 flex flex-col space-y-1 px-3"
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
           {sidebarItems.map((item) => {
@@ -350,30 +350,30 @@ export const Sidebar: React.FC = () => {
                     setHoveredItemId(null);
                     setHoveredRect(null);
                   }}
-                  className={`group relative flex items-center cursor-pointer transition-colors duration-150 active:scale-[0.98] rounded-none ${
+                  className={`group relative flex items-center cursor-pointer transition-all duration-150 active:scale-[0.98] rounded-xl ${
                     sidebarCollapsed
                       ? 'w-11 h-11 justify-center'
-                      : 'w-full h-12 justify-between px-2.5'
+                      : 'w-full h-11 justify-between px-3'
                   } ${
                     active
-                      ? 'bg-[#E4E6EB] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] rounded-none'
-                      : 'bg-transparent text-[#050505] dark:text-[#E4E6EB] hover:bg-[#E4E6EB]/60 dark:hover:bg-[#3A3B3C]/60 rounded-none'
+                      ? 'bg-stone-100 dark:bg-stone-800 text-stone-900 dark:text-stone-100 font-bold shadow-2xs'
+                      : 'bg-transparent text-stone-700 dark:text-stone-300 hover:bg-stone-100/70 dark:hover:bg-stone-800/50'
                   }`}
                   aria-current={active ? 'page' : undefined}
                 >
-                  {/* Icon & Label (Clean Facebook style without background or border) */}
+                  {/* Icon & Label */}
                   <div
                     className={`flex items-center min-w-0 ${
                       sidebarCollapsed ? 'justify-center' : 'gap-3'
                     }`}
                   >
                     <Icon
-                      className={`w-5 h-5 shrink-0 ${item.color} transition-transform duration-150 group-hover:scale-105 stroke-[2]`}
+                      className={`w-5 h-5 shrink-0 ${active ? 'text-[#1F4E79] dark:text-sky-400' : item.color} transition-transform duration-150 group-hover:scale-105 stroke-[2]`}
                     />
 
                     {!sidebarCollapsed && (
                       <span
-                        className="text-[14.5px] tracking-tight truncate leading-tight font-medium text-[#050505] dark:text-[#E4E6EB]"
+                        className="text-[14px] tracking-tight truncate leading-tight font-sans"
                       >
                         {item.label}
                       </span>
@@ -386,10 +386,10 @@ export const Sidebar: React.FC = () => {
                       initial={{ opacity: 0, scale: 0.7 }}
                       animate={{ opacity: 1, scale: 1 }}
                       transition={{ duration: 0.18, ease: 'easeOut' }}
-                      className={`text-[11px] px-2 py-0.5 rounded-full font-sans font-bold shrink-0 transition-colors ${
+                      className={`text-[11px] px-2 py-0.5 rounded-full font-sans font-semibold shrink-0 transition-colors ${
                         active
-                          ? 'bg-[#1877F2] text-white'
-                          : 'bg-slate-200/80 dark:bg-slate-700 text-[#050505] dark:text-[#E4E6EB]'
+                          ? 'bg-[#1F4E79] text-white shadow-xs'
+                          : 'bg-stone-200/80 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
                       }`}
                     >
                       {item.badge}
@@ -402,11 +402,11 @@ export const Sidebar: React.FC = () => {
         </nav>
 
         {/* Sidebar Footer - Small Logout Button aligned to the right */}
-        <div className={`shrink-0 py-2.5 px-3 flex items-center ${sidebarCollapsed ? 'justify-center' : 'justify-end'}`}>
+        <div className={`shrink-0 py-2.5 px-3 flex items-center border-t border-stone-200/80 dark:border-stone-800 ${sidebarCollapsed ? 'justify-center' : 'justify-end'}`}>
           <button
             type="button"
             onClick={() => triggerLogout()}
-            className="p-2 text-[#65676B] dark:text-[#B0B3B8] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50/80 dark:hover:bg-rose-950/40 rounded-xl transition-all duration-150 cursor-pointer active:scale-95 group relative"
+            className="p-2 text-stone-500 hover:text-rose-600 dark:text-stone-400 dark:hover:text-rose-400 hover:bg-rose-50/80 dark:hover:bg-rose-950/40 rounded-xl transition-all duration-150 cursor-pointer active:scale-95 group relative"
             title="Se déconnecter"
             aria-label="Se déconnecter"
           >

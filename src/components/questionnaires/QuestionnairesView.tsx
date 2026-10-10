@@ -307,14 +307,12 @@ export const QuestionnairesView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsNewModalOpen(true)}
-                className="w-10 h-10 bg-stone-100 hover:bg-stone-200/80 text-stone-700 rounded-xl transition-all duration-200 cursor-pointer flex items-center justify-center border border-stone-200/90 hover:border-stone-300 shadow-2xs active:scale-95 relative group"
+                className="px-4 py-2 bg-stone-100 hover:bg-stone-200/90 text-stone-900 rounded-full transition-all duration-200 cursor-pointer flex items-center gap-2 border border-stone-200/90 hover:border-stone-300 shadow-2xs text-xs font-semibold"
                 title="Nouveau questionnaire"
                 aria-label="Nouveau questionnaire"
               >
-                <Plus className="w-5 h-5 transition-transform duration-200 group-hover:scale-110 text-stone-700" />
-                <span className="absolute -bottom-8 right-0 px-2.5 py-1 bg-stone-800/90 backdrop-blur-xs text-stone-100 text-[10px] font-serif rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none shadow-2xs z-30">
-                  Nouveau questionnaire
-                </span>
+                <Plus className="w-4 h-4 text-stone-700" />
+                <span>Ajouter</span>
               </button>
             </div>
           </div>

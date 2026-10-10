@@ -288,16 +288,16 @@ export const Topbar: React.FC = () => {
       transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
       className={`sticky top-0 z-30 px-4 sm:px-6 flex items-center justify-between gap-4 transition-all duration-300 ease-[cubic-bezier(0.25,1,0.5,1)] ${
         isScrolled
-          ? 'h-14 bg-white/95 dark:bg-[#242526]/95 backdrop-blur-md border-b border-[#CED0D4]/70 dark:border-[#393A3B] shadow-[0_2px_8px_-2px_rgba(0,0,0,0.06)]'
-          : 'h-16 bg-white dark:bg-[#242526] border-b border-[#CED0D4]/70 dark:border-[#393A3B] shadow-[0_1px_2px_0_rgba(0,0,0,0.03)]'
+          ? 'h-14 bg-white/95 dark:bg-[#18181B]/95 backdrop-blur-md border-b border-stone-200/80 dark:border-stone-800 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.06)]'
+          : 'h-16 bg-white dark:bg-[#18181B] border-b border-stone-200/80 dark:border-stone-800 shadow-[0_1px_2px_0_rgba(0,0,0,0.02)]'
       }`}
     >
-      {/* Left: Sidebar Toggle & Title (#0F172A) */}
+      {/* Left: Sidebar Toggle & Title */}
       <div className="flex items-center gap-3 shrink-0">
         <button
           id="topbar-toggle-sidebar-btn"
           onClick={toggleSidebar}
-          className="p-2 rounded-xl text-[#64748B] hover:text-[#0F172A] hover:bg-[#F6F8FB] transition-colors cursor-pointer border border-transparent hover:border-[#E2E8F0]"
+          className="p-2 rounded-xl text-stone-600 hover:text-stone-900 hover:bg-stone-100 dark:text-stone-400 dark:hover:text-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer border border-transparent hover:border-stone-200 dark:hover:border-stone-700"
           title={sidebarCollapsed ? 'Déplier le menu (⌘B)' : 'Réduire le menu (⌘B)'}
           aria-label={sidebarCollapsed ? 'Déplier le menu (⌘B)' : 'Réduire le menu (⌘B)'}
         >
@@ -305,16 +305,16 @@ export const Topbar: React.FC = () => {
         </button>
 
         <div className="hidden sm:block">
-          <h2 className="text-sm font-bold text-[#0F172A] tracking-tight">
+          <h2 className="text-sm font-bold text-stone-900 dark:text-stone-100 tracking-tight font-serif">
             {tabTitles[activeTab] || 'Tableau de bord'}
           </h2>
         </div>
       </div>
 
-      {/* Center: Search Box (Facebook-style pill matching reference image) */}
+      {/* Center: Search Box */}
       <div className="relative w-52 sm:w-64 md:w-80 lg:w-96 mx-1 sm:mx-2 shrink" ref={searchRef}>
         <div className="relative w-full">
-          <Search className="w-4.5 h-4.5 text-[#65676B] dark:text-[#B0B3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4.5 h-4.5 text-stone-400 dark:text-stone-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             ref={searchInputRef}
             id="topbar-search-input"
@@ -330,7 +330,7 @@ export const Topbar: React.FC = () => {
                 setSearchFocused(false);
               }
             }}
-            className="w-full h-10 pl-10.5 pr-9 bg-[#F0F2F5] hover:bg-[#E4E6EB] focus:bg-[#F0F2F5] dark:bg-[#3A3B3C] dark:hover:bg-[#4E4F50] dark:focus:bg-[#3A3B3C] border-0 rounded-full text-sm text-[#050505] dark:text-[#E4E6EB] placeholder:text-[#65676B] dark:placeholder:text-[#B0B3B8] placeholder:font-normal focus:outline-hidden focus:ring-2 focus:ring-[#1877F2]/25 transition-colors shadow-none"
+            className="w-full h-10 pl-10.5 pr-9 bg-stone-100 hover:bg-stone-200/70 focus:bg-white dark:bg-stone-800 dark:hover:bg-stone-800/80 dark:focus:bg-[#1C1C1E] border border-transparent focus:border-[#1F4E79]/50 dark:focus:border-sky-500/50 rounded-full text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 placeholder:font-normal focus:outline-hidden focus:ring-2 focus:ring-[#1F4E79]/20 transition-all shadow-none"
           />
           {searchQuery && (
             <button
@@ -339,7 +339,7 @@ export const Topbar: React.FC = () => {
                 setSearchQuery('');
                 searchInputRef.current?.focus();
               }}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#65676B] dark:text-[#B0B3B8] hover:text-[#050505] dark:hover:text-white p-1 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 p-1 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
               aria-label="Effacer"
             >
               <X className="w-3.5 h-3.5" />
@@ -348,22 +348,22 @@ export const Topbar: React.FC = () => {
 
           {/* Quick Search Dropdown */}
           {searchFocused && searchQuery.trim() !== '' && (
-            <div className="absolute left-0 right-0 top-12 bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-[#E2E8F0] dark:border-slate-700 overflow-hidden z-50 animate-in fade-in duration-150">
-              <div className="p-3 bg-[#F8FAFC] dark:bg-slate-750 border-b border-[#E2E8F0] dark:border-slate-700 flex justify-between items-center text-xs text-[#64748B] dark:text-slate-400">
-                <span className="font-semibold text-[#0F172A] dark:text-slate-100">Résultats ({searchResults.length})</span>
+            <div className="absolute left-0 right-0 top-12 bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-200/80 dark:border-slate-700 overflow-hidden z-50 animate-in fade-in duration-150">
+              <div className="p-3 bg-slate-50 dark:bg-slate-750 border-b border-slate-200/80 dark:border-slate-700 flex justify-between items-center text-xs text-slate-500 dark:text-slate-400">
+                <span className="font-semibold text-slate-900 dark:text-slate-100">Résultats ({searchResults.length})</span>
                 <button
                   id="topbar-search-view-enquetes-btn"
                   onClick={() => {
                     setActiveTab('enquetes');
                     setSearchFocused(false);
                   }}
-                  className="text-[#1877F2] dark:text-blue-400 font-semibold hover:underline cursor-pointer"
+                  className="text-blue-600 dark:text-blue-400 font-semibold hover:underline cursor-pointer"
                 >
                   Voir dans Enquêtes
                 </button>
               </div>
 
-              <div className="divide-y divide-[#E2E8F0] dark:divide-slate-750 max-h-64 overflow-y-auto">
+              <div className="divide-y divide-slate-100 dark:divide-slate-750 max-h-64 overflow-y-auto">
                 {searchResults.length > 0 ? (
                   searchResults.map((item, idx) => (
                     <div
@@ -378,20 +378,20 @@ export const Topbar: React.FC = () => {
                         viewEnqueteDetail(item);
                         setSearchFocused(false);
                       }}
-                      className="px-4 py-2.5 hover:bg-[#F0F2F5] dark:hover:bg-slate-700/70 cursor-pointer text-xs flex justify-between items-center transition-colors group"
+                      className="px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer text-xs flex justify-between items-center transition-colors group"
                     >
-                      <span className="font-semibold text-[#050505] dark:text-slate-100 group-hover:text-[#1877F2] truncate text-xs sm:text-[13px] transition-colors pr-2">
+                      <span className="font-semibold text-slate-800 dark:text-slate-100 group-hover:text-blue-600 truncate text-xs sm:text-[13px] transition-colors pr-2">
                         {formatRespondentName(item.nom, item.prenom)}
                       </span>
                       {item.code_unique && (
-                        <span className="font-mono text-[11px] px-2 py-0.5 bg-blue-50 dark:bg-blue-900/40 group-hover:bg-[#1877F2] text-[#1877F2] dark:text-blue-300 group-hover:text-white font-bold rounded-full border border-blue-200 dark:border-blue-700/50 shrink-0 transition-colors">
+                        <span className="font-mono text-[11px] px-2 py-0.5 bg-blue-50 dark:bg-blue-900/40 group-hover:bg-blue-600 text-blue-600 dark:text-blue-300 group-hover:text-white font-bold rounded-full border border-blue-200/60 dark:border-blue-700/50 shrink-0 transition-colors">
                           {item.code_unique}
                         </span>
                       )}
                     </div>
                   ))
                 ) : (
-                  <div className="p-4 text-center text-xs text-[#65676B] dark:text-slate-400">
+                  <div className="p-4 text-center text-xs text-slate-500 dark:text-slate-400">
                     Aucun résultat trouvé
                   </div>
                 )}
@@ -410,11 +410,11 @@ export const Topbar: React.FC = () => {
             whileTap={{ scale: 0.92 }}
             whileHover={{ scale: 1.04 }}
             onClick={() => setNotifOpen(!notifOpen)}
-            className="p-2 rounded-xl text-[#0F225A] hover:bg-[#F6F8FB] transition-colors cursor-pointer relative"
+            className="p-2 rounded-xl text-stone-700 dark:text-stone-300 hover:text-[#1F4E79] hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer relative"
             title="Notifications"
             aria-label="Notifications"
           >
-            <Bell className="w-5 h-5 text-[#0F225A]" />
+            <Bell className="w-5 h-5" />
             {unreadCount > 0 && (
               <span className="absolute -top-0.5 -right-0.5 flex h-4.5 w-4.5">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
@@ -423,7 +423,7 @@ export const Topbar: React.FC = () => {
                   initial={{ opacity: 0, scale: 0.6 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ duration: 0.2, type: 'spring', damping: 20, stiffness: 450 }}
-                  className="relative inline-flex rounded-full h-4.5 w-4.5 bg-[#DC2626] text-white text-[10px] font-bold items-center justify-center font-sans ring-2 ring-white shadow-2xs"
+                  className="relative inline-flex rounded-full h-4.5 w-4.5 bg-rose-500 text-white text-[10px] font-bold items-center justify-center font-sans ring-2 ring-white dark:ring-stone-900 shadow-2xs"
                 >
                   {unreadCount > 99 ? '99+' : unreadCount}
                 </motion.span>
@@ -438,11 +438,11 @@ export const Topbar: React.FC = () => {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 10, scale: 0.97 }}
                 transition={{ type: 'spring', damping: 25, stiffness: 380 }}
-                className="absolute right-0 top-full mt-2 w-84 sm:w-[380px] max-w-[calc(100vw-1.5rem)] bg-white dark:bg-[#242526] rounded-2xl shadow-[0_12px_28px_0_rgba(0,0,0,0.2),0_2px_4px_0_rgba(0,0,0,0.1)] border border-[#CED0D4]/70 dark:border-[#393A3B] p-3 z-50 origin-top-right overflow-hidden transition-colors"
+                className="absolute right-0 top-full mt-2 w-84 sm:w-[380px] max-w-[calc(100vw-1.5rem)] bg-white dark:bg-[#1C1C1E] rounded-2xl shadow-[0_12px_28px_0_rgba(0,0,0,0.15),0_2px_4px_0_rgba(0,0,0,0.06)] border border-stone-200/80 dark:border-stone-800 p-3 z-50 origin-top-right overflow-hidden transition-colors"
               >
-                {/* Facebook Notifications Header */}
+                {/* Notifications Header */}
                 <div className="flex items-center justify-between px-1 pt-1 pb-2">
-                  <h3 className="text-2xl font-bold text-[#050505] dark:text-[#E4E6EB] tracking-tight">
+                  <h3 className="text-xl font-serif font-bold text-stone-900 dark:text-stone-100 tracking-tight">
                     Notifications
                   </h3>
 
@@ -453,8 +453,8 @@ export const Topbar: React.FC = () => {
                       onClick={() => setSoundEnabled(!soundEnabled)}
                       className={`p-2 rounded-full transition-colors cursor-pointer ${
                         soundEnabled
-                          ? 'text-[#1877F2] bg-[#E7F3FF] dark:bg-[#263951]'
-                          : 'text-[#65676B] hover:bg-[#F2F2F2] dark:hover:bg-[#3A3B3C]'
+                          ? 'text-blue-600 bg-blue-50 dark:bg-blue-950/50'
+                          : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'
                       }`}
                       title={soundEnabled ? 'Désactiver les alertes sonores' : 'Activer les alertes sonores'}
                       aria-label="Alertes sonores"
@@ -466,11 +466,11 @@ export const Topbar: React.FC = () => {
                       <button
                         id="topbar-mark-all-read-btn"
                         onClick={markAllNotificationsAsRead}
-                        className="p-2 rounded-full text-[#65676B] hover:bg-[#F2F2F2] dark:hover:bg-[#3A3B3C] transition-colors cursor-pointer"
+                        className="p-2 rounded-full text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                         title="Tout marquer comme lu"
                         aria-label="Tout marquer comme lu"
                       >
-                        <CheckCheck className="w-4 h-4 text-[#1877F2]" />
+                        <CheckCheck className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                       </button>
                     )}
                   </div>
@@ -481,10 +481,10 @@ export const Topbar: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setNotifTab('all')}
-                    className={`px-3.5 py-1.5 rounded-full font-semibold text-[14.5px] transition-colors cursor-pointer ${
+                    className={`px-3.5 py-1.5 rounded-full font-semibold text-[14px] transition-colors cursor-pointer ${
                       notifTab === 'all'
-                        ? 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#2D88FF]'
-                        : 'text-[#050505] dark:text-[#E4E6EB] hover:bg-[#F2F2F2] dark:hover:bg-[#3A3B3C]'
+                        ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-300 border border-blue-100 dark:border-blue-900/40'
+                        : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                     }`}
                   >
                     <span>Tout</span>
@@ -493,34 +493,34 @@ export const Topbar: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setNotifTab('unread')}
-                    className={`px-3.5 py-1.5 rounded-full font-semibold text-[14.5px] transition-colors cursor-pointer flex items-center gap-1.5 ${
+                    className={`px-3.5 py-1.5 rounded-full font-semibold text-[14px] transition-colors cursor-pointer flex items-center gap-1.5 ${
                       notifTab === 'unread'
-                        ? 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#2D88FF]'
-                        : 'text-[#050505] dark:text-[#E4E6EB] hover:bg-[#F2F2F2] dark:hover:bg-[#3A3B3C]'
+                        ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-300 border border-blue-100 dark:border-blue-900/40'
+                        : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                     }`}
                   >
                     <span>Non lu</span>
                     {unreadCount > 0 && (
-                      <span className="w-2 h-2 rounded-full bg-[#1877F2]" />
+                      <span className="w-2 h-2 rounded-full bg-blue-600 dark:bg-blue-400" />
                     )}
                   </button>
                 </div>
 
                 {/* Subheader: "Plus tôt" and "Voir tout / Tout marquer lu" */}
                 <div className="flex items-center justify-between px-1.5 py-1 text-sm">
-                  <span className="font-semibold text-[15px] text-[#050505] dark:text-[#E4E6EB]">
+                  <span className="font-semibold text-[14px] text-slate-800 dark:text-slate-200">
                     {notifTab === 'unread' ? 'Non lues' : 'Plus tôt'}
                   </span>
                   {unreadCount > 0 ? (
                     <button
                       type="button"
                       onClick={markAllNotificationsAsRead}
-                      className="text-[#1877F2] dark:text-[#2D88FF] text-[13.5px] hover:underline cursor-pointer"
+                      className="text-blue-600 dark:text-blue-400 text-[13px] hover:underline cursor-pointer font-medium"
                     >
                       Tout marquer lu
                     </button>
                   ) : (
-                    <span className="text-[#65676B] text-[13px]">
+                    <span className="text-slate-500 text-[13px]">
                       {displayedNotifications.length} notification{displayedNotifications.length > 1 ? 's' : ''}
                     </span>
                   )}
@@ -568,8 +568,8 @@ export const Topbar: React.FC = () => {
                             transition={{ duration: 0.18 }}
                             className={`p-2.5 rounded-xl transition-colors group relative cursor-pointer flex items-start gap-3 ${
                               isUnread
-                                ? 'bg-[#F0F7FF] dark:bg-[#1C2C40]/50 hover:bg-[#E4F0FD] dark:hover:bg-[#253952]'
-                                : 'hover:bg-[#F2F2F2] dark:hover:bg-[#3A3B3C]'
+                                ? 'bg-blue-50/70 dark:bg-blue-950/30 hover:bg-blue-100/60 dark:hover:bg-blue-950/50'
+                                : 'hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
                             }`}
                             onClick={() => {
                               if (isUnread) {
@@ -586,19 +586,19 @@ export const Topbar: React.FC = () => {
                               setNotifOpen(false);
                             }}
                           >
-                            {/* 📝 sans background, border, sy color */}
-                            <div className="shrink-0 flex items-center justify-center text-2xl select-none pt-0.5 leading-none">
+                            {/* Icon */}
+                            <div className="shrink-0 flex items-center justify-center text-xl select-none pt-0.5 leading-none">
                               📝
                             </div>
 
                             {/* Notification details */}
                             <div className="min-w-0 flex-1 text-left space-y-0.5 pr-1">
-                              <p className="text-[13.5px] leading-snug text-[#050505] dark:text-[#E4E6EB]">
-                                <span className="font-semibold text-[#050505] dark:text-[#E4E6EB]">
+                              <p className="text-[13.5px] leading-snug text-slate-800 dark:text-slate-100">
+                                <span className="font-semibold text-slate-900 dark:text-white">
                                   {(n.titre || n.title || 'Nouvelle enquête').replace(/^📝\s*/, '')}
                                 </span>
                                 {n.message && (
-                                  <span className="text-[#050505] dark:text-[#CED0D4] font-normal">
+                                  <span className="text-slate-600 dark:text-slate-300 font-normal">
                                     {' '}
                                     {n.message}
                                   </span>
@@ -608,8 +608,8 @@ export const Topbar: React.FC = () => {
                               <p
                                 className={`text-[12px] pt-0.5 ${
                                   isUnread
-                                    ? 'text-[#1877F2] dark:text-[#2D88FF] font-semibold'
-                                    : 'text-[#65676B] dark:text-[#B0B3B8] font-normal'
+                                    ? 'text-blue-600 dark:text-blue-400 font-medium'
+                                    : 'text-slate-400 dark:text-slate-500 font-normal'
                                 }`}
                               >
                                 {fullDateLabel}
@@ -619,7 +619,7 @@ export const Topbar: React.FC = () => {
                             {/* Right Status Dot & Delete Button */}
                             <div className="flex items-center gap-1 shrink-0 pt-2">
                               {isUnread && (
-                                <span className="w-2.5 h-2.5 rounded-full bg-[#1877F2] shrink-0" />
+                                <span className="w-2.5 h-2.5 rounded-full bg-blue-600 shrink-0" />
                               )}
                               <button
                                 type="button"
@@ -640,10 +640,10 @@ export const Topbar: React.FC = () => {
                   ) : (
                     <div className="p-6 text-center">
                       <Inbox className="w-7 h-7 text-slate-300 dark:text-slate-600 mx-auto mb-1.5" />
-                      <p className="text-sm font-semibold text-[#050505] dark:text-[#E4E6EB]">
+                      <p className="text-sm font-semibold text-slate-900 dark:text-white">
                         {notifTab === 'unread' ? 'Aucune notification non lue' : 'Aucune notification'}
                       </p>
-                      <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] mt-0.5">
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                         {notifTab === 'unread'
                           ? 'Toutes vos notifications sont lues.'
                           : 'Votre boîte de notifications est vide.'}
@@ -653,7 +653,7 @@ export const Topbar: React.FC = () => {
                 </div>
 
                 {displayedNotifications.length > 0 && (
-                  <div className="px-3 pt-2.5 pb-1 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-[#65676B] dark:text-[#B0B3B8] mt-2">
+                  <div className="px-3 pt-2.5 pb-1 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mt-2">
                     <span>
                       {unreadCount} non lue{unreadCount > 1 ? 's' : ''} sur {displayedNotifications.length}
                     </span>
@@ -674,7 +674,7 @@ export const Topbar: React.FC = () => {
         {/* User Profile Menu */}
         <div className="relative flex items-center gap-2.5 sm:gap-3" ref={profileRef}>
           {/* Thin Vertical Separator Line */}
-          <div className="h-7 w-[1px] bg-slate-200/90 my-auto hidden sm:block" />
+          <div className="h-7 w-[1px] bg-slate-200 dark:bg-slate-700 my-auto hidden sm:block" />
 
           <button
             id="topbar-user-profile-btn"
@@ -687,14 +687,13 @@ export const Topbar: React.FC = () => {
             }
             aria-label="Menu profil utilisateur"
           >
-            {/* Outer Blue Circle Ring + White Gap matching user image */}
-            <div className="relative rounded-full p-[2px] sm:p-[2.5px] border-2 border-[#1877F2] bg-white dark:bg-slate-900 shadow-xs transition-transform duration-150 group-hover:scale-[1.03]">
-              {/* Existing Icon preserved without modification */}
+            {/* Outer Blue Circle Ring + White Gap */}
+            <div className="relative rounded-full p-[2px] sm:p-[2.5px] border-2 border-blue-500 bg-white dark:bg-slate-900 shadow-xs transition-transform duration-150 group-hover:scale-[1.03]">
               <AdminAvatar className="w-9 h-9 sm:w-10 sm:h-10 rounded-full" />
 
-              {/* Bottom-right circular badge with chevron arrow matching user image */}
-              <span className="absolute -bottom-0.5 -right-0.5 w-4.5 h-4.5 rounded-full bg-[#E4E6EB] dark:bg-[#3A3B3C] border-2 border-white dark:border-slate-900 shadow-xs flex items-center justify-center pointer-events-none transition-transform duration-150 group-hover:bg-[#D8DADF]">
-                <ChevronDown className="w-2.5 h-2.5 text-[#050505] dark:text-white stroke-[3] transition-transform duration-200" style={{ transform: profileOpen ? 'rotate(180deg)' : 'none' }} />
+              {/* Bottom-right circular badge with chevron arrow */}
+              <span className="absolute -bottom-0.5 -right-0.5 w-4.5 h-4.5 rounded-full bg-slate-100 dark:bg-slate-700 border-2 border-white dark:border-slate-900 shadow-xs flex items-center justify-center pointer-events-none transition-transform duration-150 group-hover:bg-slate-200">
+                <ChevronDown className="w-2.5 h-2.5 text-slate-700 dark:text-slate-200 stroke-[3] transition-transform duration-200" style={{ transform: profileOpen ? 'rotate(180deg)' : 'none' }} />
               </span>
             </div>
           </button>
@@ -706,34 +705,34 @@ export const Topbar: React.FC = () => {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 10, scale: 0.97 }}
                 transition={{ type: 'spring', damping: 25, stiffness: 380 }}
-                className="absolute right-0 top-full mt-2 w-80 sm:w-[350px] bg-white dark:bg-[#242526] rounded-2xl shadow-[0_12px_28px_0_rgba(0,0,0,0.2),0_2px_4px_0_rgba(0,0,0,0.1)] border border-[#CED0D4]/70 dark:border-[#393A3B] p-3 z-50 text-sm origin-top-right overflow-hidden transition-colors"
+                className="absolute right-0 top-full mt-2 w-80 sm:w-[350px] bg-white dark:bg-[#1E293B] rounded-2xl shadow-[0_12px_28px_0_rgba(15,23,42,0.12),0_2px_4px_0_rgba(15,23,42,0.06)] border border-slate-200/80 dark:border-slate-800 p-3 z-50 text-sm origin-top-right overflow-hidden transition-colors"
               >
-                {/* Top Profile Card Container (Facebook raised card) */}
-                <div className="p-2 rounded-xl bg-white dark:bg-[#242526] shadow-[0_2px_12px_rgba(0,0,0,0.08)] dark:shadow-none border border-[#E4E6EB] dark:border-[#393A3B] mb-2.5">
+                {/* Top Profile Card Container */}
+                <div className="p-2 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 mb-2.5">
                   <div
                     onClick={() => {
                       setIsCredentialsModalOpen(true);
                       setProfileOpen(false);
                     }}
-                    className="p-1.5 rounded-lg hover:bg-[#F2F2F2] dark:hover:bg-[#3A3B3C] cursor-pointer flex items-center gap-3 transition-colors group"
+                    className="p-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-750 cursor-pointer flex items-center gap-3 transition-colors group"
                   >
                     <div className="relative shrink-0">
                       <AdminAvatar className="w-10 h-10 rounded-full" />
-                      <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#242526]" />
+                      <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-800" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="font-semibold text-[#050505] dark:text-[#E4E6EB] text-[15px] leading-tight truncate">
+                      <p className="font-semibold text-slate-900 dark:text-white text-[15px] leading-tight truncate">
                         {isAdmin
                           ? [authCredentials.prenom || currentUser?.prenom, authCredentials.nom || currentUser?.nom].filter(Boolean).join(' ') || 'Juvance RAHARINIRINA'
                           : [currentUser?.prenom, currentUser?.nom].filter(Boolean).join(' ') || 'Enquêteur Terrain'}
                       </p>
-                      <p className="text-[12px] text-[#65676B] dark:text-[#B0B3B8] font-normal leading-tight mt-0.5">
+                      <p className="text-[12px] text-slate-500 dark:text-slate-400 font-normal leading-tight mt-0.5">
                         {isAdmin ? 'Administrateur' : 'Connecté'}
                       </p>
                     </div>
                   </div>
 
-                  <div className="h-[1px] bg-slate-200/80 dark:bg-slate-700 my-1.5 mx-0.5" />
+                  <div className="h-[1px] bg-slate-200/70 dark:bg-slate-700 my-1.5 mx-0.5" />
 
                   <button
                     type="button"
@@ -742,14 +741,14 @@ export const Topbar: React.FC = () => {
                       setIsCredentialsModalOpen(true);
                       setProfileOpen(false);
                     }}
-                    className="w-full py-2 px-3 rounded-lg bg-[#E4E6EB] hover:bg-[#D8DADF] dark:bg-[#3A3B3C] dark:hover:bg-[#4E4F50] text-[#050505] dark:text-[#E4E6EB] font-semibold text-[13.5px] flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                    className="w-full py-2 px-3 rounded-lg bg-white hover:bg-slate-100 dark:bg-slate-700 dark:hover:bg-slate-650 text-slate-800 dark:text-slate-100 border border-slate-200/80 dark:border-slate-600 font-medium text-[13px] flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-2xs"
                   >
-                    <KeyRound className="w-4 h-4 text-[#050505] dark:text-[#E4E6EB]" />
+                    <KeyRound className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                     <span>Identifiants de connexion</span>
                   </button>
                 </div>
 
-                {/* Menu items list with Facebook-style circular badges */}
+                {/* Menu items list */}
                 <div className="space-y-0.5">
                   {isAdmin && (
                     <button
@@ -759,38 +758,38 @@ export const Topbar: React.FC = () => {
                         setActiveTab('parametres');
                         setProfileOpen(false);
                       }}
-                      className="w-full p-2 rounded-xl hover:bg-[#F2F2F2] dark:hover:bg-[#3A3B3C] flex items-center justify-between text-left cursor-pointer transition-colors duration-150 group"
+                      className="w-full p-2 rounded-xl hover:bg-slate-100/70 dark:hover:bg-slate-800/70 flex items-center justify-between text-left cursor-pointer transition-colors duration-150 group"
                     >
                       <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <div className="w-9 h-9 rounded-full bg-[#E4E6EB] dark:bg-[#3A3B3C] flex items-center justify-center shrink-0 text-[#050505] dark:text-[#E4E6EB] group-hover:bg-[#D8DADF] dark:group-hover:bg-[#4E4F50] transition-colors">
-                          <Settings className="w-5 h-5 text-[#050505] dark:text-[#E4E6EB]" />
+                        <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0 text-slate-700 dark:text-slate-300 group-hover:bg-slate-200/80 dark:group-hover:bg-slate-700 transition-colors">
+                          <Settings className="w-5 h-5" />
                         </div>
-                        <span className="font-medium text-[14px] text-[#050505] dark:text-[#E4E6EB] leading-tight truncate">
+                        <span className="font-medium text-[14px] text-slate-800 dark:text-slate-200 leading-tight truncate">
                           Paramètres et configuration
                         </span>
                       </div>
-                      <ChevronRight className="w-5 h-5 text-[#65676B] dark:text-[#B0B3B8] shrink-0" />
+                      <ChevronRight className="w-5 h-5 text-slate-400 dark:text-slate-500 shrink-0" />
                     </button>
                   )}
 
-                  {/* Dark Mode row (Affichage et accessibilité) */}
+                  {/* Dark Mode row */}
                   <div
                     id="topbar-toggle-dark-mode-btn"
                     onClick={(e) => {
                       e.stopPropagation();
                       toggleDarkMode();
                     }}
-                    className="w-full p-2 rounded-xl hover:bg-[#F2F2F2] dark:hover:bg-[#3A3B3C] flex items-center justify-between text-left cursor-pointer transition-colors duration-150 group"
+                    className="w-full p-2 rounded-xl hover:bg-slate-100/70 dark:hover:bg-slate-800/70 flex items-center justify-between text-left cursor-pointer transition-colors duration-150 group"
                   >
                     <div className="flex items-center gap-3 min-w-0 flex-1">
-                      <div className="w-9 h-9 rounded-full bg-[#E4E6EB] dark:bg-[#3A3B3C] flex items-center justify-center shrink-0 text-[#050505] dark:text-[#E4E6EB] group-hover:bg-[#D8DADF] dark:group-hover:bg-[#4E4F50] transition-colors">
+                      <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0 text-slate-700 dark:text-slate-300 group-hover:bg-slate-200/80 dark:group-hover:bg-slate-700 transition-colors">
                         {isDarkMode ? (
                           <Moon className="w-5 h-5 text-indigo-400" />
                         ) : (
-                          <Moon className="w-5 h-5 text-[#050505] dark:text-[#E4E6EB]" />
+                          <Moon className="w-5 h-5 text-slate-700 dark:text-slate-300" />
                         )}
                       </div>
-                      <span className="font-medium text-[14px] text-[#050505] dark:text-[#E4E6EB] leading-tight truncate">
+                      <span className="font-medium text-[14px] text-slate-800 dark:text-slate-200 leading-tight truncate">
                         Affichage (Mode sombre)
                       </span>
                     </div>
@@ -799,8 +798,8 @@ export const Topbar: React.FC = () => {
                     <div
                       className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out border ${
                         isDarkMode
-                          ? 'bg-[#1877F2] border-[#1877F2]'
-                          : 'bg-stone-300 dark:bg-slate-600 border-stone-300'
+                          ? 'bg-blue-600 border-blue-600'
+                          : 'bg-slate-300 dark:bg-slate-600 border-slate-300'
                       }`}
                       aria-label="Basculer le mode sombre"
                     >
@@ -820,13 +819,13 @@ export const Topbar: React.FC = () => {
                       setProfileOpen(false);
                       triggerLogout();
                     }}
-                    className="w-full p-2 rounded-xl hover:bg-[#F2F2F2] dark:hover:bg-[#3A3B3C] flex items-center justify-between text-left cursor-pointer transition-colors duration-150 group"
+                    className="w-full p-2 rounded-xl hover:bg-rose-50/70 dark:hover:bg-rose-950/30 flex items-center justify-between text-left cursor-pointer transition-colors duration-150 group"
                   >
                     <div className="flex items-center gap-3 min-w-0 flex-1">
-                      <div className="w-9 h-9 rounded-full bg-[#E4E6EB] dark:bg-[#3A3B3C] flex items-center justify-center shrink-0 text-[#050505] dark:text-[#E4E6EB] group-hover:bg-rose-100 dark:group-hover:bg-rose-950/40 group-hover:text-rose-600 transition-colors">
-                        <LogOut className="w-5 h-5 text-[#050505] dark:text-[#E4E6EB] group-hover:text-rose-600 transition-colors" />
+                      <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0 text-slate-700 dark:text-slate-300 group-hover:bg-rose-100 dark:group-hover:bg-rose-950/60 group-hover:text-rose-600 transition-colors">
+                        <LogOut className="w-5 h-5 text-slate-600 dark:text-slate-400 group-hover:text-rose-600 transition-colors" />
                       </div>
-                      <span className="font-medium text-[14px] text-[#050505] dark:text-[#E4E6EB] group-hover:text-rose-600 leading-tight truncate transition-colors">
+                      <span className="font-medium text-[14px] text-slate-800 dark:text-slate-200 group-hover:text-rose-600 leading-tight truncate transition-colors">
                         Se déconnecter
                       </span>
                     </div>
@@ -834,7 +833,7 @@ export const Topbar: React.FC = () => {
                 </div>
 
                 {/* Footer metadata */}
-                <div className="px-3 pt-3 pb-1 text-[11px] text-[#65676B] dark:text-[#B0B3B8] flex flex-wrap gap-x-1.5 gap-y-0.5 leading-relaxed border-t border-slate-100 dark:border-slate-800 mt-2">
+                <div className="px-3 pt-3 pb-1 text-[11px] text-slate-400 dark:text-slate-500 flex flex-wrap gap-x-1.5 gap-y-0.5 leading-relaxed border-t border-slate-100 dark:border-slate-800 mt-2">
                   <span>Confidentialité</span>
                   <span>·</span>
                   <span>Conditions</span>

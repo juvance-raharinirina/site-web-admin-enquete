@@ -54,7 +54,7 @@ const AppContent: React.FC = () => {
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="min-h-screen bg-[#F0F2F5] dark:bg-[#18191A] flex text-[#050505] dark:text-[#E4E6EB] font-sans antialiased"
+            className="min-h-screen bg-[#FBFBFA] dark:bg-[#121212] flex text-stone-900 dark:text-stone-100 font-sans antialiased"
           >
             {/* Floating Collapsible Sidebar with Icon Rail */}
             <Sidebar />

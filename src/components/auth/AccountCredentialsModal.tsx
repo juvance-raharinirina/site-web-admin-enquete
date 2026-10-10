@@ -767,36 +767,6 @@ export const AccountCredentialsModal: React.FC = () => {
               {/* TAB 4: REINITIALISATION / DECONNEXION */}
               {activeTab === 'delete' && (
                 <div className="space-y-5">
-                  {/* Option 1: Simple déconnexion (SANS mot de passe) */}
-                  <div className="p-4 rounded-xl border border-stone-200 bg-white space-y-3 shadow-2xs">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-lg bg-stone-100 text-stone-700 flex items-center justify-center shrink-0">
-                          <LogOut className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <h4 className="font-bold text-stone-900 text-xs">
-                            Se déconnecter de la session
-                          </h4>
-                          <p className="text-[11px] text-stone-500 mt-0.5">
-                            Quitter la session immédiatement sans mot de passe requis.
-                          </p>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsCredentialsModalOpen(false);
-                          confirmLogout();
-                        }}
-                        className="px-4 py-2 bg-stone-800 hover:bg-stone-900 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 shadow-2xs"
-                      >
-                        <LogOut className="w-3.5 h-3.5" />
-                        <span>Se déconnecter</span>
-                      </button>
-                    </div>
-                  </div>
-
                   {/* Option 2: Réinitialisation des identifiants (Mot de passe requis) */}
                   <form onSubmit={handleStartReset} className="space-y-4">
                     <div className="p-4 rounded-xl border border-rose-200 bg-rose-50/70 text-xs space-y-2.5">

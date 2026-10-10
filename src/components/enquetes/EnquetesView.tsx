@@ -600,14 +600,10 @@ export const EnquetesView: React.FC = () => {
                     openCreateEnquete();
                     setIsActionsOpen(false);
                   }}
-                  className="p-2 text-stone-700 hover:text-stone-900 bg-stone-200/60 hover:bg-stone-200 rounded-xl transition-all cursor-pointer relative group"
-                  title="Nouvelle enquête"
-                  aria-label="Nouvelle enquête"
+                  className="px-4 py-2 bg-stone-100 hover:bg-stone-200/90 text-stone-900 rounded-full transition-all duration-200 cursor-pointer flex items-center gap-2 border border-stone-200/90 hover:border-stone-300 shadow-2xs text-xs font-semibold"
                 >
-                  <Plus className="w-4 h-4" />
-                  <span className="absolute -bottom-8 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-stone-800/90 backdrop-blur-xs text-stone-100 text-[10px] font-serif rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none shadow-2xs z-30">
-                    Nouvelle enquête
-                  </span>
+                  <Plus className="w-4 h-4 text-stone-700" />
+                  <span>Ajouter</span>
                 </button>
               </motion.div>
             )}
