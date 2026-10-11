@@ -203,7 +203,7 @@ export const Sidebar: React.FC = () => {
             - Right: Bold "ENQUÊTES DE TERRAIN" with brand kicker & slogan
            ======================================================================= */}
         <div
-          className={`relative overflow-hidden shrink-0 transition-all bg-white dark:bg-[#18181B] border-b border-stone-200/80 dark:border-stone-800 ${
+          className={`relative overflow-hidden shrink-0 transition-all bg-white dark:bg-[#18181B] ${
             sidebarCollapsed
               ? 'p-2 h-16 flex items-center justify-center'
               : 'px-3 py-2 h-16 flex items-center'
@@ -350,7 +350,7 @@ export const Sidebar: React.FC = () => {
                     setHoveredItemId(null);
                     setHoveredRect(null);
                   }}
-                  className={`group relative flex items-center cursor-pointer transition-all duration-150 active:scale-[0.98] rounded-xl ${
+                  className={`group relative flex items-center cursor-pointer transition-all duration-150 active:scale-[0.98] ${
                     sidebarCollapsed
                       ? 'w-11 h-11 justify-center'
                       : 'w-full h-11 justify-between px-3'
@@ -402,7 +402,7 @@ export const Sidebar: React.FC = () => {
         </nav>
 
         {/* Sidebar Footer - Small Logout Button aligned to the right */}
-        <div className={`shrink-0 py-2.5 px-3 flex items-center border-t border-stone-200/80 dark:border-stone-800 ${sidebarCollapsed ? 'justify-center' : 'justify-end'}`}>
+        <div className={`shrink-0 py-2.5 px-3 flex items-center ${sidebarCollapsed ? 'justify-center' : 'justify-end'}`}>
           <button
             type="button"
             onClick={() => triggerLogout()}

@@ -55,9 +55,6 @@ export const LogoutConfirmModal: React.FC = () => {
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0 border border-rose-100 shadow-2xs">
-                  <LogOut className="w-5 h-5" />
-                </div>
                 <div>
                   <h3 className="font-serif font-bold text-stone-900 text-sm leading-tight">
                     Déconnexion

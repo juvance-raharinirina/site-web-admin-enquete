@@ -193,7 +193,7 @@ export const SyncView: React.FC = () => {
         <div className="flex items-center gap-2 overflow-x-auto">
           <button
             onClick={() => setFilterStatus('TOUS')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-medium cursor-pointer transition-all active:scale-95 ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-all active:scale-95 ${
               filterStatus === 'TOUS'
                 ? 'bg-[#1F4E79] text-white font-semibold shadow-xs'
                 : 'bg-transparent text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800'
@@ -203,7 +203,7 @@ export const SyncView: React.FC = () => {
           </button>
           <button
             onClick={() => setFilterStatus('SYNCHRONISEE')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-medium cursor-pointer transition-all active:scale-95 ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-all active:scale-95 ${
               filterStatus === 'SYNCHRONISEE'
                 ? 'bg-emerald-600 text-white font-semibold shadow-xs'
                 : 'bg-transparent text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800'
@@ -213,7 +213,7 @@ export const SyncView: React.FC = () => {
           </button>
           <button
             onClick={() => setFilterStatus('EN_ATTENTE')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-medium cursor-pointer transition-all active:scale-95 ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-all active:scale-95 ${
               filterStatus === 'EN_ATTENTE'
                 ? 'bg-amber-600 text-white font-semibold shadow-xs'
                 : 'bg-transparent text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800'
@@ -223,7 +223,7 @@ export const SyncView: React.FC = () => {
           </button>
           <button
             onClick={() => setFilterStatus('ERREUR')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-medium cursor-pointer transition-all active:scale-95 ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-all active:scale-95 ${
               filterStatus === 'ERREUR'
                 ? 'bg-rose-600 text-white font-semibold shadow-xs'
                 : 'bg-transparent text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800'
@@ -239,12 +239,12 @@ export const SyncView: React.FC = () => {
         </div>
       </div>
 
-      {/* Table Container */}
-      <div className="w-full bg-white dark:bg-[#1C1C1E] rounded-2xl border border-stone-200/80 dark:border-stone-800 shadow-2xs overflow-hidden">
+      {/* Table - Placed Directly Without Background Border (Tahaka ny sasany) */}
+      <div className="w-full">
         <div className="overflow-x-auto min-h-[360px] pb-6">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr className="border-b border-stone-200/80 dark:border-stone-800 bg-stone-50/70 dark:bg-stone-850/60 text-stone-600 dark:text-stone-400 text-[11px] font-serif uppercase tracking-wider font-semibold">
+              <tr className="bg-[#E4E6EB]/60 dark:bg-[#3A3B3C]/60 text-[#050505] dark:text-[#E4E6EB] text-[11px] font-serif uppercase tracking-wider font-semibold">
                 <th className="py-3 px-4">Code Unique</th>
                 <th className="py-3 px-4">Questionnaire</th>
                 <th className="py-3 px-4">Enquêteur</th>
@@ -392,6 +392,7 @@ export const SyncView: React.FC = () => {
           itemsPerPageOptions={[10, 20, 50]}
           label="enquêtes"
           threshold={10}
+          showBorder={false}
           className="mt-2"
         />
       </div>

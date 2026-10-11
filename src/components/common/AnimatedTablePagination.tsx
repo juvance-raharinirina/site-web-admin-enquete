@@ -12,6 +12,7 @@ export interface AnimatedTablePaginationProps {
   label?: string;
   threshold?: number;
   className?: string;
+  showBorder?: boolean;
 }
 
 export const AnimatedTablePagination: React.FC<AnimatedTablePaginationProps> = ({
@@ -24,6 +25,7 @@ export const AnimatedTablePagination: React.FC<AnimatedTablePaginationProps> = (
   label = 'résultats',
   threshold = 10,
   className = '',
+  showBorder = true,
 }) => {
   const totalPages = Math.ceil(totalItems / itemsPerPage) || 1;
   const shouldShow = totalItems > threshold;
@@ -58,7 +60,7 @@ export const AnimatedTablePagination: React.FC<AnimatedTablePaginationProps> = (
           transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
           className={`overflow-hidden ${className}`}
         >
-          <div className="pt-3 pb-2 px-1 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs border-t border-slate-200/80">
+          <div className={`pt-3 pb-2 px-1 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs ${showBorder ? 'border-t border-slate-200/80' : ''}`}>
             {/* Left: Summary text */}
             <div className="text-[#64748B] flex items-center gap-2">
               <span>

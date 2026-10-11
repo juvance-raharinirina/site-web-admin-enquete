@@ -222,9 +222,8 @@ export const DoublonsView: React.FC = () => {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-1">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#050505] dark:text-[#E4E6EB] tracking-tight flex items-center gap-2.5">
-            <AlertTriangle className="w-6 h-6 text-rose-500 shrink-0" />
-            <span>Détection des Doublons</span>
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#050505] dark:text-[#E4E6EB] tracking-tight">
+            Détection des Doublons
           </h1>
           <p className="text-xs sm:text-sm text-[#65676B] dark:text-[#B0B3B8] mt-1">
             Contrôle d'intégrité en temps réel des fiches et répondants dans la base de données
@@ -350,8 +349,8 @@ export const DoublonsView: React.FC = () => {
 
       {/* Filter and Search Bar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-0.5 pb-1">
-        <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-[#65676B] dark:text-[#B0B3B8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <div className="relative w-full sm:w-80 sm:max-w-[320px] min-w-0 group">
+          <Search className="w-4 h-4 text-stone-400 group-focus-within:text-[#1F4E79] absolute left-0 top-1/2 -translate-y-1/2 transition-colors pointer-events-none" />
           <input
             type="text"
             value={searchTerm}
@@ -359,8 +358,9 @@ export const DoublonsView: React.FC = () => {
               setSearchTerm(e.target.value);
               setCurrentPage(1);
             }}
-            placeholder="Rechercher (nom, téléphone, code unique, région)..."
-            className="w-full pl-9 pr-8 py-2 bg-white dark:bg-[#242526] rounded-xl text-xs text-[#050505] dark:text-[#E4E6EB] placeholder:text-[#65676B] dark:placeholder:text-[#B0B3B8] focus:outline-hidden focus:border-[#1F4E79] transition-all border border-[#CED0D4]/70 dark:border-[#393A3B]"
+            placeholder="Rechercher (nom, téléphone, code unique...)"
+            title="Rechercher par nom, téléphone, code unique, région..."
+            className="w-full pl-6 pr-8 py-1.5 bg-transparent border-b-2 border-stone-200 focus:border-[#1F4E79] text-xs text-stone-900 dark:text-stone-100 placeholder:text-stone-400 font-serif focus:outline-none transition-colors"
           />
           {searchTerm && (
             <button
@@ -369,7 +369,8 @@ export const DoublonsView: React.FC = () => {
                 setSearchTerm('');
                 setCurrentPage(1);
               }}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#65676B] hover:text-[#050505] dark:hover:text-[#E4E6EB] p-0.5 cursor-pointer"
+              className="absolute right-1 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 p-1 cursor-pointer transition-colors"
+              aria-label="Effacer"
             >
               <X className="w-3.5 h-3.5" />
             </button>

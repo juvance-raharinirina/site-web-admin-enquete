@@ -254,10 +254,6 @@ export const UsersView: React.FC = () => {
       setError('Adresse email valide obligatoire');
       return;
     }
-    if (!userToEdit && formData.role === 'ADMIN' && adminsCount >= 1) {
-      setError('Un seul compte Administrateur est autorisé dans le système.');
-      return;
-    }
 
     setIsSubmitting(true);
     setError('');
@@ -794,19 +790,8 @@ export const UsersView: React.FC = () => {
                       className="w-full px-3 py-2 border border-stone-300 rounded-xl text-xs bg-stone-50/60 focus:bg-white focus:outline-hidden focus:border-[#1F4E79] cursor-pointer transition-all"
                     >
                       <option value="ENQUETEUR">Enquêteur</option>
-                      {!userToEdit && adminsCount >= 1 ? (
-                        <option value="ADMIN" disabled>
-                          Admin (Limite : 1 seul compte admin autorisé)
-                        </option>
-                      ) : (
-                        <option value="ADMIN">Admin</option>
-                      )}
+                      <option value="ADMIN">Admin</option>
                     </select>
-                    {!userToEdit && adminsCount >= 1 && (
-                      <p className="text-[10px] text-amber-600 mt-1 font-sans">
-                        Un seul compte administrateur est autorisé dans le système.
-                      </p>
-                    )}
                   </div>
 
                   <div>
