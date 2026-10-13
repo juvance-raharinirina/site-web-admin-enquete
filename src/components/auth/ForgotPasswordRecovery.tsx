@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
-  KeyRound,
   Mail,
   Lock,
   CheckCircle2,
@@ -704,35 +703,6 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
                 </p>
               </div>
             </div>
-
-            {/* Code actif / Remplissage direct */}
-            {deliveryInfo?.backupCode && (
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-none text-xs flex items-center justify-between gap-3 text-slate-700 shadow-xs">
-                <div className="flex items-center gap-2 min-w-0">
-                  <KeyRound className="w-4 h-4 text-blue-600 shrink-0" />
-                  <span className="truncate">
-                    Code de vérification :{' '}
-                    <strong className="font-mono text-slate-900 font-bold tracking-wider bg-white px-2 py-0.5 border border-slate-300">
-                      {deliveryInfo.backupCode}
-                    </strong>
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (deliveryInfo.backupCode) {
-                      const digits = deliveryInfo.backupCode.split('').slice(0, 6);
-                      setOtp(digits);
-                      setOtpError(null);
-                      otpInputRefs.current[5]?.focus();
-                    }
-                  }}
-                  className="px-2.5 py-1 bg-[#0F172A] hover:bg-black active:scale-95 text-white text-[11px] font-semibold transition-all cursor-pointer shrink-0"
-                >
-                  Remplir le code
-                </button>
-              </div>
-            )}
 
             {/* OTP Form with 6 inputs */}
             <form onSubmit={handleVerifyOtp} className="space-y-4">
