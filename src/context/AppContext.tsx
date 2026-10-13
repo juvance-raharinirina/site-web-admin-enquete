@@ -1509,6 +1509,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   const lastMaxEnqueteIdRef = useRef<number>(0);
+  const lastEnquetesSignatureRef = useRef<string>('');
 
   // Search and Modal Selection States
   const [searchQuery, setSearchQuery] = useState('');
@@ -2119,12 +2120,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           purgeLocalCacheForEmptyList('enquetes');
         } else if (latestEnquetes && Array.isArray(latestEnquetes) && latestEnquetes.length > 0) {
           const currentMax = Math.max(...latestEnquetes.map((e: any) => Number(e.id_enquete) || 0));
+          const currentSignature = latestEnquetes
+            .map((e: any) => `${e.id_enquete}_${e.sync_status}_${e.created_at || ''}_${e.id_questionnaire || ''}`)
+            .join('|');
 
-          if (lastMaxEnqueteIdRef.current > 0 && currentMax > lastMaxEnqueteIdRef.current) {
+          const hasNewId = lastMaxEnqueteIdRef.current > 0 && currentMax > lastMaxEnqueteIdRef.current;
+          const hasSignatureChanged =
+            lastEnquetesSignatureRef.current !== '' && lastEnquetesSignatureRef.current !== currentSignature;
+
+          if (hasNewId || hasSignatureChanged) {
             lastMaxEnqueteIdRef.current = currentMax;
-            scheduleDebouncedRefresh(200);
+            lastEnquetesSignatureRef.current = currentSignature;
+            scheduleDebouncedRefresh(150);
           } else if (lastMaxEnqueteIdRef.current === 0) {
             lastMaxEnqueteIdRef.current = currentMax;
+            lastEnquetesSignatureRef.current = currentSignature;
           }
         }
 
@@ -2220,9 +2230,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           });
         }
       } catch {}
-    }, 3000);
+    }, 2500);
 
-    return () => clearInterval(pollTimer);
+    // Instant re-sync when window regains focus or network reconnects
+    const handleWindowFocusOrOnline = () => {
+      scheduleDebouncedRefresh(100);
+    };
+
+    window.addEventListener('focus', handleWindowFocusOrOnline);
+    window.addEventListener('online', handleWindowFocusOrOnline);
+
+    return () => {
+      clearInterval(pollTimer);
+      window.removeEventListener('focus', handleWindowFocusOrOnline);
+      window.removeEventListener('online', handleWindowFocusOrOnline);
+    };
   }, [scheduleDebouncedRefresh, showToast]);
 
   // Computed stats from real Supabase data (1 Code Unique = 1 Enquête/Dossier)

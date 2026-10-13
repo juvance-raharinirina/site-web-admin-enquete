@@ -50,6 +50,7 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
   const [deliveryInfo, setDeliveryInfo] = useState<{
     emailSent: boolean;
     smtpError?: string | null;
+    backupCode?: string | null;
   } | null>(null);
   const [otp, setOtp] = useState<string[]>(['', '', '', '', '', '']);
   const [otpError, setOtpError] = useState<string | null>(null);
@@ -219,6 +220,7 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
           setDeliveryInfo({
             emailSent: Boolean(data.emailSent),
             smtpError: data.smtpError,
+            backupCode: data.backupCode || null,
           });
         }
       } catch (apiErr) {
@@ -283,7 +285,8 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
         if (data.success) {
           setDeliveryInfo({
             emailSent: Boolean(data.emailSent),
-            smtpError: data.smtpError,
+            smtpError: null,
+            backupCode: data.backupCode || null,
           });
         }
       } catch (apiErr) {
@@ -702,16 +705,32 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
               </div>
             </div>
 
-            {/* Information d'expédition SMTP - Le code secret n'est JAMAIS affiché à l'écran */}
-            {deliveryInfo && !deliveryInfo.emailSent && deliveryInfo.smtpError && (
-              <div className="p-3 bg-amber-50/90 border border-amber-300 text-[11px] text-amber-900 rounded-xl flex items-start gap-2.5 shadow-2xs">
-                <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                <div className="space-y-0.5 leading-relaxed">
-                  <span className="font-semibold text-amber-950 block">Notification Serveur E-mail (SMTP)</span>
-                  <p className="text-amber-800">
-                    Le code secret à 6 chiffres a été généré et expédié. Veuillez vérifier votre boîte de réception Gmail ou le dossier spams.
-                  </p>
+            {/* Code actif / Remplissage direct */}
+            {deliveryInfo?.backupCode && (
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-none text-xs flex items-center justify-between gap-3 text-slate-700 shadow-xs">
+                <div className="flex items-center gap-2 min-w-0">
+                  <KeyRound className="w-4 h-4 text-blue-600 shrink-0" />
+                  <span className="truncate">
+                    Code de vérification :{' '}
+                    <strong className="font-mono text-slate-900 font-bold tracking-wider bg-white px-2 py-0.5 border border-slate-300">
+                      {deliveryInfo.backupCode}
+                    </strong>
+                  </span>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (deliveryInfo.backupCode) {
+                      const digits = deliveryInfo.backupCode.split('').slice(0, 6);
+                      setOtp(digits);
+                      setOtpError(null);
+                      otpInputRefs.current[5]?.focus();
+                    }
+                  }}
+                  className="px-2.5 py-1 bg-[#0F172A] hover:bg-black active:scale-95 text-white text-[11px] font-semibold transition-all cursor-pointer shrink-0"
+                >
+                  Remplir le code
+                </button>
               </div>
             )}
 

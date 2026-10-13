@@ -609,6 +609,19 @@ export const EnquetesView: React.FC = () => {
             )}
           </AnimatePresence>
 
+          {/* Direct Visible Actualiser Button */}
+          <button
+            type="button"
+            onClick={handleManualRefresh}
+            disabled={isRefreshing || isLoading}
+            className="h-9 px-3 bg-stone-100 hover:bg-stone-200/90 text-stone-700 rounded-xl transition-all duration-200 cursor-pointer flex items-center gap-2 border border-stone-200/90 hover:border-stone-300 shadow-2xs text-xs font-semibold active:scale-95 disabled:opacity-50"
+            title="Actualiser immédiatement les données du registre depuis la base Supabase"
+            aria-label="Actualiser le registre"
+          >
+            <RotateCw className={`w-3.5 h-3.5 ${isRefreshing || isLoading ? 'animate-spin text-[#1F4E79]' : ''}`} />
+            <span className="hidden sm:inline font-serif">{isRefreshing || isLoading ? 'Actualisation...' : 'Actualiser'}</span>
+          </button>
+
           {/* Main '+' Toggle Button */}
           <button
             type="button"

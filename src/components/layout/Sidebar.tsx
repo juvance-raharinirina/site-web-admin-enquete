@@ -322,7 +322,7 @@ export const Sidebar: React.FC = () => {
             ======================================================================= */}
         <nav
           id="sidebar-nav"
-          className="flex-1 overflow-y-auto overflow-x-visible pt-6 pb-6 flex flex-col space-y-1 px-3"
+          className="flex-1 overflow-y-auto overflow-x-visible pt-8 sm:pt-9 pb-8 flex flex-col space-y-1.5 px-3"
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
           {sidebarItems.map((item) => {
@@ -350,14 +350,14 @@ export const Sidebar: React.FC = () => {
                     setHoveredItemId(null);
                     setHoveredRect(null);
                   }}
-                  className={`group relative flex items-center cursor-pointer transition-all duration-150 active:scale-[0.98] ${
+                  className={`group relative flex items-center cursor-pointer rounded-none transition-all duration-150 active:scale-[0.98] ${
                     sidebarCollapsed
                       ? 'w-11 h-11 justify-center'
                       : 'w-full h-11 justify-between px-3'
                   } ${
                     active
-                      ? 'bg-stone-100 dark:bg-stone-800 text-stone-900 dark:text-stone-100 font-bold shadow-2xs'
-                      : 'bg-transparent text-stone-700 dark:text-stone-300 hover:bg-stone-100/70 dark:hover:bg-stone-800/50'
+                      ? 'bg-stone-100 dark:bg-stone-800 text-stone-900 dark:text-stone-100 font-bold shadow-2xs rounded-none'
+                      : 'bg-transparent text-stone-700 dark:text-stone-300 hover:bg-stone-100/70 dark:hover:bg-stone-800/50 rounded-none'
                   }`}
                   aria-current={active ? 'page' : undefined}
                 >
