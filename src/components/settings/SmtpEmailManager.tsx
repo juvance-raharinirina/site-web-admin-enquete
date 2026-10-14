@@ -50,7 +50,8 @@ export const SmtpEmailManager: React.FC = () => {
 
   // Dedicated Gmail Form State with user's requested defaults (Active 16-letter App Password)
   const [user, setUser] = useState('raharinirinajuvance2611@gmail.com');
-  const [pass, setPass] = useState('qxux dlqo exbl bziq');
+  const [pass, setPass] = useState('ketm unsto rrgi mfa');
+  const [savedDbPass, setSavedDbPass] = useState('ketm unsto rrgi mfa');
   const [fromName, setFromName] = useState('Orion SARL');
   const [fromEmail, setFromEmail] = useState('raharinirinajuvance2611@gmail.com');
 
@@ -87,8 +88,10 @@ export const SmtpEmailManager: React.FC = () => {
         setFromEmail(d.fromEmail || d.user || 'raharinirinajuvance2611@gmail.com');
         if (d.appPassword) {
           setPass(d.appPassword);
+          setSavedDbPass(d.appPassword);
         } else {
-          setPass('qxux dlqo exbl bziq');
+          setPass('ketm unsto rrgi mfa');
+          setSavedDbPass('ketm unsto rrgi mfa');
         }
         setHasStoredPassword(true);
         setIsConfigured(true);
@@ -107,11 +110,9 @@ export const SmtpEmailManager: React.FC = () => {
           if (row.from_email) setFromEmail(row.from_email);
           if (row.app_password) {
             const rawP = String(row.app_password).replace(/\s+/g, '');
-            if (rawP.length === 16) {
-              setPass(`${rawP.slice(0, 4)} ${rawP.slice(4, 8)} ${rawP.slice(8, 12)} ${rawP.slice(12, 16)}`);
-            } else {
-              setPass(row.app_password);
-            }
+            const formatted = rawP.length === 16 ? `${rawP.slice(0, 4)} ${rawP.slice(4, 8)} ${rawP.slice(8, 12)} ${rawP.slice(12, 16)}` : row.app_password;
+            setPass(formatted);
+            setSavedDbPass(formatted);
           }
           if (row.updated_at) {
             setLastSavedTime(new Date(row.updated_at).toLocaleString());
@@ -193,7 +194,7 @@ export const SmtpEmailManager: React.FC = () => {
       let updatedRow: any = null;
       try {
         const { data: existingRows } = await supabase.from('smtp_settings').select('id, app_password').limit(1);
-        const passToSave = payload.pass || existingRows?.[0]?.app_password || 'qxuxdlqoexblbziq';
+        const passToSave = payload.pass || existingRows?.[0]?.app_password || 'ketmunstorrgimfa';
 
         if (existingRows && existingRows.length > 0) {
           const { data: updated, error: sbErr } = await supabase.from('smtp_settings').update({
@@ -256,8 +257,9 @@ export const SmtpEmailManager: React.FC = () => {
           ? (payload.pass.length === 16
               ? `${payload.pass.slice(0, 4)} ${payload.pass.slice(4, 8)} ${payload.pass.slice(8, 12)} ${payload.pass.slice(12, 16)}`
               : payload.pass)
-          : 'qxux dlqo exbl bziq';
+          : (savedDbPass || 'ketm unsto rrgi mfa');
         setPass(formattedPass);
+        setSavedDbPass(formattedPass);
 
         showToast({
           type: 'success',
@@ -431,7 +433,7 @@ export const SmtpEmailManager: React.FC = () => {
                 type={showPassword ? 'text' : 'password'}
                 value={pass}
                 onChange={(e) => setPass(e.target.value)}
-                placeholder="qxux dlqo exbl bziq"
+                placeholder="ketm unsto rrgi mfa"
                 className="w-full pl-9 pr-10 py-2.5 border border-slate-200 rounded-xl text-xs font-mono font-medium tracking-wider bg-slate-50 text-slate-900 focus:outline-hidden focus:border-slate-800 focus:bg-white transition-colors"
               />
               <button
@@ -443,15 +445,11 @@ export const SmtpEmailManager: React.FC = () => {
                 {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
               </button>
             </div>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between text-[11px] gap-1">
-              <p className="text-slate-500">
-                Laissez vide pour conserver le mot de passe actuel déjà enregistré en base.
-              </p>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <span className="text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200 font-mono font-semibold">
-                  Actif en base : qxux dlqo exbl bziq
-                </span>
-              </div>
+            <div className="flex items-center justify-end text-[11px] pt-1">
+              <span className="text-[10px] text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-200 font-mono font-semibold flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                Actif en base : {savedDbPass || 'ketm unsto rrgi mfa'}
+              </span>
             </div>
           </div>
         </div>

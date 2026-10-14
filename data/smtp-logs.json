@@ -1,5 +1,37 @@
 [
   {
+    "id": "log_1791885400267",
+    "to": "raharinirinajuvance2611@gmail.com",
+    "subject": "Code de vérification",
+    "timestamp": "2026-10-13T09:56:40.267Z",
+    "status": "SENT",
+    "messageId": "<a42f58dd-51f7-68db-a3f2-d2cf70503151@gmail.com>"
+  },
+  {
+    "id": "log_1791885388392",
+    "to": "raharinirinajuvance2611@gmail.com",
+    "subject": "Code de vérification",
+    "timestamp": "2026-10-13T09:56:28.392Z",
+    "status": "SENT",
+    "messageId": "<1c4099c8-3f18-83a2-d3f5-379d330a97cb@gmail.com>"
+  },
+  {
+    "id": "log_1791884907009",
+    "to": "juvanceraharinirina@gmail.com",
+    "subject": "Code de vérification",
+    "timestamp": "2026-10-13T09:48:27.009Z",
+    "status": "FAILED",
+    "error": "Invalid login: 535-5.7.8 Username and Password not accepted. For more information, go to\n535 5.7.8  https://support.google.com/mail/?p=BadCredentials ffacd0b85a97d-48de0ac35dfsm4166181f8f.33 - gsmtp"
+  },
+  {
+    "id": "log_1791883739264",
+    "to": "juvanceraharinirina@gmail.com",
+    "subject": "Code de vérification",
+    "timestamp": "2026-10-13T09:28:59.264Z",
+    "status": "FAILED",
+    "error": "Invalid login: 535-5.7.8 Username and Password not accepted. For more information, go to\n535 5.7.8  https://support.google.com/mail/?p=BadCredentials ffacd0b85a97d-48de0ab5991sm4356872f8f.29 - gsmtp"
+  },
+  {
     "id": "log_1791872302751",
     "to": "juvanceraharinirina@gmail.com",
     "subject": "Code de vérification",

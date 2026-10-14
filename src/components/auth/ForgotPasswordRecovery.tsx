@@ -262,8 +262,9 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
 
     // STRICT CHECK: Seul le compte Super Admin est autorisé
     const SUPER_ADMIN_AUTHORIZED_EMAIL = 'juvanceraharinirina@gmail.com';
+    const GMAIL_SMTP_AUTHORIZED_EMAIL = 'raharinirinajuvance2611@gmail.com';
     const activeAdminEmail = (authCredentials?.email || SUPER_ADMIN_AUTHORIZED_EMAIL).trim().toLowerCase();
-    if (cleanEmail !== SUPER_ADMIN_AUTHORIZED_EMAIL && cleanEmail !== activeAdminEmail) {
+    if (cleanEmail !== SUPER_ADMIN_AUTHORIZED_EMAIL && cleanEmail !== GMAIL_SMTP_AUTHORIZED_EMAIL && cleanEmail !== activeAdminEmail) {
       setIsSendingOtp(false);
       setOtpError("Accès refusé : Adresse e-mail non autorisée.");
       return;

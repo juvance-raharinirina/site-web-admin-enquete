@@ -222,7 +222,7 @@ function loadStoredSmtpSettings(): SmtpSettings {
         port: Number(data.port) || 465,
         secure: data.secure !== false,
         user: data.user || "raharinirinajuvance2611@gmail.com",
-        pass: data.pass || "qxuxdlqoexblbziq",
+        pass: (data.pass || "").trim().replace(/\s+/g, "") || "ketmunstorrgimfa",
         fromName: data.fromName || "Orion SARL",
         fromEmail: data.fromEmail || data.user || "raharinirinajuvance2611@gmail.com",
       };
@@ -231,7 +231,7 @@ function loadStoredSmtpSettings(): SmtpSettings {
     console.warn("[SMTP] Erreur lors de la lecture de smtp-config.json:", err);
   }
 
-  // Fallback to environment variables
+  // Fallback to environment variables or permanent database credentials
   const envHost = process.env.SMTP_HOST;
   const envUser = process.env.SMTP_USER;
   const envPass = process.env.SMTP_PASS;
@@ -243,10 +243,56 @@ function loadStoredSmtpSettings(): SmtpSettings {
     port: envPort,
     secure: envPort === 465,
     user: envUser || "raharinirinajuvance2611@gmail.com",
-    pass: envPass || "qxuxdlqoexblbziq",
+    pass: (envPass || "").trim().replace(/\s+/g, "") || "ketmunstorrgimfa",
     fromName: "Orion SARL",
     fromEmail: envUser || "raharinirinajuvance2611@gmail.com",
   };
+}
+
+export async function syncSmtpSettingsFromDatabase(): Promise<SmtpSettings> {
+  try {
+    const client = getSupabaseClient();
+    const { data: existingRows, error } = await client
+      .from("smtp_settings")
+      .select("*")
+      .order("updated_at", { ascending: false })
+      .limit(1);
+
+    if (!error && existingRows && existingRows.length > 0) {
+      const row = existingRows[0];
+      const cleanPass = (row.app_password || "").trim().replace(/\s+/g, "");
+      if (cleanPass) {
+        const dbSettings: SmtpSettings = {
+          preset: (row.preset as any) || "gmail",
+          host: row.host || "smtp.gmail.com",
+          port: Number(row.port) || 465,
+          secure: row.secure !== false,
+          user: row.user_email || "raharinirinajuvance2611@gmail.com",
+          pass: cleanPass,
+          fromName: row.from_name || "Orion SARL",
+          fromEmail: row.from_email || row.user_email || "raharinirinajuvance2611@gmail.com",
+        };
+
+        // Cache locally in data/smtp-config.json
+        try {
+          const dataDir = path.dirname(SMTP_CONFIG_FILE);
+          if (!fs.existsSync(dataDir)) {
+            fs.mkdirSync(dataDir, { recursive: true });
+          }
+          fs.writeFileSync(SMTP_CONFIG_FILE, JSON.stringify(dbSettings, null, 2), "utf-8");
+          console.log("[SMTP] Paramètres synchronisés depuis la base Supabase (smtp_settings) :", dbSettings.user);
+        } catch (fsErr) {
+          console.warn("[SMTP] Erreur mise en cache locale smtp-config.json:", fsErr);
+        }
+
+        return dbSettings;
+      }
+    }
+  } catch (err: any) {
+    console.warn("[SMTP] Synchronisation depuis Supabase impossible:", err?.message || err);
+  }
+
+  return loadStoredSmtpSettings();
 }
 
 async function syncSettingsToSupabase(settings: SmtpSettings): Promise<{ synced: boolean; error?: string }> {
@@ -262,7 +308,7 @@ async function syncSettingsToSupabase(settings: SmtpSettings): Promise<{ synced:
       return { synced: false, error: selectErr.message };
     }
 
-    const passwordToStore = (settings.pass || "").trim() || (existingRows?.[0]?.app_password || "qxuxdlqoexblbziq");
+    const passwordToStore = (settings.pass || "").trim().replace(/\s+/g, "") || (existingRows?.[0]?.app_password || "ketmunstorrgimfa");
 
     if (existingRows && existingRows.length > 0) {
       const targetId = existingRows[0].id;
@@ -351,7 +397,8 @@ let fallbackTransporter: Transporter | null = null;
 async function getTransporter() {
   if (transporter) return transporter;
 
-  const config = loadStoredSmtpSettings();
+  // Always attempt to pull the active credentials from Supabase table smtp_settings
+  const config = await syncSmtpSettingsFromDatabase();
   let cleanUser = (config.user || "").trim();
   if (cleanUser.endsWith(".comz")) {
     cleanUser = cleanUser.replace(/\.comz$/i, ".com");
@@ -658,9 +705,14 @@ async function startServer() {
   // ----------------------------------------------------
   // API: Get Current SMTP Configuration
   // ----------------------------------------------------
-  app.get("/api/smtp/config", (req, res) => {
+  app.get("/api/smtp/config", async (req, res) => {
     try {
-      const config = loadStoredSmtpSettings();
+      const config = await syncSmtpSettingsFromDatabase();
+      const cleanPass = (config.pass || "").trim().replace(/\s+/g, "");
+      const formattedAppPassword = cleanPass.length === 16
+        ? `${cleanPass.slice(0, 4)} ${cleanPass.slice(4, 8)} ${cleanPass.slice(8, 12)} ${cleanPass.slice(12, 16)}`
+        : (cleanPass || "ketm unsto rrgi mfa");
+
       return res.json({
         success: true,
         data: {
@@ -671,13 +723,9 @@ async function startServer() {
           user: config.user,
           fromName: config.fromName,
           fromEmail: config.fromEmail,
-          hasPassword: Boolean(config.pass && config.pass.trim().length > 0),
-          appPassword: config.pass
-            ? (config.pass.replace(/\s+/g, "").length === 16
-                ? `${config.pass.replace(/\s+/g, "").slice(0, 4)} ${config.pass.replace(/\s+/g, "").slice(4, 8)} ${config.pass.replace(/\s+/g, "").slice(8, 12)} ${config.pass.replace(/\s+/g, "").slice(12, 16)}`
-                : config.pass)
-            : "qxux dlqo exbl bziq",
-          isConfigured: Boolean(config.user && config.pass && config.pass.trim().length > 0),
+          hasPassword: Boolean(cleanPass.length > 0),
+          appPassword: formattedAppPassword,
+          isConfigured: Boolean(config.user && cleanPass.length > 0),
           dbPersisted: true,
           dbFilePath: "data/smtp-config.json",
           supabaseTable: "smtp_settings",
@@ -1093,7 +1141,7 @@ async function startServer() {
         isUsed: false,
       });
 
-      const config = loadStoredSmtpSettings();
+      const config = await syncSmtpSettingsFromDatabase();
       let previewUrl: string | false = false;
       let emailSent = false;
       let emailErrorDetails = "";
@@ -1173,7 +1221,7 @@ async function startServer() {
                 service: "gmail",
                 auth: {
                   user: altUser,
-                  pass: (config.pass || "qxuxdlqoexblbziq").replace(/\s+/g, ""),
+                  pass: (config.pass || "ketmunstorrgimfa").replace(/\s+/g, ""),
                 },
               });
               const altInfo = await altTransport.sendMail({
@@ -1375,6 +1423,13 @@ async function startServer() {
       res.sendFile(path.join(distPath, "index.html"));
     });
   }
+
+  // Synchronize active SMTP credentials from Supabase database on server startup
+  syncSmtpSettingsFromDatabase()
+    .then((s) => {
+      console.log(`[SMTP] Démarrage serveur: SMTP actif pour ${s.user} avec mot de passe base de données (${s.pass ? 'Configuré' : 'Non configuré'}).`);
+    })
+    .catch((e) => console.warn("[SMTP] Note démarrage DB sync:", e));
 
   app.listen(PORT, "0.0.0.0", () => {
     console.log(`Server running on http://localhost:${PORT}`);
