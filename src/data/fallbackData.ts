@@ -1,4 +1,4 @@
-import { User, Questionnaire, Enquete } from "../types";
+import { User, Questionnaire, Enquete, Annonce } from "../types";
 
 export const FALLBACK_USERS: User[] = [
   {
@@ -2418,3 +2418,6 @@ export const FALLBACK_RAW_ENQUETES = [
 ];
 
 export const FALLBACK_ENQUETES: Enquete[] = [];
+
+export const FALLBACK_ANNONCES: Annonce[] = [];
+

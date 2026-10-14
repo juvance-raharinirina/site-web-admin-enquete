@@ -453,6 +453,97 @@ CREATE TABLE IF NOT EXISTS public.supabase_settings (
   updated_at timestamp with time zone DEFAULT now(),
   CONSTRAINT supabase_settings_pkey PRIMARY KEY (id)
 );
+
+
+-- ============================================================
+-- 13. ANNONCES (Table Principale des Annonces)
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS public.annonces (
+    id_annonce UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    titre VARCHAR(200) NOT NULL,
+    contenu TEXT,
+    type_annonce VARCHAR(20) NOT NULL DEFAULT 'TEXTE'
+        CHECK (type_annonce IN ('TEXTE', 'FICHIER', 'MIXTE')),
+    priorite VARCHAR(20) NOT NULL DEFAULT 'NORMALE'
+        CHECK (priorite IN ('NORMALE', 'IMPORTANTE', 'URGENTE')),
+    statut VARCHAR(20) NOT NULL DEFAULT 'BROUILLON'
+        CHECK (statut IN ('BROUILLON', 'PUBLIEE', 'ARCHIVEE')),
+    cible_type VARCHAR(20) NOT NULL DEFAULT 'TOUS'
+        CHECK (cible_type IN ('TOUS', 'REGION', 'INDIVIDUELS')),
+    date_publication TIMESTAMPTZ,
+    date_expiration TIMESTAMPTZ,
+    created_by BIGINT REFERENCES public.users(id_user),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+
+-- ============================================================
+-- 14. ANNONCE_FICHIERS (Fichiers Joints aux Annonces)
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS public.annonce_fichiers (
+    id_fichier UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id_annonce UUID NOT NULL
+        REFERENCES public.annonces(id_annonce) ON DELETE CASCADE,
+    nom_fichier VARCHAR(255) NOT NULL,
+    chemin_storage TEXT NOT NULL,
+    type_mime VARCHAR(100) NOT NULL,
+    taille_octets BIGINT NOT NULL CHECK (taille_octets >= 0),
+    uploaded_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+
+-- ============================================================
+-- 15. ANNONCE_DESTINATAIRES (Destinataires et Suivi de Lecture)
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS public.annonce_destinataires (
+    id_annonce UUID NOT NULL
+        REFERENCES public.annonces(id_annonce) ON DELETE CASCADE,
+    id_user BIGINT NOT NULL
+        REFERENCES public.users(id_user) ON DELETE CASCADE,
+    date_envoi TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    date_lecture TIMESTAMPTZ,
+    statut_lecture VARCHAR(15) NOT NULL DEFAULT 'NON_LU'
+        CHECK (statut_lecture IN ('NON_LU', 'LU')),
+    PRIMARY KEY (id_annonce, id_user)
+);
+
+-- Index pour accélérer les consultations
+CREATE INDEX IF NOT EXISTS idx_annonces_statut
+    ON public.annonces(statut);
+
+CREATE INDEX IF NOT EXISTS idx_annonces_date_publication
+    ON public.annonces(date_publication DESC);
+
+CREATE INDEX IF NOT EXISTS idx_annonce_fichiers_annonce
+    ON public.annonce_fichiers(id_annonce);
+
+CREATE INDEX IF NOT EXISTS idx_destinataires_user
+    ON public.annonce_destinataires(id_user, statut_lecture);
+
+-- Politiques de sécurité (Row Level Security) & Synchronisation temps réel Supabase
+ALTER TABLE public.annonces ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.annonce_fichiers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.annonce_destinataires ENABLE ROW LEVEL SECURITY;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'annonces' AND policyname = 'annonces_select_all') THEN
+    CREATE POLICY "annonces_select_all" ON public.annonces FOR SELECT USING (true);
+    CREATE POLICY "annonces_insert_all" ON public.annonces FOR INSERT WITH CHECK (true);
+    CREATE POLICY "annonces_update_all" ON public.annonces FOR UPDATE USING (true);
+    CREATE POLICY "annonces_delete_all" ON public.annonces FOR DELETE USING (true);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'annonce_fichiers' AND policyname = 'annonce_fichiers_all') THEN
+    CREATE POLICY "annonce_fichiers_all" ON public.annonce_fichiers FOR ALL USING (true);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'annonce_destinataires' AND policyname = 'annonce_destinataires_all') THEN
+    CREATE POLICY "annonce_destinataires_all" ON public.annonce_destinataires FOR ALL USING (true);
+  END IF;
+END $$;
 `;
 
 interface TableDef {
@@ -683,6 +774,70 @@ const TABLE_DEFINITIONS: TableDef[] = [
     ],
     constraints: [
       'PRIMARY KEY (id)',
+    ],
+  },
+  {
+    name: 'annonces',
+    description: 'Table principale des annonces et communications d\'équipe (Diffusion terrain)',
+    columns: [
+      { name: 'id_annonce', type: 'uuid', nullable: false, defaultVal: 'gen_random_uuid()', keyType: 'PK' },
+      { name: 'titre', type: 'varchar(200)', nullable: false },
+      { name: 'contenu', type: 'text', nullable: true },
+      { name: 'type_annonce', type: 'varchar(20)', nullable: false, defaultVal: "'TEXTE'", check: "type_annonce IN ('TEXTE', 'FICHIER', 'MIXTE')" },
+      { name: 'priorite', type: 'varchar(20)', nullable: false, defaultVal: "'NORMALE'", check: "priorite IN ('NORMALE', 'IMPORTANTE', 'URGENTE')" },
+      { name: 'statut', type: 'varchar(20)', nullable: false, defaultVal: "'BROUILLON'", check: "statut IN ('BROUILLON', 'PUBLIEE', 'ARCHIVEE')" },
+      { name: 'cible_type', type: 'varchar(20)', nullable: false, defaultVal: "'TOUS'", check: "cible_type IN ('TOUS', 'REGION', 'INDIVIDUELS')" },
+      { name: 'date_publication', type: 'timestamptz', nullable: true },
+      { name: 'date_expiration', type: 'timestamptz', nullable: true },
+      { name: 'created_by', type: 'uuid / bigint', nullable: true, keyType: 'FK' },
+      { name: 'created_at', type: 'timestamptz', nullable: false, defaultVal: 'now()' },
+      { name: 'updated_at', type: 'timestamptz', nullable: false, defaultVal: 'now()' },
+    ],
+    constraints: [
+      'PRIMARY KEY (id_annonce)',
+      'FOREIGN KEY (created_by) REFERENCES users(id_user)',
+      'CHECK type_annonce IN (TEXTE, FICHIER, MIXTE)',
+      'CHECK priorite IN (NORMALE, IMPORTANTE, URGENTE)',
+      'CHECK statut IN (BROUILLON, PUBLIEE, ARCHIVEE)',
+      'CHECK cible_type IN (TOUS, REGION, INDIVIDUELS)',
+      'INDEX idx_annonces_statut (statut)',
+      'INDEX idx_annonces_date_publication (date_publication DESC)',
+    ],
+  },
+  {
+    name: 'annonce_fichiers',
+    description: 'Fichiers joints aux annonces (PDF, documents techniques, images)',
+    columns: [
+      { name: 'id_fichier', type: 'uuid', nullable: false, defaultVal: 'gen_random_uuid()', keyType: 'PK' },
+      { name: 'id_annonce', type: 'uuid', nullable: false, keyType: 'FK' },
+      { name: 'nom_fichier', type: 'varchar(255)', nullable: false },
+      { name: 'chemin_storage', type: 'text', nullable: false },
+      { name: 'type_mime', type: 'varchar(100)', nullable: false },
+      { name: 'taille_octets', type: 'bigint', nullable: false, check: 'taille_octets >= 0' },
+      { name: 'uploaded_at', type: 'timestamptz', nullable: false, defaultVal: 'now()' },
+    ],
+    constraints: [
+      'PRIMARY KEY (id_fichier)',
+      'FOREIGN KEY (id_annonce) REFERENCES annonces(id_annonce) ON DELETE CASCADE',
+      'INDEX idx_annonce_fichiers_annonce (id_annonce)',
+    ],
+  },
+  {
+    name: 'annonce_destinataires',
+    description: 'Destinataires assignés et suivi d\'accusé de lecture en temps réel',
+    columns: [
+      { name: 'id_annonce', type: 'uuid', nullable: false, keyType: 'PK' },
+      { name: 'id_user', type: 'uuid / bigint', nullable: false, keyType: 'PK' },
+      { name: 'date_envoi', type: 'timestamptz', nullable: false, defaultVal: 'now()' },
+      { name: 'date_lecture', type: 'timestamptz', nullable: true },
+      { name: 'statut_lecture', type: 'varchar(15)', nullable: false, defaultVal: "'NON_LU'", check: "statut_lecture IN ('NON_LU', 'LU')" },
+    ],
+    constraints: [
+      'PRIMARY KEY (id_annonce, id_user)',
+      'FOREIGN KEY (id_annonce) REFERENCES annonces(id_annonce) ON DELETE CASCADE',
+      'FOREIGN KEY (id_user) REFERENCES users(id_user) ON DELETE CASCADE',
+      'CHECK statut_lecture IN (NON_LU, LU)',
+      'INDEX idx_destinataires_user (id_user, statut_lecture)',
     ],
   },
 ];

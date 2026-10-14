@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { supabase } from '../utils/supabase';
-import { FALLBACK_USERS, FALLBACK_QUESTIONNAIRES } from '../data/fallbackData';
+import { FALLBACK_USERS, FALLBACK_QUESTIONNAIRES, FALLBACK_ANNONCES } from '../data/fallbackData';
 import { detectDuplicates, DuplicateGroup } from '../utils/duplicateDetector';
 import {
   Enquete,
@@ -19,6 +19,14 @@ import {
   AppSettings,
   ToastItem,
   UserRole,
+  Annonce,
+  AnnonceFichier,
+  AnnonceDestinataire,
+  AnnonceType,
+  AnnoncePriorite,
+  AnnonceStatut,
+  AnnonceCibleType,
+  AnnonceStatutLecture,
   normalizeQuestionnaireStatus,
   normalizeQuestionType,
   normalizeNotificationType,
@@ -293,7 +301,7 @@ interface AppContextType {
   updateSettings: (newSettings: Partial<AppSettings>) => void;
   clearLocalCache: () => Promise<void>;
   resetToDefaultData: () => Promise<void>;
-  purgeLocalCacheForEmptyList: (entity?: 'enquetes' | 'questionnaires' | 'notifications' | 'all') => void;
+  purgeLocalCacheForEmptyList: (entity?: 'enquetes' | 'questionnaires' | 'notifications' | 'annonces' | 'all') => void;
 
   // Real Duplicate Detection & Arbitration Engine
   duplicateGroups: DuplicateGroup[];
@@ -307,6 +315,24 @@ interface AppContextType {
     mergedFields?: Partial<Enquete>
   ) => Promise<boolean>;
 
+  // Annonces & Communications Terrain (public.annonces, annonce_fichiers, annonce_destinataires)
+  annonces: Annonce[];
+  annoncesLoading: boolean;
+  refreshAnnonces: () => Promise<void>;
+  createAnnonce: (
+    annonce: Partial<Annonce>,
+    files?: { nom_fichier: string; type_mime: string; taille_octets: number; chemin_storage: string; data_url?: string }[],
+    targetUserIds?: (string | number)[]
+  ) => Promise<Annonce | null>;
+  updateAnnonce: (id: string, updates: Partial<Annonce>, files?: any[]) => Promise<boolean>;
+  deleteAnnonce: (id: string) => Promise<boolean>;
+  clearAllAnnonces: () => Promise<void>;
+  markAnnonceAsRead: (id_annonce: string, id_user?: string | number) => Promise<boolean>;
+  publishAnnonce: (id_annonce: string) => Promise<boolean>;
+  archiveAnnonce: (id_annonce: string) => Promise<boolean>;
+  unreadAnnoncesCount: number;
+  urgentUnreadAnnonce: Annonce | null;
+
   // Stats computed from real Supabase records
   stats: {
     totalEnquetes: number;
@@ -316,6 +342,9 @@ interface AppContextType {
     nonSynchronisees: number;
     totalUsers: number;
     doublonsDetectes: number;
+    totalAnnonces: number;
+    unreadAnnonces: number;
+    urgentAnnonces: number;
   };
 }
 
@@ -1496,6 +1525,40 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return [];
   });
 
+  // Annonces & Communications Terrain (public.annonces, annonce_fichiers, annonce_destinataires)
+  const [annonces, setAnnonces] = useState<Annonce[]>(() => {
+    try {
+      const cached = localStorage.getItem('orion_annonces_cache');
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed)) {
+          const MOCK_IDS = new Set([
+            'f47ac10b-58cc-4372-a567-0e02b2c3d479',
+            'a12bc34d-56ef-4789-90ab-cdef12345678',
+            'c34de56f-78ab-4901-bcde-f12345678901',
+            'e56fa78b-90cd-4ef1-8901-23456789abcd',
+          ]);
+          const filtered = parsed.filter(
+            (a: any) =>
+              a &&
+              !MOCK_IDS.has(a.id_annonce) &&
+              !MOCK_IDS.has(a.id) &&
+              !String(a.titre || '').includes('Consignes de sécurité et vigilance terrain') &&
+              !String(a.titre || '').includes('Protocole de géolocalisation GPS') &&
+              !String(a.titre || '').includes('Planning des enquêtes de terrain - Semaine 42') &&
+              !String(a.titre || '').includes('Guide de détection et résolution des doublons')
+          );
+          if (filtered.length !== parsed.length) {
+            localStorage.setItem('orion_annonces_cache', JSON.stringify(filtered));
+          }
+          return filtered;
+        }
+      }
+    } catch {}
+    return [];
+  });
+  const [annoncesLoading, setAnnoncesLoading] = useState<boolean>(false);
+
   const [settings, setSettings] = useState<AppSettings>({
     autoSyncIntervalMinutes: 5,
     requireGps: false,
@@ -1544,7 +1607,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
    * avec la base de données réelle.
    */
   const purgeLocalCacheForEmptyList = useCallback(
-    (entity: 'enquetes' | 'questionnaires' | 'notifications' | 'all' = 'enquetes') => {
+    (entity: 'enquetes' | 'questionnaires' | 'notifications' | 'annonces' | 'all' = 'enquetes') => {
       try {
         if (entity === 'enquetes' || entity === 'all') {
           localStorage.removeItem('orion_enquetes_cache');
@@ -1564,6 +1627,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           localStorage.removeItem('orion_notifications_cache');
           sessionStorage.removeItem('orion_notifications_cache');
           setNotifications([]);
+        }
+        if (entity === 'annonces' || entity === 'all') {
+          localStorage.removeItem('orion_annonces_cache');
+          sessionStorage.removeItem('orion_annonces_cache');
+          setAnnonces([]);
         }
         if (entity === 'all') {
           localStorage.removeItem('orion_users_cache');
@@ -1923,6 +1991,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Initial load on mount
   useEffect(() => {
     refreshAllData();
+    refreshAnnonces();
 
     // Set up Supabase Realtime channel for live updates across all tables
     const channel = supabase
@@ -1945,6 +2014,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'users' }, () => {
         scheduleDebouncedRefresh(400);
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'annonces' }, () => {
+        refreshAnnonces();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'annonce_destinataires' }, () => {
+        refreshAnnonces();
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, async (payload) => {
         const deletedNotifIds = getDeletedNotifIds();
@@ -2423,6 +2498,391 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   ).length;
   const nonSynchronisees = uniqueEnquetesDossiers.filter((e) => e.sync_status !== 'SYNCHRONISEE').length;
   const totalUsers = users.length;
+
+  // =========================================================================
+  // ANNONCES & COMMUNICATIONS TERRAIN (public.annonces, annonce_fichiers, annonce_destinataires)
+  // =========================================================================
+  const currentUserId = currentUser?.id_user || authCredentials?.id_user || 1;
+
+  const annoncesWithComputed = useMemo(() => {
+    return annonces.map((a) => {
+      const dests = a.destinataires || [];
+      const currentDest = dests.find((d) => String(d.id_user) === String(currentUserId));
+      const estLu = Boolean(currentDest?.statut_lecture === 'LU');
+      const totalDest = dests.length;
+      const totalLus = dests.filter((d) => d.statut_lecture === 'LU').length;
+      const totalNonLus = totalDest - totalLus;
+      const tauxLecture = totalDest > 0 ? Math.round((totalLus / totalDest) * 100) : 0;
+
+      return {
+        ...a,
+        est_lu: estLu,
+        date_lecture_user: currentDest?.date_lecture || null,
+        total_destinataires: totalDest,
+        total_lus: totalLus,
+        total_non_lus: totalNonLus,
+        taux_lecture: tauxLecture,
+      };
+    });
+  }, [annonces, currentUserId]);
+
+  const unreadAnnoncesCount = useMemo(() => {
+    return annoncesWithComputed.filter((a) => {
+      if (a.statut !== 'PUBLIEE') return false;
+      if (a.date_expiration && new Date(a.date_expiration).getTime() < Date.now()) return false;
+      return !a.est_lu;
+    }).length;
+  }, [annoncesWithComputed]);
+
+  const urgentUnreadAnnonce = useMemo(() => {
+    const list = annoncesWithComputed.filter((a) => {
+      if (a.statut !== 'PUBLIEE') return false;
+      if (a.priorite !== 'URGENTE') return false;
+      if (a.date_expiration && new Date(a.date_expiration).getTime() < Date.now()) return false;
+      return !a.est_lu;
+    });
+    return list[0] || null;
+  }, [annoncesWithComputed]);
+
+  const totalAnnonces = annonces.length;
+  const unreadAnnonces = unreadAnnoncesCount;
+  const urgentAnnonces = annonces.filter((a) => a.priorite === 'URGENTE' && a.statut === 'PUBLIEE').length;
+
+  const refreshAnnonces = useCallback(async () => {
+    try {
+      setAnnoncesLoading(true);
+      const res = await fetch('/api/annonces');
+      if (res.ok) {
+        const json = await res.json();
+        if (json.success && Array.isArray(json.data)) {
+          const MOCK_IDS = new Set([
+            'f47ac10b-58cc-4372-a567-0e02b2c3d479',
+            'a12bc34d-56ef-4789-90ab-cdef12345678',
+            'c34de56f-78ab-4901-bcde-f12345678901',
+            'e56fa78b-90cd-4ef1-8901-23456789abcd',
+          ]);
+          const cleanData = json.data.filter(
+            (a: any) =>
+              a &&
+              !MOCK_IDS.has(a.id_annonce) &&
+              !MOCK_IDS.has(a.id) &&
+              !String(a.titre || '').includes('Consignes de sécurité et vigilance terrain') &&
+              !String(a.titre || '').includes('Protocole de géolocalisation GPS') &&
+              !String(a.titre || '').includes('Planning des enquêtes de terrain - Semaine 42') &&
+              !String(a.titre || '').includes('Guide de détection et résolution des doublons')
+          );
+          setAnnonces(cleanData);
+          try {
+            localStorage.setItem('orion_annonces_cache', JSON.stringify(cleanData));
+          } catch {}
+          return;
+        }
+      }
+    } catch (e) {
+      console.warn('Erreur refreshAnnonces API:', e);
+    } finally {
+      setAnnoncesLoading(false);
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from('annonces')
+        .select(`
+          *,
+          annonce_fichiers (*),
+          annonce_destinataires (
+            *,
+            users:id_user (id_user, nom, prenom, email, role, telephone)
+          )
+        `)
+        .order('created_at', { ascending: false });
+
+      if (!error && Array.isArray(data)) {
+        const mapped = data.map((a: any) => ({
+          ...a,
+          id: a.id_annonce,
+          fichiers: a.annonce_fichiers || [],
+          destinataires: (a.annonce_destinataires || []).map((d: any) => ({
+            ...d,
+            user: d.users,
+            user_nom: d.users?.nom,
+            user_prenom: d.users?.prenom,
+            user_email: d.users?.email,
+            user_role: d.users?.role,
+          })),
+        }));
+        setAnnonces(mapped);
+        try {
+          localStorage.setItem('orion_annonces_cache', JSON.stringify(mapped));
+        } catch {}
+      }
+    } catch (sbErr) {}
+  }, []);
+
+  const createAnnonce = async (
+    annonceData: Partial<Annonce>,
+    files?: { nom_fichier: string; type_mime: string; taille_octets: number; chemin_storage: string; data_url?: string }[],
+    targetUserIds?: (string | number)[]
+  ): Promise<Annonce | null> => {
+    try {
+      const author = currentUser || users.find((u) => u.role === 'ADMIN') || users[0];
+      const payload = {
+        titre: (annonceData.titre || '').trim(),
+        contenu: annonceData.contenu || '',
+        type_annonce: annonceData.type_annonce || (files && files.length > 0 ? (annonceData.contenu ? 'MIXTE' : 'FICHIER') : 'TEXTE'),
+        priorite: annonceData.priorite || 'NORMALE',
+        statut: annonceData.statut || 'PUBLIEE',
+        cible_type: annonceData.cible_type || 'TOUS',
+        cible_valeur: annonceData.cible_valeur || null,
+        date_publication: annonceData.statut === 'BROUILLON' ? null : (annonceData.date_publication || new Date().toISOString()),
+        date_expiration: annonceData.date_expiration || null,
+        created_by: author?.id_user || 1,
+        author_name: author ? `${author.nom} ${author.prenom}`.trim() : 'Super Admin',
+        author_role: author?.role || 'ADMIN',
+        fichiers: files || [],
+        target_user_ids: targetUserIds || users.map((u) => u.id_user),
+      };
+
+      const res = await fetch('/api/annonces', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      if (res.ok) {
+        const json = await res.json();
+        if (json.success && json.data) {
+          setAnnonces((prev) => [json.data, ...prev]);
+          try {
+            const cached = JSON.parse(localStorage.getItem('orion_annonces_cache') || '[]');
+            localStorage.setItem('orion_annonces_cache', JSON.stringify([json.data, ...cached]));
+          } catch {}
+
+          if (payload.priorite === 'URGENTE') {
+            playNotificationChime();
+          }
+
+          showToast({
+            type: 'success',
+            title: 'Annonce enregistrée',
+            message: payload.statut === 'PUBLIEE' ? 'L’annonce a été publiée et diffusée aux enquêteurs.' : 'L’annonce a été enregistrée en tant que brouillon.',
+          });
+
+          return json.data;
+        }
+      }
+
+      // Fallback in-memory
+      const cryptoUuid = 'ann_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
+      const now = new Date().toISOString();
+      const fallbackItem: Annonce = {
+        id_annonce: cryptoUuid,
+        id: cryptoUuid,
+        titre: payload.titre,
+        contenu: payload.contenu,
+        type_annonce: payload.type_annonce as any,
+        priorite: payload.priorite as any,
+        statut: payload.statut as any,
+        cible_type: payload.cible_type as any,
+        cible_valeur: payload.cible_valeur,
+        date_publication: payload.date_publication,
+        date_expiration: payload.date_expiration,
+        created_by: payload.created_by,
+        created_at: now,
+        updated_at: now,
+        author_name: payload.author_name,
+        author_role: payload.author_role,
+        fichiers: (files || []).map((f) => ({
+          id_fichier: 'fic_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+          id_annonce: cryptoUuid,
+          nom_fichier: f.nom_fichier,
+          chemin_storage: f.chemin_storage || `annonces/${cryptoUuid}/${f.nom_fichier}`,
+          type_mime: f.type_mime,
+          taille_octets: f.taille_octets,
+          uploaded_at: now,
+          data_url: f.data_url,
+          url: f.data_url,
+        })),
+        destinataires: (targetUserIds || users.map((u) => u.id_user)).map((uid) => ({
+          id_annonce: cryptoUuid,
+          id_user: uid,
+          date_envoi: now,
+          date_lecture: String(uid) === String(payload.created_by) ? now : null,
+          statut_lecture: String(uid) === String(payload.created_by) ? 'LU' : 'NON_LU',
+        })),
+      };
+
+      setAnnonces((prev) => [fallbackItem, ...prev]);
+      try {
+        const cached = JSON.parse(localStorage.getItem('orion_annonces_cache') || '[]');
+        localStorage.setItem('orion_annonces_cache', JSON.stringify([fallbackItem, ...cached]));
+      } catch {}
+
+      showToast({
+        type: 'success',
+        title: 'Annonce créée',
+        message: 'L’annonce a été ajoutée avec succès.',
+      });
+
+      return fallbackItem;
+    } catch (e) {
+      console.error('createAnnonce error:', e);
+      showToast({
+        type: 'error',
+        title: 'Erreur',
+        message: 'Impossible de créer l’annonce.',
+      });
+      return null;
+    }
+  };
+
+  const updateAnnonce = async (id: string, updates: Partial<Annonce>, files?: any[]): Promise<boolean> => {
+    try {
+      await fetch(`/api/annonces/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...updates, ...(files ? { fichiers: files } : {}) }),
+      });
+
+      setAnnonces((prev) =>
+        prev.map((a) => (a.id_annonce === id || a.id === id ? { ...a, ...updates, ...(files ? { fichiers: files } : {}), updated_at: new Date().toISOString() } : a))
+      );
+
+      try {
+        const cached = JSON.parse(localStorage.getItem('orion_annonces_cache') || '[]');
+        const updated = cached.map((a: any) => (a.id_annonce === id || a.id === id ? { ...a, ...updates, updated_at: new Date().toISOString() } : a));
+        localStorage.setItem('orion_annonces_cache', JSON.stringify(updated));
+      } catch {}
+
+      showToast({
+        type: 'success',
+        title: 'Mise à jour effectuée',
+        message: 'L’annonce a été modifiée avec succès.',
+      });
+      return true;
+    } catch (e) {
+      console.error('updateAnnonce error:', e);
+      return false;
+    }
+  };
+
+  const deleteAnnonce = async (id: string): Promise<boolean> => {
+    try {
+      await fetch(`/api/annonces/${id}`, { method: 'DELETE' });
+
+      setAnnonces((prev) => prev.filter((a) => a.id_annonce !== id && a.id !== id));
+
+      try {
+        const cached = JSON.parse(localStorage.getItem('orion_annonces_cache') || '[]');
+        const filtered = cached.filter((a: any) => a.id_annonce !== id && a.id !== id);
+        localStorage.setItem('orion_annonces_cache', JSON.stringify(filtered));
+      } catch {}
+
+      showToast({
+        type: 'success',
+        title: 'Annonce supprimée',
+        message: 'L’annonce et ses fichiers joints ont été supprimés.',
+      });
+      return true;
+    } catch (e) {
+      console.error('deleteAnnonce error:', e);
+      return false;
+    }
+  };
+
+  const clearAllAnnonces = useCallback(async (): Promise<void> => {
+    try {
+      localStorage.removeItem('orion_annonces_cache');
+      sessionStorage.removeItem('orion_annonces_cache');
+      setAnnonces([]);
+      await fetch('/api/annonces/clear-all', { method: 'POST' });
+      try {
+        await supabase.from('annonces').delete().neq('id_annonce', '00000000-0000-0000-0000-000000000000');
+      } catch {}
+      showToast({
+        type: 'info',
+        title: 'Annonces réinitialisées',
+        message: 'Toutes les données par défaut ont été supprimées.',
+      });
+    } catch (e) {
+      console.warn('Erreur clearAllAnnonces:', e);
+    }
+  }, [showToast]);
+
+  const markAnnonceAsRead = async (id_annonce: string, id_user?: string | number): Promise<boolean> => {
+    const targetUserId = id_user || currentUser?.id_user || authCredentials?.id_user || 1;
+    const now = new Date().toISOString();
+
+    try {
+      await fetch(`/api/annonces/${id_annonce}/read`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id_user: targetUserId }),
+      });
+    } catch (e) {}
+
+    setAnnonces((prev) =>
+      prev.map((a) => {
+        if (a.id_annonce !== id_annonce && a.id !== id_annonce) return a;
+        const dests = a.destinataires ? [...a.destinataires] : [];
+        const idx = dests.findIndex((d) => String(d.id_user) === String(targetUserId));
+        if (idx >= 0) {
+          dests[idx] = { ...dests[idx], statut_lecture: 'LU', date_lecture: now };
+        } else {
+          dests.push({
+            id_annonce,
+            id_user: targetUserId,
+            date_envoi: a.date_publication || now,
+            date_lecture: now,
+            statut_lecture: 'LU',
+          });
+        }
+        return {
+          ...a,
+          destinataires: dests,
+          est_lu: true,
+          date_lecture_user: now,
+        };
+      })
+    );
+
+    try {
+      const cached = JSON.parse(localStorage.getItem('orion_annonces_cache') || '[]');
+      const updated = cached.map((a: any) => {
+        if (a.id_annonce !== id_annonce && a.id !== id_annonce) return a;
+        const dests = a.destinataires ? [...a.destinataires] : [];
+        const idx = dests.findIndex((d: any) => String(d.id_user) === String(targetUserId));
+        if (idx >= 0) {
+          dests[idx] = { ...dests[idx], statut_lecture: 'LU', date_lecture: now };
+        } else {
+          dests.push({ id_annonce, id_user: targetUserId, date_envoi: now, date_lecture: now, statut_lecture: 'LU' });
+        }
+        return { ...a, destinataires: dests };
+      });
+      localStorage.setItem('orion_annonces_cache', JSON.stringify(updated));
+    } catch {}
+
+    showToast({
+      type: 'info',
+      title: 'Accusé de réception enregistré',
+      message: 'Votre lecture de cette communication a été confirmée.',
+    });
+
+    return true;
+  };
+
+  const publishAnnonce = async (id_annonce: string): Promise<boolean> => {
+    return await updateAnnonce(id_annonce, {
+      statut: 'PUBLIEE',
+      date_publication: new Date().toISOString(),
+    });
+  };
+
+  const archiveAnnonce = async (id_annonce: string): Promise<boolean> => {
+    return await updateAnnonce(id_annonce, {
+      statut: 'ARCHIVEE',
+    });
+  };
 
   // Ignore or validate a duplicate group
   const ignoreDuplicateGroup = useCallback((groupId: string) => {
@@ -5229,6 +5689,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updateOptionInQuestion,
         deleteOptionFromQuestion,
 
+        // Annonces & Communications
+        annonces: annoncesWithComputed,
+        annoncesLoading,
+        refreshAnnonces,
+        createAnnonce,
+        updateAnnonce,
+        deleteAnnonce,
+        clearAllAnnonces,
+        markAnnonceAsRead,
+        publishAnnonce,
+        archiveAnnonce,
+        unreadAnnoncesCount,
+        urgentUnreadAnnonce,
+
         unreadNotificationsCount,
         markNotificationAsRead,
         markAllNotificationsAsRead,
@@ -5253,6 +5727,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           nonSynchronisees,
           totalUsers,
           doublonsDetectes,
+          totalAnnonces,
+          unreadAnnonces,
+          urgentAnnonces,
         },
       }}
     >

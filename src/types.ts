@@ -290,11 +290,87 @@ export interface Reponse {
   media_url?: string;
 }
 
+// =========================================================================
+// SCHEMA ANNONCES - TABLES: public.annonces, public.annonce_fichiers, public.annonce_destinataires
+// =========================================================================
+
+export type AnnonceType = 'TEXTE' | 'FICHIER' | 'MIXTE';
+export type AnnoncePriorite = 'NORMALE' | 'IMPORTANTE' | 'URGENTE';
+export type AnnonceStatut = 'BROUILLON' | 'PUBLIEE' | 'ARCHIVEE';
+export type AnnonceCibleType = 'TOUS' | 'REGION' | 'INDIVIDUELS';
+export type AnnonceStatutLecture = 'NON_LU' | 'LU';
+
+// Table public.annonces
+export interface Annonce {
+  id_annonce: string; // UUID PRIMARY KEY DEFAULT gen_random_uuid()
+  titre: string; // VARCHAR(200) NOT NULL
+  contenu?: string | null; // TEXT
+  type_annonce: AnnonceType; // VARCHAR(20) DEFAULT 'TEXTE' CHECK (type_annonce IN ('TEXTE', 'FICHIER', 'MIXTE'))
+  priorite: AnnoncePriorite; // VARCHAR(20) DEFAULT 'NORMALE' CHECK (priorite IN ('NORMALE', 'IMPORTANTE', 'URGENTE'))
+  statut: AnnonceStatut; // VARCHAR(20) DEFAULT 'BROUILLON' CHECK (statut IN ('BROUILLON', 'PUBLIEE', 'ARCHIVEE'))
+  cible_type: AnnonceCibleType; // VARCHAR(20) DEFAULT 'TOUS' CHECK (cible_type IN ('TOUS', 'REGION', 'INDIVIDUELS'))
+  cible_valeur?: string | null; // Région cible (ex: 'Menabe') ou IDs destinataires
+  date_publication?: string | null; // TIMESTAMPTZ
+  date_expiration?: string | null; // TIMESTAMPTZ
+  created_by?: number | null; // BIGINT REFERENCES public.users(id_user)
+  created_at: string; // TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  updated_at: string; // TIMESTAMPTZ NOT NULL DEFAULT NOW()
+
+  // Relations & Computed fields
+  id?: string; // alias id_annonce
+  fichiers?: AnnonceFichier[];
+  destinataires?: AnnonceDestinataire[];
+  author?: User | null;
+  author_name?: string;
+  author_role?: string;
+
+  // Lecture par l'utilisateur connecté
+  est_lu?: boolean;
+  date_lecture_user?: string | null;
+  total_destinataires?: number;
+  total_lus?: number;
+  total_non_lus?: number;
+  taux_lecture?: number; // 0 - 100%
+}
+
+// Table public.annonce_fichiers
+export interface AnnonceFichier {
+  id_fichier: string; // UUID PRIMARY KEY DEFAULT gen_random_uuid()
+  id_annonce: string; // UUID NOT NULL REFERENCES public.annonces(id_annonce) ON DELETE CASCADE
+  nom_fichier: string; // VARCHAR(255) NOT NULL
+  chemin_storage: string; // TEXT NOT NULL
+  type_mime: string; // VARCHAR(100) NOT NULL
+  taille_octets: number; // BIGINT NOT NULL CHECK (taille_octets >= 0)
+  uploaded_at: string; // TIMESTAMPTZ NOT NULL DEFAULT NOW()
+
+  // Storage data / preview helpers
+  url?: string;
+  data_url?: string;
+}
+
+// Table public.annonce_destinataires
+export interface AnnonceDestinataire {
+  id_annonce: string; // UUID NOT NULL REFERENCES public.annonces(id_annonce) ON DELETE CASCADE
+  id_user: number; // BIGINT NOT NULL REFERENCES public.users(id_user) ON DELETE CASCADE
+  date_envoi: string; // TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  date_lecture?: string | null; // TIMESTAMPTZ
+  statut_lecture: AnnonceStatutLecture; // VARCHAR(15) DEFAULT 'NON_LU' CHECK (statut_lecture IN ('NON_LU', 'LU'))
+
+  // Joined user details
+  user?: User | null;
+  user_nom?: string;
+  user_prenom?: string;
+  user_email?: string;
+  user_role?: UserRole;
+  user_telephone?: string | null;
+}
+
 // Navigation Tabs matching the SQL database system and reference image tabs
 export type NavTab =
   | 'dashboard'
   | 'enquetes'
   | 'questionnaires'
+  | 'annonces'
   | 'synchronisation'
   | 'utilisateurs'
   | 'rapports'

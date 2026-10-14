@@ -34,6 +34,7 @@ import {
   Wifi,
   Moon,
   Sun,
+  Megaphone,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { formatRelativeTime, formatRespondentName } from '../../utils/formatters';
@@ -73,6 +74,7 @@ export const Topbar: React.FC = () => {
     desktopNotificationStatus,
     isDarkMode,
     toggleDarkMode,
+    stats,
   } = useApp();
 
   const [notifOpen, setNotifOpen] = useState(false);
@@ -403,6 +405,35 @@ export const Topbar: React.FC = () => {
 
       {/* Right: Notifications & User Menu */}
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        {/* Annonces / Communications Button (sans background color) */}
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.92 }}
+          whileHover={{ scale: 1.04 }}
+          onClick={() => setActiveTab('annonces')}
+          className={`p-2 rounded-xl transition-colors cursor-pointer relative bg-transparent ${
+            activeTab === 'annonces'
+              ? 'text-amber-600 dark:text-amber-400'
+              : 'text-stone-700 dark:text-stone-300 hover:text-amber-600 dark:hover:text-amber-400'
+          }`}
+          title="Annonces & Communications terrain"
+          aria-label="Annonces"
+        >
+          <Megaphone className="w-5 h-5" />
+          {stats.unreadAnnonces > 0 && (
+            <span className="absolute -top-0.5 -right-0.5 flex h-4.5 w-4.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
+              <motion.span
+                initial={{ opacity: 0, scale: 0.6 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="relative inline-flex rounded-full h-4.5 w-4.5 bg-amber-500 text-white text-[10px] font-bold items-center justify-center font-sans ring-2 ring-white dark:ring-stone-900 shadow-2xs"
+              >
+                {stats.unreadAnnonces > 99 ? '99+' : stats.unreadAnnonces}
+              </motion.span>
+            </span>
+          )}
+        </motion.button>
+
         {/* Notifications Button */}
         <div className="relative" ref={notifRef}>
           <motion.button

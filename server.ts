@@ -1408,6 +1408,371 @@ async function startServer() {
   });
 
   // ----------------------------------------------------
+  // ANNONCES STORAGE & REST API (PUBLIC.ANNONCES, ANNONCE_FICHIERS, ANNONCE_DESTINATAIRES)
+  // ----------------------------------------------------
+  const ANNONCES_FILE = path.join(process.cwd(), "data", "annonces.json");
+
+  function loadStoredAnnonces(): any[] {
+    try {
+      if (fs.existsSync(ANNONCES_FILE)) {
+        const raw = fs.readFileSync(ANNONCES_FILE, "utf-8");
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch (err) {
+      console.warn("[ANNONCES] Erreur lecture data/annonces.json:", err);
+    }
+    return [];
+  }
+
+  function saveStoredAnnonces(list: any[]): void {
+    try {
+      const dataDir = path.dirname(ANNONCES_FILE);
+      if (!fs.existsSync(dataDir)) {
+        fs.mkdirSync(dataDir, { recursive: true });
+      }
+      fs.writeFileSync(ANNONCES_FILE, JSON.stringify(list, null, 2), "utf-8");
+    } catch (err) {
+      console.error("[ANNONCES] Erreur écriture data/annonces.json:", err);
+    }
+  }
+
+  // GET /api/annonces
+  app.get("/api/annonces", async (req, res) => {
+    try {
+      const client = getSupabaseClient();
+      let supabaseAnnonces: any[] | null = null;
+
+      try {
+        const { data, error } = await client
+          .from("annonces")
+          .select(`
+            *,
+            annonce_fichiers (*),
+            annonce_destinataires (
+              *,
+              users:id_user (id_user, nom, prenom, email, role, telephone)
+            )
+          `)
+          .order("created_at", { ascending: false });
+
+        if (!error && Array.isArray(data)) {
+          supabaseAnnonces = data.map((a: any) => ({
+            ...a,
+            id: a.id_annonce,
+            fichiers: a.annonce_fichiers || [],
+            destinataires: (a.annonce_destinataires || []).map((d: any) => ({
+              ...d,
+              user: d.users,
+              user_nom: d.users?.nom,
+              user_prenom: d.users?.prenom,
+              user_email: d.users?.email,
+              user_role: d.users?.role,
+            })),
+          }));
+        }
+      } catch (sbErr) {
+        // Table not created yet or Supabase connection issue, proceed with local file
+      }
+
+      const stored = loadStoredAnnonces();
+      const annonces = supabaseAnnonces !== null ? supabaseAnnonces : stored;
+
+      return res.json({
+        success: true,
+        source: supabaseAnnonces !== null ? "supabase" : "local",
+        data: annonces,
+        count: annonces.length,
+      });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err?.message || "Erreur récupération annonces" });
+    }
+  });
+
+  // POST /api/annonces
+  app.post("/api/annonces", async (req, res) => {
+    try {
+      const {
+        titre,
+        contenu,
+        type_annonce = "TEXTE",
+        priorite = "NORMALE",
+        statut = "PUBLIEE",
+        cible_type = "TOUS",
+        cible_valeur = null,
+        date_publication = new Date().toISOString(),
+        date_expiration = null,
+        created_by = 1,
+        author_name = "Super Admin",
+        author_role = "ADMIN",
+        fichiers = [],
+        target_user_ids = [],
+      } = req.body;
+
+      if (!titre || typeof titre !== "string" || !titre.trim()) {
+        return res.status(400).json({ success: false, error: "Le titre de l'annonce est obligatoire." });
+      }
+
+      // Generate UUID
+      const crypto = await import("crypto");
+      const id_annonce = crypto.randomUUID();
+      const now = new Date().toISOString();
+
+      // Formulate fichiers records
+      const formattedFichiers = (Array.isArray(fichiers) ? fichiers : []).map((f: any) => ({
+        id_fichier: f.id_fichier || crypto.randomUUID(),
+        id_annonce,
+        nom_fichier: f.nom_fichier || "document",
+        chemin_storage: f.chemin_storage || `annonces/${id_annonce}/${f.nom_fichier || 'file'}`,
+        type_mime: f.type_mime || "application/octet-stream",
+        taille_octets: Number(f.taille_octets) || 0,
+        uploaded_at: f.uploaded_at || now,
+        data_url: f.data_url || f.url || null,
+        url: f.url || f.data_url || null,
+      }));
+
+      // Formulate destinataires records
+      // Default users to target if not provided
+      const defaultUserIds = [1, 2, 3, 4];
+      let userIdsToTarget: any[] = [];
+
+      if (cible_type === "INDIVIDUELS" && Array.isArray(target_user_ids) && target_user_ids.length > 0) {
+        userIdsToTarget = target_user_ids;
+      } else {
+        userIdsToTarget = defaultUserIds;
+      }
+
+      // Add creator user as read by default
+      const formattedDestinataires = userIdsToTarget.map((uid) => {
+        const isAuthor = String(uid) === String(created_by);
+        return {
+          id_annonce,
+          id_user: uid,
+          date_envoi: now,
+          date_lecture: isAuthor ? now : null,
+          statut_lecture: isAuthor ? "LU" : "NON_LU",
+        };
+      });
+
+      const newAnnonce = {
+        id_annonce,
+        id: id_annonce,
+        titre: titre.trim().substring(0, 200),
+        contenu: contenu || "",
+        type_annonce,
+        priorite,
+        statut,
+        cible_type,
+        cible_valeur,
+        date_publication: statut === "PUBLIEE" ? date_publication : null,
+        date_expiration,
+        created_by,
+        created_at: now,
+        updated_at: now,
+        author_name,
+        author_role,
+        fichiers: formattedFichiers,
+        destinataires: formattedDestinataires,
+      };
+
+      // 1. Save to local data/annonces.json
+      const currentList = loadStoredAnnonces();
+      const updatedList = [newAnnonce, ...currentList];
+      saveStoredAnnonces(updatedList);
+
+      // 2. Attempt async insert to Supabase if table exists
+      try {
+        const client = getSupabaseClient();
+        const parsedCreatedBy =
+          created_by !== undefined && created_by !== null
+            ? (!isNaN(Number(created_by)) ? Number(created_by) : created_by)
+            : null;
+
+        await client.from("annonces").insert({
+          id_annonce,
+          titre: newAnnonce.titre,
+          contenu: newAnnonce.contenu,
+          type_annonce: newAnnonce.type_annonce,
+          priorite: newAnnonce.priorite,
+          statut: newAnnonce.statut,
+          cible_type: newAnnonce.cible_type,
+          date_publication: newAnnonce.date_publication,
+          date_expiration: newAnnonce.date_expiration,
+          created_by: parsedCreatedBy,
+          created_at: now,
+          updated_at: now,
+        });
+
+        if (formattedFichiers.length > 0) {
+          await client.from("annonce_fichiers").insert(
+            formattedFichiers.map((f: any) => ({
+              id_fichier: f.id_fichier,
+              id_annonce,
+              nom_fichier: f.nom_fichier,
+              chemin_storage: f.chemin_storage,
+              type_mime: f.type_mime,
+              taille_octets: f.taille_octets,
+              uploaded_at: f.uploaded_at,
+            }))
+          );
+        }
+
+        if (formattedDestinataires.length > 0) {
+          await client.from("annonce_destinataires").insert(
+            formattedDestinataires.map((d: any) => ({
+              id_annonce,
+              id_user: !isNaN(Number(d.id_user)) ? Number(d.id_user) : d.id_user,
+              date_envoi: d.date_envoi,
+              date_lecture: d.date_lecture,
+              statut_lecture: d.statut_lecture,
+            }))
+          );
+        }
+      } catch (sbErr) {
+        console.warn("[ANNONCES] Note insertion Supabase (tables peut-être absentes):", sbErr);
+      }
+
+      return res.status(201).json({
+        success: true,
+        message: "Annonce créée avec succès.",
+        data: newAnnonce,
+      });
+    } catch (err: any) {
+      console.error("[ANNONCES] Erreur création:", err);
+      return res.status(500).json({ success: false, error: err?.message || "Erreur création annonce" });
+    }
+  });
+
+  // PUT /api/annonces/:id
+  app.put("/api/annonces/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updates = req.body;
+      const now = new Date().toISOString();
+
+      const currentList = loadStoredAnnonces();
+      const index = currentList.findIndex((a) => a.id_annonce === id || a.id === id);
+
+      if (index === -1) {
+        return res.status(404).json({ success: false, error: "Annonce introuvable." });
+      }
+
+      const updated = {
+        ...currentList[index],
+        ...updates,
+        updated_at: now,
+      };
+
+      currentList[index] = updated;
+      saveStoredAnnonces(currentList);
+
+      // Async update in Supabase
+      try {
+        const client = getSupabaseClient();
+        await client.from("annonces").update({
+          titre: updated.titre,
+          contenu: updated.contenu,
+          type_annonce: updated.type_annonce,
+          priorite: updated.priorite,
+          statut: updated.statut,
+          cible_type: updated.cible_type,
+          date_publication: updated.date_publication,
+          date_expiration: updated.date_expiration,
+          updated_at: now,
+        }).eq("id_annonce", id);
+      } catch (e) {}
+
+      return res.json({ success: true, message: "Annonce mise à jour.", data: updated });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err?.message || "Erreur mise à jour" });
+    }
+  });
+
+  // DELETE /api/annonces/:id
+  app.delete("/api/annonces/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const currentList = loadStoredAnnonces();
+      const filtered = currentList.filter((a) => a.id_annonce !== id && a.id !== id);
+      saveStoredAnnonces(filtered);
+
+      try {
+        const client = getSupabaseClient();
+        await client.from("annonces").delete().eq("id_annonce", id);
+      } catch (e) {}
+
+      return res.json({ success: true, message: "Annonce supprimée avec succès." });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err?.message || "Erreur suppression" });
+    }
+  });
+
+  // POST /api/annonces/clear-all - Supprimer toutes les annonces
+  app.post("/api/annonces/clear-all", async (req, res) => {
+    try {
+      saveStoredAnnonces([]);
+      try {
+        const client = getSupabaseClient();
+        await client.from("annonces").delete().neq("id_annonce", "00000000-0000-0000-0000-000000000000");
+      } catch (e) {}
+      return res.json({ success: true, message: "Toutes les annonces par défaut ont été effacées." });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err?.message || "Erreur effacement global" });
+    }
+  });
+
+  // POST /api/annonces/:id/read - Mark as read by user
+  app.post("/api/annonces/:id/read", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { id_user = 1 } = req.body;
+      const now = new Date().toISOString();
+
+      const currentList = loadStoredAnnonces();
+      const annonce = currentList.find((a) => a.id_annonce === id || a.id === id);
+
+      if (annonce) {
+        if (!annonce.destinataires) annonce.destinataires = [];
+        const dest = annonce.destinataires.find((d: any) => String(d.id_user) === String(id_user));
+
+        if (dest) {
+          dest.statut_lecture = "LU";
+          dest.date_lecture = now;
+        } else {
+          annonce.destinataires.push({
+            id_annonce: id,
+            id_user,
+            date_envoi: annonce.date_publication || now,
+            date_lecture: now,
+            statut_lecture: "LU",
+          });
+        }
+        saveStoredAnnonces(currentList);
+      }
+
+      // Update Supabase if available
+      try {
+        const client = getSupabaseClient();
+        const targetUserId = !isNaN(Number(id_user)) ? Number(id_user) : id_user;
+        await client.from("annonce_destinataires").upsert({
+          id_annonce: id,
+          id_user: targetUserId,
+          date_lecture: now,
+          statut_lecture: "LU",
+        }, { onConflict: "id_annonce,id_user" });
+      } catch (e) {}
+
+      return res.json({
+        success: true,
+        message: "Lecture confirmée avec succès.",
+        date_lecture: now,
+      });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err?.message || "Erreur enregistrement lecture" });
+    }
+  });
+
+  // ----------------------------------------------------
   // Vite middleware for development / static serving for production
   // ----------------------------------------------------
   if (process.env.NODE_ENV !== "production") {

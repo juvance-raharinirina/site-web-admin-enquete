@@ -7,6 +7,8 @@ import { LoginView } from './components/auth/LoginView';
 import { DashboardView } from './components/dashboard/DashboardView';
 import { EnquetesView } from './components/enquetes/EnquetesView';
 import { QuestionnairesView } from './components/questionnaires/QuestionnairesView';
+import { AnnoncesView } from './components/annonces/AnnoncesView';
+import { UrgentAnnonceBanner } from './components/annonces/UrgentAnnonceBanner';
 import { SyncView } from './components/sync/SyncView';
 import { UsersView } from './components/utilisateurs/UsersView';
 import { RapportsView } from './components/rapports/RapportsView';
@@ -70,6 +72,7 @@ const AppContent: React.FC = () => {
 
               {/* Dynamic Page Content with consistent page transitions */}
               <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+                {activeTab !== 'annonces' && activeTab !== 'dashboard' && <UrgentAnnonceBanner />}
                 <AnimatePresence mode="wait">
                   {activeTab === 'dashboard' && (
                     <motion.div
@@ -95,6 +98,15 @@ const AppContent: React.FC = () => {
                       {...pageVariants.questionnaires}
                     >
                       <QuestionnairesView />
+                    </motion.div>
+                  )}
+
+                  {activeTab === 'annonces' && (
+                    <motion.div
+                      key="annonces"
+                      {...pageVariants.questionnaires}
+                    >
+                      <AnnoncesView />
                     </motion.div>
                   )}
 

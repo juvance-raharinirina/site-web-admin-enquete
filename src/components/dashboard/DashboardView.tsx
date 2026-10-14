@@ -33,6 +33,7 @@ import { ActionMenu } from '../common/ActionMenu';
 import { DeleteEnqueteModal } from '../enquetes/DeleteEnqueteModal';
 import { AnimatedTablePagination } from '../common/AnimatedTablePagination';
 import { AnimatedCounter } from '../common/AnimatedCounter';
+import { UrgentAnnonceBanner } from '../annonces/UrgentAnnonceBanner';
 import {
   dashboardContainerVariants,
   progressiveSectionVariants,
@@ -401,6 +402,9 @@ export const DashboardView: React.FC = () => {
           )}
         </div>
       </motion.div>
+
+      {/* Urgent Announcement Alert Banner */}
+      <UrgentAnnonceBanner />
 
       {/* =======================================================================
           2. HIGH-PRECISION KPI STATS GRID (4 METRIC CARDS)

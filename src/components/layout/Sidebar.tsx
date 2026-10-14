@@ -8,6 +8,7 @@ import {
   Users,
   FileBarChart,
   AlertTriangle,
+  Megaphone,
   LogOut,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -70,6 +71,15 @@ export const Sidebar: React.FC = () => {
       color: 'text-purple-600',
       activeColor: 'text-purple-700',
       gradient: 'from-[#8B5CF6] to-[#7C3AED]',
+    },
+    {
+      id: 'annonces',
+      label: 'Annonces',
+      icon: Megaphone,
+      badge: stats.unreadAnnonces > 0 ? stats.unreadAnnonces : undefined,
+      color: 'text-amber-600',
+      activeColor: 'text-amber-700',
+      gradient: 'from-[#F59E0B] to-[#D97706]',
     },
     {
       id: 'synchronisation',
