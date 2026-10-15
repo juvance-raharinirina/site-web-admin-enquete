@@ -95,7 +95,13 @@ export const AnnonceFormModal: React.FC<AnnonceFormModalProps> = ({
       setSelectedUserIds(users.map((u) => String(u.id_user)));
     }
     setErrorMsg('');
-  }, [annonceToEdit, isOpen, users]);
+  }, [annonceToEdit, isOpen]);
+
+  useEffect(() => {
+    if (isOpen && users.length > 0 && selectedUserIds.length === 0 && !annonceToEdit) {
+      setSelectedUserIds(users.map((u) => String(u.id_user)));
+    }
+  }, [users, isOpen, annonceToEdit, selectedUserIds.length]);
 
   if (!isOpen) return null;
 
@@ -466,28 +472,61 @@ export const AnnonceFormModal: React.FC<AnnonceFormModalProps> = ({
 
               {attachedFiles.length > 0 ? (
                 <div className="space-y-2">
-                  {attachedFiles.map((f, i) => (
-                    <div
-                      key={i}
-                      className="flex items-center justify-between p-2.5 rounded-xl border border-stone-200 bg-stone-50 dark:border-stone-800 dark:bg-stone-950 text-xs"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <FileText className="h-4 w-4 text-blue-600 shrink-0" />
-                        <span className="font-semibold text-stone-900 dark:text-stone-100 truncate">
-                          {f.nom_fichier}
-                        </span>
-                        <span className="text-stone-400 shrink-0">({formatFileSize(f.taille_octets)})</span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveFile(i)}
-                        className="text-stone-400 hover:text-rose-600 p-1 rounded-lg"
-                        title="Supprimer ce fichier"
+                  {attachedFiles.map((f, i) => {
+                    const isImg = (f.type_mime && f.type_mime.includes('image')) ||
+                      /\.(jpg|jpeg|png|webp|gif|svg)$/i.test(f.nom_fichier);
+                    const isPdf = (f.type_mime && f.type_mime.includes('pdf')) ||
+                      /\.pdf$/i.test(f.nom_fichier);
+
+                    return (
+                      <div
+                        key={i}
+                        className="flex items-center justify-between p-2.5 rounded-xl border border-stone-200 bg-stone-50 dark:border-stone-800 dark:bg-stone-950 text-xs gap-3"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  ))}
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          {isImg && f.data_url ? (
+                            <img
+                              src={f.data_url}
+                              alt={f.nom_fichier}
+                              className="h-10 w-10 rounded-lg object-cover border border-stone-200 dark:border-stone-700 shrink-0"
+                            />
+                          ) : (
+                            <div
+                              className={`h-9 w-9 rounded-lg flex items-center justify-center shrink-0 ${
+                                isPdf
+                                  ? 'bg-rose-100 text-rose-600 dark:bg-rose-950/80 dark:text-rose-400'
+                                  : 'bg-blue-100 text-blue-600 dark:bg-blue-950/80 dark:text-blue-400'
+                              }`}
+                            >
+                              <FileText className="h-4 w-4" />
+                            </div>
+                          )}
+
+                          <div className="min-w-0">
+                            <span className="font-semibold text-stone-900 dark:text-stone-100 truncate block">
+                              {f.nom_fichier}
+                            </span>
+                            <div className="flex items-center gap-1.5 text-[11px] text-stone-400">
+                              <span>{formatFileSize(f.taille_octets)}</span>
+                              <span>·</span>
+                              <span className="font-mono uppercase font-semibold text-[10px]">
+                                {isPdf ? 'PDF' : isImg ? 'Image' : 'Fichier'}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveFile(i)}
+                          className="text-stone-400 hover:text-rose-600 p-1.5 rounded-lg transition-colors shrink-0"
+                          title="Supprimer ce fichier"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
               ) : (
                 <div className="border border-dashed border-stone-300 dark:border-stone-800 rounded-xl p-4 text-center text-xs text-stone-500 dark:text-stone-400">

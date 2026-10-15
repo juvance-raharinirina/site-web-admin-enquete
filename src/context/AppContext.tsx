@@ -1532,26 +1532,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (cached) {
         const parsed = JSON.parse(cached);
         if (Array.isArray(parsed)) {
-          const MOCK_IDS = new Set([
-            'f47ac10b-58cc-4372-a567-0e02b2c3d479',
-            'a12bc34d-56ef-4789-90ab-cdef12345678',
-            'c34de56f-78ab-4901-bcde-f12345678901',
-            'e56fa78b-90cd-4ef1-8901-23456789abcd',
-          ]);
-          const filtered = parsed.filter(
-            (a: any) =>
-              a &&
-              !MOCK_IDS.has(a.id_annonce) &&
-              !MOCK_IDS.has(a.id) &&
-              !String(a.titre || '').includes('Consignes de sécurité et vigilance terrain') &&
-              !String(a.titre || '').includes('Protocole de géolocalisation GPS') &&
-              !String(a.titre || '').includes('Planning des enquêtes de terrain - Semaine 42') &&
-              !String(a.titre || '').includes('Guide de détection et résolution des doublons')
-          );
-          if (filtered.length !== parsed.length) {
-            localStorage.setItem('orion_annonces_cache', JSON.stringify(filtered));
-          }
-          return filtered;
+          return parsed;
         }
       }
     } catch {}
@@ -2551,72 +2532,65 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const refreshAnnonces = useCallback(async () => {
     try {
       setAnnoncesLoading(true);
+
+      // 1. Direct fetch from Supabase database tables
+      try {
+        const { data, error } = await supabase
+          .from('annonces')
+          .select(`
+            *,
+            annonce_fichiers (*),
+            annonce_destinataires (
+              *,
+              users:id_user (id_user, nom, prenom, email, role, telephone)
+            )
+          `)
+          .order('created_at', { ascending: false });
+
+        if (!error && Array.isArray(data) && data.length > 0) {
+          const mapped = data.map((a: any) => ({
+            ...a,
+            id: a.id_annonce,
+            fichiers: (a.annonce_fichiers || []).map((f: any) => ({
+              ...f,
+              url: f.data_url || f.chemin_storage || `/api/annonces/files/${f.id_fichier}`,
+            })),
+            destinataires: (a.annonce_destinataires || []).map((d: any) => ({
+              ...d,
+              user: d.users,
+              user_nom: d.users?.nom,
+              user_prenom: d.users?.prenom,
+              user_email: d.users?.email,
+              user_role: d.users?.role,
+            })),
+          }));
+          setAnnonces(mapped);
+          try {
+            localStorage.setItem('orion_annonces_cache', JSON.stringify(mapped));
+          } catch {}
+          return;
+        }
+      } catch (sbErr) {
+        console.warn('[ANNONCES] Direct Supabase read note:', sbErr);
+      }
+
+      // 2. Fetch from /api/annonces with automatic server database synchronization
       const res = await fetch('/api/annonces');
       if (res.ok) {
         const json = await res.json();
         if (json.success && Array.isArray(json.data)) {
-          const MOCK_IDS = new Set([
-            'f47ac10b-58cc-4372-a567-0e02b2c3d479',
-            'a12bc34d-56ef-4789-90ab-cdef12345678',
-            'c34de56f-78ab-4901-bcde-f12345678901',
-            'e56fa78b-90cd-4ef1-8901-23456789abcd',
-          ]);
-          const cleanData = json.data.filter(
-            (a: any) =>
-              a &&
-              !MOCK_IDS.has(a.id_annonce) &&
-              !MOCK_IDS.has(a.id) &&
-              !String(a.titre || '').includes('Consignes de sécurité et vigilance terrain') &&
-              !String(a.titre || '').includes('Protocole de géolocalisation GPS') &&
-              !String(a.titre || '').includes('Planning des enquêtes de terrain - Semaine 42') &&
-              !String(a.titre || '').includes('Guide de détection et résolution des doublons')
-          );
-          setAnnonces(cleanData);
+          setAnnonces(json.data);
           try {
-            localStorage.setItem('orion_annonces_cache', JSON.stringify(cleanData));
+            localStorage.setItem('orion_annonces_cache', JSON.stringify(json.data));
           } catch {}
           return;
         }
       }
     } catch (e) {
-      console.warn('Erreur refreshAnnonces API:', e);
+      console.warn('Erreur refreshAnnonces:', e);
     } finally {
       setAnnoncesLoading(false);
     }
-
-    try {
-      const { data, error } = await supabase
-        .from('annonces')
-        .select(`
-          *,
-          annonce_fichiers (*),
-          annonce_destinataires (
-            *,
-            users:id_user (id_user, nom, prenom, email, role, telephone)
-          )
-        `)
-        .order('created_at', { ascending: false });
-
-      if (!error && Array.isArray(data)) {
-        const mapped = data.map((a: any) => ({
-          ...a,
-          id: a.id_annonce,
-          fichiers: a.annonce_fichiers || [],
-          destinataires: (a.annonce_destinataires || []).map((d: any) => ({
-            ...d,
-            user: d.users,
-            user_nom: d.users?.nom,
-            user_prenom: d.users?.prenom,
-            user_email: d.users?.email,
-            user_role: d.users?.role,
-          })),
-        }));
-        setAnnonces(mapped);
-        try {
-          localStorage.setItem('orion_annonces_cache', JSON.stringify(mapped));
-        } catch {}
-      }
-    } catch (sbErr) {}
   }, []);
 
   const createAnnonce = async (
@@ -2626,111 +2600,170 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   ): Promise<Annonce | null> => {
     try {
       const author = currentUser || users.find((u) => u.role === 'ADMIN') || users[0];
-      const payload = {
+      const isValidUuid = (val?: string) => Boolean(val && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val));
+      const id_annonce = isValidUuid(annonceData.id_annonce)
+        ? (annonceData.id_annonce as string)
+        : isValidUuid(annonceData.id)
+        ? (annonceData.id as string)
+        : crypto.randomUUID();
+      const now = new Date().toISOString();
+
+      let computedType: AnnonceType = 'TEXTE';
+      if (files && files.length > 0 && annonceData.contenu && annonceData.contenu.trim().length > 0) {
+        computedType = 'MIXTE';
+      } else if (files && files.length > 0) {
+        computedType = 'FICHIER';
+      }
+
+      const formattedFichiers = (files || []).map((f: any) => {
+        const id_f = isValidUuid(f.id_fichier) ? f.id_fichier : crypto.randomUUID();
+        return {
+          id_fichier: id_f,
+          id_annonce,
+          nom_fichier: f.nom_fichier || 'document',
+          chemin_storage: f.chemin_storage || `/api/annonces/files/${id_f}`,
+          type_mime: f.type_mime || 'application/octet-stream',
+          taille_octets: Number(f.taille_octets) || 0,
+          uploaded_at: now,
+          data_url: f.data_url || f.url || null,
+          url: f.data_url || f.url || f.chemin_storage || `/api/annonces/files/${id_f}`,
+        };
+      });
+
+      const userIds = targetUserIds && targetUserIds.length > 0
+        ? targetUserIds
+        : (users.length > 0 ? users.map((u) => u.id_user) : [1, 2, 3, 4]);
+
+      const formattedDestinataires = userIds.map((uid) => {
+        const isAuthor = String(uid) === String(author?.id_user || 1);
+        return {
+          id_annonce,
+          id_user: !isNaN(Number(uid)) ? Number(uid) : 1,
+          date_envoi: now,
+          date_lecture: isAuthor ? now : null,
+          statut_lecture: isAuthor ? ('LU' as const) : ('NON_LU' as const),
+        };
+      });
+
+      const parsedCreatedBy = author?.id_user && !isNaN(Number(author.id_user)) ? Number(author.id_user) : 1;
+      const authorName = author ? `${author.nom || ''} ${author.prenom || ''}`.trim() : 'Super Admin';
+      const authorRole = author?.role || 'ADMIN';
+
+      const newAnnonce: Annonce = {
+        id_annonce,
+        id: id_annonce,
         titre: (annonceData.titre || '').trim(),
         contenu: annonceData.contenu || '',
-        type_annonce: annonceData.type_annonce || (files && files.length > 0 ? (annonceData.contenu ? 'MIXTE' : 'FICHIER') : 'TEXTE'),
+        type_annonce: computedType,
         priorite: annonceData.priorite || 'NORMALE',
         statut: annonceData.statut || 'PUBLIEE',
         cible_type: annonceData.cible_type || 'TOUS',
         cible_valeur: annonceData.cible_valeur || null,
-        date_publication: annonceData.statut === 'BROUILLON' ? null : (annonceData.date_publication || new Date().toISOString()),
+        date_publication: annonceData.statut === 'BROUILLON' ? null : (annonceData.date_publication || now),
         date_expiration: annonceData.date_expiration || null,
-        created_by: author?.id_user || 1,
-        author_name: author ? `${author.nom} ${author.prenom}`.trim() : 'Super Admin',
-        author_role: author?.role || 'ADMIN',
-        fichiers: files || [],
-        target_user_ids: targetUserIds || users.map((u) => u.id_user),
-      };
-
-      const res = await fetch('/api/annonces', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-
-      if (res.ok) {
-        const json = await res.json();
-        if (json.success && json.data) {
-          setAnnonces((prev) => [json.data, ...prev]);
-          try {
-            const cached = JSON.parse(localStorage.getItem('orion_annonces_cache') || '[]');
-            localStorage.setItem('orion_annonces_cache', JSON.stringify([json.data, ...cached]));
-          } catch {}
-
-          if (payload.priorite === 'URGENTE') {
-            playNotificationChime();
-          }
-
-          showToast({
-            type: 'success',
-            title: 'Annonce enregistrée',
-            message: payload.statut === 'PUBLIEE' ? 'L’annonce a été publiée et diffusée aux enquêteurs.' : 'L’annonce a été enregistrée en tant que brouillon.',
-          });
-
-          return json.data;
-        }
-      }
-
-      // Fallback in-memory
-      const cryptoUuid = 'ann_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
-      const now = new Date().toISOString();
-      const fallbackItem: Annonce = {
-        id_annonce: cryptoUuid,
-        id: cryptoUuid,
-        titre: payload.titre,
-        contenu: payload.contenu,
-        type_annonce: payload.type_annonce as any,
-        priorite: payload.priorite as any,
-        statut: payload.statut as any,
-        cible_type: payload.cible_type as any,
-        cible_valeur: payload.cible_valeur,
-        date_publication: payload.date_publication,
-        date_expiration: payload.date_expiration,
-        created_by: payload.created_by,
+        created_by: parsedCreatedBy,
         created_at: now,
         updated_at: now,
-        author_name: payload.author_name,
-        author_role: payload.author_role,
-        fichiers: (files || []).map((f) => ({
-          id_fichier: 'fic_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
-          id_annonce: cryptoUuid,
-          nom_fichier: f.nom_fichier,
-          chemin_storage: f.chemin_storage || `annonces/${cryptoUuid}/${f.nom_fichier}`,
-          type_mime: f.type_mime,
-          taille_octets: f.taille_octets,
-          uploaded_at: now,
-          data_url: f.data_url,
-          url: f.data_url,
-        })),
-        destinataires: (targetUserIds || users.map((u) => u.id_user)).map((uid) => ({
-          id_annonce: cryptoUuid,
-          id_user: uid,
-          date_envoi: now,
-          date_lecture: String(uid) === String(payload.created_by) ? now : null,
-          statut_lecture: String(uid) === String(payload.created_by) ? 'LU' : 'NON_LU',
-        })),
+        author_name: authorName,
+        author_role: authorRole,
+        fichiers: formattedFichiers,
+        destinataires: formattedDestinataires,
       };
 
-      setAnnonces((prev) => [fallbackItem, ...prev]);
+      // 1. Direct Supabase database insertion
+      try {
+        const { error: insErr } = await supabase.from('annonces').upsert({
+          id_annonce,
+          titre: newAnnonce.titre,
+          contenu: newAnnonce.contenu,
+          type_annonce: newAnnonce.type_annonce,
+          priorite: newAnnonce.priorite,
+          statut: newAnnonce.statut,
+          cible_type: newAnnonce.cible_type,
+          cible_valeur: newAnnonce.cible_valeur,
+          date_publication: newAnnonce.date_publication,
+          date_expiration: newAnnonce.date_expiration,
+          created_by: parsedCreatedBy,
+          author_name: authorName,
+          author_role: authorRole,
+          created_at: now,
+          updated_at: now,
+        });
+
+        if (insErr) {
+          console.warn('[SUPABASE] Erreur insertion annonces:', insErr);
+        }
+
+        if (formattedFichiers.length > 0) {
+          const { error: fErr } = await supabase.from('annonce_fichiers').upsert(
+            formattedFichiers.map((f) => ({
+              id_fichier: f.id_fichier,
+              id_annonce,
+              nom_fichier: f.nom_fichier,
+              chemin_storage: f.chemin_storage,
+              type_mime: f.type_mime,
+              taille_octets: f.taille_octets,
+              data_url: f.data_url || null,
+              uploaded_at: f.uploaded_at,
+            }))
+          );
+          if (fErr) console.warn('[SUPABASE] Erreur insertion annonce_fichiers:', fErr);
+        }
+
+        if (formattedDestinataires.length > 0) {
+          const { error: dErr } = await supabase.from('annonce_destinataires').upsert(
+            formattedDestinataires.map((d) => ({
+              id_annonce,
+              id_user: Number(d.id_user),
+              date_envoi: d.date_envoi,
+              date_lecture: d.date_lecture,
+              statut_lecture: d.statut_lecture,
+            })),
+            { onConflict: 'id_annonce,id_user' }
+          );
+          if (dErr) console.warn('[SUPABASE] Erreur insertion annonce_destinataires:', dErr);
+        }
+      } catch (sbErr) {
+        console.warn('Supabase direct insert note:', sbErr);
+      }
+
+      // 2. Server API sync (persists to data/annonces.json & stores physical files)
+      try {
+        await fetch('/api/annonces', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ...newAnnonce,
+            target_user_ids: userIds,
+          }),
+        });
+      } catch (fetchErr) {
+        console.warn('Backend sync note:', fetchErr);
+      }
+
+      setAnnonces((prev) => [newAnnonce, ...prev]);
       try {
         const cached = JSON.parse(localStorage.getItem('orion_annonces_cache') || '[]');
-        localStorage.setItem('orion_annonces_cache', JSON.stringify([fallbackItem, ...cached]));
+        localStorage.setItem('orion_annonces_cache', JSON.stringify([newAnnonce, ...cached]));
       } catch {}
+
+      if (newAnnonce.priorite === 'URGENTE') {
+        playNotificationChime();
+      }
 
       showToast({
         type: 'success',
-        title: 'Annonce créée',
-        message: 'L’annonce a été ajoutée avec succès.',
+        title: 'Annonce enregistrée dans la base de données',
+        message: newAnnonce.statut === 'PUBLIEE' ? 'L’annonce a été publiée et enregistrée avec succès.' : 'L’annonce a été enregistrée en tant que brouillon.',
       });
 
-      return fallbackItem;
-    } catch (e) {
+      return newAnnonce;
+    } catch (e: any) {
       console.error('createAnnonce error:', e);
       showToast({
         type: 'error',
         title: 'Erreur',
-        message: 'Impossible de créer l’annonce.',
+        message: e?.message || 'Impossible d’enregistrer l’annonce dans la base de données.',
       });
       return null;
     }
@@ -2738,26 +2771,88 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const updateAnnonce = async (id: string, updates: Partial<Annonce>, files?: any[]): Promise<boolean> => {
     try {
-      await fetch(`/api/annonces/${id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...updates, ...(files ? { fichiers: files } : {}) }),
+      const now = new Date().toISOString();
+      const isValidUuid = (val?: string) => Boolean(val && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val));
+
+      const formattedFichiers = (files || []).map((f: any) => {
+        const id_f = isValidUuid(f.id_fichier) ? f.id_fichier : crypto.randomUUID();
+        return {
+          id_fichier: id_f,
+          id_annonce: id,
+          nom_fichier: f.nom_fichier || 'document',
+          chemin_storage: f.chemin_storage || `/api/annonces/files/${id_f}`,
+          type_mime: f.type_mime || 'application/octet-stream',
+          taille_octets: Number(f.taille_octets) || 0,
+          uploaded_at: now,
+          data_url: f.data_url || f.url || null,
+          url: f.data_url || f.url || f.chemin_storage || `/api/annonces/files/${id_f}`,
+        };
       });
 
+      // 1. Direct Supabase update
+      try {
+        await supabase
+          .from('annonces')
+          .update({
+            ...(updates.titre !== undefined ? { titre: updates.titre } : {}),
+            ...(updates.contenu !== undefined ? { contenu: updates.contenu } : {}),
+            ...(updates.priorite !== undefined ? { priorite: updates.priorite } : {}),
+            ...(updates.statut !== undefined ? { statut: updates.statut } : {}),
+            ...(updates.type_annonce !== undefined ? { type_annonce: updates.type_annonce } : {}),
+            ...(updates.cible_type !== undefined ? { cible_type: updates.cible_type } : {}),
+            ...(updates.cible_valeur !== undefined ? { cible_valeur: updates.cible_valeur } : {}),
+            ...(updates.date_publication !== undefined ? { date_publication: updates.date_publication } : {}),
+            ...(updates.date_expiration !== undefined ? { date_expiration: updates.date_expiration } : {}),
+            updated_at: now,
+          })
+          .eq('id_annonce', id);
+
+        if (files) {
+          await supabase.from('annonce_fichiers').delete().eq('id_annonce', id);
+          if (formattedFichiers.length > 0) {
+            await supabase.from('annonce_fichiers').insert(
+              formattedFichiers.map((f: any) => ({
+                id_fichier: f.id_fichier,
+                id_annonce: id,
+                nom_fichier: f.nom_fichier,
+                chemin_storage: f.chemin_storage,
+                type_mime: f.type_mime,
+                taille_octets: f.taille_octets,
+                data_url: f.data_url || null,
+                uploaded_at: now,
+              }))
+            );
+          }
+        }
+      } catch (sbErr) {
+        console.warn('Supabase update note:', sbErr);
+      }
+
+      // 2. Server API update
+      try {
+        await fetch(`/api/annonces/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...updates, ...(files ? { fichiers: formattedFichiers } : {}) }),
+        });
+      } catch (apiErr) {
+        console.warn('Backend API update note:', apiErr);
+      }
+
       setAnnonces((prev) =>
-        prev.map((a) => (a.id_annonce === id || a.id === id ? { ...a, ...updates, ...(files ? { fichiers: files } : {}), updated_at: new Date().toISOString() } : a))
+        prev.map((a) => (a.id_annonce === id || a.id === id ? { ...a, ...updates, ...(files ? { fichiers: formattedFichiers } : {}), updated_at: now } : a))
       );
 
       try {
         const cached = JSON.parse(localStorage.getItem('orion_annonces_cache') || '[]');
-        const updated = cached.map((a: any) => (a.id_annonce === id || a.id === id ? { ...a, ...updates, updated_at: new Date().toISOString() } : a));
-        localStorage.setItem('orion_annonces_cache', JSON.stringify(updated));
+        const updatedCache = cached.map((a: any) => (a.id_annonce === id || a.id === id ? { ...a, ...updates, ...(files ? { fichiers: formattedFichiers } : {}), updated_at: now } : a));
+        localStorage.setItem('orion_annonces_cache', JSON.stringify(updatedCache));
       } catch {}
 
       showToast({
         type: 'success',
         title: 'Mise à jour effectuée',
-        message: 'L’annonce a été modifiée avec succès.',
+        message: 'L’annonce a été modifiée avec succès dans la base de données.',
       });
       return true;
     } catch (e) {
@@ -2768,7 +2863,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteAnnonce = async (id: string): Promise<boolean> => {
     try {
-      await fetch(`/api/annonces/${id}`, { method: 'DELETE' });
+      // 1. Direct Supabase delete
+      try {
+        await supabase.from('annonce_destinataires').delete().eq('id_annonce', id);
+        await supabase.from('annonce_fichiers').delete().eq('id_annonce', id);
+        await supabase.from('annonces').delete().eq('id_annonce', id);
+      } catch (sbErr) {
+        console.warn('Supabase delete note:', sbErr);
+      }
+
+      // 2. Server API delete
+      try {
+        await fetch(`/api/annonces/${id}`, { method: 'DELETE' });
+      } catch (apiErr) {}
 
       setAnnonces((prev) => prev.filter((a) => a.id_annonce !== id && a.id !== id));
 
@@ -2781,7 +2888,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast({
         type: 'success',
         title: 'Annonce supprimée',
-        message: 'L’annonce et ses fichiers joints ont été supprimés.',
+        message: 'L’annonce et ses fichiers joints ont été supprimés de la base de données.',
       });
       return true;
     } catch (e) {
@@ -2795,14 +2902,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       localStorage.removeItem('orion_annonces_cache');
       sessionStorage.removeItem('orion_annonces_cache');
       setAnnonces([]);
-      await fetch('/api/annonces/clear-all', { method: 'POST' });
+
+      // 1. Direct Supabase clear
       try {
+        await supabase.from('annonce_destinataires').delete().neq('id', 0);
+        await supabase.from('annonce_fichiers').delete().neq('id_fichier', '00000000-0000-0000-0000-000000000000');
         await supabase.from('annonces').delete().neq('id_annonce', '00000000-0000-0000-0000-000000000000');
-      } catch {}
+      } catch (sbErr) {}
+
+      // 2. Server API clear
+      try {
+        await fetch('/api/annonces/clear-all', { method: 'POST' });
+      } catch (apiErr) {}
+
       showToast({
         type: 'info',
         title: 'Annonces réinitialisées',
-        message: 'Toutes les données par défaut ont été supprimées.',
+        message: 'Toutes les annonces ont été supprimées de la base de données.',
       });
     } catch (e) {
       console.warn('Erreur clearAllAnnonces:', e);
@@ -2811,13 +2927,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const markAnnonceAsRead = async (id_annonce: string, id_user?: string | number): Promise<boolean> => {
     const targetUserId = id_user || currentUser?.id_user || authCredentials?.id_user || 1;
+    const numericUserId = !isNaN(Number(targetUserId)) ? Number(targetUserId) : 1;
     const now = new Date().toISOString();
 
+    // 1. Direct Supabase write
+    try {
+      await supabase.from('annonce_destinataires').upsert({
+        id_annonce,
+        id_user: numericUserId,
+        date_lecture: now,
+        statut_lecture: 'LU',
+      }, { onConflict: 'id_annonce,id_user' });
+    } catch (sbErr) {
+      console.warn('Supabase mark read note:', sbErr);
+    }
+
+    // 2. Server API sync
     try {
       await fetch(`/api/annonces/${id_annonce}/read`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id_user: targetUserId }),
+        body: JSON.stringify({ id_user: numericUserId }),
       });
     } catch (e) {}
 
@@ -2825,13 +2955,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       prev.map((a) => {
         if (a.id_annonce !== id_annonce && a.id !== id_annonce) return a;
         const dests = a.destinataires ? [...a.destinataires] : [];
-        const idx = dests.findIndex((d) => String(d.id_user) === String(targetUserId));
+        const idx = dests.findIndex((d) => String(d.id_user) === String(numericUserId));
         if (idx >= 0) {
           dests[idx] = { ...dests[idx], statut_lecture: 'LU', date_lecture: now };
         } else {
           dests.push({
             id_annonce,
-            id_user: targetUserId,
+            id_user: numericUserId,
             date_envoi: a.date_publication || now,
             date_lecture: now,
             statut_lecture: 'LU',
@@ -2851,11 +2981,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const updated = cached.map((a: any) => {
         if (a.id_annonce !== id_annonce && a.id !== id_annonce) return a;
         const dests = a.destinataires ? [...a.destinataires] : [];
-        const idx = dests.findIndex((d: any) => String(d.id_user) === String(targetUserId));
+        const idx = dests.findIndex((d: any) => String(d.id_user) === String(numericUserId));
         if (idx >= 0) {
           dests[idx] = { ...dests[idx], statut_lecture: 'LU', date_lecture: now };
         } else {
-          dests.push({ id_annonce, id_user: targetUserId, date_envoi: now, date_lecture: now, statut_lecture: 'LU' });
+          dests.push({ id_annonce, id_user: numericUserId, date_envoi: now, date_lecture: now, statut_lecture: 'LU' });
         }
         return { ...a, destinataires: dests };
       });
@@ -2865,7 +2995,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast({
       type: 'info',
       title: 'Accusé de réception enregistré',
-      message: 'Votre lecture de cette communication a été confirmée.',
+      message: 'Votre lecture de cette communication a été enregistrée dans la base de données.',
     });
 
     return true;

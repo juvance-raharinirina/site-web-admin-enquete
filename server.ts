@@ -681,7 +681,8 @@ async function startServer() {
     next();
   });
 
-  app.use(express.json());
+  app.use(express.json({ limit: "50mb" }));
+  app.use(express.urlencoded({ extended: true, limit: "50mb" }));
 
   // ----------------------------------------------------
   // API: SSL/TLS Live Diagnostic Endpoint for Online Domains
@@ -1411,6 +1412,15 @@ async function startServer() {
   // ANNONCES STORAGE & REST API (PUBLIC.ANNONCES, ANNONCE_FICHIERS, ANNONCE_DESTINATAIRES)
   // ----------------------------------------------------
   const ANNONCES_FILE = path.join(process.cwd(), "data", "annonces.json");
+  const ANNONCES_UPLOADS_DIR = path.join(process.cwd(), "data", "uploads", "annonces");
+
+  if (!fs.existsSync(ANNONCES_UPLOADS_DIR)) {
+    try {
+      fs.mkdirSync(ANNONCES_UPLOADS_DIR, { recursive: true });
+    } catch (e) {
+      console.warn("[ANNONCES] Impossible de créer le dossier uploads:", e);
+    }
+  }
 
   function loadStoredAnnonces(): any[] {
     try {
@@ -1437,52 +1447,230 @@ async function startServer() {
     }
   }
 
+  function saveUploadedFileDisk(id_fichier: string, nom_fichier: string, dataUrl: string): string | null {
+    try {
+      if (!dataUrl || typeof dataUrl !== "string" || !dataUrl.startsWith("data:")) return null;
+      const commaIdx = dataUrl.indexOf(",");
+      if (commaIdx === -1) return null;
+      const base64Data = dataUrl.substring(commaIdx + 1);
+      const buffer = Buffer.from(base64Data, "base64");
+
+      const safeName = (nom_fichier || "document").replace(/[^a-zA-Z0-9._-]/g, "_");
+      const diskFilename = `${id_fichier}_${safeName}`;
+      const diskPath = path.join(ANNONCES_UPLOADS_DIR, diskFilename);
+      fs.writeFileSync(diskPath, buffer);
+      return `/api/annonces/files/${id_fichier}`;
+    } catch (err) {
+      console.warn("[ANNONCES] Erreur sauvegarde fichier sur disque:", err);
+      return null;
+    }
+  }
+
+  // GET /api/annonces/files/:fileId - Serves attached files (PDF, Images, Spreadsheets, Documents)
+  app.get("/api/annonces/files/:fileId", async (req, res) => {
+    try {
+      const { fileId } = req.params;
+      const isDownload = req.query.download === "1" || req.query.download === "true";
+
+      // 1. Check physical file on disk
+      if (fs.existsSync(ANNONCES_UPLOADS_DIR)) {
+        const diskFiles = fs.readdirSync(ANNONCES_UPLOADS_DIR);
+        const match = diskFiles.find((f) => f.startsWith(`${fileId}_`) || f === fileId);
+        if (match) {
+          const filePath = path.join(ANNONCES_UPLOADS_DIR, match);
+          const originalName = match.includes("_") ? match.substring(match.indexOf("_") + 1) : match;
+          const ext = path.extname(originalName).toLowerCase();
+
+          let contentType = "application/octet-stream";
+          if (ext === ".pdf") contentType = "application/pdf";
+          else if (ext === ".png") contentType = "image/png";
+          else if (ext === ".jpg" || ext === ".jpeg") contentType = "image/jpeg";
+          else if (ext === ".webp") contentType = "image/webp";
+          else if (ext === ".svg") contentType = "image/svg+xml";
+          else if (ext === ".gif") contentType = "image/gif";
+          else if (ext === ".csv") contentType = "text/csv; charset=utf-8";
+          else if (ext === ".xlsx") contentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+          else if (ext === ".xls") contentType = "application/vnd.ms-excel";
+          else if (ext === ".docx") contentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+          else if (ext === ".doc") contentType = "application/msword";
+          else if (ext === ".txt") contentType = "text/plain; charset=utf-8";
+          else if (ext === ".json") contentType = "application/json";
+          else if (ext === ".zip") contentType = "application/zip";
+
+          res.setHeader("Content-Type", contentType);
+          res.setHeader(
+            "Content-Disposition",
+            (isDownload ? "attachment" : "inline") + `; filename="${encodeURIComponent(originalName)}"`
+          );
+          res.setHeader("Cache-Control", "public, max-age=86400");
+          return res.sendFile(filePath);
+        }
+      }
+
+      // 2. Fallback: Search in stored JSON for base64 data_url
+      const stored = loadStoredAnnonces();
+      for (const a of stored) {
+        if (Array.isArray(a.fichiers)) {
+          const f = a.fichiers.find((item: any) => item.id_fichier === fileId);
+          if (f && f.data_url) {
+            const dataUrl: string = f.data_url;
+            const commaIdx = dataUrl.indexOf(",");
+            if (commaIdx !== -1) {
+              const mimeMatch = dataUrl.substring(0, commaIdx).match(/data:(.*?);base64/);
+              const mime = mimeMatch ? mimeMatch[1] : (f.type_mime || "application/octet-stream");
+              const buffer = Buffer.from(dataUrl.substring(commaIdx + 1), "base64");
+
+              res.setHeader("Content-Type", mime);
+              res.setHeader(
+                "Content-Disposition",
+                (isDownload ? "attachment" : "inline") + `; filename="${encodeURIComponent(f.nom_fichier || "document")}"`
+              );
+              res.setHeader("Cache-Control", "public, max-age=86400");
+              return res.send(buffer);
+            }
+          }
+        }
+      }
+
+      return res.status(404).json({ success: false, error: "Fichier joint introuvable." });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err?.message || "Erreur récupération fichier" });
+    }
+  });
+
+  async function syncLocalAnnoncesToSupabase(client: SupabaseClient, list: any[]): Promise<void> {
+    if (!Array.isArray(list) || list.length === 0) return;
+    const crypto = await import("crypto");
+    for (const a of list) {
+      if (!a.id_annonce && !a.id) continue;
+      const targetId = (a.id_annonce && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(a.id_annonce))
+        ? a.id_annonce
+        : crypto.randomUUID();
+
+      try {
+        await client.from("annonces").upsert({
+          id_annonce: targetId,
+          titre: a.titre,
+          contenu: a.contenu || "",
+          type_annonce: a.type_annonce || "TEXTE",
+          priorite: a.priorite || "NORMALE",
+          statut: a.statut || "PUBLIEE",
+          cible_type: a.cible_type || "TOUS",
+          cible_valeur: a.cible_valeur || null,
+          date_publication: a.date_publication || null,
+          date_expiration: a.date_expiration || null,
+          created_by: !isNaN(Number(a.created_by)) ? Number(a.created_by) : 1,
+          author_name: a.author_name || "Super Admin",
+          author_role: a.author_role || "ADMIN",
+          created_at: a.created_at || new Date().toISOString(),
+          updated_at: a.updated_at || new Date().toISOString(),
+        });
+
+        if (Array.isArray(a.destinataires) && a.destinataires.length > 0) {
+          const validDests = a.destinataires.map((d: any) => ({
+            id_annonce: targetId,
+            id_user: !isNaN(Number(d.id_user)) ? Number(d.id_user) : 1,
+            date_envoi: d.date_envoi || new Date().toISOString(),
+            date_lecture: d.date_lecture || null,
+            statut_lecture: d.statut_lecture || "NON_LU",
+          }));
+          await client.from("annonce_destinataires").upsert(validDests, { onConflict: "id_annonce,id_user" });
+        }
+
+        if (Array.isArray(a.fichiers) && a.fichiers.length > 0) {
+          const validFiles = a.fichiers.map((f: any) => ({
+            id_fichier: (f.id_fichier && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(f.id_fichier))
+              ? f.id_fichier
+              : crypto.randomUUID(),
+            id_annonce: targetId,
+            nom_fichier: f.nom_fichier || "document",
+            chemin_storage: f.chemin_storage || null,
+            type_mime: f.type_mime || "application/octet-stream",
+            taille_octets: Number(f.taille_octets) || 0,
+            data_url: f.data_url || null,
+            uploaded_at: f.uploaded_at || new Date().toISOString(),
+          }));
+          await client.from("annonce_fichiers").upsert(validFiles);
+        }
+      } catch (err) {
+        console.warn("[ANNONCES] Sync Supabase error:", err);
+      }
+    }
+  }
+
   // GET /api/annonces
   app.get("/api/annonces", async (req, res) => {
     try {
       const client = getSupabaseClient();
-      let supabaseAnnonces: any[] | null = null;
+      let rawAnnonces: any[] = [];
 
+      // 1. Try fetching with joins from Supabase
       try {
         const { data, error } = await client
           .from("annonces")
           .select(`
             *,
             annonce_fichiers (*),
-            annonce_destinataires (
-              *,
-              users:id_user (id_user, nom, prenom, email, role, telephone)
-            )
+            annonce_destinataires (*)
           `)
           .order("created_at", { ascending: false });
 
-        if (!error && Array.isArray(data)) {
-          supabaseAnnonces = data.map((a: any) => ({
-            ...a,
-            id: a.id_annonce,
-            fichiers: a.annonce_fichiers || [],
-            destinataires: (a.annonce_destinataires || []).map((d: any) => ({
-              ...d,
-              user: d.users,
-              user_nom: d.users?.nom,
-              user_prenom: d.users?.prenom,
-              user_email: d.users?.email,
-              user_role: d.users?.role,
-            })),
-          }));
+        if (!error && Array.isArray(data) && data.length > 0) {
+          rawAnnonces = data;
         }
-      } catch (sbErr) {
-        // Table not created yet or Supabase connection issue, proceed with local file
+      } catch (e) {}
+
+      // 2. If join returned nothing, try simple select from annonces table
+      if (rawAnnonces.length === 0) {
+        try {
+          const { data, error } = await client
+            .from("annonces")
+            .select("*")
+            .order("created_at", { ascending: false });
+
+          if (!error && Array.isArray(data) && data.length > 0) {
+            rawAnnonces = data;
+          }
+        } catch (e) {}
       }
 
-      const stored = loadStoredAnnonces();
-      const annonces = supabaseAnnonces !== null ? supabaseAnnonces : stored;
+      // If Supabase returned results, map files and recipients, and synchronize locally
+      if (rawAnnonces.length > 0) {
+        const annonces = rawAnnonces.map((a: any) => ({
+          ...a,
+          id: a.id_annonce || a.id,
+          fichiers: (a.annonce_fichiers || a.fichiers || []).map((f: any) => ({
+            ...f,
+            url: f.data_url || f.chemin_storage || `/api/annonces/files/${f.id_fichier}`,
+          })),
+          destinataires: a.annonce_destinataires || a.destinataires || [],
+        }));
+        saveStoredAnnonces(annonces);
+        return res.json({
+          success: true,
+          source: "supabase",
+          data: annonces,
+          count: annonces.length,
+        });
+      }
+
+      // 3. Fallback to local stored annonces & auto-sync to Supabase database
+      const diskList = loadStoredAnnonces();
+      if (Array.isArray(diskList) && diskList.length > 0) {
+        syncLocalAnnoncesToSupabase(client, diskList).catch(() => {});
+        return res.json({
+          success: true,
+          source: "local_json",
+          data: diskList,
+          count: diskList.length,
+        });
+      }
 
       return res.json({
         success: true,
-        source: supabaseAnnonces !== null ? "supabase" : "local",
-        data: annonces,
-        count: annonces.length,
+        source: "empty",
+        data: [],
+        count: 0,
       });
     } catch (err: any) {
       return res.status(500).json({ success: false, error: err?.message || "Erreur récupération annonces" });
@@ -1493,6 +1681,7 @@ async function startServer() {
   app.post("/api/annonces", async (req, res) => {
     try {
       const {
+        id_annonce: incomingId,
         titre,
         contenu,
         type_annonce = "TEXTE",
@@ -1513,26 +1702,39 @@ async function startServer() {
         return res.status(400).json({ success: false, error: "Le titre de l'annonce est obligatoire." });
       }
 
-      // Generate UUID
+      // Use provided UUID or generate new valid UUID
       const crypto = await import("crypto");
-      const id_annonce = crypto.randomUUID();
+      const id_annonce = (incomingId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(incomingId))
+        ? incomingId
+        : crypto.randomUUID();
       const now = new Date().toISOString();
 
-      // Formulate fichiers records
-      const formattedFichiers = (Array.isArray(fichiers) ? fichiers : []).map((f: any) => ({
-        id_fichier: f.id_fichier || crypto.randomUUID(),
-        id_annonce,
-        nom_fichier: f.nom_fichier || "document",
-        chemin_storage: f.chemin_storage || `annonces/${id_annonce}/${f.nom_fichier || 'file'}`,
-        type_mime: f.type_mime || "application/octet-stream",
-        taille_octets: Number(f.taille_octets) || 0,
-        uploaded_at: f.uploaded_at || now,
-        data_url: f.data_url || f.url || null,
-        url: f.url || f.data_url || null,
-      }));
+      // Formulate fichiers records & save base64 to disk
+      const formattedFichiers = (Array.isArray(fichiers) ? fichiers : []).map((f: any) => {
+        const id_fichier = (f.id_fichier && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(f.id_fichier))
+          ? f.id_fichier
+          : crypto.randomUUID();
+        const nom_fichier = f.nom_fichier || "document";
+        const fileUrl = `/api/annonces/files/${id_fichier}`;
+
+        if (f.data_url && typeof f.data_url === "string") {
+          saveUploadedFileDisk(id_fichier, nom_fichier, f.data_url);
+        }
+
+        return {
+          id_fichier,
+          id_annonce,
+          nom_fichier,
+          chemin_storage: fileUrl,
+          type_mime: f.type_mime || "application/octet-stream",
+          taille_octets: Number(f.taille_octets) || 0,
+          uploaded_at: f.uploaded_at || now,
+          data_url: f.data_url || f.url || null,
+          url: f.data_url || f.url || fileUrl,
+        };
+      });
 
       // Formulate destinataires records
-      // Default users to target if not provided
       const defaultUserIds = [1, 2, 3, 4];
       let userIdsToTarget: any[] = [];
 
@@ -1547,7 +1749,7 @@ async function startServer() {
         const isAuthor = String(uid) === String(created_by);
         return {
           id_annonce,
-          id_user: uid,
+          id_user: !isNaN(Number(uid)) ? Number(uid) : 1,
           date_envoi: now,
           date_lecture: isAuthor ? now : null,
           statut_lecture: isAuthor ? "LU" : "NON_LU",
@@ -1566,7 +1768,7 @@ async function startServer() {
         cible_valeur,
         date_publication: statut === "PUBLIEE" ? date_publication : null,
         date_expiration,
-        created_by,
+        created_by: !isNaN(Number(created_by)) ? Number(created_by) : 1,
         created_at: now,
         updated_at: now,
         author_name,
@@ -1577,18 +1779,25 @@ async function startServer() {
 
       // 1. Save to local data/annonces.json
       const currentList = loadStoredAnnonces();
-      const updatedList = [newAnnonce, ...currentList];
+      const existingIdx = currentList.findIndex((a) => a.id_annonce === id_annonce);
+      let updatedList: any[];
+      if (existingIdx >= 0) {
+        currentList[existingIdx] = newAnnonce;
+        updatedList = currentList;
+      } else {
+        updatedList = [newAnnonce, ...currentList];
+      }
       saveStoredAnnonces(updatedList);
 
-      // 2. Attempt async insert to Supabase if table exists
+      // 2. Persist directly to Supabase database tables
       try {
         const client = getSupabaseClient();
         const parsedCreatedBy =
-          created_by !== undefined && created_by !== null
-            ? (!isNaN(Number(created_by)) ? Number(created_by) : created_by)
-            : null;
+          created_by !== undefined && created_by !== null && !isNaN(Number(created_by))
+            ? Number(created_by)
+            : 1;
 
-        await client.from("annonces").insert({
+        await client.from("annonces").upsert({
           id_annonce,
           titre: newAnnonce.titre,
           contenu: newAnnonce.contenu,
@@ -1596,15 +1805,18 @@ async function startServer() {
           priorite: newAnnonce.priorite,
           statut: newAnnonce.statut,
           cible_type: newAnnonce.cible_type,
+          cible_valeur: newAnnonce.cible_valeur,
           date_publication: newAnnonce.date_publication,
           date_expiration: newAnnonce.date_expiration,
           created_by: parsedCreatedBy,
+          author_name: newAnnonce.author_name,
+          author_role: newAnnonce.author_role,
           created_at: now,
           updated_at: now,
         });
 
         if (formattedFichiers.length > 0) {
-          await client.from("annonce_fichiers").insert(
+          await client.from("annonce_fichiers").upsert(
             formattedFichiers.map((f: any) => ({
               id_fichier: f.id_fichier,
               id_annonce,
@@ -1612,24 +1824,26 @@ async function startServer() {
               chemin_storage: f.chemin_storage,
               type_mime: f.type_mime,
               taille_octets: f.taille_octets,
+              data_url: f.data_url || null,
               uploaded_at: f.uploaded_at,
             }))
           );
         }
 
         if (formattedDestinataires.length > 0) {
-          await client.from("annonce_destinataires").insert(
+          await client.from("annonce_destinataires").upsert(
             formattedDestinataires.map((d: any) => ({
               id_annonce,
-              id_user: !isNaN(Number(d.id_user)) ? Number(d.id_user) : d.id_user,
+              id_user: !isNaN(Number(d.id_user)) ? Number(d.id_user) : 1,
               date_envoi: d.date_envoi,
               date_lecture: d.date_lecture,
               statut_lecture: d.statut_lecture,
-            }))
+            })),
+            { onConflict: "id_annonce,id_user" }
           );
         }
       } catch (sbErr) {
-        console.warn("[ANNONCES] Note insertion Supabase (tables peut-être absentes):", sbErr);
+        console.warn("[ANNONCES] Note insertion Supabase:", sbErr);
       }
 
       return res.status(201).json({
@@ -1657,16 +1871,45 @@ async function startServer() {
         return res.status(404).json({ success: false, error: "Annonce introuvable." });
       }
 
+      const crypto = await import("crypto");
+      let formattedFichiers = currentList[index].fichiers || [];
+      if (Array.isArray(updates.fichiers)) {
+        formattedFichiers = updates.fichiers.map((f: any) => {
+          const id_fichier = (f.id_fichier && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(f.id_fichier))
+            ? f.id_fichier
+            : crypto.randomUUID();
+          const nom_fichier = f.nom_fichier || "document";
+          const fileUrl = `/api/annonces/files/${id_fichier}`;
+
+          if (f.data_url && typeof f.data_url === "string") {
+            saveUploadedFileDisk(id_fichier, nom_fichier, f.data_url);
+          }
+
+          return {
+            id_fichier,
+            id_annonce: id,
+            nom_fichier,
+            chemin_storage: fileUrl,
+            type_mime: f.type_mime || "application/octet-stream",
+            taille_octets: Number(f.taille_octets) || 0,
+            uploaded_at: f.uploaded_at || now,
+            data_url: f.data_url || f.url || null,
+            url: f.data_url || f.url || fileUrl,
+          };
+        });
+      }
+
       const updated = {
         ...currentList[index],
         ...updates,
+        fichiers: formattedFichiers,
         updated_at: now,
       };
 
       currentList[index] = updated;
       saveStoredAnnonces(currentList);
 
-      // Async update in Supabase
+      // Async update in Supabase database
       try {
         const client = getSupabaseClient();
         await client.from("annonces").update({
@@ -1676,11 +1919,32 @@ async function startServer() {
           priorite: updated.priorite,
           statut: updated.statut,
           cible_type: updated.cible_type,
+          cible_valeur: updated.cible_valeur,
           date_publication: updated.date_publication,
           date_expiration: updated.date_expiration,
           updated_at: now,
         }).eq("id_annonce", id);
-      } catch (e) {}
+
+        if (Array.isArray(updates.fichiers)) {
+          await client.from("annonce_fichiers").delete().eq("id_annonce", id);
+          if (formattedFichiers.length > 0) {
+            await client.from("annonce_fichiers").insert(
+              formattedFichiers.map((f: any) => ({
+                id_fichier: f.id_fichier,
+                id_annonce: id,
+                nom_fichier: f.nom_fichier,
+                chemin_storage: f.chemin_storage,
+                type_mime: f.type_mime,
+                taille_octets: f.taille_octets,
+                data_url: f.data_url || null,
+                uploaded_at: f.uploaded_at,
+              }))
+            );
+          }
+        }
+      } catch (e) {
+        console.warn("[ANNONCES] Supabase update note:", e);
+      }
 
       return res.json({ success: true, message: "Annonce mise à jour.", data: updated });
     } catch (err: any) {
@@ -1698,6 +1962,8 @@ async function startServer() {
 
       try {
         const client = getSupabaseClient();
+        await client.from("annonce_destinataires").delete().eq("id_annonce", id);
+        await client.from("annonce_fichiers").delete().eq("id_annonce", id);
         await client.from("annonces").delete().eq("id_annonce", id);
       } catch (e) {}
 
@@ -1713,9 +1979,11 @@ async function startServer() {
       saveStoredAnnonces([]);
       try {
         const client = getSupabaseClient();
+        await client.from("annonce_destinataires").delete().neq("id", 0);
+        await client.from("annonce_fichiers").delete().neq("id_fichier", "00000000-0000-0000-0000-000000000000");
         await client.from("annonces").delete().neq("id_annonce", "00000000-0000-0000-0000-000000000000");
       } catch (e) {}
-      return res.json({ success: true, message: "Toutes les annonces par défaut ont été effacées." });
+      return res.json({ success: true, message: "Toutes les annonces ont été effacées de la base de données." });
     } catch (err: any) {
       return res.status(500).json({ success: false, error: err?.message || "Erreur effacement global" });
     }
@@ -1727,13 +1995,14 @@ async function startServer() {
       const { id } = req.params;
       const { id_user = 1 } = req.body;
       const now = new Date().toISOString();
+      const targetUserId = !isNaN(Number(id_user)) ? Number(id_user) : 1;
 
       const currentList = loadStoredAnnonces();
       const annonce = currentList.find((a) => a.id_annonce === id || a.id === id);
 
       if (annonce) {
         if (!annonce.destinataires) annonce.destinataires = [];
-        const dest = annonce.destinataires.find((d: any) => String(d.id_user) === String(id_user));
+        const dest = annonce.destinataires.find((d: any) => String(d.id_user) === String(targetUserId));
 
         if (dest) {
           dest.statut_lecture = "LU";
@@ -1741,7 +2010,7 @@ async function startServer() {
         } else {
           annonce.destinataires.push({
             id_annonce: id,
-            id_user,
+            id_user: targetUserId,
             date_envoi: annonce.date_publication || now,
             date_lecture: now,
             statut_lecture: "LU",
@@ -1750,17 +2019,18 @@ async function startServer() {
         saveStoredAnnonces(currentList);
       }
 
-      // Update Supabase if available
+      // Update Supabase
       try {
         const client = getSupabaseClient();
-        const targetUserId = !isNaN(Number(id_user)) ? Number(id_user) : id_user;
         await client.from("annonce_destinataires").upsert({
           id_annonce: id,
           id_user: targetUserId,
           date_lecture: now,
           statut_lecture: "LU",
         }, { onConflict: "id_annonce,id_user" });
-      } catch (e) {}
+      } catch (e) {
+        console.warn("[ANNONCES] Note mark read Supabase:", e);
+      }
 
       return res.json({
         success: true,

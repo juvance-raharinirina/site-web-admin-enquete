@@ -25,6 +25,7 @@ export const UrgentAnnonceBanner: React.FC<UrgentAnnonceBannerProps> = ({ onSele
   return (
     <AnimatePresence>
       <motion.aside
+        key={`urgent-banner-${urgentUnreadAnnonce.id_annonce || 'current'}`}
         initial={{ opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -10 }}

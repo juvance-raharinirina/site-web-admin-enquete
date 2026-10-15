@@ -27,13 +27,16 @@ import {
   Sparkles,
   X,
   Loader2,
+  FileImage,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { Annonce, AnnoncePriorite, AnnonceStatut } from '../../types';
+import { Annonce, AnnonceFichier, AnnoncePriorite, AnnonceStatut } from '../../types';
 import { AnnonceDetailModal } from './AnnonceDetailModal';
 import { AnnonceFormModal } from './AnnonceFormModal';
 import { AnnonceDeleteModal } from './AnnonceDeleteModal';
 import { UrgentAnnonceBanner } from './UrgentAnnonceBanner';
+import { InlineFileCadre } from './InlineFileCadre';
+import { FilePreviewModal } from './FilePreviewModal';
 import { formatRelativeTime } from '../../utils/formatters';
 
 export const AnnoncesView: React.FC = () => {
@@ -58,7 +61,6 @@ export const AnnoncesView: React.FC = () => {
   const [selectedCible, setSelectedCible] = useState<string>('all');
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
 
-  // Modals state
   const [selectedAnnonce, setSelectedAnnonce] = useState<Annonce | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -67,6 +69,29 @@ export const AnnoncesView: React.FC = () => {
   const [annonceToDelete, setAnnonceToDelete] = useState<Annonce | null>(null);
   const [isClearAllModalOpen, setIsClearAllModalOpen] = useState(false);
   const [isClearingAll, setIsClearingAll] = useState(false);
+  const [cardPreviewFichier, setCardPreviewFichier] = useState<AnnonceFichier | null>(null);
+
+  const handleDownloadFichier = (f: AnnonceFichier) => {
+    const fileSource = f.data_url || f.url || f.chemin_storage;
+    if (!fileSource) return;
+
+    if (fileSource.startsWith('/api/')) {
+      const link = document.createElement('a');
+      link.href = `${fileSource}?download=1`;
+      link.download = f.nom_fichier || 'fichier_joint';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      return;
+    }
+
+    const link = document.createElement('a');
+    link.href = fileSource;
+    link.download = f.nom_fichier || 'fichier_joint';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
 
   const currentUserId = currentUser?.id_user || authCredentials?.id_user || 1;
 
@@ -165,7 +190,7 @@ export const AnnoncesView: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsClearAllModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 shadow-xs hover:bg-rose-100 active:scale-95 transition-all dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2 py-1.5 text-xs font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300 transition-colors cursor-pointer"
               title="Supprimer toutes les annonces existantes"
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -408,7 +433,7 @@ export const AnnoncesView: React.FC = () => {
       ) : viewMode === 'cards' ? (
         /* CARDS GRID VIEW */
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-          {filteredAnnonces.map((annonce) => {
+          {filteredAnnonces.map((annonce, aIdx) => {
             const hasRead = Boolean(annonce.est_lu);
             const isUrgent = annonce.priorite === 'URGENTE';
             const isImportant = annonce.priorite === 'IMPORTANTE';
@@ -416,7 +441,7 @@ export const AnnoncesView: React.FC = () => {
 
             return (
               <motion.div
-                key={annonce.id_annonce}
+                key={`annonce-card-${annonce.id_annonce || annonce.id || aIdx}-${aIdx}`}
                 layout
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -491,23 +516,34 @@ export const AnnoncesView: React.FC = () => {
                     {annonce.contenu || 'Document d’information et instructions techniques jointes.'}
                   </p>
 
-                  {/* Attached Files chip list */}
+                  {/* Fichiers joints directement affichés dans le cadre (Images, PDF, Tableurs, Documents) */}
                   {fichiersCount > 0 && (
-                    <div className="mt-3.5 flex flex-wrap gap-1.5">
-                      {annonce.fichiers?.slice(0, 2).map((f) => (
-                        <div
-                          key={f.id_fichier}
-                          className="inline-flex items-center gap-1 rounded-lg bg-stone-100 px-2 py-1 text-[11px] text-stone-700 dark:bg-stone-800 dark:text-stone-300"
-                        >
-                          <Paperclip className="h-3 w-3 text-stone-400" />
-                          <span className="max-w-[140px] truncate">{f.nom_fichier}</span>
-                        </div>
-                      ))}
-                      {fichiersCount > 2 && (
-                        <span className="text-[11px] text-stone-400 py-1">
-                          +{fichiersCount - 2} autre(s)
+                    <div className="mt-3.5 space-y-2">
+                      <div className="flex items-center justify-between text-[11px] font-semibold text-stone-500 dark:text-stone-400">
+                        <span className="flex items-center gap-1.5">
+                          <Paperclip className="h-3.5 w-3.5 text-blue-500" />
+                          <span>Fichiers joints ({fichiersCount})</span>
                         </span>
-                      )}
+                        <span className="text-[10px] text-stone-400">
+                          Aperçu direct dans le cadre
+                        </span>
+                      </div>
+
+                      <div className="space-y-2.5">
+                        {annonce.fichiers?.map((f, fIdx) => (
+                          <div
+                            key={`card-file-${annonce.id_annonce || aIdx}-${f.id_fichier || f.nom_fichier || fIdx}-${fIdx}`}
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <InlineFileCadre
+                              fichier={f}
+                              mode="card"
+                              onPreview={(file) => setCardPreviewFichier(file)}
+                              onDownload={handleDownloadFichier}
+                            />
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   )}
                 </div>
@@ -593,14 +629,14 @@ export const AnnoncesView: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100 dark:divide-stone-800/60">
-                {filteredAnnonces.map((annonce) => {
+                {filteredAnnonces.map((annonce, aIdx) => {
                   const hasRead = Boolean(annonce.est_lu);
                   const isUrgent = annonce.priorite === 'URGENTE';
                   const isImportant = annonce.priorite === 'IMPORTANTE';
 
                   return (
                     <tr
-                      key={annonce.id_annonce}
+                      key={`annonce-row-${annonce.id_annonce || annonce.id || aIdx}-${aIdx}`}
                       onClick={() => handleOpenDetail(annonce)}
                       className="hover:bg-stone-50/80 dark:hover:bg-stone-800/40 transition-colors cursor-pointer"
                     >
@@ -765,13 +801,13 @@ export const AnnoncesView: React.FC = () => {
 
               <div className="mt-4">
                 <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">
-                  Hamafa ny filazana rehetra ve ianao ?
+                  Supprimer toutes les annonces ?
                 </h3>
                 <p className="mt-2 text-xs text-stone-500 dark:text-stone-400 leading-relaxed">
-                  Ity hetsika ity dia hamafa tanteraka ireo filazana rehetra misy sy ny angona par défaut rehetra. Tsy azo averina intsony izany.
+                  Cette action supprimera définitivement toutes les annonces répertoriées ainsi que les données par défaut. Cette opération est irréversible.
                 </p>
                 <p className="mt-1 text-xs text-stone-400 dark:text-stone-500">
-                  (Suppression de toutes les annonces et données par défaut enregistrées)
+                  (Suppression complète de la base de données locale et distante)
                 </p>
               </div>
 
@@ -782,7 +818,7 @@ export const AnnoncesView: React.FC = () => {
                   disabled={isClearingAll}
                   className="rounded-xl border border-stone-200 px-4 py-2.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 dark:border-stone-800 dark:text-stone-300 dark:hover:bg-stone-800 cursor-pointer disabled:opacity-50"
                 >
-                  Aoka ihany (Annuler)
+                  Annuler
                 </button>
                 <button
                   type="button"
@@ -801,12 +837,12 @@ export const AnnoncesView: React.FC = () => {
                   {isClearingAll ? (
                     <>
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      <span>Fafana...</span>
+                      <span>Suppression...</span>
                     </>
                   ) : (
                     <>
                       <Trash2 className="h-3.5 w-3.5" />
-                      <span>Eny, Fafao daholo</span>
+                      <span>Oui, tout supprimer</span>
                     </>
                   )}
                 </button>
@@ -822,6 +858,13 @@ export const AnnoncesView: React.FC = () => {
         isOpen={isDeleteOpen}
         onClose={() => setIsDeleteOpen(false)}
         onConfirm={deleteAnnonce}
+      />
+
+      {/* File Preview Fullscreen Modal */}
+      <FilePreviewModal
+        fichier={cardPreviewFichier}
+        isOpen={Boolean(cardPreviewFichier)}
+        onClose={() => setCardPreviewFichier(null)}
       />
     </div>
   );

@@ -25,6 +25,8 @@ import {
 import { Annonce, AnnonceFichier, AnnonceDestinataire } from '../../types';
 import { useApp } from '../../context/AppContext';
 import { formatRelativeTime } from '../../utils/formatters';
+import { FilePreviewModal } from './FilePreviewModal';
+import { InlineFileCadre } from './InlineFileCadre';
 
 interface AnnonceDetailModalProps {
   annonce: Annonce | null;
@@ -46,6 +48,7 @@ export const AnnonceDetailModal: React.FC<AnnonceDetailModalProps> = ({
   const { isAdmin, currentUser, authCredentials } = useApp();
   const [recipientFilter, setRecipientFilter] = useState<'all' | 'read' | 'unread'>('all');
   const [markingRead, setMarkingRead] = useState(false);
+  const [previewFichier, setPreviewFichier] = useState<AnnonceFichier | null>(null);
 
   if (!isOpen || !annonce) return null;
 
@@ -77,21 +80,55 @@ export const AnnonceDetailModal: React.FC<AnnonceDetailModalProps> = ({
     }
   };
 
-  const getFileIcon = (mime: string, name: string) => {
+  const getFileCategory = (mime: string, name: string) => {
     const ext = name.split('.').pop()?.toLowerCase() || '';
     if (mime.includes('pdf') || ext === 'pdf') {
-      return <FileText className="h-5 w-5 text-rose-500" />;
+      return {
+        label: 'PDF',
+        icon: <FileText className="h-5 w-5 text-rose-500" />,
+        badge: 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300',
+        isImage: false,
+      };
     }
-    if (mime.includes('image') || ['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(ext)) {
-      return <FileImage className="h-5 w-5 text-emerald-500" />;
+    if (mime.includes('image') || ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg'].includes(ext)) {
+      return {
+        label: 'Image',
+        icon: <FileImage className="h-5 w-5 text-purple-500" />,
+        badge: 'bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300',
+        isImage: true,
+      };
     }
-    if (mime.includes('sheet') || mime.includes('excel') || ['xls', 'xlsx', 'csv'].includes(ext)) {
-      return <FileSpreadsheet className="h-5 w-5 text-teal-500" />;
+    if (
+      mime.includes('sheet') ||
+      mime.includes('excel') ||
+      mime.includes('csv') ||
+      ['xls', 'xlsx', 'csv', 'ods'].includes(ext)
+    ) {
+      return {
+        label: ext === 'csv' ? 'CSV' : 'Tableur',
+        icon: <FileSpreadsheet className="h-5 w-5 text-emerald-500" />,
+        badge: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
+        isImage: false,
+      };
     }
-    if (mime.includes('zip') || mime.includes('rar') || ['zip', 'tar', 'gz'].includes(ext)) {
-      return <FileArchive className="h-5 w-5 text-amber-500" />;
+    if (mime.includes('zip') || mime.includes('rar') || ['zip', 'tar', 'gz', '7z'].includes(ext)) {
+      return {
+        label: 'Archive',
+        icon: <FileArchive className="h-5 w-5 text-amber-500" />,
+        badge: 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300',
+        isImage: false,
+      };
     }
-    return <File className="h-5 w-5 text-blue-500" />;
+    return {
+      label: ['doc', 'docx'].includes(ext) ? 'Word' : 'Document',
+      icon: <File className="h-5 w-5 text-blue-500" />,
+      badge: 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300',
+      isImage: false,
+    };
+  };
+
+  const getFileIcon = (mime: string, name: string) => {
+    return getFileCategory(mime, name).icon;
   };
 
   const formatFileSize = (bytes: number): string => {
@@ -106,6 +143,16 @@ export const AnnonceDetailModal: React.FC<AnnonceDetailModalProps> = ({
     const fileSource = f.data_url || f.url || f.chemin_storage;
     if (!fileSource) return;
 
+    if (fileSource.startsWith('/api/')) {
+      const link = document.createElement('a');
+      link.href = `${fileSource}?download=1`;
+      link.download = f.nom_fichier || 'fichier_joint';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      return;
+    }
+
     if (fileSource.startsWith('data:') || fileSource.startsWith('blob:') || fileSource.startsWith('http')) {
       const link = document.createElement('a');
       link.href = fileSource;
@@ -114,7 +161,6 @@ export const AnnonceDetailModal: React.FC<AnnonceDetailModalProps> = ({
       link.click();
       document.body.removeChild(link);
     } else {
-      // In case it's a relative path or storage pointer
       window.open(fileSource, '_blank');
     }
   };
@@ -255,49 +301,27 @@ export const AnnonceDetailModal: React.FC<AnnonceDetailModalProps> = ({
               </div>
             </div>
 
-            {/* Fichiers joints */}
+            {/* Fichiers joints directement dans le cadre */}
             {fichiers.length > 0 && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className="text-xs font-semibold tracking-wider text-stone-500 uppercase dark:text-stone-400">
-                    Documents joints & Annexes ({fichiers.length})
+                    Fichiers & Documents joints ({fichiers.length})
                   </h3>
                   <span className="text-xs text-stone-400">
-                    Stockage persistant Supabase
+                    Aperçu direct dans le cadre
                   </span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {fichiers.map((fichier) => (
-                    <div
-                      key={fichier.id_fichier}
-                      className="group flex items-center justify-between gap-3 p-3 rounded-xl border border-stone-200 bg-white hover:border-blue-300 dark:border-stone-800 dark:bg-stone-950 hover:shadow-xs transition-all"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="p-2 rounded-lg bg-stone-100 dark:bg-stone-800 shrink-0">
-                          {getFileIcon(fichier.type_mime, fichier.nom_fichier)}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-xs font-semibold text-stone-900 dark:text-stone-100 truncate group-hover:text-blue-600 transition-colors" title={fichier.nom_fichier}>
-                            {fichier.nom_fichier}
-                          </p>
-                          <div className="flex items-center gap-2 text-[11px] text-stone-500 dark:text-stone-400">
-                            <span>{formatFileSize(fichier.taille_octets)}</span>
-                            <span aria-hidden="true">·</span>
-                            <span className="font-mono text-[10px]">{fichier.nom_fichier.split('.').pop()?.toUpperCase()}</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => handleDownloadFile(fichier)}
-                        className="p-2 rounded-lg text-stone-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors shrink-0 cursor-pointer"
-                        title="Télécharger / Ouvrir ce fichier"
-                      >
-                        <Download className="h-4 w-4" />
-                      </button>
-                    </div>
+                <div className="space-y-4">
+                  {fichiers.map((fichier, fIdx) => (
+                    <InlineFileCadre
+                      key={`detail-fichier-${fichier.id_fichier || fichier.nom_fichier || fIdx}-${fIdx}`}
+                      fichier={fichier}
+                      mode="detail"
+                      onPreview={setPreviewFichier}
+                      onDownload={handleDownloadFile}
+                    />
                   ))}
                 </div>
               </div>
@@ -468,6 +492,13 @@ export const AnnonceDetailModal: React.FC<AnnonceDetailModalProps> = ({
           </div>
         </motion.div>
       </div>
+
+      {/* File Preview Fullscreen Modal */}
+      <FilePreviewModal
+        fichier={previewFichier}
+        isOpen={Boolean(previewFichier)}
+        onClose={() => setPreviewFichier(null)}
+      />
     </AnimatePresence>
   );
 };

@@ -200,7 +200,7 @@ export const ArbitrationModal: React.FC<ArbitrationModalProps> = ({
 
                 return (
                   <div
-                    key={enqId}
+                    key={`arb-card-${enqId || idx}-${idx}`}
                     onClick={() => setSelectedPrimaryId(enqId)}
                     className={`p-4 rounded-xl cursor-pointer transition-all ${
                       isSelected
@@ -273,10 +273,10 @@ export const ArbitrationModal: React.FC<ArbitrationModalProps> = ({
                     <tr className="border-b border-stone-200 text-stone-500 font-serif uppercase tracking-wider text-[11px]">
                       <th className="py-2.5 px-3 w-36 font-semibold">Champ</th>
                       {enquetes.map((enq, idx) => {
-                        const enqId = enq.id_enquete || enq.id || enq.code_unique;
+                        const enqId = enq.id_enquete || enq.id || enq.code_unique || idx;
                         const isSelected = selectedPrimaryId === enqId;
                         return (
-                          <th key={enqId} className="py-2.5 px-3">
+                          <th key={`th-enq-${enqId}-${idx}`} className="py-2.5 px-3">
                             <span className={isSelected ? 'font-bold text-stone-900' : 'font-normal'}>
                               Fiche #{idx + 1} ({enq.code_unique || enqId})
                               {isSelected ? ' ★ PRINCIPALE' : ''}
@@ -290,8 +290,8 @@ export const ArbitrationModal: React.FC<ArbitrationModalProps> = ({
                     {/* Nom & Prénom */}
                     <tr className="hover:bg-stone-50/50">
                       <td className="py-2 px-3 font-medium text-stone-500">Nom & Prénom</td>
-                      {enquetes.map((enq) => (
-                        <td key={enq.id_enquete || enq.id} className="py-2 px-3 font-semibold text-stone-900">
+                      {enquetes.map((enq, idx) => (
+                        <td key={`nom-${enq.id_enquete || enq.id || idx}-${idx}`} className="py-2 px-3 font-semibold text-stone-900">
                           {formatRespondentName(enq.nom, enq.prenom)}
                         </td>
                       ))}
@@ -300,8 +300,8 @@ export const ArbitrationModal: React.FC<ArbitrationModalProps> = ({
                     {/* Téléphone */}
                     <tr className="hover:bg-stone-50/50">
                       <td className="py-2 px-3 font-medium text-stone-500">Téléphone</td>
-                      {enquetes.map((enq) => (
-                        <td key={enq.id_enquete || enq.id} className="py-2 px-3 font-mono font-medium">
+                      {enquetes.map((enq, idx) => (
+                        <td key={`tel-${enq.id_enquete || enq.id || idx}-${idx}`} className="py-2 px-3 font-mono font-medium">
                           {enq.telephone || '—'}
                         </td>
                       ))}
@@ -310,8 +310,8 @@ export const ArbitrationModal: React.FC<ArbitrationModalProps> = ({
                     {/* Sexe & Âge */}
                     <tr className="hover:bg-stone-50/50">
                       <td className="py-2 px-3 font-medium text-stone-500">Sexe & Âge</td>
-                      {enquetes.map((enq) => (
-                        <td key={enq.id_enquete || enq.id} className="py-2 px-3">
+                      {enquetes.map((enq, idx) => (
+                        <td key={`sexe-${enq.id_enquete || enq.id || idx}-${idx}`} className="py-2 px-3">
                           {enq.sexe || '—'} {enq.age ? `• ${enq.age} ans` : ''}
                         </td>
                       ))}
@@ -320,8 +320,8 @@ export const ArbitrationModal: React.FC<ArbitrationModalProps> = ({
                     {/* Région & Commune */}
                     <tr className="hover:bg-stone-50/50">
                       <td className="py-2 px-3 font-medium text-stone-500">Région / Commune</td>
-                      {enquetes.map((enq) => (
-                        <td key={enq.id_enquete || enq.id} className="py-2 px-3">
+                      {enquetes.map((enq, idx) => (
+                        <td key={`reg-${enq.id_enquete || enq.id || idx}-${idx}`} className="py-2 px-3">
                           {enq.region || '—'} {enq.commune ? `(${enq.commune})` : ''}
                         </td>
                       ))}
@@ -330,8 +330,8 @@ export const ArbitrationModal: React.FC<ArbitrationModalProps> = ({
                     {/* Date enquête */}
                     <tr className="hover:bg-stone-50/50">
                       <td className="py-2 px-3 font-medium text-stone-500">Date de saisie</td>
-                      {enquetes.map((enq) => (
-                        <td key={enq.id_enquete || enq.id} className="py-2 px-3 font-mono text-stone-600">
+                      {enquetes.map((enq, idx) => (
+                        <td key={`date-${enq.id_enquete || enq.id || idx}-${idx}`} className="py-2 px-3 font-mono text-stone-600">
                           {enq.date_enquete || '—'}
                         </td>
                       ))}
@@ -340,8 +340,8 @@ export const ArbitrationModal: React.FC<ArbitrationModalProps> = ({
                     {/* Enquêteur */}
                     <tr className="hover:bg-stone-50/50">
                       <td className="py-2 px-3 font-medium text-stone-500">Enquêteur</td>
-                      {enquetes.map((enq) => (
-                        <td key={enq.id_enquete || enq.id} className="py-2 px-3">
+                      {enquetes.map((enq, idx) => (
+                        <td key={`enq-${enq.id_enquete || enq.id || idx}-${idx}`} className="py-2 px-3">
                           {enq.enqueteur_nom || '—'}
                         </td>
                       ))}
@@ -350,8 +350,8 @@ export const ArbitrationModal: React.FC<ArbitrationModalProps> = ({
                     {/* Statut Sync */}
                     <tr className="hover:bg-stone-50/50">
                       <td className="py-2 px-3 font-medium text-stone-500">Synchronisation</td>
-                      {enquetes.map((enq) => (
-                        <td key={enq.id_enquete || enq.id} className="py-2 px-3">
+                      {enquetes.map((enq, idx) => (
+                        <td key={`sync-${enq.id_enquete || enq.id || idx}-${idx}`} className="py-2 px-3">
                           <span
                             className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono font-medium ${
                               enq.sync_status === 'SYNCHRONISEE'
@@ -387,7 +387,7 @@ export const ArbitrationModal: React.FC<ArbitrationModalProps> = ({
                       <tr className="border-b border-stone-200 text-stone-500 font-serif uppercase tracking-wider text-[11px]">
                         <th className="py-2.5 px-3 w-64 font-semibold">Question</th>
                         {enquetes.map((enq, idx) => (
-                          <th key={enq.id_enquete || enq.id} className="py-2.5 px-3">
+                          <th key={`q-th-${enq.id_enquete || enq.id || idx}-${idx}`} className="py-2.5 px-3">
                             Fiche #{idx + 1} ({enq.code_unique || enq.id})
                           </th>
                         ))}
