@@ -1531,12 +1531,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const cached = localStorage.getItem('orion_annonces_cache');
       if (cached) {
         const parsed = JSON.parse(cached);
-        if (Array.isArray(parsed)) {
+        if (Array.isArray(parsed) && parsed.length > 0) {
           return parsed;
         }
       }
     } catch {}
-    return [];
+    return FALLBACK_ANNONCES;
   });
   const [annoncesLoading, setAnnoncesLoading] = useState<boolean>(false);
 
@@ -1984,6 +1984,49 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           if (enqId > 0) {
             lastMaxEnqueteIdRef.current = Math.max(lastMaxEnqueteIdRef.current, enqId);
           }
+
+          const enqueteCode = newEnq.code_unique || `ENQ-${enqId}`;
+          const enqueteurNom = newEnq.enqueteur_nom || 'Enquêteur';
+          const notifTitre = '📋 Nouvelle enquête collectée';
+          const notifMsg = `L’enquête ${enqueteCode} par ${enqueteurNom} a été enregistrée avec succès.`;
+
+          playNotificationChime();
+          showToast({
+            type: 'info',
+            title: notifTitre,
+            message: notifMsg,
+            duration: 6000,
+          });
+          showDesktopNotification(notifTitre, notifMsg);
+
+          setNotifications((prev) => {
+            const exists = prev.some((p) => (enqId && p.id_enquete === enqId) || (p.enquete_code && p.enquete_code === enqueteCode));
+            if (exists) return prev;
+            const notifItem: NotificationItem = {
+              id_notification: Date.now(),
+              id_user: 1,
+              titre: notifTitre,
+              message: notifMsg,
+              type: 'NOUVELLE_ENQUETE',
+              lu: false,
+              id_enquete: enqId,
+              id_questionnaire: newEnq.id_questionnaire ? Number(newEnq.id_questionnaire) : null,
+              created_at: new Date().toISOString(),
+              updated_at: new Date().toISOString(),
+              id: `notif-enq-${enqId}-${Date.now()}`,
+              title: notifTitre,
+              read: false,
+              timestamp: 'À l’instant',
+              enquete_code: enqueteCode,
+              enqueteur_nom: enqueteurNom,
+              sync_status: 'SYNCHRONISEE',
+            };
+            const updated = [notifItem, ...prev];
+            try {
+              localStorage.setItem('orion_notifications_cache', JSON.stringify(updated));
+            } catch {}
+            return updated;
+          });
         }
         scheduleDebouncedRefresh(300);
       })
@@ -2534,60 +2577,88 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setAnnoncesLoading(true);
 
       // 1. Direct fetch from Supabase database tables
+      let rawData: any[] = [];
       try {
         const { data, error } = await supabase
           .from('annonces')
           .select(`
             *,
             annonce_fichiers (*),
-            annonce_destinataires (
-              *,
-              users:id_user (id_user, nom, prenom, email, role, telephone)
-            )
+            annonce_destinataires (*)
           `)
           .order('created_at', { ascending: false });
 
         if (!error && Array.isArray(data) && data.length > 0) {
-          const mapped = data.map((a: any) => ({
-            ...a,
-            id: a.id_annonce,
-            fichiers: (a.annonce_fichiers || []).map((f: any) => ({
-              ...f,
-              url: f.data_url || f.chemin_storage || `/api/annonces/files/${f.id_fichier}`,
-            })),
-            destinataires: (a.annonce_destinataires || []).map((d: any) => ({
-              ...d,
-              user: d.users,
-              user_nom: d.users?.nom,
-              user_prenom: d.users?.prenom,
-              user_email: d.users?.email,
-              user_role: d.users?.role,
-            })),
-          }));
-          setAnnonces(mapped);
-          try {
-            localStorage.setItem('orion_annonces_cache', JSON.stringify(mapped));
-          } catch {}
-          return;
+          rawData = data;
+        } else if (error) {
+          console.warn('[ANNONCES] Supabase join query notice, trying flat select:', error);
+          const simpleRes = await supabase
+            .from('annonces')
+            .select('*')
+            .order('created_at', { ascending: false });
+          if (!simpleRes.error && Array.isArray(simpleRes.data) && simpleRes.data.length > 0) {
+            rawData = simpleRes.data;
+          }
         }
       } catch (sbErr) {
         console.warn('[ANNONCES] Direct Supabase read note:', sbErr);
       }
 
+      if (rawData.length > 0) {
+        const mapped: Annonce[] = rawData.map((a: any) => ({
+          ...a,
+          id: a.id_annonce || a.id,
+          fichiers: (a.annonce_fichiers || a.fichiers || []).map((f: any) => ({
+            ...f,
+            url: f.data_url || f.url || f.chemin_storage || `/api/annonces/files/${f.id_fichier}`,
+          })),
+          destinataires: (a.annonce_destinataires || a.destinataires || []).map((d: any) => {
+            const matchedUser = (users && users.length > 0 ? users : FALLBACK_USERS).find(
+              (u) => String(u.id_user) === String(d.id_user)
+            );
+            return {
+              ...d,
+              user: d.users || matchedUser,
+              user_nom: d.users?.nom || matchedUser?.nom,
+              user_prenom: d.users?.prenom || matchedUser?.prenom,
+              user_email: d.users?.email || matchedUser?.email,
+              user_role: d.users?.role || matchedUser?.role,
+            };
+          }),
+        }));
+        setAnnonces(mapped);
+        try {
+          localStorage.setItem('orion_annonces_cache', JSON.stringify(mapped));
+        } catch {}
+        return;
+      }
+
       // 2. Fetch from /api/annonces with automatic server database synchronization
-      const res = await fetch('/api/annonces');
-      if (res.ok) {
-        const json = await res.json();
-        if (json.success && Array.isArray(json.data)) {
-          setAnnonces(json.data);
-          try {
-            localStorage.setItem('orion_annonces_cache', JSON.stringify(json.data));
-          } catch {}
-          return;
+      try {
+        const res = await fetch('/api/annonces');
+        if (res.ok) {
+          const json = await res.json();
+          if (json.success && Array.isArray(json.data) && json.data.length > 0) {
+            setAnnonces(json.data);
+            try {
+              localStorage.setItem('orion_annonces_cache', JSON.stringify(json.data));
+            } catch {}
+            return;
+          }
         }
+      } catch (apiErr) {
+        console.warn('[ANNONCES] /api/annonces fetch note:', apiErr);
+      }
+
+      // 3. Fallback to cached or bundled FALLBACK_ANNONCES
+      if (FALLBACK_ANNONCES && FALLBACK_ANNONCES.length > 0) {
+        setAnnonces((prev) => (prev && prev.length > 0 ? prev : FALLBACK_ANNONCES));
       }
     } catch (e) {
       console.warn('Erreur refreshAnnonces:', e);
+      if (FALLBACK_ANNONCES && FALLBACK_ANNONCES.length > 0) {
+        setAnnonces((prev) => (prev && prev.length > 0 ? prev : FALLBACK_ANNONCES));
+      }
     } finally {
       setAnnoncesLoading(false);
     }

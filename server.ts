@@ -1472,14 +1472,21 @@ async function startServer() {
       const { fileId } = req.params;
       const isDownload = req.query.download === "1" || req.query.download === "true";
 
-      // 1. Check physical file on disk
-      if (fs.existsSync(ANNONCES_UPLOADS_DIR)) {
-        const diskFiles = fs.readdirSync(ANNONCES_UPLOADS_DIR);
-        const match = diskFiles.find((f) => f.startsWith(`${fileId}_`) || f === fileId);
-        if (match) {
-          const filePath = path.join(ANNONCES_UPLOADS_DIR, match);
-          const originalName = match.includes("_") ? match.substring(match.indexOf("_") + 1) : match;
-          const ext = path.extname(originalName).toLowerCase();
+      // 1. Check physical file on disk (both data/uploads/annonces and uploads/annonces)
+      const possibleDirs = [
+        ANNONCES_UPLOADS_DIR,
+        path.join(process.cwd(), "uploads", "annonces"),
+        path.join(process.cwd(), "public", "uploads", "annonces"),
+      ];
+
+      for (const dir of possibleDirs) {
+        if (fs.existsSync(dir)) {
+          const diskFiles = fs.readdirSync(dir);
+          const match = diskFiles.find((f) => f.startsWith(`${fileId}_`) || f === fileId);
+          if (match) {
+            const filePath = path.join(dir, match);
+            const originalName = match.includes("_") ? match.substring(match.indexOf("_") + 1) : match;
+            const ext = path.extname(originalName).toLowerCase();
 
           let contentType = "application/octet-stream";
           if (ext === ".pdf") contentType = "application/pdf";
@@ -1506,6 +1513,7 @@ async function startServer() {
           return res.sendFile(filePath);
         }
       }
+    }
 
       // 2. Fallback: Search in stored JSON for base64 data_url
       const stored = loadStoredAnnonces();

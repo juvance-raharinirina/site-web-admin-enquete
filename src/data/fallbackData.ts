@@ -2419,5 +2419,5 @@ export const FALLBACK_RAW_ENQUETES = [
 
 export const FALLBACK_ENQUETES: Enquete[] = [];
 
-export const FALLBACK_ANNONCES: Annonce[] = [];
+export { FALLBACK_ANNONCES } from './fallbackAnnonces';
 
