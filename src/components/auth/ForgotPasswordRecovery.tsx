@@ -17,6 +17,7 @@ import {
 import { supabase } from '../../utils/supabase';
 import { useApp } from '../../context/AppContext';
 import { FALLBACK_USERS } from '../../data/fallbackData';
+import { safeFetchJson } from '../../utils/safeFetch';
 
 export interface ForgotPasswordRecoveryProps {
   initialEmail?: string;
@@ -197,30 +198,28 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
         return;
       }
 
-      // 5. Call backend API to generate OTP and dispatch email
+      // 5. Call backend API to generate OTP and dispatch email safely
       try {
-        const response = await fetch('/api/auth/send-otp', {
+        const res = await safeFetchJson<any>('/api/auth/send-otp', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email: cleanEmail }),
         });
 
-        const data = await response.json();
-        if (!response.ok || !data.success) {
-          setIsSendingOtp(false);
-          setEmailError(data.error || "Impossible d'envoyer le code.");
-          return;
-        }
-
-        if (data.previewUrl) {
+        const data = res.data;
+        if (data?.previewUrl) {
           setEmailPreviewUrl(data.previewUrl);
         }
-        if (data.success) {
+        if (data?.success) {
           setDeliveryInfo({
             emailSent: Boolean(data.emailSent),
             smtpError: data.smtpError,
             backupCode: data.backupCode || null,
           });
+        } else if (!res.ok && data?.error) {
+          setIsSendingOtp(false);
+          setEmailError(data.error || "Impossible d'envoyer le code.");
+          return;
         }
       } catch (apiErr) {
         console.warn('API send-otp note:', apiErr);
@@ -272,17 +271,17 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
 
     try {
       try {
-        const response = await fetch('/api/auth/send-otp', {
+        const res = await safeFetchJson<any>('/api/auth/send-otp', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email: cleanEmail }),
         });
 
-        const data = await response.json();
-        if (data.previewUrl) {
+        const data = res.data;
+        if (data?.previewUrl) {
           setEmailPreviewUrl(data.previewUrl);
         }
-        if (data.success) {
+        if (data?.success) {
           setDeliveryInfo({
             emailSent: Boolean(data.emailSent),
             smtpError: null,
@@ -384,17 +383,17 @@ export const ForgotPasswordRecovery: React.FC<ForgotPasswordRecoveryProps> = ({
       const cleanEmail = email.trim().toLowerCase();
       let isValid = false;
 
-      // 1. Verify via Backend API
+      // 1. Verify via Backend API safely
       try {
-        const response = await fetch('/api/auth/verify-otp', {
+        const res = await safeFetchJson<any>('/api/auth/verify-otp', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email: cleanEmail, code: fullCode }),
         });
-        const data = await response.json();
-        if (data.success) {
+        const data = res.data;
+        if (data?.success) {
           isValid = true;
-        } else if (data.error) {
+        } else if (data?.error) {
           setOtpError(data.error);
         }
       } catch (err) {

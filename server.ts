@@ -420,6 +420,9 @@ async function getTransporter() {
           user: cleanUser,
           pass: cleanPass,
         },
+        connectionTimeout: 5000,
+        greetingTimeout: 5000,
+        socketTimeout: 10000,
       });
       console.log(`[SMTP] Transporteur Gmail initialisé avec succès pour ${cleanUser}`);
     } else {
@@ -435,6 +438,9 @@ async function getTransporter() {
         tls: {
           rejectUnauthorized: false,
         },
+        connectionTimeout: 5000,
+        greetingTimeout: 5000,
+        socketTimeout: 10000,
       });
       console.log(`[SMTP] Transporteur initialisé (${config.host}:${config.port}, user: ${cleanUser})`);
     }
@@ -666,8 +672,13 @@ async function startServer() {
 
   // Global Security & HTTPS Redirection Middleware
   app.use((req, res, next) => {
-    // Redirect HTTP to HTTPS in production environments behind a proxy
-    if (process.env.NODE_ENV === "production" && req.headers["x-forwarded-proto"] === "http") {
+    // Redirect HTTP to HTTPS in production environments behind a proxy, but never for API calls
+    if (
+      process.env.NODE_ENV === "production" &&
+      req.headers["x-forwarded-proto"] === "http" &&
+      !req.path.startsWith("/api") &&
+      req.method === "GET"
+    ) {
       return res.redirect(301, `https://${req.headers.host}${req.url}`);
     }
 
@@ -771,13 +782,17 @@ async function startServer() {
         try {
           const trans = await getTransporter();
           if (trans) {
-            await trans.verify();
+            const verifyPromise = trans.verify();
+            const timeoutPromise = new Promise((_, reject) =>
+              setTimeout(() => reject(new Error("Délai de vérification dépassé (3s)")), 3000)
+            );
+            await Promise.race([verifyPromise, timeoutPromise]);
             verifyStatus = "Connecté avec succès";
             isConnected = true;
           }
         } catch (verErr: any) {
-          verifyStatus = "Échec de connexion";
-          verifyError = verErr?.message || "Erreur de validation SMTP";
+          verifyStatus = "Vérification différée";
+          verifyError = verErr?.message || "Délai de vérification dépassé";
         }
       }
 
@@ -2048,6 +2063,16 @@ async function startServer() {
     } catch (err: any) {
       return res.status(500).json({ success: false, error: err?.message || "Erreur enregistrement lecture" });
     }
+  });
+
+  // ----------------------------------------------------
+  // Ensure unmatched API routes return clean JSON (never HTML index.html)
+  // ----------------------------------------------------
+  app.all("/api/*", (req, res) => {
+    return res.status(404).json({
+      success: false,
+      error: `Point d'accès API introuvable : ${req.method} ${req.path}`,
+    });
   });
 
   // ----------------------------------------------------

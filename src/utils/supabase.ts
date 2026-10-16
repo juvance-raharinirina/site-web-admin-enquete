@@ -1,4 +1,5 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { safeFetchJson } from './safeFetch';
 
 // Default Supabase project containing the active database (enquetes, questionnaires, users, reponses)
 export const DEFAULT_SUPABASE_URL = 'https://hcqhrzdskyzdqzdrhisc.supabase.co';
@@ -134,16 +135,15 @@ export async function saveSupabaseConfigAsync(
   let message = 'Configuration enregistrée.';
 
   try {
-    const res = await fetch('/api/supabase/config', {
+    const res = await safeFetchJson<any>('/api/supabase/config', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ url, key }),
     });
-    if (res.ok) {
-      const json = await res.json();
-      dbPersisted = Boolean(json.data?.dbPersisted);
-      supabaseSynced = Boolean(json.data?.supabaseSynced);
-      message = json.message || message;
+    if (res.data) {
+      dbPersisted = Boolean(res.data.data?.dbPersisted);
+      supabaseSynced = Boolean(res.data.data?.supabaseSynced);
+      message = res.data.message || message;
     }
   } catch (err: any) {
     console.warn('[SUPABASE] Erreur appel API config:', err);
@@ -171,7 +171,7 @@ export function resetSupabaseConfigToDefault(): { url: string; key: string } {
   activeClient = createClient(DEFAULT_SUPABASE_URL, DEFAULT_SUPABASE_KEY);
 
   if (typeof window !== 'undefined' && typeof fetch !== 'undefined') {
-    fetch('/api/supabase/reset', { method: 'POST' }).catch((err) =>
+    safeFetchJson('/api/supabase/reset', { method: 'POST' }).catch((err) =>
       console.warn('[SUPABASE] Erreur reset serveur:', err)
     );
   }
@@ -195,25 +195,22 @@ export async function initSupabaseConfigFromServer(): Promise<void> {
   if (typeof window === 'undefined' || typeof fetch === 'undefined') return;
 
   try {
-    const res = await fetch('/api/supabase/config');
-    if (res.ok) {
-      const json = await res.json();
-      if (json.success && json.data?.url) {
-        const serverUrl = sanitizeSupabaseUrl(json.data.url);
-        const serverKey = (json.data.key || '').trim() || DEFAULT_SUPABASE_KEY;
+    const res = await safeFetchJson<any>('/api/supabase/config');
+    if (res.data && res.data.success && res.data.data?.url) {
+      const serverUrl = sanitizeSupabaseUrl(res.data.data.url);
+      const serverKey = (res.data.data.key || '').trim() || DEFAULT_SUPABASE_KEY;
 
-        const localUrl = localStorage.getItem(STORAGE_SUPABASE_URL_KEY);
-        // If local is unset, or matches server, align with server
-        if (!localUrl || localUrl !== serverUrl) {
-          localStorage.setItem(STORAGE_SUPABASE_URL_KEY, serverUrl);
-          localStorage.setItem(STORAGE_SUPABASE_KEY_KEY, serverKey);
-          activeClient = createClient(serverUrl, serverKey);
-          window.dispatchEvent(
-            new CustomEvent('orion-supabase-config-updated', {
-              detail: { url: serverUrl, key: serverKey },
-            })
-          );
-        }
+      const localUrl = localStorage.getItem(STORAGE_SUPABASE_URL_KEY);
+      // If local is unset, or matches server, align with server
+      if (!localUrl || localUrl !== serverUrl) {
+        localStorage.setItem(STORAGE_SUPABASE_URL_KEY, serverUrl);
+        localStorage.setItem(STORAGE_SUPABASE_KEY_KEY, serverKey);
+        activeClient = createClient(serverUrl, serverKey);
+        window.dispatchEvent(
+          new CustomEvent('orion-supabase-config-updated', {
+            detail: { url: serverUrl, key: serverKey },
+          })
+        );
       }
     }
   } catch (err) {

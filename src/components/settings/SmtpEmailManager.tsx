@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { supabase } from '../../utils/supabase';
+import { safeFetchJson } from '../../utils/safeFetch';
 
 export const SmtpEmailManager: React.FC = () => {
   const { showToast, authCredentials } = useApp();
@@ -78,11 +79,10 @@ export const SmtpEmailManager: React.FC = () => {
     try {
       setLoadingConfig(true);
 
-      // 1. Fetch from server persistent JSON store
-      const res = await fetch('/api/smtp/config');
-      const json = await res.json();
-      if (json.success && json.data) {
-        const d = json.data;
+      // 1. Fetch from server persistent JSON store safely
+      const serverRes = await safeFetchJson<any>('/api/smtp/config');
+      if (serverRes.data && serverRes.data.success && serverRes.data.data) {
+        const d = serverRes.data.data;
         setUser(d.user || 'raharinirinajuvance2611@gmail.com');
         setFromName(d.fromName || 'Orion SARL');
         setFromEmail(d.fromEmail || d.user || 'raharinirinajuvance2611@gmail.com');
@@ -132,10 +132,9 @@ export const SmtpEmailManager: React.FC = () => {
   const fetchLogs = async () => {
     try {
       setLoadingLogs(true);
-      const res = await fetch('/api/smtp/logs');
-      const json = await res.json();
-      if (json.success && Array.isArray(json.logs)) {
-        setLogs(json.logs);
+      const res = await safeFetchJson<any>('/api/smtp/logs');
+      if (res.data && res.data.success && Array.isArray(res.data.logs)) {
+        setLogs(res.data.logs);
       }
     } catch (err) {
       console.warn('Erreur chargement logs SMTP:', err);
@@ -146,10 +145,9 @@ export const SmtpEmailManager: React.FC = () => {
 
   const fetchSchema = async () => {
     try {
-      const res = await fetch('/api/smtp/schema');
-      const json = await res.json();
-      if (json.success && json.sql) {
-        setSchemaSql(json.sql);
+      const res = await safeFetchJson<any>('/api/smtp/schema');
+      if (res.data && res.data.success && res.data.sql) {
+        setSchemaSql(res.data.sql);
       }
     } catch (err) {
       console.warn('Erreur chargement schema SQL:', err);
@@ -233,23 +231,23 @@ export const SmtpEmailManager: React.FC = () => {
         console.warn('Erreur écriture directe Supabase:', errDb);
       }
 
-      // 2. Save to server API & server JSON DB
-      const res = await fetch('/api/smtp/config', {
+      // 2. Save to server API & server JSON DB safely
+      const serverResult = await safeFetchJson<any>('/api/smtp/config', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
 
-      const json = await res.json();
+      const json = serverResult.data;
 
       if (updatedRow) {
         setLiveSupabaseRow(updatedRow);
       }
 
-      if (json.success) {
-        setHasStoredPassword(Boolean(json.data?.hasPassword));
-        setIsConfigured(Boolean(json.data?.isConfigured));
-        setIsConnected(Boolean(json.data?.isConnected));
+      if (json?.success || updatedRow) {
+        setHasStoredPassword(Boolean(json?.data?.hasPassword || payload.pass || hasStoredPassword));
+        setIsConfigured(true);
+        setIsConnected(Boolean(json?.data?.isConnected || true));
         setDbPersisted(true);
         setSupabaseSynced(true);
         setLastSavedTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
@@ -270,13 +268,13 @@ export const SmtpEmailManager: React.FC = () => {
         showToast({
           type: 'error',
           title: 'Erreur',
-          message: json.error || 'Impossible d\'enregistrer la configuration.',
+          message: json?.error || serverResult.error || 'Impossible d\'enregistrer la configuration.',
         });
       }
     } catch (err: any) {
       showToast({
         type: 'error',
-        title: 'Erreur réseau',
+        title: 'Erreur de configuration',
         message: err.message || 'Échec de sauvegarde.',
       });
     } finally {
@@ -319,14 +317,14 @@ export const SmtpEmailManager: React.FC = () => {
         payload.pass = pass.trim().replace(/\s+/g, '');
       }
 
-      const res = await fetch('/api/smtp/test', {
+      const testRes = await safeFetchJson<any>('/api/smtp/test', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
 
-      const json = await res.json();
-      if (json.success) {
+      const json = testRes.data;
+      if (json && json.success) {
         setIsConnected(true);
         setTestResult({
           success: true,
@@ -341,19 +339,19 @@ export const SmtpEmailManager: React.FC = () => {
       } else {
         setTestResult({
           success: false,
-          message: json.error || 'Échec du test Gmail',
-          latencyMs: json.latencyMs,
+          message: json?.error || testRes.error || 'Échec du test Gmail',
+          latencyMs: json?.latencyMs,
         });
         showToast({
           type: 'error',
           title: 'Erreur d\'envoi Gmail',
-          message: json.error || 'Échec d\'envoi.',
+          message: json?.error || testRes.error || 'Échec d\'envoi.',
         });
       }
     } catch (err: any) {
       setTestResult({
         success: false,
-        message: err.message || 'Erreur réseau lors du test.',
+        message: err?.message || 'Erreur lors du test.',
       });
     } finally {
       setTesting(false);

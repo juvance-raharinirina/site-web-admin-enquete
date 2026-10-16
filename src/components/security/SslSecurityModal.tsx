@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { safeFetchJson } from '../../utils/safeFetch';
 
 interface SslDiagnosticResult {
   domain: string;
@@ -80,16 +81,15 @@ export const SslSecurityModal: React.FC = () => {
     setDiagResult(null);
 
     try {
-      const res = await fetch(`/api/ssl/diagnose?domain=${encodeURIComponent(target)}`);
-      const json = await res.json();
-      if (json.success && json.data) {
-        setDiagResult(json.data);
+      const res = await safeFetchJson<any>(`/api/ssl/diagnose?domain=${encodeURIComponent(target)}`);
+      if (res.data && res.data.success && res.data.data) {
+        setDiagResult(res.data.data);
       } else {
         setDiagResult({
           domain: target,
           hasSsl: false,
           authorized: false,
-          error: json.error || 'Échec du diagnostic SSL.',
+          error: res.data?.error || res.error || 'Échec du diagnostic SSL.',
           recommendations: ['Veuillez vérifier le nom de domaine saisi et réessayez.'],
         });
       }

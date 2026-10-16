@@ -26,6 +26,7 @@ import {
   testSupabaseConnection,
   sanitizeSupabaseUrl,
 } from '../../utils/supabase';
+import { safeFetchJson } from '../../utils/safeFetch';
 import { OFFICIAL_SQL_SCHEMA } from '../schema/SchemaView';
 
 interface SupabaseDomainManagerProps {
@@ -61,16 +62,13 @@ export const SupabaseDomainManager: React.FC<SupabaseDomainManagerProps> = ({
     let isMounted = true;
     const loadServerConfig = async () => {
       try {
-        const res = await fetch('/api/supabase/config');
-        if (res.ok) {
-          const json = await res.json();
-          if (json.success && json.data && isMounted) {
-            if (json.data.url) setDomainUrl(json.data.url);
-            if (json.data.key) setApiKey(json.data.key);
-            setDbPersisted(Boolean(json.data.dbPersisted));
-            if (json.data.updatedAt) {
-              setLastSaved(new Date(json.data.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
-            }
+        const res = await safeFetchJson<any>('/api/supabase/config');
+        if (res.data && res.data.success && res.data.data && isMounted) {
+          if (res.data.data.url) setDomainUrl(res.data.data.url);
+          if (res.data.data.key) setApiKey(res.data.data.key);
+          setDbPersisted(Boolean(res.data.data.dbPersisted));
+          if (res.data.data.updatedAt) {
+            setLastSaved(new Date(res.data.data.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
           }
         }
       } catch {

@@ -40,6 +40,7 @@ import {
   requestDesktopNotificationPermission,
   getDesktopNotificationPermission,
 } from '../utils/notificationSound';
+import { safeFetchJson } from '../utils/safeFetch';
 
 export const DEFAULT_NOTIFICATIONS: NotificationItem[] = [];
 
@@ -2635,16 +2636,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       // 2. Fetch from /api/annonces with automatic server database synchronization
       try {
-        const res = await fetch('/api/annonces');
-        if (res.ok) {
-          const json = await res.json();
-          if (json.success && Array.isArray(json.data) && json.data.length > 0) {
-            setAnnonces(json.data);
-            try {
-              localStorage.setItem('orion_annonces_cache', JSON.stringify(json.data));
-            } catch {}
-            return;
-          }
+        const res = await safeFetchJson<any>('/api/annonces');
+        if (res.data && res.data.success && Array.isArray(res.data.data) && res.data.data.length > 0) {
+          setAnnonces(res.data.data);
+          try {
+            localStorage.setItem('orion_annonces_cache', JSON.stringify(res.data.data));
+          } catch {}
+          return;
         }
       } catch (apiErr) {
         console.warn('[ANNONCES] /api/annonces fetch note:', apiErr);
