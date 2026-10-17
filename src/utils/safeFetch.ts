@@ -23,13 +23,13 @@ export async function safeResponseJson<T = any>(res: Response): Promise<SafeJson
   try {
     const text = await res.text();
     if (!text || text.trim().length === 0) {
-      let errorMsg = `Réponse vide du serveur (HTTP ${status})`;
+      let errorMsg = `Erreur serveur (HTTP ${status})`;
       if (status === 405) {
-        errorMsg = `Erreur HTTP 405 (Méthode non autorisée) : Le serveur web a rejeté la requête POST. En production, assurez-vous que le serveur Node.js est démarré (npm run start) et que votre proxy web (Nginx/Apache) redirige bien les requêtes '/api/*' vers le backend Node.js.`;
+        errorMsg = `Erreur HTTP 405 : Méthode non autorisée`;
       } else if (status === 404) {
-        errorMsg = `Erreur HTTP 404 : Route API introuvable sur le serveur.`;
+        errorMsg = `Erreur HTTP 404 : Ressource introuvable`;
       } else if (status === 502 || status === 503) {
-        errorMsg = `Erreur HTTP ${status} : Le backend Node.js est injoignable ou arrêté.`;
+        errorMsg = `Erreur HTTP ${status} : Serveur temporairement indisponible`;
       }
       return {
         ok,
@@ -43,9 +43,9 @@ export async function safeResponseJson<T = any>(res: Response): Promise<SafeJson
     const trimmed = text.trim();
     // Detect if the server returned an HTML error page (e.g. 404/502 from proxy)
     if (trimmed.startsWith('<!DOCTYPE') || trimmed.startsWith('<html') || trimmed.startsWith('<?xml')) {
-      let htmlErr = `Réponse HTML inattendue du serveur (HTTP ${status})`;
+      let htmlErr = `Réponse inattendue (HTTP ${status})`;
       if (status === 405) {
-        htmlErr = `Erreur HTTP 405 (Méthode non autorisée) : Le serveur web statique a retourné une page HTML au lieu de router la requête POST vers le backend Node.js.`;
+        htmlErr = `Erreur HTTP 405 : Méthode non autorisée`;
       }
       return {
         ok: false,
