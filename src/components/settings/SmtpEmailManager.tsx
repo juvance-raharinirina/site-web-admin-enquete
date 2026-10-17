@@ -21,10 +21,42 @@ import {
   ChevronUp,
   Server,
   CloudCheck,
+  Terminal,
+  HelpCircle,
+  FileCode,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { supabase } from '../../utils/supabase';
 import { safeFetchJson } from '../../utils/safeFetch';
+
+const NGINX_SAMPLE_CONFIG = `# Configuration Nginx pour le déploiement en Production
+# /etc/nginx/sites-available/orion-enquetes.conf
+
+server {
+    listen 80;
+    server_name votre-domaine.com; # Remplacez par votre domaine ou IP
+
+    # 1. Fichiers Statiques Frontend (Dossier dist/ généré par npm run build)
+    location / {
+        root /var/www/orion-app/dist;
+        index index.html;
+        try_files $uri $uri/ /index.html;
+    }
+
+    # 2. Proxy vers le serveur Node.js Express (CRITIQUE pour /api/* et SMTP !)
+    # Si cette directive manque, Nginx traite /api comme un dossier statique et renvoie HTTP 405
+    location /api/ {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+    }
+}`;
 
 export const SmtpEmailManager: React.FC = () => {
   const { showToast, authCredentials } = useApp();
@@ -42,11 +74,19 @@ export const SmtpEmailManager: React.FC = () => {
   const [showSchemaModal, setShowSchemaModal] = useState(false);
   const [schemaSql, setSchemaSql] = useState('');
   const [copiedSchema, setCopiedSchema] = useState(false);
+  const [showDeployGuide, setShowDeployGuide] = useState(false);
+  const [copiedNginx, setCopiedNginx] = useState(false);
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText('https://myaccount.google.com/apppasswords');
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2000);
+  };
+
+  const handleCopyNginx = () => {
+    navigator.clipboard.writeText(NGINX_SAMPLE_CONFIG);
+    setCopiedNginx(true);
+    setTimeout(() => setCopiedNginx(false), 2000);
   };
 
   // Dedicated Gmail Form State with user's requested defaults (Active 16-letter App Password)
@@ -72,6 +112,8 @@ export const SmtpEmailManager: React.FC = () => {
     success: boolean;
     message: string;
     latencyMs?: number;
+    status?: number;
+    is405?: boolean;
   } | null>(null);
 
   // Load active SMTP configuration from backend & directly from Supabase
@@ -330,6 +372,8 @@ export const SmtpEmailManager: React.FC = () => {
           success: true,
           message: json.message || `E-mail de test envoyé à ${targetEmail} !`,
           latencyMs: json.latencyMs,
+          status: testRes.status,
+          is405: false,
         });
         showToast({
           type: 'success',
@@ -337,14 +381,20 @@ export const SmtpEmailManager: React.FC = () => {
           message: `Vérifiez votre boîte de réception ${targetEmail}.`,
         });
       } else {
+        const is405 = testRes.status === 405 || (testRes.error && testRes.error.includes('405'));
+        if (is405) {
+          setShowDeployGuide(true);
+        }
         setTestResult({
           success: false,
           message: json?.error || testRes.error || 'Échec du test Gmail',
           latencyMs: json?.latencyMs,
+          status: testRes.status,
+          is405,
         });
         showToast({
           type: 'error',
-          title: 'Erreur d\'envoi Gmail',
+          title: is405 ? 'Erreur Déploiement HTTP 405' : 'Erreur d\'envoi Gmail',
           message: json?.error || testRes.error || 'Échec d\'envoi.',
         });
       }
@@ -352,6 +402,8 @@ export const SmtpEmailManager: React.FC = () => {
       setTestResult({
         success: false,
         message: err?.message || 'Erreur lors du test.',
+        status: 0,
+        is405: false,
       });
     } finally {
       setTesting(false);
@@ -382,7 +434,68 @@ export const SmtpEmailManager: React.FC = () => {
             </p>
           </div>
         </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowDeployGuide(!showDeployGuide)}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 hover:border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <Server className="w-3.5 h-3.5 text-stone-600" />
+            <span>Guide Déploiement Nginx (HTTP 405)</span>
+            {showDeployGuide ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+          </button>
+        </div>
       </div>
+
+      {/* Production & Nginx Configuration Guide (Prevents HTTP 405) */}
+      {showDeployGuide && (
+        <div className="p-4 rounded-xl border border-amber-200 bg-amber-50/70 space-y-3 animate-in fade-in">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-2 text-amber-900 font-bold text-xs">
+              <Server className="w-4 h-4 text-amber-600" />
+              <span>Guide de Déploiement en Production (Résolution HTTP 405 Method Not Allowed)</span>
+            </div>
+            <button
+              type="button"
+              onClick={handleCopyNginx}
+              className="px-2.5 py-1 bg-amber-200/80 hover:bg-amber-200 text-amber-950 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer"
+            >
+              {copiedNginx ? <Check className="w-3 h-3 text-emerald-700" /> : <Copy className="w-3 h-3" />}
+              <span>{copiedNginx ? 'Copié !' : 'Copier conf Nginx'}</span>
+            </button>
+          </div>
+
+          <div className="text-[11px] text-amber-950 space-y-1.5 leading-relaxed">
+            <p>
+              <strong>Fanamarihana manan-danja (Malagasy) :</strong> Raha misy fahadisoana <em>"Réponse vide du serveur (HTTP 405)"</em> rehefa manao test e-mail amin'ny production, ny antony dia <strong>tsy mandeha ny backend Node.js (Express ao amin'ny <code>server.ts</code>)</strong> na <strong>tsy misy <code>location /api/ &#123; proxy_pass ... &#125;</code> ao amin'ny Nginx</strong>.
+            </p>
+            <p>
+              Rehefa manao hébergement statique fotsiny (ohatra Vercel frontend-only, GitHub Pages, na Nginx tsy misy Node.js) dia mandà ny <code>POST</code> ny serveur web ka manome HTTP 405.
+            </p>
+          </div>
+
+          <div className="space-y-1">
+            <div className="flex items-center justify-between text-[10px] font-mono font-semibold text-amber-900">
+              <span>Configuration Nginx requise (/etc/nginx/sites-available/mon-site.conf) :</span>
+            </div>
+            <pre className="p-3 bg-slate-900 text-slate-100 rounded-lg font-mono text-[10px] overflow-x-auto leading-relaxed">
+              {NGINX_SAMPLE_CONFIG}
+            </pre>
+          </div>
+
+          <div className="p-2.5 bg-white/80 rounded-lg border border-amber-200 text-[11px] text-slate-800 space-y-1">
+            <p className="font-semibold text-slate-900 flex items-center gap-1.5">
+              <Terminal className="w-3.5 h-3.5 text-stone-700" />
+              Baiko fandefasana ny Node.js amin'ny production (Terminal) :
+            </p>
+            <div className="bg-slate-950 text-emerald-400 p-2 rounded font-mono text-[10px] space-y-1">
+              <p>npm run build</p>
+              <p>npm run start  # na: pm2 start dist/server.cjs --name "orion-server"</p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Main Settings Form */}
       <form onSubmit={handleSave} className="space-y-4">
@@ -604,12 +717,34 @@ export const SmtpEmailManager: React.FC = () => {
               ) : (
                 <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
               )}
-              <div className="space-y-0.5">
+              <div className="space-y-0.5 flex-1">
                 <p className="font-semibold">{testResult.message}</p>
                 {testResult.latencyMs !== undefined && (
                   <p className="text-[10px] opacity-75 font-mono">
                     Temps de réponse : {testResult.latencyMs} ms
                   </p>
+                )}
+
+                {testResult.is405 && (
+                  <div className="mt-2.5 p-3 bg-white/90 rounded-lg border border-rose-300 text-slate-800 space-y-2">
+                    <p className="font-semibold text-rose-800 flex items-center gap-1.5 text-xs">
+                      <HelpCircle className="w-3.5 h-3.5" />
+                      Antony sy Vahaolana amin'ny Fahadisoana HTTP 405 (Method Not Allowed) :
+                    </p>
+                    <p className="text-[11px] text-slate-700 leading-relaxed">
+                      Ny serveur web (Nginx / Apache na hébergement statique) dia mandà ny fangatahana <code>POST</code> satria heveriny ho rakitra statique ny <code>/api/smtp/test</code> fa tsy mbola nampitaina tany amin'ny serveur Node.js (Express ao amin'ny <code>server.ts</code>).
+                    </p>
+                    <div className="pt-1 flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowDeployGuide(true)}
+                        className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[11px] font-semibold transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
+                      >
+                        <Server className="w-3 h-3" />
+                        Hijery ny fanitsiana Nginx & Lancement Node.js
+                      </button>
+                    </div>
+                  </div>
                 )}
               </div>
             </div>

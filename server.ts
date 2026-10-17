@@ -665,10 +665,21 @@ async function checkDomainSsl(domainInput: string): Promise<{
 
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+  const PORT = Number(process.env.PORT) || 3000;
 
   // Trust reverse proxies (Google Cloud Run, Nginx, Cloudflare, Traefik, AWS ELB)
   app.enable("trust proxy");
+
+  // Enable CORS & handle preflight OPTIONS requests for all clients and proxies
+  app.use((req, res, next) => {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS, PATCH");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With, Accept, Origin");
+    if (req.method === "OPTIONS") {
+      return res.status(204).end();
+    }
+    next();
+  });
 
   // Global Security & HTTPS Redirection Middleware
   app.use((req, res, next) => {
@@ -854,6 +865,14 @@ async function startServer() {
   // ----------------------------------------------------
   // API: Test SMTP Connection & Send Real Test Email
   // ----------------------------------------------------
+  app.get("/api/smtp/test", (req, res) => {
+    return res.json({
+      success: true,
+      message: "Point d'accès de test SMTP opérationnel. Utilisez la méthode POST avec { toEmail } pour déclencher l'envoi d'un courriel réel.",
+      method: "POST_REQUIRED",
+    });
+  });
+
   app.post("/api/smtp/test", async (req, res) => {
     const { host, port, secure, user, pass, fromName, fromEmail, toEmail } = req.body;
     const current = loadStoredSmtpSettings();
@@ -2078,14 +2097,24 @@ async function startServer() {
   // ----------------------------------------------------
   // Vite middleware for development / static serving for production
   // ----------------------------------------------------
-  if (process.env.NODE_ENV !== "production") {
+  const isProduction =
+    process.env.NODE_ENV === "production" ||
+    (typeof __filename !== "undefined" && __filename.includes("server.cjs")) ||
+    (!process.env.NODE_ENV && fs.existsSync(path.join(process.cwd(), "dist", "index.html")));
+
+  if (!isProduction) {
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: "spa",
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.join(process.cwd(), "dist");
+    const distPath = fs.existsSync(path.join(process.cwd(), "dist", "index.html"))
+      ? path.join(process.cwd(), "dist")
+      : (typeof __dirname !== "undefined" && fs.existsSync(path.join(__dirname, "index.html")))
+      ? __dirname
+      : path.join(process.cwd(), "dist");
+
     app.use(express.static(distPath));
     app.get("*", (req, res) => {
       res.sendFile(path.join(distPath, "index.html"));
