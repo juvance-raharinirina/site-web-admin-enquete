@@ -27,6 +27,7 @@ import {
   Calendar,
   SlidersHorizontal,
   Layers,
+  Hash,
 } from 'lucide-react';
 import { useApp, getQ1Survey, isQuestionnaire1, isQuestionnaire2 } from '../../context/AppContext';
 import { Enquete } from '../../types';
@@ -994,21 +995,33 @@ export const EnquetesView: React.FC = () => {
               <table className="w-full text-left border-collapse text-xs sm:text-sm">
                 <thead>
                   <tr className="border-b border-[#CED0D4]/70 dark:border-[#393A3B] bg-[#E4E6EB]/60 dark:bg-[#3A3B3C]/60 text-[#050505] dark:text-[#E4E6EB] text-[11px] font-serif uppercase tracking-wider font-semibold">
-                    <th className="py-3 px-4 w-10 text-center">
-                      <button
-                        type="button"
-                        onClick={toggleSelectAll}
-                        className="cursor-pointer text-stone-400 hover:text-[#1F4E79] transition-colors"
-                        title="Tout sélectionner"
-                      >
-                        {selectedIds.length === paginatedList.length && paginatedList.length > 0 ? (
-                          <CheckSquare className="w-4 h-4 text-[#1F4E79]" />
-                        ) : (
-                          <Square className="w-4 h-4 text-stone-400 hover:text-[#1F4E79]" />
-                        )}
-                      </button>
+                    <th className="py-3 px-3">
+                      {selectedIds.length > 0 ? (
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={toggleSelectAll}
+                            className="cursor-pointer text-[#1F4E79] hover:text-[#163756] transition-colors p-0.5 rounded-sm hover:bg-[#1F4E79]/10"
+                            title="Tout sélectionner / Désélectionner"
+                          >
+                            {selectedIds.length === paginatedList.length && paginatedList.length > 0 ? (
+                              <CheckSquare className="w-4 h-4 text-[#1F4E79]" />
+                            ) : (
+                              <div className="relative flex items-center justify-center">
+                                <Square className="w-4 h-4 text-[#1F4E79]" />
+                                <div className="w-2 h-0.5 bg-[#1F4E79] rounded-xs absolute" />
+                              </div>
+                            )}
+                          </button>
+                          <span>Code Unique</span>
+                          <span className="text-[10px] font-mono normal-case px-1.5 py-0.2 rounded-full bg-[#1F4E79]/15 text-[#1F4E79] font-bold">
+                            {selectedIds.length} sélect.
+                          </span>
+                        </div>
+                      ) : (
+                        <span>Code Unique</span>
+                      )}
                     </th>
-                    <th className="py-3 px-3">Code Unique</th>
                     <th className="py-3 px-3">Répondant</th>
                     <th className="py-3 px-3 hidden md:table-cell">Questionnaire</th>
                     <th className="py-3 px-3 hidden lg:table-cell">Localisation</th>
@@ -1040,31 +1053,38 @@ export const EnquetesView: React.FC = () => {
                             : ''
                         }`}
                       >
-                        {/* Checkbox */}
-                        <td
-                          className="py-3.5 px-4 text-center"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleSelectOne(item.id);
-                          }}
-                        >
-                          <button
-                            type="button"
-                            className="cursor-pointer text-stone-400 hover:text-[#1F4E79] transition-colors"
-                          >
-                            {isSelected ? (
-                              <CheckSquare className="w-4 h-4 text-[#1F4E79]" />
-                            ) : (
-                              <Square className="w-4 h-4 text-stone-400 hover:text-[#1F4E79]" />
-                            )}
-                          </button>
-                        </td>
-
-                        {/* Code Unique */}
+                        {/* Code Unique avec Checkbox intégrée */}
                         <td className="py-3.5 px-3">
-                          <span className="font-mono font-bold text-stone-700 group-hover:text-[#1F4E79] transition-colors text-xs">
-                            {item.code_unique || item.id}
-                          </span>
+                          <div className="flex items-center gap-2">
+                            <div
+                              className="shrink-0"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggleSelectOne(item.id);
+                              }}
+                            >
+                              <button
+                                type="button"
+                                className="cursor-pointer text-stone-400 hover:text-[#1F4E79] transition-all p-0.5 rounded-md hover:bg-stone-100 flex items-center justify-center"
+                                title={isSelected ? 'Désélectionner' : 'Sélectionner cette enquête'}
+                              >
+                                {isSelected ? (
+                                  <CheckSquare className="w-4 h-4 text-[#1F4E79]" />
+                                ) : selectedIds.length > 0 ? (
+                                  <Square className="w-4 h-4 text-stone-400 hover:text-[#1F4E79]" />
+                                ) : (
+                                  <div className="relative group/check flex items-center justify-center">
+                                    <Hash className="w-3.5 h-3.5 text-stone-400 group-hover:hidden transition-all" />
+                                    <Square className="w-4 h-4 text-stone-400 group-hover:text-[#1F4E79] hidden group-hover:block transition-all" />
+                                  </div>
+                                )}
+                              </button>
+                            </div>
+
+                            <span className="font-mono font-bold text-stone-700 group-hover:text-[#1F4E79] transition-colors text-xs">
+                              {item.code_unique || item.id}
+                            </span>
+                          </div>
                         </td>
 
                         {/* Respondent details - clean Nom & Prenom without repetition */}
@@ -1165,6 +1185,11 @@ export const EnquetesView: React.FC = () => {
                         >
                           <ActionMenu
                             items={[
+                              {
+                                label: isSelected ? 'Désélectionner' : 'Sélectionner',
+                                icon: isSelected ? <CheckSquare className="w-3.5 h-3.5 text-[#1F4E79]" /> : <Square className="w-3.5 h-3.5 text-stone-500" />,
+                                onClick: () => toggleSelectOne(item.id),
+                              },
                               {
                                 label: 'Voir les détails',
                                 icon: <Eye className="w-3.5 h-3.5 text-[#1F4E79]" />,

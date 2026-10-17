@@ -427,22 +427,34 @@ export const QuestionnairesView: React.FC = () => {
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-[#CED0D4]/70 dark:border-[#393A3B] bg-[#E4E6EB]/60 dark:bg-[#3A3B3C]/60 text-[#050505] dark:text-[#E4E6EB] text-[11px] font-serif uppercase tracking-wider font-semibold">
-                    <th className="py-3 px-4 w-10 text-center">
-                      <button
-                        type="button"
-                        onClick={handleToggleSelectAll}
-                        className="cursor-pointer text-stone-400 hover:text-[#1F4E79] transition-colors"
-                        title="Tout sélectionner / Désélectionner"
-                      >
-                        {filteredQuestionnaires.length > 0 &&
-                        filteredQuestionnaires.every((q) => selectedIds.has(q.id)) ? (
-                          <CheckSquare className="w-4 h-4 text-[#1F4E79]" />
-                        ) : (
-                          <Square className="w-4 h-4 text-stone-400 hover:text-[#1F4E79]" />
-                        )}
-                      </button>
+                    <th className="py-3 px-4">
+                      {selectedIds.size > 0 ? (
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={handleToggleSelectAll}
+                            className="cursor-pointer text-[#1F4E79] hover:text-[#163756] transition-colors p-0.5 rounded-sm hover:bg-[#1F4E79]/10"
+                            title="Tout sélectionner / Désélectionner"
+                          >
+                            {filteredQuestionnaires.length > 0 &&
+                            filteredQuestionnaires.every((q) => selectedIds.has(q.id)) ? (
+                              <CheckSquare className="w-4 h-4 text-[#1F4E79]" />
+                            ) : (
+                              <div className="relative flex items-center justify-center">
+                                <Square className="w-4 h-4 text-[#1F4E79]" />
+                                <div className="w-2 h-0.5 bg-[#1F4E79] rounded-xs absolute" />
+                              </div>
+                            )}
+                          </button>
+                          <span>Titre du Questionnaire</span>
+                          <span className="text-[10px] font-mono normal-case px-1.5 py-0.2 rounded-full bg-[#1F4E79]/15 text-[#1F4E79] font-bold">
+                            {selectedIds.size} sélect.
+                          </span>
+                        </div>
+                      ) : (
+                        <span>Titre du Questionnaire</span>
+                      )}
                     </th>
-                    <th className="py-3 px-4">Titre du Questionnaire</th>
                     <th className="py-3 px-4 w-24">Version</th>
                     <th className="py-3 px-4 w-32">Statut</th>
                     <th className="py-3 px-4 w-32">Questions</th>
@@ -458,7 +470,7 @@ export const QuestionnairesView: React.FC = () => {
                 >
                   {filteredQuestionnaires.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-12 text-center text-sm text-stone-500 font-serif italic">
+                      <td colSpan={6} className="py-12 text-center text-sm text-stone-500 font-serif italic">
                         Aucun questionnaire ne correspond aux critères de recherche.
                       </td>
                     </tr>
@@ -478,30 +490,33 @@ export const QuestionnairesView: React.FC = () => {
                           }`}
                           onClick={() => handleOpenDetail(q)}
                         >
-                          {/* Checkbox */}
-                          <td
-                            className="py-3.5 px-4 text-center"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <button
-                              type="button"
-                              onClick={() => handleToggleSelectOne(q.id)}
-                              className="cursor-pointer text-stone-400 hover:text-[#1F4E79] transition-colors"
-                            >
-                              {isSelected ? (
-                                <CheckSquare className="w-4 h-4 text-[#1F4E79]" />
-                              ) : (
-                                <Square className="w-4 h-4 text-stone-400 hover:text-[#1F4E79]" />
-                              )}
-                            </button>
-                          </td>
-
-                          {/* Titre */}
+                          {/* Titre du Questionnaire avec Checkbox intégrée */}
                           <td className="py-3.5 px-4">
                             <div className="flex items-start gap-2.5">
-                              <div className="flex items-center justify-center shrink-0 mt-0.5">
-                                <FileText className="w-4 h-4 text-[#1F4E79]" />
+                              {/* Bouton Checkbox / Icône de sélection */}
+                              <div
+                                className="flex items-center justify-center shrink-0 mt-0.5"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleSelectOne(q.id)}
+                                  className="cursor-pointer text-stone-400 hover:text-[#1F4E79] transition-all p-0.5 rounded-md hover:bg-stone-100 flex items-center justify-center"
+                                  title={isSelected ? 'Désélectionner' : 'Sélectionner ce questionnaire'}
+                                >
+                                  {isSelected ? (
+                                    <CheckSquare className="w-4 h-4 text-[#1F4E79]" />
+                                  ) : selectedIds.size > 0 ? (
+                                    <Square className="w-4 h-4 text-stone-400 hover:text-[#1F4E79]" />
+                                  ) : (
+                                    <div className="relative group/check flex items-center justify-center">
+                                      <FileText className="w-4 h-4 text-[#1F4E79] group-hover:hidden transition-all" />
+                                      <Square className="w-4 h-4 text-stone-400 group-hover:text-[#1F4E79] hidden group-hover:block transition-all" />
+                                    </div>
+                                  )}
+                                </button>
                               </div>
+
                               <div>
                                 <span className="font-serif font-semibold text-stone-900 block text-xs sm:text-sm group-hover:text-[#1F4E79] transition-colors">
                                   {title}
@@ -564,6 +579,11 @@ export const QuestionnairesView: React.FC = () => {
                                 label={`Actions pour ${title}`}
                                 align="right"
                                 items={[
+                                  {
+                                    label: isSelected ? 'Désélectionner' : 'Sélectionner',
+                                    icon: isSelected ? <CheckSquare className="w-4 h-4 text-[#1F4E79]" /> : <Square className="w-4 h-4 text-stone-500" />,
+                                    onClick: () => handleToggleSelectOne(q.id),
+                                  },
                                   {
                                     label: 'Consulter les réponses',
                                     icon: <Eye className="w-4 h-4" />,
