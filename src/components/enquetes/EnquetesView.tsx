@@ -28,6 +28,9 @@ import {
   SlidersHorizontal,
   Layers,
   Hash,
+  ArrowDownAZ,
+  ArrowUpAZ,
+  ArrowUpDown,
 } from 'lucide-react';
 import { useApp, getQ1Survey, isQuestionnaire1, isQuestionnaire2 } from '../../context/AppContext';
 import { Enquete } from '../../types';
@@ -84,6 +87,8 @@ export const EnquetesView: React.FC = () => {
   const [selectedDateRange, setSelectedDateRange] = useState<string>('TOUS');
   const [filterDuplicatesOnly, setFilterDuplicatesOnly] = useState<boolean>(false);
   const [showFilters, setShowFilters] = useState<boolean>(false);
+  // Sorting state - Defaults to Alphabetical A - Z (Nom du répondant)
+  const [sortBy, setSortBy] = useState<'ALPHA_ASC' | 'ALPHA_DESC' | 'CODE_ASC' | 'CODE_DESC' | 'DATE_DESC' | 'DATE_ASC'>('ALPHA_ASC');
 
   const activeFiltersCount = useMemo(() => {
     let count = 0;
@@ -311,9 +316,42 @@ export const EnquetesView: React.FC = () => {
     filterDuplicatesOnly,
   ]);
 
+  // Sorted dataset: Defaults to Alphabetical A - Z based on respondent name
+  const sortedEnquetes = useMemo(() => {
+    return [...filteredEnquetes].sort((a, b) => {
+      if (sortBy === 'ALPHA_ASC' || sortBy === 'ALPHA_DESC') {
+        const nameA = formatRespondentName(a.nom, a.prenom).trim().toLowerCase();
+        const nameB = formatRespondentName(b.nom, b.prenom).trim().toLowerCase();
+        const cmp = nameA.localeCompare(nameB, 'fr', { sensitivity: 'base', numeric: true });
+        if (cmp !== 0) {
+          return sortBy === 'ALPHA_ASC' ? cmp : -cmp;
+        }
+        // Secondary tiebreaker: Code Unique
+        const codeA = (a.code_unique || a.id || '').trim();
+        const codeB = (b.code_unique || b.id || '').trim();
+        return codeA.localeCompare(codeB, 'fr', { sensitivity: 'base', numeric: true });
+      }
+
+      if (sortBy === 'CODE_ASC' || sortBy === 'CODE_DESC') {
+        const codeA = (a.code_unique || a.id || '').trim();
+        const codeB = (b.code_unique || b.id || '').trim();
+        const cmp = codeA.localeCompare(codeB, 'fr', { sensitivity: 'base', numeric: true });
+        return sortBy === 'CODE_ASC' ? cmp : -cmp;
+      }
+
+      if (sortBy === 'DATE_DESC' || sortBy === 'DATE_ASC') {
+        const dateA = new Date(a.date_enquete || a.created_at || 0).getTime();
+        const dateB = new Date(b.date_enquete || b.created_at || 0).getTime();
+        return sortBy === 'DATE_ASC' ? dateA - dateB : dateB - dateA;
+      }
+
+      return 0;
+    });
+  }, [filteredEnquetes, sortBy]);
+
   // Pagination calculation
-  const totalPages = Math.ceil(filteredEnquetes.length / itemsPerPage) || 1;
-  const paginatedList = filteredEnquetes.slice(
+  const totalPages = Math.ceil(sortedEnquetes.length / itemsPerPage) || 1;
+  const paginatedList = sortedEnquetes.slice(
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage
   );
@@ -386,6 +424,7 @@ export const EnquetesView: React.FC = () => {
     setSelectedQuestionnaireFilter(null);
     setFilterDuplicatesOnly(false);
     setLocalSearch('');
+    setSortBy('ALPHA_ASC');
     setCurrentPage(1);
   };
 
@@ -421,7 +460,7 @@ export const EnquetesView: React.FC = () => {
       'Statut_Sync',
       'Enqueteur',
     ];
-    const rows = filteredEnquetes.map((e) => [
+    const rows = sortedEnquetes.map((e) => [
       e.id,
       `"${e.code_unique || e.id}"`,
       `"${e.questionnaire_titre || ''}"`,
@@ -450,7 +489,7 @@ export const EnquetesView: React.FC = () => {
     showToast({
       type: 'success',
       title: 'Export CSV réussi',
-      message: `${filteredEnquetes.length} enregistrements exportés en fichier CSV.`,
+      message: `${sortedEnquetes.length} enregistrements exportés en fichier CSV.`,
     });
   };
 
@@ -460,8 +499,8 @@ export const EnquetesView: React.FC = () => {
   const handleExportPDF = (onlySelected = false) => {
     const dataToExport =
       onlySelected && selectedIds.length > 0
-        ? filteredEnquetes.filter((e) => selectedIds.includes(e.id))
-        : filteredEnquetes;
+        ? sortedEnquetes.filter((e) => selectedIds.includes(e.id))
+        : sortedEnquetes;
 
     if (dataToExport.length === 0) {
       showToast({
@@ -804,6 +843,40 @@ export const EnquetesView: React.FC = () => {
                   </option>
                 </select>
 
+                {/* Tri selector */}
+                <select
+                  value={sortBy}
+                  onChange={(e) => {
+                    setSortBy(e.target.value as any);
+                    setCurrentPage(1);
+                  }}
+                  className={`px-3 py-2 rounded-xl text-xs font-medium border transition-colors cursor-pointer focus:outline-hidden ${
+                    sortBy.startsWith('ALPHA')
+                      ? 'bg-[#1F4E79] text-white border-[#1F4E79] shadow-xs'
+                      : 'bg-white hover:bg-[#F6F8FB] hover:border-[#1F4E79]/30 text-[#0F172A] border-[#E2E8F0]'
+                  }`}
+                  title="Ordre de tri des enregistrements"
+                >
+                  <option value="ALPHA_ASC" className="bg-white text-slate-900">
+                    Tri : Alphabétique (A - Z)
+                  </option>
+                  <option value="ALPHA_DESC" className="bg-white text-slate-900">
+                    Tri : Alphabétique (Z - A)
+                  </option>
+                  <option value="CODE_ASC" className="bg-white text-slate-900">
+                    Tri : Code Unique (A - Z)
+                  </option>
+                  <option value="CODE_DESC" className="bg-white text-slate-900">
+                    Tri : Code Unique (Z - A)
+                  </option>
+                  <option value="DATE_DESC" className="bg-white text-slate-900">
+                    Tri : Date (Récente d'abord)
+                  </option>
+                  <option value="DATE_ASC" className="bg-white text-slate-900">
+                    Tri : Date (Ancienne d'abord)
+                  </option>
+                </select>
+
                 {/* Quick Doublons Filter Button */}
                 <button
                   type="button"
@@ -995,12 +1068,22 @@ export const EnquetesView: React.FC = () => {
               <table className="w-full text-left border-collapse text-xs sm:text-sm">
                 <thead>
                   <tr className="border-b border-[#CED0D4]/70 dark:border-[#393A3B] bg-[#E4E6EB]/60 dark:bg-[#3A3B3C]/60 text-[#050505] dark:text-[#E4E6EB] text-[11px] font-serif uppercase tracking-wider font-semibold">
-                    <th className="py-3 px-3">
+                    <th 
+                      className="py-3 px-3 cursor-pointer select-none group/th hover:text-[#1F4E79] transition-colors"
+                      onClick={() => {
+                        setSortBy((prev) => (prev === 'CODE_ASC' ? 'CODE_DESC' : 'CODE_ASC'));
+                        setCurrentPage(1);
+                      }}
+                      title="Cliquer pour trier par Code Unique"
+                    >
                       {selectedIds.length > 0 ? (
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
-                            onClick={toggleSelectAll}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleSelectAll();
+                            }}
                             className="cursor-pointer text-[#1F4E79] hover:text-[#163756] transition-colors p-0.5 rounded-sm hover:bg-[#1F4E79]/10"
                             title="Tout sélectionner / Désélectionner"
                           >
@@ -1013,20 +1096,59 @@ export const EnquetesView: React.FC = () => {
                               </div>
                             )}
                           </button>
-                          <span>Code Unique</span>
+                          <div className="flex items-center gap-1">
+                            <span>Code Unique</span>
+                            {sortBy === 'CODE_ASC' && <ArrowDownAZ className="w-3.5 h-3.5 text-[#1F4E79]" />}
+                            {sortBy === 'CODE_DESC' && <ArrowUpAZ className="w-3.5 h-3.5 text-[#1F4E79]" />}
+                          </div>
                           <span className="text-[10px] font-mono normal-case px-1.5 py-0.2 rounded-full bg-[#1F4E79]/15 text-[#1F4E79] font-bold">
                             {selectedIds.length} sélect.
                           </span>
                         </div>
                       ) : (
-                        <span>Code Unique</span>
+                        <div className="flex items-center gap-1.5">
+                          <span>Code Unique</span>
+                          {sortBy === 'CODE_ASC' && <ArrowDownAZ className="w-3.5 h-3.5 text-[#1F4E79]" />}
+                          {sortBy === 'CODE_DESC' && <ArrowUpAZ className="w-3.5 h-3.5 text-[#1F4E79]" />}
+                        </div>
                       )}
                     </th>
-                    <th className="py-3 px-3">Répondant</th>
+                    <th 
+                      className="py-3 px-3 cursor-pointer select-none group/th hover:text-[#1F4E79] transition-colors"
+                      onClick={() => {
+                        setSortBy((prev) => (prev === 'ALPHA_ASC' ? 'ALPHA_DESC' : 'ALPHA_ASC'));
+                        setCurrentPage(1);
+                      }}
+                      title="Cliquer pour trier par Répondant (A - Z / Z - A)"
+                    >
+                      <div className="flex items-center gap-1.5">
+                        <span>Répondant</span>
+                        {sortBy === 'ALPHA_ASC' ? (
+                          <ArrowDownAZ className="w-3.5 h-3.5 text-[#1F4E79]" />
+                        ) : sortBy === 'ALPHA_DESC' ? (
+                          <ArrowUpAZ className="w-3.5 h-3.5 text-[#1F4E79]" />
+                        ) : (
+                          <ArrowUpDown className="w-3 h-3 text-stone-400 opacity-0 group-hover/th:opacity-100 transition-opacity" />
+                        )}
+                      </div>
+                    </th>
                     <th className="py-3 px-3 hidden md:table-cell">Questionnaire</th>
                     <th className="py-3 px-3 hidden lg:table-cell">Localisation</th>
                     <th className="py-3 px-3 hidden sm:table-cell">Enquêteur</th>
-                    <th className="py-3 px-3 hidden xl:table-cell">Date</th>
+                    <th 
+                      className="py-3 px-3 hidden xl:table-cell cursor-pointer select-none group/th hover:text-[#1F4E79] transition-colors"
+                      onClick={() => {
+                        setSortBy((prev) => (prev === 'DATE_DESC' ? 'DATE_ASC' : 'DATE_DESC'));
+                        setCurrentPage(1);
+                      }}
+                      title="Cliquer pour trier par Date"
+                    >
+                      <div className="flex items-center gap-1">
+                        <span>Date</span>
+                        {sortBy === 'DATE_DESC' && <span className="text-[10px] text-[#1F4E79] font-mono font-bold">↓</span>}
+                        {sortBy === 'DATE_ASC' && <span className="text-[10px] text-[#1F4E79] font-mono font-bold">↑</span>}
+                      </div>
+                    </th>
                     <th className="py-3 px-3">Statut Sync</th>
                     <th className="py-3 px-3 text-right">Actions</th>
                   </tr>
