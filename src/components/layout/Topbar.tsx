@@ -544,6 +544,22 @@ export const Topbar: React.FC = () => {
                   </button>
                 </div>
 
+                {/* Desktop Notification Alert Banner if not granted */}
+                {desktopNotificationStatus !== 'granted' && (
+                  <div className="mx-0.5 mt-1 mb-1.5 p-1.5 bg-sky-50 dark:bg-sky-950/40 border border-sky-200/60 dark:border-sky-900/40 rounded-lg flex items-center justify-between gap-1.5 text-[11px]">
+                    <span className="text-sky-800 dark:text-sky-200 leading-tight">
+                      Alertes bureau (Desktop)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={requestDesktopNotifications}
+                      className="px-2 py-0.5 bg-sky-600 hover:bg-sky-700 text-white rounded font-semibold text-[10px] shrink-0 cursor-pointer shadow-xs"
+                    >
+                      Activer
+                    </button>
+                  </div>
+                )}
+
                 {/* Notifications List (Compact Height) */}
                 <div className="space-y-1 max-h-[240px] overflow-y-auto px-0.5" style={{ scrollbarWidth: 'thin' }}>
                   {displayedNotifications.length > 0 ? (
@@ -665,20 +681,33 @@ export const Topbar: React.FC = () => {
                 </div>
 
                 {/* Compact Footer */}
-                {displayedNotifications.length > 0 && (
-                  <div className="px-1.5 pt-2 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between text-[11px] text-stone-400">
-                    <span>
-                      {unreadCount} non lue{unreadCount > 1 ? 's' : ''}
-                    </span>
+                <div className="px-1.5 pt-2 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between text-[11px] text-stone-400">
+                  <span>
+                    {unreadCount} non lue{unreadCount > 1 ? 's' : ''}
+                  </span>
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => clearAllNotifications()}
-                      className="text-[11px] text-rose-600 dark:text-rose-400 hover:underline font-medium cursor-pointer"
+                      onClick={() => triggerTestRealNotification()}
+                      className="text-[11px] text-blue-600 dark:text-blue-400 hover:underline font-semibold cursor-pointer"
+                      title="Tester l'alerte en direct"
                     >
-                      Effacer tout
+                      Tester l'alerte
                     </button>
+                    {displayedNotifications.length > 0 && (
+                      <>
+                        <span>•</span>
+                        <button
+                          type="button"
+                          onClick={() => clearAllNotifications()}
+                          className="text-[11px] text-rose-600 dark:text-rose-400 hover:underline font-medium cursor-pointer"
+                        >
+                          Effacer tout
+                        </button>
+                      </>
+                    )}
                   </div>
-                )}
+                </div>
               </motion.div>
             )}
           </AnimatePresence>

@@ -528,9 +528,12 @@ CREATE INDEX IF NOT EXISTS idx_destinataires_user
 ALTER TABLE public.annonces ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.annonce_fichiers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.annonce_destinataires ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.enquetes ENABLE ROW LEVEL SECURITY;
 
 DO $$
 BEGIN
+  -- Politiques pour annonces
   IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'annonces' AND policyname = 'annonces_select_all') THEN
     CREATE POLICY "annonces_select_all" ON public.annonces FOR SELECT USING (true);
     CREATE POLICY "annonces_insert_all" ON public.annonces FOR INSERT WITH CHECK (true);
@@ -543,6 +546,47 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'annonce_destinataires' AND policyname = 'annonce_destinataires_all') THEN
     CREATE POLICY "annonce_destinataires_all" ON public.annonce_destinataires FOR ALL USING (true);
   END IF;
+
+  -- Politiques pour notifications (permet la lecture et création en temps réel)
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'notifications' AND policyname = 'notifications_all') THEN
+    CREATE POLICY "notifications_all" ON public.notifications FOR ALL USING (true) WITH CHECK (true);
+  END IF;
+
+  -- Politiques pour enquetes
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'enquetes' AND policyname = 'enquetes_all') THEN
+    CREATE POLICY "enquetes_all" ON public.enquetes FOR ALL USING (true) WITH CHECK (true);
+  END IF;
+END $$;
+
+-- ============================================================
+-- 12. ACTIVATION DE SUPABASE REALTIME (CRUCIAL POUR LA PRODUCTION)
+-- ============================================================
+-- Sans ces lignes, Supabase n'envoie AUCUN événement de notification en direct !
+DO $$
+BEGIN
+  BEGIN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.notifications;
+  EXCEPTION WHEN duplicate_object THEN
+    NULL;
+  END;
+
+  BEGIN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.enquetes;
+  EXCEPTION WHEN duplicate_object THEN
+    NULL;
+  END;
+
+  BEGIN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.annonces;
+  EXCEPTION WHEN duplicate_object THEN
+    NULL;
+  END;
+
+  BEGIN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.annonce_destinataires;
+  EXCEPTION WHEN duplicate_object THEN
+    NULL;
+  END;
 END $$;
 `;
 

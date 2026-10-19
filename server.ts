@@ -693,9 +693,8 @@ async function startServer() {
       return res.redirect(301, `https://${req.headers.host}${req.url}`);
     }
 
-    // Modern Security Headers
+    // Modern Security Headers (permit embedding inside development iFrames)
     res.setHeader("X-Content-Type-Options", "nosniff");
-    res.setHeader("X-Frame-Options", "SAMEORIGIN");
     res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
     if (req.secure || req.headers["x-forwarded-proto"] === "https") {
       res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains; preload");
@@ -2099,8 +2098,7 @@ async function startServer() {
   // ----------------------------------------------------
   const isProduction =
     process.env.NODE_ENV === "production" ||
-    (typeof __filename !== "undefined" && __filename.includes("server.cjs")) ||
-    (!process.env.NODE_ENV && fs.existsSync(path.join(process.cwd(), "dist", "index.html")));
+    (typeof __filename !== "undefined" && __filename.includes("server.cjs"));
 
   if (!isProduction) {
     const vite = await createViteServer({
@@ -2133,4 +2131,7 @@ async function startServer() {
   });
 }
 
-startServer();
+startServer().catch((err) => {
+  console.error("[FATAL] Échec du démarrage du serveur Express/Vite:", err);
+  process.exit(1);
+});

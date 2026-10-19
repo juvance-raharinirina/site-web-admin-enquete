@@ -1,6 +1,46 @@
 // Real-time audio chime & browser notification utility for Orion Field Survey System
 
 let audioCtx: AudioContext | null = null;
+let audioUnlocked = false;
+
+/**
+ * Initializes and unlocks AudioContext upon user gesture to comply with browser Autoplay Policy
+ */
+export const initAndUnlockAudio = (): void => {
+  if (typeof window === 'undefined') return;
+  try {
+    const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioContextClass) return;
+
+    if (!audioCtx || audioCtx.state === 'closed') {
+      audioCtx = new AudioContextClass();
+    }
+
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume().then(() => {
+        audioUnlocked = true;
+      }).catch(() => {});
+    } else if (audioCtx.state === 'running') {
+      audioUnlocked = true;
+    }
+  } catch (e) {
+    // ignore
+  }
+};
+
+// Global automatic listeners on first interaction to unlock audio
+if (typeof window !== 'undefined') {
+  const unlockListener = () => {
+    initAndUnlockAudio();
+    window.removeEventListener('click', unlockListener);
+    window.removeEventListener('keydown', unlockListener);
+    window.removeEventListener('touchstart', unlockListener);
+  };
+
+  window.addEventListener('click', unlockListener, { passive: true });
+  window.addEventListener('keydown', unlockListener, { passive: true });
+  window.addEventListener('touchstart', unlockListener, { passive: true });
+}
 
 /**
  * Checks if sound notifications are enabled in user preferences (default: true)
@@ -43,7 +83,7 @@ export const playNotificationChime = (forcePlay: boolean = false): void => {
     }
 
     if (audioCtx.state === 'suspended') {
-      audioCtx.resume();
+      audioCtx.resume().catch(() => {});
     }
 
     const now = audioCtx.currentTime;
@@ -81,6 +121,14 @@ export const playNotificationChime = (forcePlay: boolean = false): void => {
 };
 
 /**
+ * Checks if the current environment supports desktop push notifications
+ */
+export const isDesktopNotificationSupported = (): boolean => {
+  if (typeof window === 'undefined') return false;
+  return 'Notification' in window;
+};
+
+/**
  * Request browser desktop push notification permission
  */
 export const requestDesktopNotificationPermission = async (): Promise<NotificationPermission> => {
@@ -99,43 +147,66 @@ export const requestDesktopNotificationPermission = async (): Promise<Notificati
  * Returns current browser notification permission status
  */
 export const getDesktopNotificationPermission = (): NotificationPermission => {
-  if (!('Notification' in window)) return 'denied';
+  if (typeof window === 'undefined' || !('Notification' in window)) return 'denied';
   return Notification.permission;
 };
 
 /**
  * Shows native desktop notification (useful when surveyor syncs or user is on another tab)
+ * Includes mobile browser fallback via ServiceWorkerRegistration.showNotification
  */
 export const showDesktopNotification = (
   title: string,
   body: string,
   onClick?: () => void
 ): void => {
+  if (typeof window === 'undefined' || !('Notification' in window)) {
+    return;
+  }
+
   try {
-    if (!('Notification' in window) || Notification.permission !== 'granted') {
+    if (Notification.permission !== 'granted') {
       return;
     }
 
-    const notif = new Notification(title, {
-      body,
-      icon: '/favicon.ico',
-      tag: 'orion-survey-alert',
-      silent: true, // We already play our custom synthesized chime
-    });
+    // Attempt 1: Standard desktop Notification constructor
+    try {
+      const notif = new Notification(title, {
+        body,
+        icon: '/favicon.ico',
+        tag: 'orion-survey-alert',
+        silent: true, // We already play our custom synthesized chime
+      });
 
-    if (onClick) {
-      notif.onclick = () => {
-        window.focus();
-        onClick();
-        notif.close();
-      };
+      if (onClick) {
+        notif.onclick = () => {
+          try {
+            window.focus();
+            onClick();
+            notif.close();
+          } catch {}
+        };
+      }
+
+      setTimeout(() => {
+        try {
+          notif.close();
+        } catch {}
+      }, 6000);
+      return;
+    } catch (ctorErr: any) {
+      // Mobile Chrome/Firefox throw 'Illegal constructor' and require ServiceWorker
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.ready.then((reg) => {
+          reg.showNotification(title, {
+            body,
+            icon: '/favicon.ico',
+            tag: 'orion-survey-alert',
+            silent: true,
+          } as any);
+        }).catch(() => {});
+      }
     }
-
-    setTimeout(() => {
-      try {
-        notif.close();
-      } catch {}
-    }, 6000);
   } catch (err) {
     console.warn('Desktop notification notice:', err);
   }
