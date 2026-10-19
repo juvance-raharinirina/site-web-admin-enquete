@@ -14,8 +14,8 @@
  * - formatRespondentName("Jean Rakoto", "") -> "Jean Rakoto"
  */
 export function formatRespondentName(nom?: string | null, prenom?: string | null): string {
-  const rawNom = (nom || '').trim();
-  const rawPrenom = (prenom || '').trim();
+  const rawNom = cleanResponseValue(nom);
+  const rawPrenom = cleanResponseValue(prenom);
 
   // If both empty or dashes
   if ((!rawNom || rawNom === '—') && (!rawPrenom || rawPrenom === '—')) {
@@ -82,29 +82,37 @@ export function formatRelativeTime(dateString?: string | null): string {
 }
 
 /**
- * Cleans a response value by stripping unnecessary prefixes such as "Autre:", "Autre :", "Autre -", "Autre –".
- * For example:
- * - "Autre: betafo2" -> "betafo2"
+ * Cleans a response value so that "Autre :" or "Autre:" is NEVER displayed.
+ * Examples:
  * - "Autre : betafo2" -> "betafo2"
+ * - "Autre: betafo2" -> "betafo2"
  * - "Autre - betafo2" -> "betafo2"
- * - "Autre: Betafo" -> "Betafo"
- * - "Autre" -> "Autre"
+ * - "Autre : Betafo" -> "Betafo"
+ * - "Autre :" -> ""
+ * - "Autre:" -> ""
+ * - "Autre" -> ""
+ * - "Salarié, Autre : Commerçant" -> "Salarié, Commerçant"
  */
 export function cleanResponseValue(val: string | undefined | null): string {
   if (!val) return '';
-  const trimmed = String(val).trim();
-  if (!trimmed) return '';
+  let str = String(val).trim();
+  if (!str) return '';
 
-  // Strip "Autre:", "Autre :", "Autre -", "Autre –", "autre:", "AUTRE -", "Autre: "
-  const stripped = trimmed.replace(/^autre\s*[:\-–]\s*/i, '').trim();
-
-  if (stripped.length > 0) {
-    return stripped;
+  // If it's literally "Autre", "Autre :", "Autre:", "Autre -", "Autre –" with no other content, hide it completely
+  if (/^autre\s*[:\-–]?\s*$/i.test(str)) {
+    return '';
   }
 
-  if (/^autre\s*[:\-–]?$/i.test(trimmed)) {
-    return 'Autre';
+  // Strip leading "Autre :", "Autre:", "Autre -", "Autre –"
+  str = str.replace(/^autre\s*[:\-–]\s*/i, '').trim();
+
+  // Strip occurrences inside lists: e.g. "Salarié, Autre : Commerçant" -> "Salarié, Commerçant"
+  str = str.replace(/(^|,\s*|\/\s*|;\s*)autre\s*[:\-–]\s*/gi, '$1').trim();
+
+  // If after stripping it became empty or just punctuation
+  if (/^[:\-–\s]*$/.test(str)) {
+    return '';
   }
 
-  return trimmed;
+  return str;
 }

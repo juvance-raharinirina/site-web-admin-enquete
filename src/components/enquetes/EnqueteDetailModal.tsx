@@ -845,7 +845,7 @@ export const EnqueteDetailModal: React.FC = () => {
                                         </a>
                                       ) : (
                                         <p className="text-base font-serif font-bold text-stone-900 mt-1 break-words">
-                                          {val || <span className="text-stone-400 font-normal italic text-xs">Non renseigné</span>}
+                                          {cleanResponseValue(val) || <span className="text-stone-400 font-normal italic text-xs">Non renseigné</span>}
                                         </p>
                                       )}
                                     </div>

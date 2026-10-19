@@ -34,7 +34,7 @@ import {
 } from 'lucide-react';
 import { useApp, getQ1Survey, isQuestionnaire1, isQuestionnaire2 } from '../../context/AppContext';
 import { Enquete } from '../../types';
-import { formatRespondentName } from '../../utils/formatters';
+import { formatRespondentName, cleanResponseValue } from '../../utils/formatters';
 import { ActionMenu } from '../common/ActionMenu';
 import { ConfirmDeleteModal } from '../common/ConfirmDeleteModal';
 import { DeleteEnqueteModal } from './DeleteEnqueteModal';
@@ -183,10 +183,10 @@ export const EnquetesView: React.FC = () => {
         nom: q1.nom || 'Enquêté',
         prenom: q1.prenom || '',
         telephone: q1.telephone || '',
-        region: q1.region || '',
-        district: q1.district || '',
-        commune: q1.commune || '',
-        village: q1.village || '',
+        region: cleanResponseValue(q1.region) || '',
+        district: cleanResponseValue(q1.district) || '',
+        commune: cleanResponseValue(q1.commune) || '',
+        village: cleanResponseValue(q1.village) || '',
         sexe: q1.sexe,
         age: q1.age,
         date_naissance: q1.date_naissance,
@@ -1242,10 +1242,10 @@ export const EnquetesView: React.FC = () => {
                         {/* Region & Commune */}
                         <td className="py-3.5 px-3 hidden lg:table-cell">
                           <span className="text-stone-800 font-serif font-medium block">
-                            {item.region || '—'}
+                            {cleanResponseValue(item.region) || '—'}
                           </span>
                           <span className="text-[11px] text-stone-500 font-serif italic block truncate">
-                            {item.commune || item.district || '—'}
+                            {cleanResponseValue(item.commune || item.district) || '—'}
                           </span>
                         </td>
 

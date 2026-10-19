@@ -31,7 +31,7 @@ import {
   normalizeQuestionType,
   normalizeNotificationType,
 } from '../types';
-import { formatRelativeTime } from '../utils/formatters';
+import { formatRelativeTime, cleanResponseValue } from '../utils/formatters';
 import {
   playNotificationChime,
   isSoundNotificationEnabled,
@@ -571,11 +571,11 @@ export function parseCompositeQst1(rawText?: string | null): Partial<Enquete> | 
           else if (key === 'sexe' || key === 'genre') result.sexe = normalizeSexe(strVal);
           else if (key === 'date_naissance' || key === 'date de naissance') result.date_naissance = strVal;
           else if (key === 'age' || key === 'âge') result.age = strVal;
-          else if (key === 'region' || key === 'région') result.region = findMatchingMadagascarRegion(strVal) || strVal;
-          else if (key === 'district') result.district = strVal;
-          else if (key === 'commune') result.commune = strVal;
-          else if (key === 'village') result.village = strVal;
-          else if (key === 'adresse' || key === 'quartier') result.adresse = strVal;
+          else if (key === 'region' || key === 'région') result.region = cleanResponseValue(findMatchingMadagascarRegion(strVal) || strVal);
+          else if (key === 'district') result.district = cleanResponseValue(strVal);
+          else if (key === 'commune') result.commune = cleanResponseValue(strVal);
+          else if (key === 'village') result.village = cleanResponseValue(strVal);
+          else if (key === 'adresse' || key === 'quartier') result.adresse = cleanResponseValue(strVal);
         }
         if (Object.keys(result).length > 0) return result;
       }
@@ -616,19 +616,19 @@ export function parseCompositeQst1(rawText?: string | null): Partial<Enquete> | 
       result.age = strVal;
       count++;
     } else if (rawKey.includes('région') || rawKey.includes('region') || rawKey.includes('faritra')) {
-      result.region = findMatchingMadagascarRegion(strVal) || strVal;
+      result.region = cleanResponseValue(findMatchingMadagascarRegion(strVal) || strVal);
       count++;
     } else if (rawKey.includes('district') || rawKey.includes('distrika')) {
-      result.district = strVal;
+      result.district = cleanResponseValue(strVal);
       count++;
     } else if (rawKey.includes('commune') || rawKey.includes('kaominina')) {
-      result.commune = strVal;
+      result.commune = cleanResponseValue(strVal);
       count++;
     } else if (rawKey.includes('village') || rawKey.includes('tanàna') || rawKey.includes('tanana')) {
-      result.village = strVal;
+      result.village = cleanResponseValue(strVal);
       count++;
     } else if (rawKey.includes('adresse') || rawKey.includes('quartier') || rawKey.includes('fokontany')) {
-      result.adresse = strVal;
+      result.adresse = cleanResponseValue(strVal);
       count++;
     }
   }
@@ -930,13 +930,13 @@ export function formatEnquete(raw: any): Enquete {
 
           // DISTRICT, COMMUNE, VILLAGE, ADRESSE
           if (qLib.includes('district') || qLib.includes('distrika')) {
-            if (!isMediaUrlOrData(effectiveVal) && !item.district) item.district = effectiveVal;
+            if (!isMediaUrlOrData(effectiveVal) && !item.district) item.district = cleanResponseValue(effectiveVal);
           } else if (qLib.includes('commune') || qLib.includes('kaominina')) {
-            if (!isMediaUrlOrData(effectiveVal) && !item.commune) item.commune = effectiveVal;
+            if (!isMediaUrlOrData(effectiveVal) && !item.commune) item.commune = cleanResponseValue(effectiveVal);
           } else if (qLib.includes('village') || qLib.includes('fokontany') || qLib.includes('tanàna') || qLib.includes('tanana')) {
-            if (!isMediaUrlOrData(effectiveVal) && !item.village) item.village = effectiveVal;
+            if (!isMediaUrlOrData(effectiveVal) && !item.village) item.village = cleanResponseValue(effectiveVal);
           } else if (qLib.includes('adresse') || qLib.includes('fonenana') || qLib.includes('quartier')) {
-            if (!isMediaUrlOrData(effectiveVal) && !item.adresse) item.adresse = effectiveVal;
+            if (!isMediaUrlOrData(effectiveVal) && !item.adresse) item.adresse = cleanResponseValue(effectiveVal);
           }
         }
       }
