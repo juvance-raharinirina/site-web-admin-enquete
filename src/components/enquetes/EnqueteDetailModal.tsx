@@ -40,6 +40,7 @@ import { Reponse, Enquete, cleanQuestionLibelle } from '../../types';
 import { formatRespondentName, cleanResponseValue } from '../../utils/formatters';
 import { SupabasePhotoViewer } from './SupabasePhotoViewer';
 import { SupabaseAudioPlayer } from './SupabaseAudioPlayer';
+import { exportSingleEnqueteDossierPdf } from '../../utils/pdfExporter';
 
 const formatCleanDateTime = (dateStr?: string) => {
   if (!dateStr) return '';
@@ -76,12 +77,14 @@ export const EnqueteDetailModal: React.FC = () => {
     isAdmin,
     updateEnqueteMedia,
     users,
+    showToast,
   } = useApp();
 
   const [selectedQuestionnaireId, setSelectedQuestionnaireId] = useState<string>('');
   const [copiedId, setCopiedId] = useState(false);
   const [copiedAnswerIdx, setCopiedAnswerIdx] = useState<string | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [isExportingSinglePdf, setIsExportingSinglePdf] = useState(false);
 
   // Per-questionnaire deletion state
   const [confirmDeleteQId, setConfirmDeleteQId] = useState<number | null>(null);
@@ -228,6 +231,28 @@ export const EnqueteDetailModal: React.FC = () => {
     setTimeout(() => {
       setIsSyncing(false);
     }, 600);
+  };
+
+  const handleExportPdf = () => {
+    if (!selectedEnquete) return;
+    setIsExportingSinglePdf(true);
+    try {
+      exportSingleEnqueteDossierPdf(selectedEnquete, segregatedQuestionnaires);
+      showToast({
+        type: 'success',
+        title: 'Fiche exportée en PDF',
+        message: `Le dossier d'enquête pour ${displayCodeUnique} a été téléchargé avec succès.`,
+      });
+    } catch (err) {
+      console.error('Erreur export PDF dossier:', err);
+      showToast({
+        type: 'error',
+        title: 'Erreur exportation PDF',
+        message: 'Impossible de générer le fichier PDF. Veuillez réessayer.',
+      });
+    } finally {
+      setIsExportingSinglePdf(false);
+    }
   };
 
   // All surveys / questionnaires completed under THIS exact code_unique
@@ -608,11 +633,57 @@ export const EnqueteDetailModal: React.FC = () => {
                   >
                     {copiedId ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                   </button>
+
+                  {/* Google Maps quick indicator if region or commune exists */}
+                  {(selectedEnquete.region || selectedEnquete.commune) && (
+                    <a
+                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                        [selectedEnquete.commune, selectedEnquete.district, selectedEnquete.region, 'Madagascar']
+                          .filter(Boolean)
+                          .join(', ')
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] font-mono text-[#1F4E79] hover:underline hover:text-[#163A5C] bg-[#EAF2F8] px-2 py-0.5 rounded-md transition-colors"
+                      title="Ouvrir la localisation sur Google Maps"
+                    >
+                      <MapPin className="w-3 h-3 text-[#1F4E79] shrink-0" />
+                      <span className="truncate max-w-[130px]">
+                        {[selectedEnquete.commune, selectedEnquete.region].filter(Boolean).join(' • ')}
+                      </span>
+                      <ExternalLink className="w-2.5 h-2.5 opacity-60 shrink-0" />
+                    </a>
+                  )}
                 </div>
               </div>
 
               {/* Navigation controls & close */}
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+                {/* Previous & Next Survey Navigator */}
+                <div className="flex items-center border border-stone-200 rounded-lg overflow-hidden bg-stone-50">
+                  <button
+                    type="button"
+                    onClick={handlePrev}
+                    title="Enquête précédente (Flèche gauche)"
+                    aria-label="Enquête précédente"
+                    className="p-1.5 text-stone-500 hover:text-stone-900 hover:bg-stone-200/60 transition-colors cursor-pointer"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <span className="text-[10px] font-mono text-stone-500 px-1.5 font-medium border-x border-stone-200 select-none">
+                    {currentIndex >= 0 ? `${currentIndex + 1}/${totalCount}` : '—'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleNext}
+                    title="Enquête suivante (Flèche droite)"
+                    aria-label="Enquête suivante"
+                    className="p-1.5 text-stone-500 hover:text-stone-900 hover:bg-stone-200/60 transition-colors cursor-pointer"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+
                 <button
                   onClick={() => setIsDetailOpen(false)}
                   className="p-2 text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-xl transition-colors cursor-pointer active:scale-95"
@@ -1072,6 +1143,23 @@ export const EnqueteDetailModal: React.FC = () => {
               )}
 
               <div className="flex items-center gap-2">
+                {/* Single Survey PDF Download Button */}
+                <div className="relative group">
+                  <button
+                    type="button"
+                    onClick={handleExportPdf}
+                    disabled={isExportingSinglePdf}
+                    title="Télécharger la fiche complète en PDF"
+                    aria-label="Télécharger en PDF"
+                    className="p-2 text-stone-600 hover:text-stone-900 hover:bg-stone-200/60 rounded-lg transition-colors cursor-pointer flex items-center justify-center active:scale-95 disabled:opacity-50"
+                  >
+                    <Download className={`w-5 h-5 text-stone-700 ${isExportingSinglePdf ? 'animate-bounce text-[#1F4E79]' : ''}`} />
+                  </button>
+                  <div className="absolute right-0 bottom-full mb-1.5 hidden group-hover:flex items-center px-2 py-1 bg-stone-900 text-white text-[11px] font-serif rounded shadow-md whitespace-nowrap z-30 pointer-events-none">
+                    {isExportingSinglePdf ? 'Génération du PDF...' : 'Télécharger la fiche (PDF)'}
+                  </div>
+                </div>
+
                 <div className="relative group">
                   <button
                     type="button"
@@ -1122,13 +1210,25 @@ export const EnqueteDetailModal: React.FC = () => {
                   <span className="font-serif font-bold text-stone-900 text-sm">
                     Cliché terrain • {selectedEnquete.nom} {selectedEnquete.prenom}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => setPreviewPhotoUrl(null)}
-                    className="p-1 text-stone-500 hover:text-stone-900 rounded-lg cursor-pointer"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <a
+                      href={previewPhotoUrl}
+                      download={`photo_enquete_${selectedEnquete.code_unique || 'cliche'}.jpg`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="p-1.5 text-stone-600 hover:text-stone-900 hover:bg-stone-100 rounded-lg cursor-pointer transition-colors"
+                      title="Télécharger l'image originale"
+                    >
+                      <Download className="w-4 h-4" />
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewPhotoUrl(null)}
+                      className="p-1 text-stone-500 hover:text-stone-900 hover:bg-stone-100 rounded-lg cursor-pointer transition-colors"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
                 </div>
                 <div className="p-2 bg-stone-100 flex items-center justify-center max-h-[75vh] overflow-hidden">
                   <img

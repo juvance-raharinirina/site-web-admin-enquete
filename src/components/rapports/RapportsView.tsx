@@ -12,6 +12,7 @@ import {
   Phone,
   Mail,
   Copy,
+  FileSpreadsheet,
 } from 'lucide-react';
 import { useApp, isQuestionnaire1, isQuestionnaire2, findMatchingMadagascarRegion } from '../../context/AppContext';
 import { Enquete } from '../../types';
@@ -19,7 +20,7 @@ import { regionStatsData } from '../../data/initialData';
 import { ActionMenu, ActionMenuItem } from '../common/ActionMenu';
 
 export const RapportsView: React.FC = () => {
-  const { enquetes, uniqueEnquetesDossiers, users, stats, setActiveTab, setSelectedRegionFilter } = useApp();
+  const { enquetes, uniqueEnquetesDossiers, users, stats, setActiveTab, setSelectedRegionFilter, showToast } = useApp();
 
   const handleExportJSON = () => {
     const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(enquetes, null, 2));
@@ -29,6 +30,43 @@ export const RapportsView: React.FC = () => {
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
+
+    showToast({
+      type: 'success',
+      title: 'Export JSON réussi',
+      message: `${enquetes.length} enregistrements exportés en JSON.`,
+    });
+  };
+
+  const handleExportCSV = () => {
+    const headers = ['Code_Unique', 'Nom', 'Prenom', 'Sexe', 'Age', 'Telephone', 'Region', 'Commune', 'Statut_Sync', 'Enqueteur'];
+    const rows = (uniqueEnquetesDossiers || enquetes).map((e) => [
+      `"${e.code_unique || e.id}"`,
+      `"${e.nom || ''}"`,
+      `"${e.prenom || ''}"`,
+      `"${e.sexe || ''}"`,
+      e.age || '',
+      `"${e.telephone || ''}"`,
+      `"${e.region || ''}"`,
+      `"${e.commune || ''}"`,
+      e.sync_status || 'SYNCHRONISEE',
+      `"${e.enqueteur_nom || ''}"`,
+    ]);
+
+    const csvContent = 'data:text/csv;charset=utf-8,\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `rapport_synthese_enquetes_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    showToast({
+      type: 'success',
+      title: 'Export CSV réussi',
+      message: 'Données de synthèse exportées en fichier CSV pour Excel.',
+    });
   };
 
   // Deduplicated enquetes: strictly 1 Code Unique = 1 Enquête respondent
@@ -241,7 +279,7 @@ export const RapportsView: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 tracking-tight">Rapports & Statistiques</h1>
+          <h1 className="text-xl sm:text-2xl font-serif font-bold text-stone-900 tracking-tight">Rapports & Statistiques</h1>
           <p className="text-xs sm:text-sm text-stone-500 font-serif italic mt-0.5">
             Synthèse globale, répartition démographique et performance des équipes de collecte
           </p>
@@ -258,6 +296,20 @@ export const RapportsView: React.FC = () => {
             </button>
             <div className="absolute right-0 top-full mt-1 hidden group-hover:flex items-center px-2 py-1 bg-stone-900 text-white text-[11px] font-serif rounded shadow-md whitespace-nowrap z-30 pointer-events-none">
               Imprimer la synthèse
+            </div>
+          </div>
+
+          <div className="relative group">
+            <button
+              onClick={handleExportCSV}
+              title="Exporter synthèse CSV (Excel)"
+              aria-label="Exporter synthèse CSV"
+              className="p-2 text-stone-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer flex items-center justify-center active:scale-95"
+            >
+              <FileSpreadsheet className="w-5 h-5 text-emerald-700" />
+            </button>
+            <div className="absolute right-0 top-full mt-1 hidden group-hover:flex items-center px-2 py-1 bg-stone-900 text-white text-[11px] font-serif rounded shadow-md whitespace-nowrap z-30 pointer-events-none">
+              Exporter CSV (Excel)
             </div>
           </div>
 

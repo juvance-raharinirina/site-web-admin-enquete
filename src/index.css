@@ -38,7 +38,20 @@
   }
 
   html {
+    font-size: 13px;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  html.font-compact {
+    font-size: 13px;
+  }
+
+  html.font-small {
+    font-size: 12px;
+  }
+
+  html.font-normal {
+    font-size: 14.5px;
   }
 
   body {

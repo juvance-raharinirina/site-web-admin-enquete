@@ -113,6 +113,9 @@ interface AppContextType {
   isDarkMode: boolean;
   setIsDarkMode: React.Dispatch<React.SetStateAction<boolean>>;
   toggleDarkMode: () => void;
+  fontSize: 'compact' | 'small' | 'normal';
+  setFontSize: React.Dispatch<React.SetStateAction<'compact' | 'small' | 'normal'>>;
+  toggleFontSize: () => void;
   isAuthenticated: boolean;
   setIsAuthenticated: (val: boolean) => void;
   isLogoutConfirmOpen: boolean;
@@ -1328,6 +1331,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const toggleDarkMode = useCallback(() => {
     setIsDarkMode((prev) => !prev);
+  }, []);
+
+  const [fontSize, setFontSize] = useState<'compact' | 'small' | 'normal'>(() => {
+    try {
+      const saved = localStorage.getItem('orion_font_size') as 'compact' | 'small' | 'normal';
+      if (saved && ['compact', 'small', 'normal'].includes(saved)) return saved;
+    } catch {}
+    return 'compact';
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('orion_font_size', fontSize);
+      document.documentElement.classList.remove('font-compact', 'font-small', 'font-normal');
+      document.documentElement.classList.add(`font-${fontSize}`);
+    } catch {}
+  }, [fontSize]);
+
+  const toggleFontSize = useCallback(() => {
+    setFontSize((prev) => (prev === 'compact' ? 'small' : prev === 'small' ? 'normal' : 'compact'));
   }, []);
   const [isAuthenticated, setIsAuthenticatedState] = useState<boolean>(() => {
     try {
@@ -5786,6 +5809,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         isDarkMode,
         setIsDarkMode,
         toggleDarkMode,
+        fontSize,
+        setFontSize,
+        toggleFontSize,
         isAuthenticated,
         setIsAuthenticated,
         isLogoutConfirmOpen,

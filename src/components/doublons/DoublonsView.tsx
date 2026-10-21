@@ -222,7 +222,7 @@ export const DoublonsView: React.FC = () => {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-1">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#050505] dark:text-[#E4E6EB] tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-bold text-[#050505] dark:text-[#E4E6EB] tracking-tight">
             Détection des Doublons
           </h1>
           <p className="text-xs sm:text-sm text-[#65676B] dark:text-[#B0B3B8] mt-1">

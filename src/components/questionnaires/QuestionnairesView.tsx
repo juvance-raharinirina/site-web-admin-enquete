@@ -295,7 +295,7 @@ export const QuestionnairesView: React.FC = () => {
           {/* Page Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h1 className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 tracking-tight">
+              <h1 className="text-xl sm:text-2xl font-serif font-bold text-stone-900 tracking-tight">
                 Modèles de Questionnaires
               </h1>
               <p className="text-xs sm:text-sm text-stone-500 font-serif italic mt-0.5">

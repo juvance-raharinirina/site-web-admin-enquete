@@ -31,6 +31,7 @@ import {
   ArrowDownAZ,
   ArrowUpAZ,
   ArrowUpDown,
+  Download,
 } from 'lucide-react';
 import { useApp, getQ1Survey, isQuestionnaire1, isQuestionnaire2 } from '../../context/AppContext';
 import { Enquete } from '../../types';
@@ -493,6 +494,23 @@ export const EnquetesView: React.FC = () => {
     });
   };
 
+  // Export JSON
+  const handleExportJSON = () => {
+    const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(sortedEnquetes, null, 2));
+    const downloadAnchor = document.createElement('a');
+    downloadAnchor.setAttribute('href', dataStr);
+    downloadAnchor.setAttribute('download', `enquetes_madagascar_${new Date().toISOString().slice(0, 10)}.json`);
+    document.body.appendChild(downloadAnchor);
+    downloadAnchor.click();
+    downloadAnchor.remove();
+
+    showToast({
+      type: 'success',
+      title: 'Export JSON réussi',
+      message: `${sortedEnquetes.length} dossiers exportés en JSON avec succès.`,
+    });
+  };
+
   // Export PDF (Reporting terrain)
   const [isExportingPdf, setIsExportingPdf] = useState(false);
 
@@ -562,7 +580,7 @@ export const EnquetesView: React.FC = () => {
       {/* Page Title & Main Action Buttons */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-serif font-bold text-stone-900 tracking-tight">
             Registre des Enquêtes
           </h1>
           <p className="text-xs sm:text-sm text-stone-500 font-serif italic mt-0.5">
@@ -624,12 +642,29 @@ export const EnquetesView: React.FC = () => {
                     setIsActionsOpen(false);
                   }}
                   className="p-2 text-stone-600 hover:text-emerald-800 hover:bg-emerald-50/80 rounded-xl transition-all cursor-pointer relative group"
-                  title="Exporter CSV"
+                  title="Exporter CSV (Excel)"
                   aria-label="Exporter CSV"
                 >
                   <FileSpreadsheet className="w-4 h-4 text-emerald-700/80" />
                   <span className="absolute -bottom-8 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-stone-800/90 backdrop-blur-xs text-stone-100 text-[10px] font-serif rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none shadow-2xs z-30">
                     Exporter CSV
+                  </span>
+                </button>
+
+                {/* Exporter JSON Button */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleExportJSON();
+                    setIsActionsOpen(false);
+                  }}
+                  className="p-2 text-stone-600 hover:text-amber-800 hover:bg-amber-50/80 rounded-xl transition-all cursor-pointer relative group"
+                  title="Exporter JSON"
+                  aria-label="Exporter JSON"
+                >
+                  <Download className="w-4 h-4 text-amber-700/80" />
+                  <span className="absolute -bottom-8 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-stone-800/90 backdrop-blur-xs text-stone-100 text-[10px] font-serif rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none shadow-2xs z-30">
+                    Exporter JSON
                   </span>
                 </button>
 

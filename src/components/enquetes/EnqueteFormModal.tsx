@@ -13,6 +13,8 @@ import {
   Tag,
   Sparkles,
   Link2,
+  MapPin,
+  Navigation,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Question, Option, EnqueteStatut, EnqueteSyncStatus, cleanQuestionLibelle } from '../../types';
@@ -590,13 +592,42 @@ export const EnqueteFormModal: React.FC = () => {
                         required={q.obligatoire}
                       />
                     ) : (
-                      <input
-                        type="text"
-                        value={currentAnswer}
-                        onChange={(e) => handleTextChange(q.id_question, e.target.value)}
-                        placeholder={`Saisir ${cleanQuestionLibelle(q.libelle).toLowerCase()}...`}
-                        className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-800 text-xs focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 outline-none"
-                      />
+                      <div className="relative">
+                        <input
+                          type="text"
+                          value={currentAnswer}
+                          onChange={(e) => handleTextChange(q.id_question, e.target.value)}
+                          placeholder={`Saisir ${cleanQuestionLibelle(q.libelle).toLowerCase()}...`}
+                          className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-800 text-xs focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 outline-none pr-24"
+                        />
+                        {(q.libelle.toLowerCase().includes('gps') ||
+                          q.libelle.toLowerCase().includes('coord') ||
+                          q.libelle.toLowerCase().includes('position') ||
+                          q.libelle.toLowerCase().includes('localisation')) && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if ('geolocation' in navigator) {
+                                navigator.geolocation.getCurrentPosition(
+                                  (pos) => {
+                                    const coords = `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`;
+                                    handleTextChange(q.id_question, coords);
+                                  },
+                                  (err) => {
+                                    console.warn('Geolocation capture:', err);
+                                  },
+                                  { enableHighAccuracy: true, timeout: 8000 }
+                                );
+                              }
+                            }}
+                            className="absolute right-1.5 top-1/2 -translate-y-1/2 px-2 py-1 bg-[#1F4E79] hover:bg-[#163A5C] text-white text-[10px] font-mono font-semibold rounded-md flex items-center gap-1 cursor-pointer transition-colors shadow-2xs"
+                            title="Remplir avec ma position GPS actuelle"
+                          >
+                            <Navigation className="w-3 h-3" />
+                            <span>GPS actuel</span>
+                          </button>
+                        )}
+                      </div>
                     )}
 
                     {hasError && (

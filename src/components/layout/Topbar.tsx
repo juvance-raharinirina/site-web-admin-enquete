@@ -35,6 +35,7 @@ import {
   Moon,
   Sun,
   Megaphone,
+  Type,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { formatRelativeTime, formatRespondentName } from '../../utils/formatters';
@@ -74,6 +75,8 @@ export const Topbar: React.FC = () => {
     desktopNotificationStatus,
     isDarkMode,
     toggleDarkMode,
+    fontSize,
+    toggleFontSize,
     stats,
   } = useApp();
 
@@ -250,6 +253,27 @@ export const Topbar: React.FC = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  // Global keyboard shortcuts (Ctrl+K or '/' to search, Escape to close)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        setSearchFocused(true);
+      } else if (e.key === '/' && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        setSearchFocused(true);
+      } else if (e.key === 'Escape') {
+        setSearchFocused(false);
+        setNotifOpen(false);
+        setProfileOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
   const [isScrolled, setIsScrolled] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
 
@@ -334,7 +358,7 @@ export const Topbar: React.FC = () => {
             }}
             className="w-full h-10 pl-10.5 pr-9 bg-stone-100 hover:bg-stone-200/70 focus:bg-white dark:bg-stone-800 dark:hover:bg-stone-800/80 dark:focus:bg-[#1C1C1E] border border-transparent focus:border-[#1F4E79]/50 dark:focus:border-sky-500/50 rounded-full text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 placeholder:font-normal focus:outline-hidden focus:ring-2 focus:ring-[#1F4E79]/20 transition-all shadow-none"
           />
-          {searchQuery && (
+          {searchQuery ? (
             <button
               id="topbar-clear-search-btn"
               onClick={() => {
@@ -346,6 +370,10 @@ export const Topbar: React.FC = () => {
             >
               <X className="w-3.5 h-3.5" />
             </button>
+          ) : (
+            <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none hidden sm:flex items-center gap-0.5 text-[10px] font-mono text-stone-400 dark:text-stone-500 bg-stone-200/60 dark:bg-stone-700/60 px-1.5 py-0.5 rounded">
+              <span>⌘K</span>
+            </div>
           )}
 
           {/* Quick Search Dropdown */}
@@ -813,6 +841,37 @@ export const Topbar: React.FC = () => {
                       <ChevronRight className="w-5 h-5 text-slate-400 dark:text-slate-500 shrink-0" />
                     </button>
                   )}
+
+                  {/* Font Size Row */}
+                  <div
+                    id="topbar-toggle-font-size-btn"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleFontSize();
+                    }}
+                    className="w-full p-2 rounded-xl hover:bg-slate-100/70 dark:hover:bg-slate-800/70 flex items-center justify-between text-left cursor-pointer transition-colors duration-150 group"
+                    title="Changer la taille du texte (Compacte 13px / Très petite 12px / Normale 14.5px)"
+                  >
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0 text-slate-700 dark:text-slate-300 group-hover:bg-slate-200/80 dark:group-hover:bg-slate-700 transition-colors">
+                        <Type className="w-4.5 h-4.5 text-slate-700 dark:text-slate-300" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <span className="font-medium text-[13px] text-slate-800 dark:text-slate-200 leading-tight block truncate">
+                          Taille du texte
+                        </span>
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400 block font-sans">
+                          {fontSize === 'compact' ? 'Compacte (13px)' : fontSize === 'small' ? 'Très compacte (12px)' : 'Normale (14.5px)'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-750 p-1 rounded-lg text-[10px] font-mono font-bold text-slate-700 dark:text-slate-200">
+                      <span className={`px-1.5 py-0.5 rounded transition-all ${fontSize === 'small' ? 'bg-white dark:bg-slate-600 shadow-2xs text-[#1F4E79] dark:text-sky-400' : 'opacity-50'}`}>A-</span>
+                      <span className={`px-1.5 py-0.5 rounded transition-all ${fontSize === 'compact' ? 'bg-white dark:bg-slate-600 shadow-2xs text-[#1F4E79] dark:text-sky-400' : 'opacity-50'}`}>A</span>
+                      <span className={`px-1.5 py-0.5 rounded transition-all ${fontSize === 'normal' ? 'bg-white dark:bg-slate-600 shadow-2xs text-[#1F4E79] dark:text-sky-400' : 'opacity-50'}`}>A+</span>
+                    </div>
+                  </div>
 
                   {/* Dark Mode row */}
                   <div
