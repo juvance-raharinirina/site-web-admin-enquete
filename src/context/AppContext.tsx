@@ -1341,17 +1341,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return 'compact';
   });
 
-  useEffect(() => {
-    try {
-      localStorage.setItem('orion_font_size', fontSize);
-      document.documentElement.classList.remove('font-compact', 'font-small', 'font-normal');
-      document.documentElement.classList.add(`font-${fontSize}`);
-    } catch {}
-  }, [fontSize]);
-
-  const toggleFontSize = useCallback(() => {
-    setFontSize((prev) => (prev === 'compact' ? 'small' : prev === 'small' ? 'normal' : 'compact'));
-  }, []);
   const [isAuthenticated, setIsAuthenticatedState] = useState<boolean>(() => {
     try {
       return sessionStorage.getItem('orion_auth_session') === 'true';
@@ -1359,6 +1348,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return false;
     }
   });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('orion_font_size', fontSize);
+      document.documentElement.classList.remove('font-compact', 'font-small', 'font-normal');
+      if (isAuthenticated) {
+        document.documentElement.classList.remove('login-active');
+        document.documentElement.classList.add(`font-${fontSize}`);
+      } else {
+        document.documentElement.classList.add('login-active');
+      }
+    } catch {}
+  }, [fontSize, isAuthenticated]);
+
+  const toggleFontSize = useCallback(() => {
+    setFontSize((prev) => (prev === 'compact' ? 'small' : prev === 'small' ? 'normal' : 'compact'));
+  }, []);
 
   const setIsAuthenticated = useCallback((val: boolean) => {
     setIsAuthenticatedState(val);

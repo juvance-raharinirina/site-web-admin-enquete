@@ -267,8 +267,8 @@ export const DoublonsView: React.FC = () => {
           variants={staggeredCardItem}
           className="stat-card-custom flex items-start gap-3.5"
         >
-          <div className="p-2.5 rounded-xl bg-[#1F4E79]/10 text-[#1F4E79] dark:bg-blue-950/50 dark:text-blue-400">
-            <FileText className="w-5 h-5" />
+          <div className="text-[#1F4E79] dark:text-blue-400 mt-0.5">
+            <FileText className="w-6 h-6" />
           </div>
           <div>
             <span className="text-xs font-semibold text-[#65676B] dark:text-[#B0B3B8] tracking-tight block">
@@ -288,8 +288,8 @@ export const DoublonsView: React.FC = () => {
           variants={staggeredCardItem}
           className="stat-card-custom flex items-start gap-3.5"
         >
-          <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400">
-            <AlertTriangle className="w-5 h-5" />
+          <div className="text-rose-600 dark:text-rose-400 mt-0.5">
+            <AlertTriangle className="w-6 h-6" />
           </div>
           <div>
             <span className="text-xs font-semibold text-[#65676B] dark:text-[#B0B3B8] tracking-tight block">
@@ -309,8 +309,8 @@ export const DoublonsView: React.FC = () => {
           variants={staggeredCardItem}
           className="stat-card-custom flex items-start gap-3.5"
         >
-          <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400">
-            <Users className="w-5 h-5" />
+          <div className="text-emerald-600 dark:text-emerald-400 mt-0.5">
+            <Users className="w-6 h-6" />
           </div>
           <div>
             <span className="text-xs font-semibold text-[#65676B] dark:text-[#B0B3B8] tracking-tight block">
@@ -330,8 +330,8 @@ export const DoublonsView: React.FC = () => {
           variants={staggeredCardItem}
           className="stat-card-custom flex items-start gap-3.5"
         >
-          <div className="p-2.5 rounded-xl bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400">
-            <ShieldCheck className="w-5 h-5" />
+          <div className="text-teal-600 dark:text-teal-400 mt-0.5">
+            <ShieldCheck className="w-6 h-6" />
           </div>
           <div>
             <span className="text-xs font-semibold text-[#65676B] dark:text-[#B0B3B8] tracking-tight block">

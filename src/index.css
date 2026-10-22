@@ -38,20 +38,25 @@
   }
 
   html {
-    font-size: 13px;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
-  html.font-compact {
+  /* Compact typography inside authenticated app only */
+  html:not(.login-active).font-compact {
     font-size: 13px;
   }
 
-  html.font-small {
+  html:not(.login-active).font-small {
     font-size: 12px;
   }
 
-  html.font-normal {
+  html:not(.login-active).font-normal {
     font-size: 14.5px;
+  }
+
+  /* Login page strictly preserved at original 16px baseline */
+  html.login-active {
+    font-size: 16px !important;
   }
 
   body {

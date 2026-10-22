@@ -104,8 +104,8 @@ export const SyncView: React.FC = () => {
         className="grid grid-cols-1 sm:grid-cols-4 gap-4"
       >
         <motion.div variants={staggeredCardItem} className="stat-card-custom flex items-center gap-4">
-          <div className="w-11 h-11 rounded-xl bg-[#1F4E79]/10 text-[#1F4E79] dark:bg-blue-950/50 dark:text-blue-400 flex items-center justify-center shrink-0">
-            <Server className="w-5 h-5" />
+          <div className="text-[#1F4E79] dark:text-blue-400 shrink-0">
+            <Server className="w-6 h-6" />
           </div>
           <div>
             <span className="text-[11px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 font-semibold">
@@ -118,8 +118,8 @@ export const SyncView: React.FC = () => {
         </motion.div>
 
         <motion.div variants={staggeredCardItem} className="stat-card-custom flex items-center gap-4">
-          <div className="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-            <CheckCircle2 className="w-5 h-5" />
+          <div className="text-emerald-600 dark:text-emerald-400 shrink-0">
+            <CheckCircle2 className="w-6 h-6" />
           </div>
           <div>
             <span className="text-[11px] font-mono uppercase tracking-wider text-emerald-700 dark:text-emerald-400 font-semibold">
@@ -132,8 +132,8 @@ export const SyncView: React.FC = () => {
         </motion.div>
 
         <motion.div variants={staggeredCardItem} className="stat-card-custom flex items-center gap-4">
-          <div className="w-11 h-11 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-            <Clock className="w-5 h-5" />
+          <div className="text-amber-600 dark:text-amber-400 shrink-0">
+            <Clock className="w-6 h-6" />
           </div>
           <div>
             <span className="text-[11px] font-mono uppercase tracking-wider text-amber-700 dark:text-amber-400 font-semibold">
@@ -146,8 +146,8 @@ export const SyncView: React.FC = () => {
         </motion.div>
 
         <motion.div variants={staggeredCardItem} className="stat-card-custom flex items-center gap-4">
-          <div className="w-11 h-11 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
-            <AlertTriangle className="w-5 h-5" />
+          <div className="text-rose-600 dark:text-rose-400 shrink-0">
+            <AlertTriangle className="w-6 h-6" />
           </div>
           <div>
             <span className="text-[11px] font-mono uppercase tracking-wider text-rose-700 dark:text-rose-400 font-semibold">

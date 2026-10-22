@@ -314,8 +314,8 @@ export const Topbar: React.FC = () => {
       transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
       className={`sticky top-0 z-30 px-4 sm:px-6 flex items-center justify-between gap-4 transition-all duration-300 ease-[cubic-bezier(0.25,1,0.5,1)] ${
         isScrolled
-          ? 'h-14 bg-white/95 dark:bg-[#18181B]/95 backdrop-blur-md border-b border-stone-200/80 dark:border-stone-800 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.06)]'
-          : 'h-16 bg-white dark:bg-[#18181B] border-b border-stone-200/80 dark:border-stone-800 shadow-[0_1px_2px_0_rgba(0,0,0,0.02)]'
+          ? 'h-14 bg-white/85 dark:bg-[#18181B]/90 backdrop-blur-md border-b border-sky-200/60 dark:border-stone-800 shadow-[0_2px_12px_-2px_rgba(30,58,138,0.06)]'
+          : 'h-16 bg-white/70 dark:bg-[#18181B]/80 backdrop-blur-md border-b border-sky-100/70 dark:border-stone-800 shadow-[0_1px_4px_0_rgba(30,58,138,0.03)]'
       }`}
     >
       {/* Left: Sidebar Toggle & Title */}
@@ -331,7 +331,7 @@ export const Topbar: React.FC = () => {
         </button>
 
         <div className="hidden sm:block">
-          <h2 className="text-sm font-bold text-stone-900 dark:text-stone-100 tracking-tight font-serif">
+          <h2 className="text-sm font-bold text-stone-900 dark:text-stone-100 tracking-tight">
             {tabTitles[activeTab] || 'Tableau de bord'}
           </h2>
         </div>
@@ -358,7 +358,7 @@ export const Topbar: React.FC = () => {
             }}
             className="w-full h-10 pl-10.5 pr-9 bg-stone-100 hover:bg-stone-200/70 focus:bg-white dark:bg-stone-800 dark:hover:bg-stone-800/80 dark:focus:bg-[#1C1C1E] border border-transparent focus:border-[#1F4E79]/50 dark:focus:border-sky-500/50 rounded-full text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 placeholder:font-normal focus:outline-hidden focus:ring-2 focus:ring-[#1F4E79]/20 transition-all shadow-none"
           />
-          {searchQuery ? (
+          {searchQuery && (
             <button
               id="topbar-clear-search-btn"
               onClick={() => {
@@ -370,10 +370,6 @@ export const Topbar: React.FC = () => {
             >
               <X className="w-3.5 h-3.5" />
             </button>
-          ) : (
-            <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none hidden sm:flex items-center gap-0.5 text-[10px] font-mono text-stone-400 dark:text-stone-500 bg-stone-200/60 dark:bg-stone-700/60 px-1.5 py-0.5 rounded">
-              <span>⌘K</span>
-            </div>
           )}
 
           {/* Quick Search Dropdown */}
@@ -713,26 +709,15 @@ export const Topbar: React.FC = () => {
                   <span>
                     {unreadCount} non lue{unreadCount > 1 ? 's' : ''}
                   </span>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => triggerTestRealNotification()}
-                      className="text-[11px] text-blue-600 dark:text-blue-400 hover:underline font-semibold cursor-pointer"
-                      title="Tester l'alerte en direct"
-                    >
-                      Tester l'alerte
-                    </button>
+                  <div>
                     {displayedNotifications.length > 0 && (
-                      <>
-                        <span>•</span>
-                        <button
-                          type="button"
-                          onClick={() => clearAllNotifications()}
-                          className="text-[11px] text-rose-600 dark:text-rose-400 hover:underline font-medium cursor-pointer"
-                        >
-                          Effacer tout
-                        </button>
-                      </>
+                      <button
+                        type="button"
+                        onClick={() => clearAllNotifications()}
+                        className="text-[11px] text-rose-600 dark:text-rose-400 hover:underline font-medium cursor-pointer"
+                      >
+                        Effacer tout
+                      </button>
                     )}
                   </div>
                 </div>

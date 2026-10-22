@@ -23,6 +23,7 @@ import { LogoutTransition } from './components/auth/LogoutTransition';
 import { SslSecurityModal } from './components/security/SslSecurityModal';
 import { ToastContainer } from './components/common/ToastContainer';
 import { pageVariants, authPageVariants, appLayoutContainerVariants } from './utils/motionVariants';
+import appWaveBg from './assets/images/app_wave_bg.png';
 
 const AppContent: React.FC = () => {
   const {
@@ -56,14 +57,14 @@ const AppContent: React.FC = () => {
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="min-h-screen bg-[#FBFBFA] dark:bg-[#121212] flex text-stone-900 dark:text-stone-100 font-sans antialiased"
+            className="min-h-screen flex text-stone-900 dark:text-stone-100 font-sans antialiased relative bg-[#F4F8FD] dark:bg-[#121212]"
           >
             {/* Floating Collapsible Sidebar with Icon Rail */}
             <Sidebar />
 
-            {/* Main Content Area */}
+            {/* Main Content Area with translucent overlay so fluid waves are visible */}
             <div
-              className={`flex-1 flex flex-col min-w-0 bg-[#F0F2F5] dark:bg-[#18191A] transition-[padding] duration-300 ease-[cubic-bezier(0.25,1,0.5,1)] main-panel-custom ${
+              className={`flex-1 flex flex-col min-w-0 bg-transparent dark:bg-[#141517]/85 backdrop-blur-[0.5px] transition-[padding] duration-300 ease-[cubic-bezier(0.25,1,0.5,1)] main-panel-custom ${
                 sidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[260px]'
               }`}
             >

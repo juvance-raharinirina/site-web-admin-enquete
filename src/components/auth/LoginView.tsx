@@ -1275,7 +1275,7 @@ export const LoginView: React.FC = () => {
                             borderColor: rememberMe ? '#0066FF' : '#cbd5e1',
                           }}
                           transition={{ duration: 0.2 }}
-                          className="w-4 h-4 rounded-none border flex items-center justify-center transition-colors group-hover:border-[#0066FF]"
+                          className="w-4 h-4 rounded-full border flex items-center justify-center transition-colors group-hover:border-[#0066FF]"
                         >
                           <AnimatePresence>
                             {rememberMe && (

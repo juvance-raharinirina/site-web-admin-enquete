@@ -362,8 +362,8 @@ export const UsersView: React.FC = () => {
         className="grid grid-cols-1 sm:grid-cols-3 gap-4"
       >
         <motion.div variants={staggeredCardItem} className="bg-white dark:bg-[#242526] p-5 rounded-2xl border border-[#CED0D4]/70 dark:border-[#393A3B] shadow-[0_1px_2px_rgba(0,0,0,0.06)] flex items-center gap-4 hover:border-[#1877F2]/40 transition-colors">
-          <div className="w-11 h-11 rounded-full bg-[#1877F2] text-white flex items-center justify-center shadow-xs shrink-0">
-            <Users className="w-5 h-5" />
+          <div className="text-[#1877F2] shrink-0">
+            <Users className="w-6 h-6" />
           </div>
           <div>
             <span className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold">Enquêteurs terrain</span>
@@ -374,8 +374,8 @@ export const UsersView: React.FC = () => {
         </motion.div>
 
         <motion.div variants={staggeredCardItem} className="bg-white dark:bg-[#242526] p-5 rounded-2xl border border-[#CED0D4]/70 dark:border-[#393A3B] shadow-[0_1px_2px_rgba(0,0,0,0.06)] flex items-center gap-4 hover:border-emerald-200 transition-colors">
-          <div className="w-11 h-11 rounded-full bg-[#16A34A] text-white flex items-center justify-center shadow-xs shrink-0">
-            <UserCheck className="w-5 h-5" />
+          <div className="text-[#16A34A] shrink-0">
+            <UserCheck className="w-6 h-6" />
           </div>
           <div>
             <span className="text-[11px] font-mono uppercase tracking-wider text-emerald-800 dark:text-emerald-300 font-semibold">Comptes actifs</span>
@@ -386,8 +386,8 @@ export const UsersView: React.FC = () => {
         </motion.div>
 
         <motion.div variants={staggeredCardItem} className="bg-white dark:bg-[#242526] p-5 rounded-2xl border border-[#CED0D4]/70 dark:border-[#393A3B] shadow-[0_1px_2px_rgba(0,0,0,0.06)] flex items-center gap-4 hover:border-[#1877F2]/40 transition-colors">
-          <div className="w-11 h-11 rounded-full bg-[#163A5C] text-white flex items-center justify-center shadow-xs shrink-0">
-            <Shield className="w-5 h-5" />
+          <div className="text-[#163A5C] dark:text-sky-400 shrink-0">
+            <Shield className="w-6 h-6" />
           </div>
           <div>
             <span className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold">Administrateurs</span>
