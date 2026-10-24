@@ -38,7 +38,7 @@ export const AnnonceFormModal: React.FC<AnnonceFormModalProps> = ({
   onClose,
   onSave,
 }) => {
-  const { users, currentUser } = useApp();
+  const { users, currentUser, sidebarCollapsed } = useApp();
 
   const [titre, setTitre] = useState('');
   const [contenu, setContenu] = useState('');
@@ -198,7 +198,7 @@ export const AnnonceFormModal: React.FC<AnnonceFormModalProps> = ({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+      <div className={`fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto transition-all duration-300 ${sidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[260px]'}`}>
         {/* Backdrop */}
         <motion.div
           initial={{ opacity: 0 }}

@@ -1102,7 +1102,7 @@ export const EnquetesView: React.FC = () => {
             <div className="overflow-x-auto min-h-[360px] pb-6">
               <table className="w-full text-left border-collapse text-xs sm:text-sm">
                 <thead>
-                  <tr className="border-b border-[#CED0D4]/70 dark:border-[#393A3B] bg-[#E4E6EB]/60 dark:bg-[#3A3B3C]/60 text-[#050505] dark:text-[#E4E6EB] text-[11px] font-serif uppercase tracking-wider font-semibold">
+                  <tr className="border-b border-[#D7E4F0] dark:border-stone-800 bg-[#F0F5FA] dark:bg-[#1E293B] text-[#1F4E79] dark:text-sky-300 text-[11px] uppercase tracking-wider font-bold">
                     <th 
                       className="py-3 px-3 cursor-pointer select-none group/th hover:text-[#1F4E79] transition-colors"
                       onClick={() => {

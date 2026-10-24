@@ -45,7 +45,7 @@ export const AnnonceDetailModal: React.FC<AnnonceDetailModalProps> = ({
   onEdit,
   onDelete,
 }) => {
-  const { isAdmin, currentUser, authCredentials } = useApp();
+  const { isAdmin, currentUser, authCredentials, sidebarCollapsed } = useApp();
   const [recipientFilter, setRecipientFilter] = useState<'all' | 'read' | 'unread'>('all');
   const [markingRead, setMarkingRead] = useState(false);
   const [previewFichier, setPreviewFichier] = useState<AnnonceFichier | null>(null);
@@ -167,7 +167,7 @@ export const AnnonceDetailModal: React.FC<AnnonceDetailModalProps> = ({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+      <div className={`fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto transition-all duration-300 ${sidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[260px]'}`}>
         {/* Backdrop */}
         <motion.div
           initial={{ opacity: 0 }}
@@ -182,7 +182,7 @@ export const AnnonceDetailModal: React.FC<AnnonceDetailModalProps> = ({
           initial={{ opacity: 0, scale: 0.96, y: 12 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: 12 }}
-          className="relative w-full max-w-3xl overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xl dark:border-stone-800 dark:bg-stone-900 my-8 max-h-[90vh] flex flex-col"
+          className="relative w-full max-w-3xl overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xl dark:border-stone-800 dark:bg-stone-900 my-auto max-h-[90vh] flex flex-col"
         >
           {/* Header Banner */}
           <div

@@ -777,7 +777,7 @@ export const DashboardView: React.FC = () => {
         <div className="overflow-x-auto min-h-[300px] mt-2 pb-6 table-hover-custom">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr className="border-b border-stone-200/80 dark:border-stone-800 bg-stone-50/60 dark:bg-stone-850 text-stone-500 dark:text-stone-400 text-[11px] font-mono uppercase tracking-wider font-semibold">
+              <tr className="border-b border-[#D7E4F0] dark:border-stone-800 bg-[#F0F5FA] dark:bg-[#1E293B] text-[#1F4E79] dark:text-sky-300 text-[11px] uppercase tracking-wider font-bold">
                 <th className="py-3 px-4">Code Unique</th>
                 <th className="py-3 px-4">Répondant</th>
                 <th className="py-3 px-4">Téléphone</th>

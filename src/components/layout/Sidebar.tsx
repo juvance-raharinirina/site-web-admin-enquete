@@ -16,9 +16,8 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { NavTab } from '../../types';
-import { OrionEmblem } from '../common/OrionEmblem';
+import arbreLogo from '../../assets/images/arbre_defis_logo.png';
 import { AdminAvatar } from '../common/AdminAvatar';
-import appWaveBg from '../../assets/images/app_wave_bg.png';
 
 interface NavItem {
   id: NavTab;
@@ -180,40 +179,43 @@ export const Sidebar: React.FC = () => {
           }
           h-screen
         `}
-        style={{
-          backgroundImage: `url(${appWaveBg})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-        }}
         aria-label="Navigation principale"
       >
         {/* Header: Logo & Brand */}
         <div
-          className="h-16 shrink-0 flex items-center px-3.5"
+          className="h-16 shrink-0 flex items-center px-4"
         >
           {sidebarCollapsed ? (
             <button
               type="button"
               onClick={toggleSidebarCollapsed}
-              className="p-1.5 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer mx-auto"
+              className="p-1.5 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer mx-auto flex items-center justify-center group"
               title="Agrandir le menu"
               aria-label="Agrandir le menu"
             >
-              <OrionEmblem className="w-9 h-7.5 text-[#1F4E79] dark:text-sky-400" />
+              <img
+                src={arbreLogo}
+                alt="Logo Orion SARL"
+                className="w-7.5 h-8.5 object-contain drop-shadow-xs transition-transform group-hover:scale-110"
+              />
             </button>
           ) : (
             <button
               type="button"
               onClick={() => setActiveTab('dashboard')}
-              className="flex items-center gap-3 min-w-0 cursor-pointer text-left bg-transparent border-0 outline-hidden group w-full"
+              className="flex items-center gap-2.5 min-w-0 cursor-pointer text-left bg-transparent border-0 outline-hidden group w-full"
               title="Tableau de bord Orion SARL"
             >
-              <OrionEmblem className="w-9 h-7.5 text-[#1F4E79] dark:text-sky-400 shrink-0 transition-transform group-hover:scale-105" />
+              <img
+                src={arbreLogo}
+                alt="Logo Orion SARL"
+                className="w-8 h-9.5 object-contain shrink-0 transition-transform group-hover:scale-105 drop-shadow-xs"
+              />
               <div className="flex flex-col min-w-0">
-                <span className="font-extrabold text-[10.5px] tracking-wider text-[#1F4E79] dark:text-sky-400 uppercase leading-none">
+                <span className="font-extrabold text-[10px] tracking-wider text-[#1F4E79] dark:text-sky-400 uppercase leading-none">
                   ORION SARL
                 </span>
-                <span className="font-bold text-[13px] tracking-tight text-stone-900 dark:text-stone-100 uppercase leading-tight truncate mt-1">
+                <span className="font-bold text-[12.5px] tracking-tight text-stone-900 dark:text-stone-100 uppercase leading-tight truncate mt-0.5">
                   Enquêtes terrain
                 </span>
               </div>
@@ -221,7 +223,7 @@ export const Sidebar: React.FC = () => {
           )}
         </div>
 
-        {/* Navigation List */}
+        {/* Navigation List - Restored original spacing */}
         <nav
           id="sidebar-nav"
           className="flex-1 overflow-y-auto py-6 px-3 space-y-2"
@@ -237,15 +239,17 @@ export const Sidebar: React.FC = () => {
                 id={`sidebar-nav-${item.id}`}
                 type="button"
                 onClick={() => handleItemClick(item.id)}
-                title={sidebarCollapsed ? item.label : undefined}
+                title={sidebarCollapsed ? `${item.label}${item.badge !== undefined ? ` (${item.badge})` : ''}` : undefined}
                 className={`sidebar-item-animated group relative w-full flex items-center cursor-pointer transition-all duration-150 outline-hidden ${
                   sidebarCollapsed
                     ? 'justify-center h-10 w-10 mx-auto'
                     : 'justify-between h-10 px-3'
                 } ${
                   active
-                    ? 'rounded-none bg-[#1F4E79]/10 text-[#1F4E79] dark:bg-sky-500/20 dark:text-sky-300 font-semibold shadow-xs'
-                    : 'rounded-none text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800/60 hover:text-stone-900 dark:hover:text-stone-100 font-medium'
+                    ? 'rounded-none bg-orange-50 dark:bg-orange-950/30 text-orange-600 dark:text-orange-400 font-semibold hover:bg-orange-100/70 dark:hover:bg-orange-950/50 shadow-xs'
+                    : sidebarCollapsed
+                    ? 'rounded-xl text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800/60 hover:text-stone-900 dark:hover:text-stone-100 font-medium'
+                    : 'rounded-lg text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800/60 hover:text-stone-900 dark:hover:text-stone-100 font-medium'
                 }`}
                 aria-current={active ? 'page' : undefined}
               >
@@ -256,7 +260,9 @@ export const Sidebar: React.FC = () => {
                   }`}
                 >
                   <Icon
-                    className={`w-5 h-5 shrink-0 transition-colors ${item.iconColor}`}
+                    className={`w-4 h-4 shrink-0 transition-colors ${
+                      active ? 'text-orange-600 dark:text-orange-400' : item.iconColor
+                    }`}
                   />
                   {!sidebarCollapsed && (
                     <span className="text-[13px] tracking-tight truncate leading-tight">
@@ -268,15 +274,15 @@ export const Sidebar: React.FC = () => {
                 {/* Badge Counters */}
                 {!sidebarCollapsed && item.badge !== undefined && (
                   <span
-                    className={`text-[11px] px-2 py-0.5 rounded-full font-mono font-bold tabular-nums shrink-0 transition-colors ${
-                      item.badgeColor === 'amber'
+                    className={`text-[11px] min-w-[20px] h-5 px-1.5 rounded-full font-mono font-bold tabular-nums shrink-0 transition-colors flex items-center justify-center text-center leading-none ${
+                      active
+                        ? 'bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300'
+                        : item.badgeColor === 'amber'
                         ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/80 dark:text-amber-300'
                         : item.badgeColor === 'rose'
                         ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/80 dark:text-rose-300'
                         : item.badgeColor === 'blue'
                         ? 'bg-blue-100 text-blue-700 dark:bg-blue-950/80 dark:text-blue-300'
-                        : active
-                        ? 'bg-[#1F4E79]/15 text-[#1F4E79] dark:bg-sky-400/20 dark:text-sky-300'
                         : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400'
                     }`}
                   >
@@ -284,19 +290,23 @@ export const Sidebar: React.FC = () => {
                   </span>
                 )}
 
-                {/* Collapsed Dot Indicator */}
-                {sidebarCollapsed && item.badge !== undefined && item.badge > 0 && (
+                {/* Collapsed Badge with Number (Always visible and centered in circle) */}
+                {sidebarCollapsed && item.badge !== undefined && (
                   <span
-                    className={`absolute top-1.5 right-1.5 w-2 h-2 rounded-full ring-2 ring-white dark:ring-[#1E293B] ${
-                      item.badgeColor === 'amber'
-                        ? 'bg-amber-500'
+                    className={`absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-mono font-bold tabular-nums flex items-center justify-center text-center leading-none ring-2 ring-white dark:ring-[#1E293B] shadow-xs select-none z-10 ${
+                      active
+                        ? 'bg-orange-500 text-white'
+                        : item.badgeColor === 'amber'
+                        ? 'bg-amber-500 text-white'
                         : item.badgeColor === 'rose'
-                        ? 'bg-rose-500'
+                        ? 'bg-rose-500 text-white'
                         : item.badgeColor === 'blue'
-                        ? 'bg-blue-500'
-                        : 'bg-[#1F4E79] dark:bg-sky-400'
+                        ? 'bg-blue-500 text-white'
+                        : 'bg-stone-600 text-white dark:bg-stone-700 dark:text-stone-200'
                     }`}
-                  />
+                  >
+                    {item.badge}
+                  </span>
                 )}
               </button>
             );

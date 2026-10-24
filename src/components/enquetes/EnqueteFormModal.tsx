@@ -32,6 +32,7 @@ export const EnqueteFormModal: React.FC = () => {
     currentUser,
     uniqueCodesList,
     enquetes,
+    sidebarCollapsed,
   } = useApp();
 
   const defaultInitialQId = questionnaires.find((q) => q.id_questionnaire === 5)?.id_questionnaire || questionnaires[0]?.id_questionnaire || 5;
@@ -261,7 +262,7 @@ export const EnqueteFormModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-150">
+    <div className={`fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-150 transition-all duration-300 ${sidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[260px]'}`}>
       <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden flex flex-col max-h-[92vh]">
         {/* Header */}
         <div className="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">

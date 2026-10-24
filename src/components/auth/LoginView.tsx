@@ -33,223 +33,18 @@ import { ElectricPlugAnimation } from './ElectricPlugAnimation';
 import surveyDeskBg from '../../assets/images/survey_login_bg_1790257074772.jpg';
 import surveyCircuitBg from '../../assets/images/survey_circuit_bg_1790273705319.jpg';
 import orionSarlLogo from '../../assets/images/orion_sarl_logo.svg';
+import enqueteLogoNoBg from '../../assets/images/enquete_publique_logo_nobg.png';
 
-// Stylized 3D Glassmorphic architectural Orion house logo with realistic multi-layered 3D shadows
-const OrionArchitecturalLogo: React.FC<{ className?: string }> = ({ className = 'w-40 sm:w-48 md:w-56 h-auto' }) => (
-  <div className="relative flex flex-col items-center justify-center">
-    {/* Soft atmospheric ambient light aura behind the logo */}
-    <div className="absolute inset-0 -m-8 bg-gradient-to-b from-sky-400/20 via-blue-500/10 to-transparent blur-3xl pointer-events-none" />
-
-    <svg
-      viewBox="0 0 340 230"
-      className={`${className} relative z-1`}
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <defs>
-        {/* Soft radial backdrop halo */}
-        <radialGradient id="halorionGlow" cx="48%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.45" />
-          <stop offset="60%" stopColor="#0284c7" stopOpacity="0.15" />
-          <stop offset="100%" stopColor="#0369a1" stopOpacity="0" />
-        </radialGradient>
-
-        {/* 3D Tubular Metallic White-to-Silver Gradient for Main Beams */}
-        <linearGradient id="beamGradWhite3D" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#ffffff" />
-          <stop offset="25%" stopColor="#f8fafc" />
-          <stop offset="70%" stopColor="#cbd5e1" />
-          <stop offset="100%" stopColor="#94a3b8" />
-        </linearGradient>
-
-        {/* 3D Vertical Mast Column Gradient */}
-        <linearGradient id="verticalColGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#e2e8f0" />
-          <stop offset="35%" stopColor="#ffffff" />
-          <stop offset="70%" stopColor="#f1f5f9" />
-          <stop offset="100%" stopColor="#94a3b8" />
-        </linearGradient>
-
-        {/* Translucent Ice-Blue Glass Facet Gradients */}
-        <linearGradient id="iceGlassFacet1" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#e0f2fe" stopOpacity="0.5" />
-          <stop offset="50%" stopColor="#38bdf8" stopOpacity="0.3" />
-          <stop offset="100%" stopColor="#0284c7" stopOpacity="0.45" />
-        </linearGradient>
-
-        <linearGradient id="iceGlassFacet2" x1="100%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#bae6fd" stopOpacity="0.4" />
-          <stop offset="60%" stopColor="#0369a1" stopOpacity="0.35" />
-          <stop offset="100%" stopColor="#1e40af" stopOpacity="0.5" />
-        </linearGradient>
-
-        {/* Dynamic 3D Liquid Glass Ribbon Swoosh Gradient */}
-        <linearGradient id="ribbonGlassGrad" x1="0%" y1="0%" x2="100%" y2="60%">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.85" />
-          <stop offset="25%" stopColor="#a5f3fc" stopOpacity="0.65" />
-          <stop offset="60%" stopColor="#7dd3fc" stopOpacity="0.4" />
-          <stop offset="85%" stopColor="#c084fc" stopOpacity="0.5" />
-          <stop offset="100%" stopColor="#ffffff" stopOpacity="0.75" />
-        </linearGradient>
-
-        <linearGradient id="ribbonHighlight" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" />
-          <stop offset="50%" stopColor="#e0f2fe" stopOpacity="0.9" />
-          <stop offset="100%" stopColor="#ffffff" stopOpacity="0.3" />
-        </linearGradient>
-
-        {/* Pro Volumetric Depth Shadow for Structural Beams */}
-        <filter id="proVolumetricShadow" x="-35%" y="-35%" width="170%" height="170%">
-          <feDropShadow dx="1.5" dy="3.5" stdDeviation="2.5" floodColor="#000d28" floodOpacity="0.65" />
-          <feDropShadow dx="4" dy="12" stdDeviation="9" floodColor="#001642" floodOpacity="0.48" />
-        </filter>
-
-        {/* Soft Shadow for Translucent Glass Facets */}
-        <filter id="proGlassShadow" x="-20%" y="-20%" width="140%" height="140%">
-          <feDropShadow dx="2" dy="6" stdDeviation="7" floodColor="#001844" floodOpacity="0.3" />
-        </filter>
-
-        {/* Sleek Shadow for Liquid Ribbon Swoosh */}
-        <filter id="proRibbonShadow" x="-25%" y="-25%" width="150%" height="150%">
-          <feDropShadow dx="1" dy="4" stdDeviation="3.5" floodColor="#000d26" floodOpacity="0.5" />
-          <feDropShadow dx="3" dy="10" stdDeviation="8" floodColor="#001842" floodOpacity="0.35" />
-        </filter>
-
-        {/* Ground Projection Shadow */}
-        <radialGradient id="groundCoreContact" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#000c26" stopOpacity="0.75" />
-          <stop offset="50%" stopColor="#001438" stopOpacity="0.45" />
-          <stop offset="100%" stopColor="#001438" stopOpacity="0" />
-        </radialGradient>
-
-        <radialGradient id="groundSoftSpread" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#001032" stopOpacity="0.55" />
-          <stop offset="60%" stopColor="#001c54" stopOpacity="0.22" />
-          <stop offset="100%" stopColor="#001c54" stopOpacity="0" />
-        </radialGradient>
-
-        <filter id="groundShadowBlur" x="-30%" y="-30%" width="160%" height="160%">
-          <feGaussianBlur stdDeviation="5.5" />
-        </filter>
-        <filter id="groundContactBlur" x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation="2.5" />
-        </filter>
-      </defs>
-
-      {/* Background Soft Glow */}
-      <circle cx="160" cy="115" r="105" fill="url(#halorionGlow)" />
-
-      {/* 1. Floor / Ground Contact Shadow */}
-      <g opacity="0.95">
-        <g filter="url(#groundShadowBlur)">
-          <ellipse cx="160" cy="184" rx="125" ry="12" fill="url(#groundSoftSpread)" />
-        </g>
-        <g filter="url(#groundContactBlur)">
-          <ellipse cx="92" cy="177" rx="42" ry="5.5" fill="url(#groundCoreContact)" />
-          <ellipse cx="206" cy="178" rx="68" ry="6" fill="url(#groundCoreContact)" />
-          <ellipse cx="150" cy="180" rx="20" ry="4" fill="url(#groundCoreContact)" />
-        </g>
-      </g>
-
-      {/* 2. Translucent 3D Glass Facets */}
-      <g filter="url(#proGlassShadow)">
-        <polygon
-          points="98,62 42,114 62,114 62,170 128,170 128,150 90,150 90,126 128,126 150,126 150,62"
-          fill="url(#iceGlassFacet1)"
-          stroke="#7dd3fc"
-          strokeWidth="1"
-          strokeOpacity="0.4"
-        />
-        <polygon
-          points="150,22 174,52 174,178 150,178"
-          fill="url(#iceGlassFacet2)"
-          stroke="#bae6fd"
-          strokeWidth="1"
-          strokeOpacity="0.5"
-        />
-        <polygon
-          points="150,82 174,82 270,162 174,178 150,122"
-          fill="url(#iceGlassFacet1)"
-          stroke="#38bdf8"
-          strokeWidth="1"
-          strokeOpacity="0.35"
-        />
-      </g>
-
-      {/* Interior specular glass reflection sheen lines */}
-      <line x1="80" y1="85" x2="115" y2="155" stroke="white" strokeWidth="2.5" strokeOpacity="0.5" strokeLinecap="round" />
-      <line x1="162" y1="40" x2="162" y2="160" stroke="white" strokeWidth="1.5" strokeOpacity="0.6" strokeLinecap="round" />
-      <line x1="185" y1="110" x2="230" y2="165" stroke="white" strokeWidth="2" strokeOpacity="0.4" strokeLinecap="round" />
-
-      {/* 3. Architectural Beams with Volumetric Shadow */}
-      <g filter="url(#proVolumetricShadow)">
-        <line x1="150" y1="20" x2="150" y2="178" stroke="url(#verticalColGrad)" strokeWidth="8.5" />
-        <line x1="149" y1="22" x2="149" y2="176" stroke="white" strokeWidth="2.5" strokeOpacity="0.9" />
-
-        <line x1="174" y1="52" x2="174" y2="178" stroke="url(#verticalColGrad)" strokeWidth="8" />
-        <line x1="173" y1="54" x2="173" y2="176" stroke="white" strokeWidth="2" strokeOpacity="0.85" />
-
-        <line x1="134" y1="80" x2="190" y2="80" stroke="url(#beamGradWhite3D)" strokeWidth="7" />
-        <line x1="136" y1="79" x2="188" y2="79" stroke="white" strokeWidth="2" strokeOpacity="0.85" />
-
-        <line x1="98" y1="62" x2="42" y2="114" stroke="url(#beamGradWhite3D)" strokeWidth="12" />
-        <line x1="96" y1="60" x2="44" y2="112" stroke="white" strokeWidth="3.5" strokeOpacity="0.95" />
-
-        <line x1="62" y1="108" x2="62" y2="170" stroke="url(#beamGradWhite3D)" strokeWidth="11" strokeLinecap="square" />
-        <line x1="61" y1="110" x2="61" y2="168" stroke="white" strokeWidth="3" strokeOpacity="0.9" strokeLinecap="square" />
-
-        <line x1="56" y1="170" x2="128" y2="170" stroke="url(#beamGradWhite3D)" strokeWidth="11" strokeLinecap="square" />
-        <line x1="58" y1="169" x2="126" y2="169" stroke="white" strokeWidth="3" strokeOpacity="0.9" strokeLinecap="square" />
-
-        <path
-          d="M 90 126 L 90 168 L 130 168 L 130 150"
-          fill="none"
-          stroke="url(#beamGradWhite3D)"
-          strokeWidth="8.5"
-          strokeLinejoin="miter"
-          strokeLinecap="square"
-        />
-        <path
-          d="M 89 127 L 89 167 L 129 167 L 129 151"
-          fill="none"
-          stroke="white"
-          strokeWidth="2.5"
-          strokeOpacity="0.9"
-          strokeLinejoin="miter"
-          strokeLinecap="square"
-        />
-
-        <line x1="98" y1="62" x2="270" y2="162" stroke="url(#beamGradWhite3D)" strokeWidth="11.5" />
-        <line x1="100" y1="60" x2="268" y2="160" stroke="white" strokeWidth="3.5" strokeOpacity="0.95" />
-
-        <line x1="150" y1="122" x2="270" y2="178" stroke="url(#beamGradWhite3D)" strokeWidth="7.5" />
-        <line x1="152" y1="121" x2="268" y2="177" stroke="white" strokeWidth="2.2" strokeOpacity="0.85" />
-
-        <line x1="116" y1="150" x2="280" y2="150" stroke="url(#beamGradWhite3D)" strokeWidth="7.5" />
-        <line x1="118" y1="149" x2="278" y2="149" stroke="white" strokeWidth="2.2" strokeOpacity="0.85" />
-
-        <line x1="130" y1="170" x2="280" y2="170" stroke="url(#beamGradWhite3D)" strokeWidth="8.5" />
-        <line x1="132" y1="169" x2="278" y2="169" stroke="white" strokeWidth="2.5" strokeOpacity="0.9" />
-      </g>
-
-      {/* 4. Dynamic Ribbon Swoosh */}
-      <g filter="url(#proRibbonShadow)">
-        <path
-          d="M 105 186 C 145 168, 195 166, 235 178 C 265 186, 290 180, 310 162 C 290 188, 250 198, 210 192 C 165 185, 130 198, 105 186 Z"
-          fill="url(#ribbonGlassGrad)"
-          opacity="0.88"
-        />
-        <path
-          d="M 120 184 C 160 166, 215 170, 255 182 C 280 189, 298 184, 312 168"
-          stroke="url(#ribbonHighlight)"
-          strokeWidth="3.5"
-          fill="none"
-          strokeLinecap="round"
-        />
-      </g>
-    </svg>
+// Logo officiel Enquête Publique - Orion SARL 100% détouré sans aucun arrière-plan blanc
+const EnquetePubliqueLogo: React.FC<{ className?: string }> = ({ className = 'w-52 sm:w-60 md:w-64 h-auto' }) => (
+  <div className="relative flex flex-col items-center justify-center select-none w-full mx-auto">
+    {/* Logo pur détouré transparent sans aucun fond blanc ni carte, centré */}
+    <img
+      src={enqueteLogoNoBg}
+      alt="Enquête publique - Orion SARL"
+      className={`${className} object-contain select-none drop-shadow-[0_6px_18px_rgba(0,12,36,0.4)] transition-transform duration-300 hover:scale-[1.03] block mx-auto`}
+      draggable={false}
+    />
   </div>
 );
 
@@ -844,20 +639,20 @@ export const LoginView: React.FC = () => {
         {/* LEFT PART: RESTORED ORIGINAL SIZE AND PROPORTIONS                         */}
         {/* ========================================================================= */}
         <div className="w-full md:flex-1 flex flex-col justify-between py-4 md:py-8 px-2 sm:px-4 md:px-6 select-none text-white">
-          {/* Top Brand Logo Banner with 3D Orion Architectural Logo */}
-          <div className="flex flex-col items-center md:items-start text-center md:text-left">
+          {/* Top Brand Logo Banner with Enquête Publique Logo & Orion SARL (Centré) */}
+          <div className="flex flex-col items-center justify-center text-center w-full mx-auto">
             <div
-              className="flex flex-col items-center md:items-start select-none"
-              title="ORION SARL - Ingénierie & Enquêtes"
+              className="flex flex-col items-center justify-center text-center select-none w-full mx-auto"
+              title="ORION SARL - Plateforme d'Enquêtes Publiques et Terrain"
             >
-              <OrionArchitecturalLogo className="w-36 sm:w-44 md:w-48 h-auto" />
-              <span className="text-2xl sm:text-[28px] md:text-3xl font-black tracking-[0.24em] text-white leading-tight drop-shadow-[0_2px_4px_rgba(0,10,30,0.6)] drop-shadow-[0_8px_20px_rgba(0,18,60,0.45)] mt-1">
+              <EnquetePubliqueLogo className="w-48 sm:w-56 md:w-64 h-auto mx-auto" />
+              <span className="text-2xl sm:text-[28px] md:text-3xl font-black tracking-[0.24em] text-white leading-tight drop-shadow-[0_2px_4px_rgba(0,10,30,0.6)] drop-shadow-[0_8px_20px_rgba(0,18,60,0.45)] mt-3.5 text-center block w-full">
                 ORION SARL
               </span>
-              <div className="flex items-center justify-center md:justify-start gap-3 mt-1.5">
+              <div className="flex items-center justify-center gap-3 mt-2 w-full mx-auto">
                 <span className="w-8 h-[2px] bg-white/85 rounded-none shadow-[0_1px_3px_rgba(0,12,36,0.4)]" />
-                <span className="text-[11px] sm:text-xs font-bold text-white tracking-[0.26em] uppercase leading-none drop-shadow-[0_1px_4px_rgba(0,12,36,0.5)]">
-                  ENQUÊTES TERRAIN
+                <span className="text-[11px] sm:text-xs font-bold text-white tracking-[0.26em] uppercase leading-none drop-shadow-[0_1px_4px_rgba(0,12,36,0.5)] text-center">
+                  ENQUÊTES TERRAIN & PUBLIQUES
                 </span>
                 <span className="w-8 h-[2px] bg-white/85 rounded-none shadow-[0_1px_3px_rgba(0,12,36,0.4)]" />
               </div>
@@ -865,15 +660,15 @@ export const LoginView: React.FC = () => {
           </div>
 
           {/* Center Welcome Typography */}
-          <div className="text-center md:text-left my-6 sm:my-8">
-            <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-white tracking-tight leading-tight drop-shadow-[0_2px_12px_rgba(0,18,60,0.35)]">
+          <div className="text-center my-6 sm:my-8 w-full mx-auto">
+            <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-white tracking-tight leading-tight drop-shadow-[0_2px_12px_rgba(0,18,60,0.35)] text-center">
               Bienvenue
             </h1>
-            <p className="text-sm sm:text-base text-white/95 font-normal mt-1.5 drop-shadow-[0_1px_6px_rgba(0,18,60,0.25)]">
+            <p className="text-sm sm:text-base text-white/95 font-normal mt-1.5 drop-shadow-[0_1px_6px_rgba(0,18,60,0.25)] text-center">
               Connectez-vous à votre compte
             </p>
             {/* Cyan accent bar */}
-            <div className="w-12 h-1 bg-gradient-to-r from-[#38BDF8] via-[#0066FF] to-[#0A3871] rounded-none mt-3 shadow-xs mx-auto md:mx-0" />
+            <div className="w-12 h-1 bg-gradient-to-r from-[#38BDF8] via-[#0066FF] to-[#0A3871] rounded-none mt-3 shadow-xs mx-auto" />
           </div>
 
           {/* Three Feature Badges */}

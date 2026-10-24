@@ -270,7 +270,7 @@ export const ArbitrationModal: React.FC<ArbitrationModalProps> = ({
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="border-b border-stone-200 text-stone-500 font-serif uppercase tracking-wider text-[11px]">
+                    <tr className="border-b border-[#D7E4F0] bg-[#F0F5FA] text-[#1F4E79] uppercase tracking-wider text-[11px] font-bold">
                       <th className="py-2.5 px-3 w-36 font-semibold">Champ</th>
                       {enquetes.map((enq, idx) => {
                         const enqId = enq.id_enquete || enq.id || enq.code_unique || idx;
@@ -384,7 +384,7 @@ export const ArbitrationModal: React.FC<ArbitrationModalProps> = ({
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
-                      <tr className="border-b border-stone-200 text-stone-500 font-serif uppercase tracking-wider text-[11px]">
+                      <tr className="border-b border-[#D7E4F0] bg-[#F0F5FA] text-[#1F4E79] uppercase tracking-wider text-[11px] font-bold">
                         <th className="py-2.5 px-3 w-64 font-semibold">Question</th>
                         {enquetes.map((enq, idx) => (
                           <th key={`q-th-${enq.id_enquete || enq.id || idx}-${idx}`} className="py-2.5 px-3">

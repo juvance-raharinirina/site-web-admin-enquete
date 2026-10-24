@@ -50,7 +50,7 @@ import {
 } from '../../utils/motionVariants';
 
 export const UsersView: React.FC = () => {
-  const { users, enquetes, viewEnqueteDetail, saveUser, toggleUserStatus, deleteUser } = useApp();
+  const { users, enquetes, viewEnqueteDetail, saveUser, toggleUserStatus, deleteUser, sidebarCollapsed } = useApp();
 
   // Pagination state (automatic threshold at 10)
   const [currentPage, setCurrentPage] = useState(1);
@@ -403,7 +403,7 @@ export const UsersView: React.FC = () => {
         <div className="overflow-x-auto min-h-[360px] pb-16">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr className="border-b border-[#CED0D4]/70 dark:border-[#393A3B] bg-[#E4E6EB]/60 dark:bg-[#3A3B3C]/60 text-[#050505] dark:text-[#E4E6EB] text-[11px] font-serif uppercase tracking-wider font-semibold">
+              <tr className="border-b border-[#D7E4F0] dark:border-stone-800 bg-[#F0F5FA] dark:bg-[#1E293B] text-[#1F4E79] dark:text-sky-300 text-[11px] uppercase tracking-wider font-bold">
                 <th className="py-3 px-4">Utilisateur</th>
                 <th className="py-3 px-4">Email</th>
                 <th className="py-3 px-4">Téléphone</th>
@@ -606,7 +606,7 @@ export const UsersView: React.FC = () => {
             animate="visible"
             exit="exit"
             onClick={() => setIsModalOpen(false)}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-xs overflow-y-auto"
+            className={`fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-xs overflow-y-auto transition-all duration-300 ${sidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[260px]'}`}
           >
             <motion.div
               key="user-modal-card"
@@ -1291,7 +1291,7 @@ export const UsersView: React.FC = () => {
       {/* Fullscreen Photo Lightbox Modal */}
       <AnimatePresence>
         {fullscreenPhoto && (
-          <div className="fixed inset-0 z-100 flex items-center justify-center overflow-hidden p-4 sm:p-6">
+          <div className={`fixed inset-0 z-100 flex items-center justify-center overflow-hidden p-4 sm:p-6 transition-all duration-300 ${sidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[260px]'}`}>
             {/* Dark backdrop with blur */}
             <motion.div
               key="fullscreen-photo-backdrop"

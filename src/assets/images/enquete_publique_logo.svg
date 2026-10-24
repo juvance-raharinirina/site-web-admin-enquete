@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 713 429" width="100%" height="100%" fill="none">
+  <defs>
+    <!-- Soft shadow under the magenta bubble -->
+    <filter id="magentaShadow" x="-10%" y="-10%" width="125%" height="135%">
+      <feDropShadow dx="2" dy="5" stdDeviation="6" flood-color="#000000" flood-opacity="0.15" />
+    </filter>
+    <filter id="textShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="1" dy="2" stdDeviation="2" flood-color="#000000" flood-opacity="0.2" />
+    </filter>
+  </defs>
+
+  <!-- 1. LEFT BUBBLE: Cyan Circle with Speech Tail -->
+  <g id="cyan-bubble">
+    <!-- Tail -->
+    <path
+      d="M 125,230 C 115,260 90,290 65,308 C 92,296 118,272 132,242 Z"
+      fill="#4FA4C0"
+    />
+    <!-- Circle -->
+    <circle cx="150" cy="180" r="76" fill="#4FA4C0" />
+  </g>
+
+  <!-- 2. RIGHT BUBBLE: Golden Yellow Rounded Box with Tail (tilted) -->
+  <g id="yellow-bubble" transform="rotate(7 575 275)">
+    <!-- Yellow Tail pointing down -->
+    <path
+      d="M 570,330 C 570,360 565,385 558,405 C 575,385 585,360 588,330 Z"
+      fill="#FFAE1C"
+    />
+    <!-- Rounded Rectangle -->
+    <rect
+      x="512"
+      y="215"
+      width="135"
+      height="125"
+      rx="26"
+      fill="#FFAE1C"
+    />
+  </g>
+
+  <!-- 3. CENTER BUBBLE: Solid Magenta Rounded Box with Tail -->
+  <g id="center-magenta-bubble" filter="url(#magentaShadow)">
+    <!-- Magenta Tail at bottom-left -->
+    <path
+      d="M 195,290 C 170,320 140,345 110,365 C 148,350 178,328 198,292 Z"
+      fill="#CB3D72"
+    />
+    <!-- Main Rounded Rectangle -->
+    <rect
+      x="158"
+      y="88"
+      width="384"
+      height="205"
+      rx="32"
+      fill="#CB3D72"
+    />
+  </g>
+
+  <!-- 4. OVERLAP BLENDS -->
+  <!-- Cyan Overlap on Left side of Magenta Box (Multiply dark cyan/slate effect) -->
+  <g id="cyan-overlap" style="mix-blend-mode: multiply;" opacity="0.65">
+    <clipPath id="magentaClip">
+      <rect x="158" y="88" width="384" height="205" rx="32" />
+    </clipPath>
+    <circle cx="150" cy="180" r="76" fill="#4FA4C0" clip-path="url(#magentaClip)" />
+  </g>
+
+  <!-- Yellow Overlap on Right side of Magenta Box (Multiply rich crimson effect) -->
+  <g id="yellow-overlap" style="mix-blend-mode: multiply;" opacity="0.45">
+    <rect
+      x="512"
+      y="215"
+      width="135"
+      height="125"
+      rx="26"
+      fill="#FFAE1C"
+      clip-path="url(#magentaClip)"
+      transform="rotate(7 575 275)"
+    />
+  </g>
+
+  <!-- 5. TEXT: Enquête publique in bold rounded sans-serif -->
+  <g id="bubble-text" filter="url(#textShadow)">
+    <text
+      x="350"
+      y="166"
+      fill="#FFFFFF"
+      font-family="system-ui, -apple-system, BlinkMacSystemFont, Arial Rounded MT Bold, Nunito, Montserrat, Roboto, sans-serif"
+      font-size="64"
+      font-weight="800"
+      text-anchor="middle"
+      letter-spacing="-0.5"
+    >
+      Enquête
+    </text>
+    <text
+      x="350"
+      y="245"
+      fill="#FFFFFF"
+      font-family="system-ui, -apple-system, BlinkMacSystemFont, Arial Rounded MT Bold, Nunito, Montserrat, Roboto, sans-serif"
+      font-size="64"
+      font-weight="800"
+      text-anchor="middle"
+      letter-spacing="-0.5"
+    >
+      publique
+    </text>
+  </g>
+</svg>

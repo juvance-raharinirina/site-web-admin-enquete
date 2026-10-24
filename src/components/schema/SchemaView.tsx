@@ -1082,7 +1082,7 @@ export const SchemaView: React.FC = () => {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-slate-100/60 border-b border-slate-200 text-slate-600 uppercase text-[10px] tracking-wider font-semibold">
+                    <tr className="bg-[#F0F5FA] border-b border-[#D7E4F0] text-[#1F4E79] uppercase text-[10px] tracking-wider font-bold">
                       <th className="py-2.5 px-4">Colonne</th>
                       <th className="py-2.5 px-4">Type PostgreSQL</th>
                       <th className="py-2.5 px-4">Rôle / Clé</th>

@@ -425,7 +425,7 @@ export const RapportsView: React.FC = () => {
           <div className="overflow-x-auto min-h-[320px] pb-12">
             <table className="w-full text-left border-collapse text-sm">
               <thead>
-                <tr className="border-b border-stone-200 text-stone-500 text-[11px] font-serif uppercase tracking-wider font-semibold">
+                <tr className="border-b border-[#D7E4F0] dark:border-stone-800 bg-[#F0F5FA] dark:bg-[#1E293B] text-[#1F4E79] dark:text-sky-300 text-[11px] uppercase tracking-wider font-bold">
                   <th className="py-2.5 px-3 w-12 text-center">Rang</th>
                   <th className="py-2.5 px-3">Enquêteur</th>
                   <th className="py-2.5 px-3 text-right">Fiches</th>

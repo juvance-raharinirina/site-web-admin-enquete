@@ -14,6 +14,7 @@ import {
   Maximize2,
   Table,
 } from 'lucide-react';
+import { useApp } from '../../context/AppContext';
 
 export interface PreviewFileItem {
   id_fichier?: string;
@@ -32,6 +33,7 @@ interface FilePreviewModalProps {
 }
 
 export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({ fichier, isOpen, onClose }) => {
+  const { sidebarCollapsed } = useApp();
   const [zoomLevel, setZoomLevel] = useState<number>(1);
   const [csvContent, setCsvContent] = useState<string[][] | null>(null);
   const [textContent, setTextContent] = useState<string | null>(null);
@@ -141,14 +143,14 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({ fichier, isO
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-60 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+      <div className={`fixed inset-0 z-60 flex items-center justify-center p-3 sm:p-4 overflow-y-auto transition-all duration-300 ${sidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[260px]'}`}>
         {/* Backdrop */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
-          className="fixed inset-0 bg-stone-950/80 backdrop-blur-xs"
+          className="fixed inset-0 bg-stone-950/92 backdrop-blur-sm"
         />
 
         {/* Modal Window */}
@@ -156,20 +158,20 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({ fichier, isO
           initial={{ opacity: 0, scale: 0.96, y: 16 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: 16 }}
-          className="relative w-full max-w-5xl overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xl dark:border-stone-800 dark:bg-stone-900 my-4 max-h-[92vh] flex flex-col"
+          className="relative w-full max-w-5xl overflow-hidden rounded-2xl border border-stone-800 bg-stone-900 shadow-2xl my-auto max-h-[94vh] flex flex-col text-stone-100"
         >
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-stone-200 px-5 py-3.5 bg-stone-50/80 dark:border-stone-800 dark:bg-stone-950/80 shrink-0">
+          <div className="flex items-center justify-between border-b border-stone-800 px-5 py-3.5 bg-stone-950/90 shrink-0">
             <div className="flex items-center gap-3 min-w-0">
               <div
                 className={`p-2 rounded-xl shrink-0 ${
                   isPdf
-                    ? 'bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400'
+                    ? 'bg-rose-950/80 text-rose-400'
                     : isImage
-                    ? 'bg-purple-100 text-purple-600 dark:bg-purple-950/60 dark:text-purple-400'
+                    ? 'bg-purple-950/80 text-purple-400'
                     : isSpreadsheet
-                    ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400'
-                    : 'bg-blue-100 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400'
+                    ? 'bg-emerald-950/80 text-emerald-400'
+                    : 'bg-blue-950/80 text-blue-400'
                 }`}
               >
                 {isPdf ? (
@@ -187,25 +189,25 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({ fichier, isO
 
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100 truncate" title={fichier.nom_fichier}>
+                  <h3 className="text-sm font-bold text-stone-100 truncate" title={fichier.nom_fichier}>
                     {fichier.nom_fichier}
                   </h3>
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase shrink-0 ${
+                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase shrink-0 ${
                       isPdf
-                        ? 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300'
+                        ? 'bg-rose-950 text-rose-300 border border-rose-800/60'
                         : isImage
-                        ? 'bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300'
+                        ? 'bg-purple-950 text-purple-300 border border-purple-800/60'
                         : isSpreadsheet
-                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
-                        : 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300'
+                        ? 'bg-emerald-950 text-emerald-300 border border-emerald-900/60'
+                        : 'bg-blue-950 text-blue-300 border border-blue-800/60'
                     }`}
                   >
-                    {isPdf ? 'PDF' : isImage ? 'Image' : isCsv ? 'CSV' : isSpreadsheet ? 'Tableur' : isWord ? 'Word' : ext.toUpperCase()}
+                    {isPdf ? 'PDF HD' : isImage ? 'Image HD' : isCsv ? 'CSV' : isSpreadsheet ? 'Tableur' : isWord ? 'Word' : ext.toUpperCase()}
                   </span>
                 </div>
                 {fichier.taille_octets ? (
-                  <p className="text-xs text-stone-500 dark:text-stone-400">{formatFileSize(fichier.taille_octets)}</p>
+                  <p className="text-xs text-stone-400 mt-0.5">{formatFileSize(fichier.taille_octets)}</p>
                 ) : null}
               </div>
             </div>
@@ -213,20 +215,20 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({ fichier, isO
             {/* Quick Actions */}
             <div className="flex items-center gap-2">
               {isImage && (
-                <div className="hidden sm:flex items-center gap-1 border border-stone-200 dark:border-stone-800 rounded-lg p-0.5 bg-white dark:bg-stone-900">
+                <div className="hidden sm:flex items-center gap-1 border border-stone-800 rounded-xl p-0.5 bg-stone-900">
                   <button
                     type="button"
                     onClick={() => setZoomLevel((z) => Math.max(0.5, z - 0.25))}
-                    className="p-1.5 text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-stone-100 rounded-md cursor-pointer"
+                    className="p-1.5 text-stone-300 hover:text-white rounded-lg cursor-pointer transition-colors"
                     title="Zoom arrière"
                   >
                     <ZoomOut className="h-3.5 w-3.5" />
                   </button>
-                  <span className="text-[11px] font-mono px-1.5 text-stone-500">{Math.round(zoomLevel * 100)}%</span>
+                  <span className="text-[11px] font-mono px-2 text-stone-300">{Math.round(zoomLevel * 100)}%</span>
                   <button
                     type="button"
-                    onClick={() => setZoomLevel((z) => Math.min(2.5, z + 0.25))}
-                    className="p-1.5 text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-stone-100 rounded-md cursor-pointer"
+                    onClick={() => setZoomLevel((z) => Math.min(3.0, z + 0.25))}
+                    className="p-1.5 text-stone-300 hover:text-white rounded-lg cursor-pointer transition-colors"
                     title="Zoom avant"
                   >
                     <ZoomIn className="h-3.5 w-3.5" />
@@ -237,7 +239,7 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({ fichier, isO
               <button
                 type="button"
                 onClick={handleOpenNewTab}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl border border-stone-700 hover:bg-stone-800 text-stone-200 transition-colors cursor-pointer"
                 title="Ouvrir dans un nouvel onglet"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
@@ -247,7 +249,7 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({ fichier, isO
               <button
                 type="button"
                 onClick={handleDownload}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-xl bg-blue-600 hover:bg-blue-500 text-white shadow-xs transition-colors cursor-pointer"
                 title="Télécharger le fichier"
               >
                 <Download className="h-3.5 w-3.5" />
@@ -257,7 +259,7 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({ fichier, isO
               <button
                 type="button"
                 onClick={onClose}
-                className="p-2 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer ml-1"
+                className="p-2 text-stone-400 hover:text-white rounded-xl hover:bg-stone-800 transition-colors cursor-pointer ml-1"
                 aria-label="Fermer la prévisualisation"
               >
                 <X className="h-5 w-5" />
@@ -266,12 +268,12 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({ fichier, isO
           </div>
 
           {/* Content Area */}
-          <div className="flex-1 overflow-auto p-4 sm:p-6 bg-stone-100/50 dark:bg-stone-950/50 flex items-center justify-center min-h-[350px]">
+          <div className="flex-1 overflow-auto p-4 sm:p-6 bg-stone-950/80 flex items-center justify-center min-h-[400px]">
             {/* 1. PDF Viewer */}
             {isPdf ? (
-              <div className="w-full h-[70vh] rounded-xl overflow-hidden border border-stone-200 dark:border-stone-800 bg-white shadow-xs">
+              <div className="w-full h-[78vh] rounded-xl overflow-hidden border border-stone-800 bg-white shadow-2xl">
                 <iframe
-                  src={fileSource}
+                  src={`${fileSource}#toolbar=1&view=FitH`}
                   title={fichier.nom_fichier}
                   className="w-full h-full border-0"
                 />
@@ -280,34 +282,34 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({ fichier, isO
 
             {/* 2. Image Viewer */}
             {isImage ? (
-              <div className="w-full h-[68vh] flex items-center justify-center overflow-auto p-4">
+              <div className="w-full h-[75vh] flex items-center justify-center overflow-auto p-4 bg-stone-950/90 rounded-xl border border-stone-800/80 shadow-inner">
                 <img
                   src={fileSource}
                   alt={fichier.nom_fichier}
-                  style={{ transform: `scale(${zoomLevel})`, transition: 'transform 0.15s ease-out' }}
-                  className="max-h-full max-w-full object-contain rounded-xl shadow-lg border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900"
+                  style={{ transform: `scale(${zoomLevel})`, transformOrigin: 'center center', transition: 'transform 0.15s ease-out' }}
+                  className="max-h-full max-w-full object-contain rounded-xl shadow-2xl bg-stone-900 border border-stone-800"
                 />
               </div>
             ) : null}
 
             {/* 3. CSV Table Viewer */}
             {isCsv && csvContent ? (
-              <div className="w-full max-h-[68vh] overflow-auto rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 shadow-xs">
+              <div className="w-full max-h-[75vh] overflow-auto rounded-xl border border-stone-800 bg-stone-900 shadow-2xl">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-emerald-50/80 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 sticky top-0 border-b border-emerald-200 dark:border-emerald-900">
+                  <thead className="bg-emerald-950 text-emerald-200 sticky top-0 border-b border-emerald-900">
                     <tr>
                       {csvContent[0]?.map((col, idx) => (
-                        <th key={idx} className="p-3 font-semibold border-r border-emerald-100 dark:border-emerald-900 last:border-r-0">
+                        <th key={idx} className="p-3 font-semibold border-r border-emerald-900 last:border-r-0">
                           {col || `Colonne ${idx + 1}`}
                         </th>
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-stone-100 dark:divide-stone-800 font-mono text-[11px]">
-                    {csvContent.slice(1, 100).map((row, rIdx) => (
-                      <tr key={rIdx} className="hover:bg-stone-50 dark:hover:bg-stone-800/40">
+                  <tbody className="divide-y divide-stone-800 font-mono text-[11px] text-stone-200">
+                    {csvContent.slice(1, 150).map((row, rIdx) => (
+                      <tr key={rIdx} className="hover:bg-stone-800/60">
                         {row.map((val, cIdx) => (
-                          <td key={cIdx} className="p-2.5 border-r border-stone-100 dark:border-stone-800 last:border-r-0 truncate max-w-xs">
+                          <td key={cIdx} className="p-2.5 border-r border-stone-800 last:border-r-0 truncate max-w-xs">
                             {val}
                           </td>
                         ))}
@@ -315,9 +317,9 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({ fichier, isO
                     ))}
                   </tbody>
                 </table>
-                {csvContent.length > 101 && (
-                  <div className="p-3 text-center text-xs text-stone-500 border-t border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950">
-                    Affichage des 100 premières lignes sur {csvContent.length - 1} enregistrements. Téléchargez le fichier complet pour tout consulter.
+                {csvContent.length > 151 && (
+                  <div className="p-3 text-center text-xs text-stone-400 border-t border-stone-800 bg-stone-950">
+                    Affichage des 150 premières lignes sur {csvContent.length - 1} enregistrements. Téléchargez le fichier complet pour tout consulter.
                   </div>
                 )}
               </div>
@@ -325,21 +327,21 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({ fichier, isO
 
             {/* 4. Text Viewer */}
             {isText && textContent ? (
-              <div className="w-full max-h-[68vh] overflow-auto p-5 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 font-mono text-xs whitespace-pre-wrap text-stone-800 dark:text-stone-200 shadow-xs">
+              <div className="w-full max-h-[75vh] overflow-auto p-6 rounded-xl border border-stone-800 bg-stone-900 font-mono text-xs whitespace-pre-wrap text-stone-200 shadow-2xl">
                 {textContent}
               </div>
             ) : null}
 
             {/* 5. Spreadsheet (Excel / ODS) or Word Document Card */}
             {(!isPdf && !isImage && !(isCsv && csvContent) && !(isText && textContent)) && (
-              <div className="w-full max-w-lg p-8 rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 shadow-lg text-center space-y-4">
+              <div className="w-full max-w-lg p-8 rounded-2xl border border-stone-800 bg-stone-900 shadow-2xl text-center space-y-4">
                 <div
                   className={`mx-auto h-20 w-20 rounded-2xl flex items-center justify-center ${
                     isSpreadsheet
-                      ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400'
+                      ? 'bg-emerald-950 text-emerald-400 border border-emerald-900/60'
                       : isWord
-                      ? 'bg-blue-100 text-blue-600 dark:bg-blue-950 dark:text-blue-400'
-                      : 'bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-400'
+                      ? 'bg-blue-950 text-blue-400 border border-blue-900/60'
+                      : 'bg-stone-800 text-stone-300'
                   }`}
                 >
                   {isSpreadsheet ? (
@@ -350,10 +352,10 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({ fichier, isO
                 </div>
 
                 <div>
-                  <h4 className="text-base font-bold text-stone-900 dark:text-stone-100">
+                  <h4 className="text-base font-bold text-stone-100">
                     {fichier.nom_fichier}
                   </h4>
-                  <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
+                  <p className="text-xs text-stone-400 mt-1">
                     {isSpreadsheet
                       ? 'Feuille de calcul / Tableur prêt pour consultation (Microsoft Excel, LibreOffice, Google Sheets)'
                       : isWord
@@ -361,7 +363,7 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({ fichier, isO
                       : 'Document joint opérationnel pour les équipes terrain.'}
                   </p>
                   {fichier.taille_octets ? (
-                    <p className="text-xs font-semibold text-stone-700 dark:text-stone-300 mt-2">
+                    <p className="text-xs font-semibold text-stone-300 mt-2">
                       Taille du fichier : {formatFileSize(fichier.taille_octets)}
                     </p>
                   ) : null}
@@ -371,7 +373,7 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({ fichier, isO
                   <button
                     type="button"
                     onClick={handleDownload}
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-xs transition-all cursor-pointer"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs shadow-xs transition-all cursor-pointer"
                   >
                     <Download className="h-4 w-4" />
                     <span>Télécharger le fichier</span>
@@ -379,7 +381,7 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({ fichier, isO
                   <button
                     type="button"
                     onClick={handleOpenNewTab}
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 font-semibold text-xs transition-all cursor-pointer"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border border-stone-700 hover:bg-stone-800 text-stone-200 font-semibold text-xs transition-all cursor-pointer"
                   >
                     <ExternalLink className="h-4 w-4" />
                     <span>Ouvrir dans le navigateur</span>

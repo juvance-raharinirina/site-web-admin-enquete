@@ -618,7 +618,7 @@ export const AnnoncesView: React.FC = () => {
         <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-xs dark:border-stone-800 dark:bg-stone-900">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-stone-200 bg-stone-50/70 text-stone-500 uppercase tracking-wider dark:border-stone-800 dark:bg-stone-950/60 font-semibold">
+              <thead className="border-b border-[#D7E4F0] dark:border-stone-800 bg-[#F0F5FA] dark:bg-[#1E293B] text-[#1F4E79] dark:text-sky-300 uppercase tracking-wider font-bold">
                 <tr>
                   <th className="py-3 px-4">Priorité & Titre</th>
                   <th className="py-3 px-4">Cible</th>
