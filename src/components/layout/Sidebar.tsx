@@ -262,10 +262,8 @@ export const Sidebar: React.FC = () => {
                     : 'justify-between h-10 px-3'
                 } ${
                   active
-                    ? 'rounded-none bg-orange-50 dark:bg-orange-950/30 text-orange-600 dark:text-orange-400 font-semibold hover:bg-orange-100/70 dark:hover:bg-orange-950/50 shadow-xs'
-                    : sidebarCollapsed
-                    ? 'rounded-xl text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800/60 hover:text-stone-900 dark:hover:text-stone-100 font-medium'
-                    : 'rounded-lg text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800/60 hover:text-stone-900 dark:hover:text-stone-100 font-medium'
+                    ? 'rounded-none border-l-[3.5px] border-[#102A45] dark:border-[#38BDF8] bg-[#102A45]/12 dark:bg-[#102A45]/40 text-[#102A45] dark:text-white font-bold'
+                    : 'rounded-none border-l-[3.5px] border-transparent text-stone-600 dark:text-stone-300 hover:border-[#102A45] dark:hover:border-[#38BDF8] hover:bg-[#102A45]/10 dark:hover:bg-[#102A45]/40 hover:text-[#102A45] dark:hover:text-white font-medium'
                 }`}
                 aria-current={active ? 'page' : undefined}
               >
@@ -277,7 +275,9 @@ export const Sidebar: React.FC = () => {
                 >
                   <Icon
                     className={`w-4 h-4 shrink-0 transition-colors ${
-                      active ? 'text-orange-600 dark:text-orange-400' : item.iconColor
+                      active
+                        ? 'text-[#102A45] dark:text-[#38BDF8]'
+                        : `${item.iconColor} group-hover:text-[#102A45] dark:group-hover:text-white`
                     }`}
                   />
                   {!sidebarCollapsed && (
@@ -292,7 +292,7 @@ export const Sidebar: React.FC = () => {
                   <span
                     className={`text-[11px] min-w-[20px] h-5 px-1.5 rounded-full font-mono font-bold tabular-nums shrink-0 transition-colors flex items-center justify-center text-center leading-none ${
                       active
-                        ? 'bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300'
+                        ? 'bg-[#102A45] text-white dark:bg-[#38BDF8] dark:text-[#0F172A]'
                         : item.badgeColor === 'amber'
                         ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/80 dark:text-amber-300'
                         : item.badgeColor === 'rose'
@@ -311,7 +311,7 @@ export const Sidebar: React.FC = () => {
                   <span
                     className={`absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-mono font-bold tabular-nums flex items-center justify-center text-center leading-none ring-2 ring-white dark:ring-[#1E293B] shadow-xs select-none z-10 ${
                       active
-                        ? 'bg-orange-500 text-white'
+                        ? 'bg-[#102A45] text-white dark:bg-[#38BDF8] dark:text-[#0F172A]'
                         : item.badgeColor === 'amber'
                         ? 'bg-amber-500 text-white'
                         : item.badgeColor === 'rose'
