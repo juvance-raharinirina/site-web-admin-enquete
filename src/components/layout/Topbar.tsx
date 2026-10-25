@@ -318,23 +318,21 @@ export const Topbar: React.FC = () => {
           : 'h-16 bg-white/70 dark:bg-[#18181B]/80 backdrop-blur-md border-b border-sky-100/70 dark:border-stone-800 shadow-[0_1px_4px_0_rgba(30,58,138,0.03)]'
       }`}
     >
-      {/* Left: Sidebar Toggle & Title */}
-      <div className="flex items-center gap-3 shrink-0">
+      {/* Left: Mobile Sidebar Toggle (visible only on small screens) & Title */}
+      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
         <button
           id="topbar-toggle-sidebar-btn"
           onClick={toggleSidebar}
-          className="p-2 rounded-xl text-stone-600 hover:text-stone-900 hover:bg-stone-100 dark:text-stone-400 dark:hover:text-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer border border-transparent hover:border-stone-200 dark:hover:border-stone-700"
-          title={sidebarCollapsed ? 'Déplier le menu (⌘B)' : 'Réduire le menu (⌘B)'}
-          aria-label={sidebarCollapsed ? 'Déplier le menu (⌘B)' : 'Réduire le menu (⌘B)'}
+          className="lg:hidden p-2 rounded-xl text-stone-700 hover:text-stone-900 hover:bg-stone-100 dark:text-stone-300 dark:hover:text-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer"
+          title="Ouvrir le menu"
+          aria-label="Ouvrir le menu"
         >
-          <Menu className="w-5 h-5" />
+          <Menu className="w-5 h-5 text-[#1F4E79] dark:text-sky-400" />
         </button>
 
-        <div className="hidden sm:block">
-          <h2 className="text-sm font-bold text-stone-900 dark:text-stone-100 tracking-tight">
-            {tabTitles[activeTab] || 'Tableau de bord'}
-          </h2>
-        </div>
+        <h2 className="text-sm font-bold text-stone-900 dark:text-stone-100 tracking-tight">
+          {tabTitles[activeTab] || 'Tableau de bord'}
+        </h2>
       </div>
 
       {/* Center: Search Box */}

@@ -13,6 +13,7 @@ import {
   LogOut,
   ChevronLeft,
   ChevronRight,
+  Menu,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { NavTab } from '../../types';
@@ -181,45 +182,60 @@ export const Sidebar: React.FC = () => {
         `}
         aria-label="Navigation principale"
       >
-        {/* Header: Logo & Brand */}
-        <div
-          className="h-16 shrink-0 flex items-center px-4"
-        >
+        {/* Header: Logo & Brand + 3-Lines Toggle Menu Button */}
+        <div className="h-16 shrink-0 flex items-center justify-between px-3.5">
           {sidebarCollapsed ? (
             <button
               type="button"
+              id="sidebar-expand-menu-btn"
               onClick={toggleSidebarCollapsed}
-              className="p-1.5 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer mx-auto flex items-center justify-center group"
-              title="Agrandir le menu"
+              className="p-2 rounded-xl text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer mx-auto flex items-center justify-center group"
+              title="Agrandir le menu (3 traits)"
               aria-label="Agrandir le menu"
             >
-              <img
-                src={arbreLogo}
-                alt="Logo Orion SARL"
-                className="w-7.5 h-8.5 object-contain drop-shadow-xs transition-transform group-hover:scale-110"
-              />
+              <Menu className="w-5 h-5 text-[#1F4E79] dark:text-sky-400 transition-transform group-hover:scale-110" />
             </button>
           ) : (
-            <button
-              type="button"
-              onClick={() => setActiveTab('dashboard')}
-              className="flex items-center gap-2.5 min-w-0 cursor-pointer text-left bg-transparent border-0 outline-hidden group w-full"
-              title="Tableau de bord Orion SARL"
-            >
-              <img
-                src={arbreLogo}
-                alt="Logo Orion SARL"
-                className="w-8 h-9.5 object-contain shrink-0 transition-transform group-hover:scale-105 drop-shadow-xs"
-              />
-              <div className="flex flex-col min-w-0">
-                <span className="font-extrabold text-[10px] tracking-wider text-[#1F4E79] dark:text-sky-400 uppercase leading-none">
-                  ORION SARL
-                </span>
-                <span className="font-bold text-[12.5px] tracking-tight text-stone-900 dark:text-stone-100 uppercase leading-tight truncate mt-0.5">
-                  Enquêtes terrain
-                </span>
-              </div>
-            </button>
+            <div className="flex items-center justify-between w-full min-w-0 gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveTab('dashboard')}
+                className="flex items-center gap-2.5 min-w-0 cursor-pointer text-left bg-transparent border-0 outline-hidden group flex-1"
+                title="Tableau de bord Orion SARL"
+              >
+                <img
+                  src={arbreLogo}
+                  alt="Logo Orion SARL"
+                  className="w-7.5 h-9 object-contain shrink-0 transition-transform group-hover:scale-105 drop-shadow-xs"
+                />
+                <div className="flex flex-col min-w-0">
+                  <span className="font-extrabold text-[10px] tracking-wider text-[#1F4E79] dark:text-sky-400 uppercase leading-none">
+                    ORION SARL
+                  </span>
+                  <span className="font-bold text-[12px] tracking-tight text-stone-900 dark:text-stone-100 uppercase leading-tight truncate mt-0.5">
+                    Enquêtes terrain
+                  </span>
+                </div>
+              </button>
+
+              {/* Button 3 traits (Menu) inside sidebar to collapse - No border */}
+              <button
+                type="button"
+                id="sidebar-collapse-menu-btn"
+                onClick={() => {
+                  if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+                    setSidebarOpen(false);
+                  } else {
+                    toggleSidebarCollapsed();
+                  }
+                }}
+                className="p-1.5 rounded-xl text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer shrink-0 active:scale-95"
+                title="Réduire le menu (3 traits)"
+                aria-label="Réduire le menu"
+              >
+                <Menu className="w-4.5 h-4.5" />
+              </button>
+            </div>
           )}
         </div>
 

@@ -23,6 +23,7 @@ import { QuestionnaireDetailView } from './QuestionnaireDetailView';
 import { DeleteQuestionnaireModal } from './DeleteQuestionnaireModal';
 import { ActionMenu } from '../common/ActionMenu';
 import { AnimatedTablePagination } from '../common/AnimatedTablePagination';
+import { ExpandableSearchInput } from '../common/ExpandableSearchInput';
 import { staggeredContainer, staggeredRowItem, pageVariants } from '../../utils/motionVariants';
 
 export const QuestionnairesView: React.FC = () => {
@@ -320,27 +321,14 @@ export const QuestionnairesView: React.FC = () => {
           {/* Search & Filter Bar - Placed Directly Without Background Card Border */}
           <div className="w-full space-y-2.5">
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-              {/* Search input with compact Pro Underline style */}
-              <div className="relative w-full sm:w-64 sm:max-w-[260px] min-w-0 group">
-                <Search className="w-4 h-4 text-stone-400 group-focus-within:text-[#1F4E79] absolute left-0 top-1/2 -translate-y-1/2 transition-colors pointer-events-none" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Rechercher..."
-                  title="Rechercher par titre ou description..."
-                  className="w-full pl-6 pr-8 py-1.5 bg-transparent border-b-2 border-stone-200 focus:border-[#1F4E79] text-xs text-stone-900 placeholder:text-stone-400 font-serif focus:outline-none transition-colors"
-                />
-                {searchQuery && (
-                  <button
-                    onClick={() => setSearchQuery('')}
-                    className="absolute right-1 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 p-1 cursor-pointer transition-colors"
-                    title="Effacer"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
+              {/* Expandable Search Input with smooth animation */}
+              <ExpandableSearchInput
+                value={searchQuery}
+                onChange={setSearchQuery}
+                placeholder="Rechercher..."
+                title="Rechercher par titre ou description..."
+                expandedWidth="w-full sm:w-64"
+              />
 
               {/* Status pills filter */}
               <div className="flex items-center gap-2 flex-wrap">

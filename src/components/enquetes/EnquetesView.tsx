@@ -38,6 +38,7 @@ import { Enquete } from '../../types';
 import { formatRespondentName, cleanResponseValue } from '../../utils/formatters';
 import { ActionMenu } from '../common/ActionMenu';
 import { ConfirmDeleteModal } from '../common/ConfirmDeleteModal';
+import { ExpandableSearchInput } from '../common/ExpandableSearchInput';
 import { DeleteEnqueteModal } from './DeleteEnqueteModal';
 import { TableSkeleton } from '../common/SkeletonLoader';
 import { EmptyState } from '../common/EmptyState';
@@ -717,35 +718,17 @@ export const EnquetesView: React.FC = () => {
       {/* Filter & Search Bar - Placed Directly Without Background Card Border (Tahaka ny sasany) */}
       <div className="w-full space-y-3">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          {/* Search input with compact Pro Underline style */}
-          <div className="relative w-full sm:w-64 sm:max-w-[260px] min-w-0 group">
-            <Search className="w-4 h-4 text-stone-400 group-focus-within:text-[#1F4E79] absolute left-0 top-1/2 -translate-y-1/2 transition-colors pointer-events-none" />
-            <input
-              type="text"
-              value={localSearch}
-              onChange={(e) => {
-                setLocalSearch(e.target.value);
-                setCurrentPage(1);
-              }}
-              placeholder="Rechercher code unique, nom..."
-              title="Rechercher par Code Unique, nom de répondant, commune, enquêteur..."
-              className="w-full pl-6 pr-8 py-1.5 bg-transparent border-b-2 border-stone-200 focus:border-[#1F4E79] text-xs text-stone-900 placeholder:text-stone-400 font-serif focus:outline-none transition-colors"
-            />
-            {localSearch && (
-              <button
-                type="button"
-                onClick={() => {
-                  setLocalSearch('');
-                  if (searchQuery) setSearchQuery('');
-                  setCurrentPage(1);
-                }}
-                className="absolute right-1 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 p-1 cursor-pointer transition-colors"
-                aria-label="Effacer"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
+          {/* Expandable Search Input with smooth animation */}
+          <ExpandableSearchInput
+            value={localSearch}
+            onChange={(val) => {
+              setLocalSearch(val);
+              setCurrentPage(1);
+            }}
+            placeholder="Rechercher code, nom..."
+            title="Rechercher par Code Unique, nom de répondant, commune, enquêteur..."
+            expandedWidth="w-full sm:w-72"
+          />
 
           {/* Toggle Filter Button (Aligned to Right - Frameless) */}
           <button

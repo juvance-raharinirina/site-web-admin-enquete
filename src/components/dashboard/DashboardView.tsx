@@ -24,15 +24,17 @@ import {
   Filter,
   Check,
   X,
+  Radio,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { Sparkline, RegionDonutChart, EvolutionLineChart } from './Charts';
+import { Sparkline, RegionDonutChart, EvolutionLineChart, getRegionTheme } from './Charts';
 import { Enquete } from '../../types';
 import { formatRespondentName } from '../../utils/formatters';
 import { ActionMenu } from '../common/ActionMenu';
 import { DeleteEnqueteModal } from '../enquetes/DeleteEnqueteModal';
 import { AnimatedTablePagination } from '../common/AnimatedTablePagination';
 import { AnimatedCounter } from '../common/AnimatedCounter';
+import { ExpandableSearchInput } from '../common/ExpandableSearchInput';
 import { UrgentAnnonceBanner } from '../annonces/UrgentAnnonceBanner';
 import {
   dashboardContainerVariants,
@@ -41,6 +43,24 @@ import {
   staggeredRowItem,
   staggeredCardItem,
 } from '../../utils/motionVariants';
+
+const AVATAR_PALETTES = [
+  { bg: 'bg-blue-100 dark:bg-blue-950/60', text: 'text-blue-700 dark:text-blue-300', ring: 'ring-blue-300/80 dark:ring-blue-800' },
+  { bg: 'bg-emerald-100 dark:bg-emerald-950/60', text: 'text-emerald-700 dark:text-emerald-300', ring: 'ring-emerald-300/80 dark:ring-emerald-800' },
+  { bg: 'bg-amber-100 dark:bg-amber-950/60', text: 'text-amber-800 dark:text-amber-300', ring: 'ring-amber-300/80 dark:ring-amber-800' },
+  { bg: 'bg-purple-100 dark:bg-purple-950/60', text: 'text-purple-700 dark:text-purple-300', ring: 'ring-purple-300/80 dark:ring-purple-800' },
+  { bg: 'bg-rose-100 dark:bg-rose-950/60', text: 'text-rose-700 dark:text-rose-300', ring: 'ring-rose-300/80 dark:ring-rose-800' },
+  { bg: 'bg-teal-100 dark:bg-teal-950/60', text: 'text-teal-700 dark:text-teal-300', ring: 'ring-teal-300/80 dark:ring-teal-800' },
+  { bg: 'bg-indigo-100 dark:bg-indigo-950/60', text: 'text-indigo-700 dark:text-indigo-300', ring: 'ring-indigo-300/80 dark:ring-indigo-800' },
+  { bg: 'bg-cyan-100 dark:bg-cyan-950/60', text: 'text-cyan-700 dark:text-cyan-300', ring: 'ring-cyan-300/80 dark:ring-cyan-800' },
+];
+
+const getAvatarStyle = (name?: string | null) => {
+  if (!name || name.trim() === '') return AVATAR_PALETTES[0];
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = (hash << 5) - hash + name.charCodeAt(i);
+  return AVATAR_PALETTES[Math.abs(hash) % AVATAR_PALETTES.length];
+};
 
 export const DashboardView: React.FC = () => {
   const {
@@ -202,7 +222,8 @@ export const DashboardView: React.FC = () => {
     if (deduplicatedEnquetes.length > 0) {
       const latest = deduplicatedEnquetes[0];
       const respName = formatRespondentName(latest.nom, latest.prenom);
-      const regLabel = latest.region && latest.region !== 'Non spécifié' ? `Région ${latest.region}` : 'Région non spécifiée';
+      const cleanRegLatest = (latest.region || '').replace(/^Autre\s*:\s*/i, '').trim();
+      const regLabel = cleanRegLatest && cleanRegLatest !== 'Non spécifié' ? `Région ${cleanRegLatest}` : 'Région non spécifiée';
       list.push({
         id: 'act-latest-enq',
         title: 'Fiche terrain enregistrée',
@@ -214,7 +235,8 @@ export const DashboardView: React.FC = () => {
       if (deduplicatedEnquetes.length > 1) {
         const prev = deduplicatedEnquetes[1];
         const prevName = formatRespondentName(prev.nom, prev.prenom);
-        const prevReg = prev.region && prev.region !== 'Non spécifié' ? `Région ${prev.region}` : 'Région non spécifiée';
+        const cleanRegPrev = (prev.region || '').replace(/^Autre\s*:\s*/i, '').trim();
+        const prevReg = cleanRegPrev && cleanRegPrev !== 'Non spécifié' ? `Région ${cleanRegPrev}` : 'Région non spécifiée';
         list.push({
           id: 'act-prev-enq',
           title: 'Fiche terrain enregistrée',
@@ -413,36 +435,36 @@ export const DashboardView: React.FC = () => {
         variants={staggeredContainer}
         className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
       >
-        {/* Card 1: Total Enquêtes Dossiers */}
+        {/* Card 1: Total Enquêtes Dossiers (Vibrant Sapphire Blue) */}
         <motion.div
           variants={staggeredCardItem}
-          whileHover={{ y: -2 }}
+          whileHover={{ y: -3, scale: 1.01 }}
           whileTap={{ scale: 0.99 }}
           onClick={() => setActiveTab('enquetes')}
-          className="stat-card-custom hover:border-[#1F4E79]/50 transition-all duration-150 cursor-pointer flex flex-col justify-between group"
+          className="stat-card-custom hover:border-blue-400 dark:hover:border-blue-500 transition-all duration-150 cursor-pointer flex flex-col justify-between group border-t-4 border-t-blue-600 dark:border-t-blue-500 bg-gradient-to-b from-blue-50/50 via-white to-white dark:from-blue-950/20 dark:via-[#18181B] dark:to-[#18181B] shadow-2xs hover:shadow-md"
         >
           <div className="flex items-start justify-between">
-            <div className="w-10 h-10 rounded-xl bg-[#1F4E79]/10 text-[#1F4E79] dark:bg-sky-500/10 dark:text-sky-400 ring-1 ring-[#1F4E79]/20 dark:ring-sky-500/20 flex items-center justify-center shadow-2xs">
+            <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 ring-1 ring-blue-200 dark:ring-blue-800 flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform">
               <ClipboardList className="w-5 h-5" />
             </div>
-            <Sparkline data={totalSparkline} color="#1F4E79" id="total" />
+            <Sparkline data={totalSparkline} color="#2563EB" id="total" />
           </div>
 
           <div className="mt-4">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 font-semibold">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-blue-700 dark:text-blue-400 font-bold">
               Total Fiches Terrain
             </span>
             <div className="flex items-baseline justify-between gap-2 mt-1">
               <span className="text-3xl font-serif font-bold text-stone-900 dark:text-stone-100 tracking-tight tabular-nums">
                 <AnimatedCounter value={stats.totalEnquetes} />
               </span>
-              <span className="text-xs font-mono font-medium text-stone-500 dark:text-stone-400">
+              <span className="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-blue-100/80 text-blue-800 dark:bg-blue-950/70 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800">
                 {deduplicatedEnquetes.length} dossiers
               </span>
             </div>
-            <div className="mt-2 pt-2 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between text-xs text-stone-400">
-              <span className="font-serif italic">Registre central consolidé</span>
-              <span className="font-mono text-[11px] text-[#1F4E79] dark:text-sky-400 group-hover:underline flex items-center gap-1 font-semibold">
+            <div className="mt-2.5 pt-2 border-t border-blue-100/70 dark:border-stone-800 flex items-center justify-between text-xs text-stone-500">
+              <span className="font-serif italic text-stone-400">Registre central consolidé</span>
+              <span className="font-mono text-[11px] text-blue-600 dark:text-blue-400 group-hover:underline flex items-center gap-1 font-bold">
                 Explorer
                 <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
               </span>
@@ -450,38 +472,38 @@ export const DashboardView: React.FC = () => {
           </div>
         </motion.div>
 
-        {/* Card 2: Enquêtes aujourd'hui */}
+        {/* Card 2: Enquêtes aujourd'hui (Vibrant Jade Emerald) */}
         <motion.div
           variants={staggeredCardItem}
-          whileHover={{ y: -2 }}
+          whileHover={{ y: -3, scale: 1.01 }}
           whileTap={{ scale: 0.99 }}
           onClick={() => setActiveTab('enquetes')}
-          className="stat-card-custom hover:border-teal-400 transition-all duration-150 cursor-pointer flex flex-col justify-between group"
+          className="stat-card-custom hover:border-emerald-400 dark:hover:border-emerald-500 transition-all duration-150 cursor-pointer flex flex-col justify-between group border-t-4 border-t-emerald-500 dark:border-t-emerald-400 bg-gradient-to-b from-emerald-50/50 via-white to-white dark:from-emerald-950/20 dark:via-[#18181B] dark:to-[#18181B] shadow-2xs hover:shadow-md"
         >
           <div className="flex items-start justify-between">
-            <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-600 dark:bg-teal-950/40 dark:text-teal-400 ring-1 ring-teal-100 dark:ring-teal-900/40 flex items-center justify-center shadow-2xs">
+            <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 ring-1 ring-emerald-200 dark:ring-emerald-800 flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform">
               <Calendar className="w-5 h-5" />
             </div>
-            <Sparkline data={todaySparkline} color="#0D9488" id="today" />
+            <Sparkline data={todaySparkline} color="#059669" id="today" />
           </div>
 
           <div className="mt-4">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 font-semibold">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-emerald-700 dark:text-emerald-400 font-bold">
               Collectées Aujourd’hui
             </span>
             <div className="flex items-baseline justify-between gap-2 mt-1">
               <span className="text-3xl font-serif font-bold text-stone-900 dark:text-stone-100 tracking-tight tabular-nums">
                 <AnimatedCounter value={stats.enquetesToday} />
               </span>
-              <span className={`px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold ${
-                isPositiveToday ? 'text-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 dark:text-emerald-400 border border-emerald-200/70 dark:border-emerald-800' : 'text-stone-600 bg-stone-100 dark:bg-stone-800 dark:text-stone-400'
+              <span className={`px-2 py-0.5 rounded-full text-[11px] font-mono font-bold ${
+                isPositiveToday ? 'text-emerald-800 bg-emerald-100 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-300/80 dark:border-emerald-800' : 'text-stone-600 bg-stone-100 dark:bg-stone-800 dark:text-stone-400'
               }`}>
                 {todayDiffStr} vs hier
               </span>
             </div>
-            <div className="mt-2 pt-2 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between text-xs text-stone-400">
-              <span className="font-serif italic">Rythme de collecte en direct</span>
-              <span className="font-mono text-[11px] text-teal-600 dark:text-teal-400 group-hover:underline flex items-center gap-1 font-semibold">
+            <div className="mt-2.5 pt-2 border-t border-emerald-100/70 dark:border-stone-800 flex items-center justify-between text-xs text-stone-500">
+              <span className="font-serif italic text-stone-400">Rythme de collecte direct</span>
+              <span className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400 group-hover:underline flex items-center gap-1 font-bold">
                 Voir aujourd’hui
                 <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
               </span>
@@ -489,42 +511,42 @@ export const DashboardView: React.FC = () => {
           </div>
         </motion.div>
 
-        {/* Card 3: Synchronisation */}
+        {/* Card 3: Synchronisation (Warm Solar Amber) */}
         <motion.div
           variants={staggeredCardItem}
-          whileHover={{ y: -2 }}
+          whileHover={{ y: -3, scale: 1.01 }}
           whileTap={{ scale: 0.99 }}
           onClick={() => setActiveTab('synchronisation')}
-          className="stat-card-custom hover:border-amber-400 transition-all duration-150 cursor-pointer flex flex-col justify-between group"
+          className="stat-card-custom hover:border-amber-400 dark:hover:border-amber-500 transition-all duration-150 cursor-pointer flex flex-col justify-between group border-t-4 border-t-amber-500 dark:border-t-amber-400 bg-gradient-to-b from-amber-50/50 via-white to-white dark:from-amber-950/20 dark:via-[#18181B] dark:to-[#18181B] shadow-2xs hover:shadow-md"
         >
           <div className="flex items-start justify-between">
-            <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400 ring-1 ring-amber-100 dark:ring-amber-900/40 flex items-center justify-center shadow-2xs">
+            <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 ring-1 ring-amber-200 dark:ring-amber-800 flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform">
               <Cloud className="w-5 h-5" />
             </div>
             <Sparkline data={syncSparkline} color="#D97706" id="sync" />
           </div>
 
           <div className="mt-4">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 font-semibold">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-amber-700 dark:text-amber-400 font-bold">
               État Synchronisation
             </span>
             <div className="flex items-baseline justify-between gap-2 mt-1">
               <span className="text-3xl font-serif font-bold text-stone-900 dark:text-stone-100 tracking-tight tabular-nums">
                 <AnimatedCounter value={stats.nonSynchronisees} />
               </span>
-              <span className={`px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold ${
+              <span className={`px-2 py-0.5 rounded-full text-[11px] font-mono font-bold ${
                 stats.nonSynchronisees > 0
-                  ? 'text-amber-700 bg-amber-50 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800'
-                  : 'text-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800'
+                  ? 'text-amber-800 bg-amber-100 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-300/80 dark:border-amber-800'
+                  : 'text-emerald-800 bg-emerald-100 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-300/80 dark:border-emerald-800'
               }`}>
                 {stats.nonSynchronisees > 0 ? 'En attente' : '100% à jour'}
               </span>
             </div>
-            <div className="mt-2 pt-2 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between text-xs text-stone-400">
-              <span className="font-serif italic">
+            <div className="mt-2.5 pt-2 border-t border-amber-100/70 dark:border-stone-800 flex items-center justify-between text-xs text-stone-500">
+              <span className="font-serif italic text-stone-400">
                 {stats.nonSynchronisees > 0 ? 'Tampon local SQLite actif' : 'Base Supabase synchronisée'}
               </span>
-              <span className="font-mono text-[11px] text-amber-600 dark:text-amber-400 group-hover:underline flex items-center gap-1 font-semibold">
+              <span className="font-mono text-[11px] text-amber-600 dark:text-amber-400 group-hover:underline flex items-center gap-1 font-bold">
                 Détails sync
                 <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
               </span>
@@ -532,42 +554,42 @@ export const DashboardView: React.FC = () => {
           </div>
         </motion.div>
 
-        {/* Card 4: Intégrité & Doublons */}
+        {/* Card 4: Intégrité & Doublons (Amethyst Purple / Violet) */}
         <motion.div
           variants={staggeredCardItem}
-          whileHover={{ y: -2 }}
+          whileHover={{ y: -3, scale: 1.01 }}
           whileTap={{ scale: 0.99 }}
           onClick={() => setActiveTab('doublons')}
-          className="stat-card-custom hover:border-rose-400 transition-all duration-150 cursor-pointer flex flex-col justify-between group"
+          className="stat-card-custom hover:border-purple-400 dark:hover:border-purple-500 transition-all duration-150 cursor-pointer flex flex-col justify-between group border-t-4 border-t-purple-600 dark:border-t-purple-500 bg-gradient-to-b from-purple-50/50 via-white to-white dark:from-purple-950/20 dark:via-[#18181B] dark:to-[#18181B] shadow-2xs hover:shadow-md"
         >
           <div className="flex items-start justify-between">
-            <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400 ring-1 ring-rose-100 dark:ring-rose-900/40 flex items-center justify-center shadow-2xs">
+            <div className="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 ring-1 ring-purple-200 dark:ring-purple-800 flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform">
               <AlertTriangle className="w-5 h-5" />
             </div>
-            <Sparkline data={dupSparkline} color="#DC2626" id="dup" />
+            <Sparkline data={dupSparkline} color="#7C3AED" id="dup" />
           </div>
 
           <div className="mt-4">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 font-semibold">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-purple-700 dark:text-purple-400 font-bold">
               Contrôle Intégrité & Doublons
             </span>
             <div className="flex items-baseline justify-between gap-2 mt-1">
               <span className="text-3xl font-serif font-bold text-stone-900 dark:text-stone-100 tracking-tight tabular-nums">
                 <AnimatedCounter value={stats.doublonsDetectes} />
               </span>
-              <span className={`px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold ${
+              <span className={`px-2 py-0.5 rounded-full text-[11px] font-mono font-bold ${
                 stats.doublonsDetectes > 0
-                  ? 'text-rose-700 bg-rose-50 dark:bg-rose-950/50 dark:text-rose-300 border border-rose-200/70 dark:border-rose-800'
-                  : 'text-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800'
+                  ? 'text-rose-800 bg-rose-100 dark:bg-rose-950/70 dark:text-rose-300 border border-rose-300/80 dark:border-rose-800'
+                  : 'text-purple-800 bg-purple-100 dark:bg-purple-950/70 dark:text-purple-300 border border-purple-300/80 dark:border-purple-800'
               }`}>
                 {stats.doublonsDetectes > 0 ? 'Arbitrage requis' : 'Conforme'}
               </span>
             </div>
-            <div className="mt-2 pt-2 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between text-xs text-stone-400">
-              <span className="font-serif italic">
+            <div className="mt-2.5 pt-2 border-t border-purple-100/70 dark:border-stone-800 flex items-center justify-between text-xs text-stone-500">
+              <span className="font-serif italic text-stone-400">
                 {stats.doublonsDetectes > 0 ? 'Fiches similaires signalées' : 'Aucun conflit phonétique'}
               </span>
-              <span className="font-mono text-[11px] text-rose-600 dark:text-rose-400 group-hover:underline flex items-center gap-1 font-semibold">
+              <span className="font-mono text-[11px] text-purple-600 dark:text-purple-400 group-hover:underline flex items-center gap-1 font-bold">
                 Arbitrer
                 <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
               </span>
@@ -591,78 +613,99 @@ export const DashboardView: React.FC = () => {
         </div>
 
         {/* Supervision & Real-time Field Feed (3 cols) */}
-        <div className="lg:col-span-3 stat-card-custom flex flex-col justify-between">
+        <div className="lg:col-span-3 stat-card-custom border-t-4 border-t-rose-500 dark:border-t-rose-400 flex flex-col justify-between hover:shadow-md transition-shadow">
           <div>
-            <div className="mb-3">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-stone-500 font-semibold">
-                Terrain en direct
-              </span>
-              <h3 className="font-serif font-bold text-stone-900 dark:text-stone-100 text-base tracking-tight mt-0.5">
-                Activités récentes
-              </h3>
+            <div className="flex items-start gap-3 mb-3">
+              <div className="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400 ring-1 ring-rose-200 dark:ring-rose-800 flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
+                <Radio className="w-4 h-4 animate-pulse text-rose-600 dark:text-rose-400" />
+              </div>
+              <div>
+                <span className="text-[11px] font-mono uppercase tracking-wider text-rose-700 dark:text-rose-400 font-bold">
+                  Terrain en direct
+                </span>
+                <h3 className="font-serif font-bold text-stone-900 dark:text-stone-100 text-base sm:text-lg tracking-tight">
+                  Activités récentes
+                </h3>
+              </div>
             </div>
 
             {/* List of real dynamic activities */}
-            <div className="space-y-3 mt-3">
-              {recentActivities.map((act) => (
-                <div key={act.id} className="flex items-start gap-2.5">
+            <div className="space-y-2.5 mt-3">
+              {recentActivities.map((act) => {
+                const isSuccess = act.type === 'success';
+                const isWarning = act.type === 'warning';
+                return (
                   <div
-                    className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 border ${
-                      act.type === 'success'
-                        ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border-emerald-200/70 dark:border-emerald-800'
-                        : act.type === 'warning'
-                        ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400 border-amber-200/70 dark:border-amber-800'
-                        : 'bg-blue-50 text-[#1F4E79] dark:bg-blue-950/40 dark:text-sky-400 border-blue-200/70 dark:border-blue-800'
+                    key={act.id}
+                    className={`flex items-start gap-2.5 p-2 rounded-xl transition-colors ${
+                      isSuccess
+                        ? 'bg-emerald-50/70 dark:bg-emerald-950/20'
+                        : isWarning
+                        ? 'bg-amber-50/70 dark:bg-amber-950/20'
+                        : 'bg-blue-50/70 dark:bg-blue-950/20'
                     }`}
                   >
-                    {act.type === 'success' ? (
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                    ) : act.type === 'warning' ? (
-                      <AlertTriangle className="w-3.5 h-3.5" />
-                    ) : (
-                      <TrendingUp className="w-3.5 h-3.5" />
-                    )}
+                    <div
+                      className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 shadow-2xs ${
+                        isSuccess
+                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300'
+                          : isWarning
+                          ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300'
+                          : 'bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-300'
+                      }`}
+                    >
+                      {isSuccess ? (
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                      ) : isWarning ? (
+                        <AlertTriangle className="w-3.5 h-3.5" />
+                      ) : (
+                        <TrendingUp className="w-3.5 h-3.5" />
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-semibold text-stone-900 dark:text-stone-100 truncate">{act.title}</p>
+                      <p className="text-[11px] text-stone-600 dark:text-stone-300 truncate font-serif italic">{act.subtitle}</p>
+                      <span className="text-[10px] text-stone-400 dark:text-stone-500 font-mono">{act.time}</span>
+                    </div>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-semibold text-stone-900 dark:text-stone-100 truncate">{act.title}</p>
-                    <p className="text-[11px] text-stone-500 dark:text-stone-400 truncate font-serif italic">{act.subtitle}</p>
-                    <span className="text-[10px] text-stone-400 font-mono">{act.time}</span>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
-            {/* Top Active Surveyors list */}
+            {/* Top Active Surveyors list with distinctive colors */}
             {operationalMetrics.topSurveyors.length > 0 && (
-              <div className="mt-5 pt-3.5 border-t border-stone-100 dark:border-stone-800">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-stone-400 block mb-2 font-semibold">
+              <div className="mt-4 pt-3.5 border-t border-stone-200/70 dark:border-stone-800">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 block mb-2 font-bold">
                   Agents de terrain actifs ({operationalMetrics.activeSurveyorsCount})
                 </span>
                 <div className="space-y-1.5">
-                  {operationalMetrics.topSurveyors.map((s, idx) => (
-                    <div key={idx} className="flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-1.5 truncate">
-                        <span className="w-5 h-5 rounded-full bg-stone-100 dark:bg-stone-800 text-[10px] font-mono font-bold flex items-center justify-center text-stone-600 dark:text-stone-300">
-                          {s.name.slice(0, 1).toUpperCase()}
-                        </span>
-                        <span className="text-stone-800 dark:text-stone-200 truncate text-[11px] font-medium">
-                          {s.name}
+                  {operationalMetrics.topSurveyors.map((s, idx) => {
+                    const agentStyle = getAvatarStyle(s.name);
+                    return (
+                      <div key={idx} className="flex items-center justify-between text-xs p-1 rounded-lg hover:bg-stone-50 dark:hover:bg-stone-800/50 transition-colors">
+                        <div className="flex items-center gap-2 truncate">
+                          <span className={`w-6 h-6 rounded-full text-[10px] font-mono font-bold flex items-center justify-center ring-1 shadow-2xs shrink-0 ${agentStyle.bg} ${agentStyle.text} ${agentStyle.ring}`}>
+                            {s.name.slice(0, 1).toUpperCase()}
+                          </span>
+                          <span className="text-stone-800 dark:text-stone-200 truncate text-[11px] font-semibold">
+                            {s.name}
+                          </span>
+                        </div>
+                        <span className={`text-[11px] font-mono font-bold px-2 py-0.5 rounded-full border tabular-nums shrink-0 ml-2 ${agentStyle.bg} ${agentStyle.text} border-current/20`}>
+                          {s.count} fiche{s.count > 1 ? 's' : ''}
                         </span>
                       </div>
-                      <span className="text-[11px] font-mono font-bold text-[#1F4E79] dark:text-sky-400 tabular-nums shrink-0 ml-2">
-                        {s.count} fiche{s.count > 1 ? 's' : ''}
-                      </span>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}
           </div>
 
-          <div className="mt-5 pt-3 border-t border-stone-200/70 dark:border-stone-800 flex items-center justify-between">
+          <div className="mt-4 pt-3 border-t border-stone-200/70 dark:border-stone-800 flex items-center justify-between">
             <button
               onClick={() => setActiveTab('synchronisation')}
-              className="text-xs font-semibold text-[#1F4E79] hover:text-[#163A5C] dark:text-sky-400 dark:hover:text-sky-300 flex items-center gap-1.5 transition-colors cursor-pointer group"
+              className="text-xs font-bold text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300 flex items-center gap-1.5 transition-colors cursor-pointer group"
             >
               <span className="link-animated">Journal de synchronisation</span>
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform duration-150" />
@@ -674,27 +717,35 @@ export const DashboardView: React.FC = () => {
       {/* =======================================================================
           4. BOTTOM SECTION: HIGH-DENSITY SURVEY DATA REGISTRY
          ======================================================================= */}
-      <motion.div variants={progressiveSectionVariants} className="w-full bg-white dark:bg-[#18181B] rounded-2xl p-5 sm:p-6 border border-stone-200/90 dark:border-stone-800 shadow-[0_1px_3px_0_rgba(0,0,0,0.03)]">
+      <motion.div
+        variants={progressiveSectionVariants}
+        className="w-full bg-white dark:bg-[#18181B] rounded-2xl p-5 sm:p-6 border border-stone-200/90 dark:border-stone-800 border-t-4 border-t-indigo-600 dark:border-t-indigo-500 shadow-[0_1px_3px_0_rgba(0,0,0,0.03)] hover:shadow-md transition-shadow"
+      >
         {/* Table Header & Search Filter Bar */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-stone-200/80 dark:border-stone-800">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-stone-500 font-semibold">
-                Registre Terrain
-              </span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#1F4E79]/10 text-[#1F4E79] dark:bg-sky-500/10 dark:text-sky-400">
-                {deduplicatedEnquetes.length} dossiers
-              </span>
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-400 ring-1 ring-indigo-200 dark:ring-indigo-800 flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
+              <ClipboardList className="w-4 h-4" />
             </div>
-            <h3 className="font-serif font-bold text-stone-900 dark:text-stone-100 text-lg tracking-tight mt-0.5">
-              Dernières enquêtes collectées
-            </h3>
-            <p className="text-xs text-stone-500 dark:text-stone-400 font-serif italic mt-0.5">
-              Consultez, modifiez et contrôlez l’intégrité des réponses soumises
-            </p>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-mono uppercase tracking-wider text-indigo-700 dark:text-indigo-400 font-bold">
+                  Registre Terrain
+                </span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-indigo-100/80 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                  {deduplicatedEnquetes.length} dossiers
+                </span>
+              </div>
+              <h3 className="font-serif font-bold text-stone-900 dark:text-stone-100 text-base sm:text-lg tracking-tight mt-0.5">
+                Dernières enquêtes collectées
+              </h3>
+              <p className="text-xs text-stone-500 dark:text-stone-400 font-serif italic mt-0.5">
+                Consultez, modifiez et contrôlez l’intégrité des réponses soumises
+              </p>
+            </div>
           </div>
 
-          {/* Quick Table Controls */}
+          {/* Quick Table Controls with distinct colors */}
           <div className="flex items-center gap-3 flex-wrap">
             {/* Filter Tabs */}
             <div className="inline-flex items-center p-1 bg-stone-100 dark:bg-stone-800 rounded-xl border border-stone-200/70 dark:border-stone-700">
@@ -705,7 +756,7 @@ export const DashboardView: React.FC = () => {
                 }}
                 className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
                   tableFilter === 'all'
-                    ? 'bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-2xs font-bold'
+                    ? 'bg-indigo-600 text-white shadow-2xs font-bold'
                     : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
                 }`}
               >
@@ -718,7 +769,7 @@ export const DashboardView: React.FC = () => {
                 }}
                 className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
                   tableFilter === 'synced'
-                    ? 'bg-white dark:bg-stone-700 text-emerald-700 dark:text-emerald-300 shadow-2xs font-bold'
+                    ? 'bg-emerald-600 text-white shadow-2xs font-bold'
                     : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
                 }`}
               >
@@ -731,7 +782,7 @@ export const DashboardView: React.FC = () => {
                 }}
                 className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
                   tableFilter === 'pending'
-                    ? 'bg-white dark:bg-stone-700 text-amber-700 dark:text-amber-300 shadow-2xs font-bold'
+                    ? 'bg-amber-600 text-white shadow-2xs font-bold'
                     : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
                 }`}
               >
@@ -739,33 +790,22 @@ export const DashboardView: React.FC = () => {
               </button>
             </div>
 
-            {/* In-table Search */}
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                placeholder="Filtrer nom, code..."
-                value={tableSearch}
-                onChange={(e) => {
-                  setTableSearch(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="pl-8 pr-7 py-1.5 bg-stone-50 hover:bg-stone-100 focus:bg-white dark:bg-stone-800 dark:focus:bg-stone-700 border border-stone-200/80 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:outline-hidden focus:ring-1 focus:ring-[#1F4E79] transition-all w-40 sm:w-48"
-              />
-              {tableSearch && (
-                <button
-                  onClick={() => setTableSearch('')}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 p-0.5 rounded-full"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              )}
-            </div>
+            {/* Expandable Search Input with smooth animation */}
+            <ExpandableSearchInput
+              value={tableSearch}
+              onChange={(val) => {
+                setTableSearch(val);
+                setCurrentPage(1);
+              }}
+              placeholder="Filtrer nom, code..."
+              title="Filtrer par nom, code unique, commune..."
+              expandedWidth="w-48 sm:w-56"
+            />
 
             {/* Jump to full surveys list */}
             <button
               onClick={() => setActiveTab('enquetes')}
-              className="text-xs font-bold text-[#1F4E79] hover:text-[#163A5C] dark:text-sky-400 dark:hover:text-sky-300 flex items-center gap-1 transition-colors cursor-pointer"
+              className="text-xs font-bold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300 flex items-center gap-1 transition-colors cursor-pointer"
             >
               <span className="link-animated">Voir registre complet</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -777,7 +817,7 @@ export const DashboardView: React.FC = () => {
         <div className="overflow-x-auto min-h-[300px] mt-2 pb-6 table-hover-custom">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr className="border-b border-[#D7E4F0] dark:border-stone-800 bg-[#F0F5FA] dark:bg-[#1E293B] text-[#1F4E79] dark:text-sky-300 text-[11px] uppercase tracking-wider font-bold">
+              <tr className="border-b border-indigo-100 dark:border-stone-800 bg-gradient-to-r from-indigo-50/70 via-stone-50/80 to-indigo-50/50 dark:from-stone-900 dark:to-stone-900 text-indigo-950 dark:text-indigo-300 text-[11px] uppercase tracking-wider font-bold">
                 <th className="py-3 px-4">Code Unique</th>
                 <th className="py-3 px-4">Répondant</th>
                 <th className="py-3 px-4">Téléphone</th>
@@ -806,7 +846,7 @@ export const DashboardView: React.FC = () => {
                             setTableSearch('');
                             setTableFilter('all');
                           }}
-                          className="text-xs text-[#1F4E79] dark:text-sky-400 font-semibold underline cursor-pointer"
+                          className="text-xs text-indigo-600 dark:text-indigo-400 font-semibold underline cursor-pointer"
                         >
                           Réinitialiser les filtres
                         </button>
@@ -820,6 +860,10 @@ export const DashboardView: React.FC = () => {
                 paginatedEnquetes.map((item, idx) => {
                   const displayCode = item.code_unique || item.id || `ENQ-${item.id_enquete || idx}`;
                   const respName = formatRespondentName(item.nom, item.prenom);
+                  const regTheme = getRegionTheme(item.region);
+                  const respAvatar = getAvatarStyle(item.nom || item.prenom || String(displayCode));
+                  const surveyorAvatar = getAvatarStyle(item.enqueteur_nom);
+                  const firstInitial = (item.prenom || item.nom || 'R').slice(0, 1).toUpperCase();
 
                   return (
                     <motion.tr
@@ -829,8 +873,8 @@ export const DashboardView: React.FC = () => {
                       className="cursor-pointer hover:bg-stone-50/80 dark:hover:bg-stone-800/50 transition-all duration-150 group"
                     >
                       {/* Code unique */}
-                      <td className="py-3.5 px-4 font-mono text-xs font-bold text-[#1F4E79] dark:text-sky-400 group-hover:underline">
-                        <div className="flex items-center gap-1.5">
+                      <td className="py-3.5 px-4 font-mono text-xs">
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50/80 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 font-bold shadow-2xs">
                           <span>{displayCode}</span>
                           <button
                             type="button"
@@ -839,7 +883,7 @@ export const DashboardView: React.FC = () => {
                               e.stopPropagation();
                               handleCopyCode(String(displayCode));
                             }}
-                            className="opacity-0 group-hover:opacity-100 p-1 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 rounded transition-opacity"
+                            className="opacity-0 group-hover:opacity-100 p-0.5 text-blue-400 hover:text-blue-700 dark:hover:text-blue-200 rounded transition-opacity"
                           >
                             {copiedCode === displayCode ? (
                               <Check className="w-3 h-3 text-emerald-600" />
@@ -850,28 +894,42 @@ export const DashboardView: React.FC = () => {
                         </div>
                       </td>
 
-                      {/* Nom & Prénom */}
+                      {/* Nom & Prénom with colorful avatar */}
                       <td className="py-3.5 px-4">
-                        <div className="font-semibold text-stone-900 dark:text-stone-100 text-xs">
-                          {respName}
-                        </div>
-                        {item.cin && (
-                          <span className="text-[10px] text-stone-400 font-mono block">
-                            CIN : {item.cin}
+                        <div className="flex items-center gap-2.5">
+                          <span className={`w-7 h-7 rounded-full text-xs font-mono font-bold flex items-center justify-center ring-1 shadow-2xs shrink-0 ${respAvatar.bg} ${respAvatar.text} ${respAvatar.ring}`}>
+                            {firstInitial}
                           </span>
-                        )}
+                          <div className="min-w-0">
+                            <div className="font-semibold text-stone-900 dark:text-stone-100 text-xs group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors truncate">
+                              {respName}
+                            </div>
+                            {item.cin && (
+                              <span className="text-[10px] text-stone-400 font-mono block">
+                                CIN : {item.cin}
+                              </span>
+                            )}
+                          </div>
+                        </div>
                       </td>
 
                       {/* Téléphone */}
                       <td className="py-3.5 px-4 text-stone-600 dark:text-stone-400 font-mono text-xs tabular-nums">
-                        {item.telephone || '—'}
+                        {item.telephone ? (
+                          <span className="px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 text-[11px]">
+                            {item.telephone}
+                          </span>
+                        ) : (
+                          '—'
+                        )}
                       </td>
 
-                      {/* Région */}
+                      {/* Région with distinctive color badge without border */}
                       <td className="py-3.5 px-4">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-xs font-medium text-stone-800 dark:text-stone-200">
-                            {item.region || 'Non spécifié'}
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${regTheme.bg} ${regTheme.text}`}>
+                            <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: regTheme.hex }} />
+                            {(item.region || 'Non spécifié').replace(/^Autre\s*:\s*/i, '').trim() || 'Non spécifié'}
                           </span>
                           {item.commune && (
                             <span className="text-[11px] text-stone-400 font-serif italic">
@@ -883,25 +941,32 @@ export const DashboardView: React.FC = () => {
 
                       {/* Date enquête */}
                       <td className="py-3.5 px-4 text-stone-500 dark:text-stone-400 text-xs font-mono tabular-nums">
-                        {item.date_enquete || '—'}
+                        {item.date_enquete ? (
+                          <span className="inline-flex items-center gap-1 text-[11px]">
+                            <Clock className="w-3 h-3 text-stone-400" />
+                            {item.date_enquete}
+                          </span>
+                        ) : (
+                          '—'
+                        )}
                       </td>
 
-                      {/* Enquêteur */}
+                      {/* Enquêteur with colorful surveyor avatar */}
                       <td className="py-3.5 px-4 text-stone-800 dark:text-stone-200 text-xs">
-                        <div className="flex items-center gap-1.5">
-                          <span className="w-5 h-5 rounded-full bg-stone-100 dark:bg-stone-800 text-[10px] font-mono font-bold flex items-center justify-center text-stone-600 dark:text-stone-300">
+                        <div className="flex items-center gap-2">
+                          <span className={`w-5 h-5 rounded-full text-[10px] font-mono font-bold flex items-center justify-center ring-1 shadow-2xs shrink-0 ${surveyorAvatar.bg} ${surveyorAvatar.text} ${surveyorAvatar.ring}`}>
                             {(item.enqueteur_nom || 'E').slice(0, 1).toUpperCase()}
                           </span>
-                          <span className="truncate max-w-[130px] font-medium">
+                          <span className="truncate max-w-[130px] font-medium text-xs">
                             {item.enqueteur_nom || 'Enquêteur terrain'}
                           </span>
                         </div>
                       </td>
 
-                      {/* Statut Sync */}
+                      {/* Statut Sync with colored pills */}
                       <td className="py-3.5 px-4">
                         <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold border ${
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold border shadow-2xs ${
                             item.sync_status === 'SYNCHRONISEE'
                               ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200/70 dark:border-emerald-800'
                               : item.sync_status === 'EN_ATTENTE'
@@ -912,7 +977,7 @@ export const DashboardView: React.FC = () => {
                           <span
                             className={`w-1.5 h-1.5 rounded-full ${
                               item.sync_status === 'SYNCHRONISEE'
-                                ? 'bg-emerald-500'
+                                ? 'bg-emerald-500 animate-pulse'
                                 : item.sync_status === 'EN_ATTENTE'
                                 ? 'bg-amber-500'
                                 : 'bg-rose-500'

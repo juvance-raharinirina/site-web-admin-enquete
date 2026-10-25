@@ -54,6 +54,60 @@ export const Sparkline: React.FC<{ data: number[]; color: string; id?: string }>
   );
 };
 
+export const REGION_COLOR_MAP: Record<string, { bg: string; text: string; border: string; hex: string }> = {
+  'Analamanga': { bg: 'bg-blue-50 dark:bg-blue-950/50', text: 'text-blue-700 dark:text-blue-300', border: 'border-blue-200 dark:border-blue-800', hex: '#2563EB' },
+  'Atsimo-Andrefana': { bg: 'bg-teal-50 dark:bg-teal-950/50', text: 'text-teal-700 dark:text-teal-300', border: 'border-teal-200 dark:border-teal-800', hex: '#0D9488' },
+  'Atsinanana': { bg: 'bg-indigo-50 dark:bg-indigo-950/50', text: 'text-indigo-700 dark:text-indigo-300', border: 'border-indigo-200 dark:border-indigo-800', hex: '#4F46E5' },
+  'Vakinankaratra': { bg: 'bg-amber-50 dark:bg-amber-950/50', text: 'text-amber-700 dark:text-amber-300', border: 'border-amber-200 dark:border-amber-800', hex: '#D97706' },
+  'Boeny': { bg: 'bg-sky-50 dark:bg-sky-950/50', text: 'text-sky-700 dark:text-sky-300', border: 'border-sky-200 dark:border-sky-800', hex: '#0284C7' },
+  'Menabe': { bg: 'bg-emerald-50 dark:bg-emerald-950/50', text: 'text-emerald-700 dark:text-emerald-300', border: 'border-emerald-200 dark:border-emerald-800', hex: '#059669' },
+  'Diana': { bg: 'bg-cyan-50 dark:bg-cyan-950/50', text: 'text-cyan-700 dark:text-cyan-300', border: 'border-cyan-200 dark:border-cyan-800', hex: '#0891B2' },
+  'Sava': { bg: 'bg-rose-50 dark:bg-rose-950/50', text: 'text-rose-700 dark:text-rose-300', border: 'border-rose-200 dark:border-rose-800', hex: '#E11D48' },
+  'Itasy': { bg: 'bg-purple-50 dark:bg-purple-950/50', text: 'text-purple-700 dark:text-purple-300', border: 'border-purple-200 dark:border-purple-800', hex: '#7C3AED' },
+  'Haute Matsiatra': { bg: 'bg-pink-50 dark:bg-pink-950/50', text: 'text-pink-700 dark:text-pink-300', border: 'border-pink-200 dark:border-pink-800', hex: '#DB2777' },
+  'Matsiatra Ambony': { bg: 'bg-pink-50 dark:bg-pink-950/50', text: 'text-pink-700 dark:text-pink-300', border: 'border-pink-200 dark:border-pink-800', hex: '#DB2777' },
+  'Amoron\'i Mania': { bg: 'bg-violet-50 dark:bg-violet-950/50', text: 'text-violet-700 dark:text-violet-300', border: 'border-violet-200 dark:border-violet-800', hex: '#9333EA' },
+  'Alaotra-Mangoro': { bg: 'bg-indigo-50 dark:bg-indigo-950/50', text: 'text-indigo-700 dark:text-indigo-300', border: 'border-indigo-200 dark:border-indigo-800', hex: '#4338CA' },
+  'Analanjirofo': { bg: 'bg-lime-50 dark:bg-lime-950/50', text: 'text-lime-700 dark:text-lime-300', border: 'border-lime-200 dark:border-lime-800', hex: '#65A30D' },
+  'Bongolava': { bg: 'bg-orange-50 dark:bg-orange-950/50', text: 'text-orange-700 dark:text-orange-300', border: 'border-orange-200 dark:border-orange-800', hex: '#EA580C' },
+  'Sofia': { bg: 'bg-sky-50 dark:bg-sky-950/50', text: 'text-sky-700 dark:text-sky-300', border: 'border-sky-200 dark:border-sky-800', hex: '#0EA5E9' },
+  'Betsiboka': { bg: 'bg-fuchsia-50 dark:bg-fuchsia-950/50', text: 'text-fuchsia-700 dark:text-fuchsia-300', border: 'border-fuchsia-200 dark:border-fuchsia-800', hex: '#C026D3' },
+  'Melaky': { bg: 'bg-teal-50 dark:bg-teal-950/50', text: 'text-teal-700 dark:text-teal-300', border: 'border-teal-200 dark:border-teal-800', hex: '#14B8A6' },
+  'Androy': { bg: 'bg-red-50 dark:bg-red-950/50', text: 'text-red-700 dark:text-red-300', border: 'border-red-200 dark:border-red-800', hex: '#EF4444' },
+  'Anosy': { bg: 'bg-blue-50 dark:bg-blue-950/50', text: 'text-blue-700 dark:text-blue-300', border: 'border-blue-200 dark:border-blue-800', hex: '#3B82F6' },
+  'Ihorombe': { bg: 'bg-amber-50 dark:bg-amber-950/50', text: 'text-amber-800 dark:text-amber-300', border: 'border-amber-200 dark:border-amber-800', hex: '#B45309' },
+  'Atsimo-Atsinanana': { bg: 'bg-emerald-50 dark:bg-emerald-950/50', text: 'text-emerald-700 dark:text-emerald-300', border: 'border-emerald-200 dark:border-emerald-800', hex: '#10B981' },
+  'Vatovavy': { bg: 'bg-green-50 dark:bg-green-950/50', text: 'text-green-700 dark:text-green-300', border: 'border-green-200 dark:border-green-800', hex: '#16A34A' },
+  'Fitovinany': { bg: 'bg-cyan-50 dark:bg-cyan-950/50', text: 'text-cyan-700 dark:text-cyan-300', border: 'border-cyan-200 dark:border-cyan-800', hex: '#06B6D4' },
+};
+
+export const getRegionTheme = (regionName?: string | null) => {
+  if (!regionName || regionName.trim() === '' || regionName === 'Non spécifié' || regionName.toLowerCase().trim() === 'autre') {
+    return {
+      bg: 'bg-stone-100 dark:bg-stone-800',
+      text: 'text-stone-600 dark:text-stone-400',
+      border: '',
+      hex: '#94A3B8',
+    };
+  }
+  const cleanReg = regionName.replace(/^Autre\s*:\s*/i, '').trim();
+  const reg = cleanReg || regionName.trim();
+  if (REGION_COLOR_MAP[reg]) return REGION_COLOR_MAP[reg];
+  const colors = [
+    { bg: 'bg-blue-50 dark:bg-blue-950/50', text: 'text-blue-700 dark:text-blue-300', border: '', hex: '#2563EB' },
+    { bg: 'bg-teal-50 dark:bg-teal-950/50', text: 'text-teal-700 dark:text-teal-300', border: '', hex: '#0D9488' },
+    { bg: 'bg-indigo-50 dark:bg-indigo-950/50', text: 'text-indigo-700 dark:text-indigo-300', border: '', hex: '#4F46E5' },
+    { bg: 'bg-amber-50 dark:bg-amber-950/50', text: 'text-amber-700 dark:text-amber-300', border: '', hex: '#D97706' },
+    { bg: 'bg-emerald-50 dark:bg-emerald-950/50', text: 'text-emerald-700 dark:text-emerald-300', border: '', hex: '#059669' },
+    { bg: 'bg-purple-50 dark:bg-purple-950/50', text: 'text-purple-700 dark:text-purple-300', border: '', hex: '#7C3AED' },
+    { bg: 'bg-rose-50 dark:bg-rose-950/50', text: 'text-rose-700 dark:text-rose-300', border: '', hex: '#E11D48' },
+    { bg: 'bg-cyan-50 dark:bg-cyan-950/50', text: 'text-cyan-700 dark:text-cyan-300', border: '', hex: '#0891B2' },
+  ];
+  let hash = 0;
+  for (let i = 0; i < reg.length; i++) hash = (hash << 5) - hash + reg.charCodeAt(i);
+  return colors[Math.abs(hash) % colors.length];
+};
+
 export const RegionDonutChart: React.FC = () => {
   const {
     setActiveTab,
@@ -98,44 +152,19 @@ export const RegionDonutChart: React.FC = () => {
 
   // Real region aggregation based on actual unique respondent dossiers
   const regionStats = React.useMemo(() => {
-    const regionColors: Record<string, string> = {
-      'Analamanga': '#1F4E79',
-      'Atsimo-Andrefana': '#0D9488',
-      'Atsinanana': '#2563EB',
-      'Vakinankaratra': '#D97706',
-      'Boeny': '#0284C7',
-      'Menabe': '#059669',
-      'Diana': '#0891B2',
-      'Sava': '#E11D48',
-      'Itasy': '#7C3AED',
-      'Haute Matsiatra': '#DB2777',
-      'Matsiatra Ambony': '#DB2777',
-      'Amoron\'i Mania': '#9333EA',
-      'Alaotra-Mangoro': '#4F46E5',
-      'Analanjirofo': '#10B981',
-      'Bongolava': '#EA580C',
-      'Sofia': '#0EA5E9',
-      'Betsiboka': '#8B5CF6',
-      'Melaky': '#0D9488',
-      'Androy': '#F43F5E',
-      'Anosy': '#6366F1',
-      'Ihorombe': '#B45309',
-      'Atsimo-Atsinanana': '#14B8A6',
-      'Vatovavy': '#10B981',
-      'Fitovinany': '#4F46E5',
-      'Non spécifié': '#94A3B8',
-    };
     const defaultColors = [
-      '#1F4E79',
-      '#0D9488',
       '#2563EB',
+      '#0D9488',
       '#D97706',
-      '#0284C7',
-      '#059669',
       '#7C3AED',
+      '#059669',
+      '#0284C7',
       '#E11D48',
+      '#EA580C',
       '#4F46E5',
       '#10B981',
+      '#DB2777',
+      '#0891B2',
     ];
 
     if (dossiers.length === 0) {
@@ -145,15 +174,21 @@ export const RegionDonutChart: React.FC = () => {
     const counts: Record<string, number> = {};
 
     dossiers.forEach((e) => {
-      const rawReg = (e.region || '').trim();
-      const normReg = findMatchingMadagascarRegion(rawReg) || (rawReg !== '' && rawReg !== 'Non spécifié' ? rawReg : 'Non spécifié');
-      counts[normReg] = (counts[normReg] || 0) + 1;
+      let rawReg = (e.region || '').trim();
+      rawReg = rawReg.replace(/^Autre\s*:\s*/i, '').trim();
+      if (!rawReg || rawReg === 'Non spécifié' || rawReg.toLowerCase() === 'autre') return;
+
+      const normReg = findMatchingMadagascarRegion(rawReg) || rawReg;
+      if (normReg && normReg.toLowerCase() !== 'autre' && normReg !== 'Non spécifié') {
+        counts[normReg] = (counts[normReg] || 0) + 1;
+      }
     });
 
     const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
     return entries.map(([name, count], index) => {
       const percentage = total > 0 ? Math.round((count / total) * 100) : 0;
-      const color = regionColors[name] || defaultColors[index % defaultColors.length];
+      const theme = getRegionTheme(name);
+      const color = theme.hex || defaultColors[index % defaultColors.length];
       return {
         region: name,
         name,
@@ -161,6 +196,7 @@ export const RegionDonutChart: React.FC = () => {
         total: count,
         percentage,
         color,
+        theme,
       };
     });
   }, [dossiers, total]);
@@ -202,27 +238,32 @@ export const RegionDonutChart: React.FC = () => {
   };
 
   return (
-    <div className="bg-white dark:bg-[#18181B] rounded-2xl p-5 sm:p-6 border border-stone-200/90 dark:border-stone-800 shadow-[0_1px_3px_0_rgba(0,0,0,0.03)] flex flex-col justify-between h-full">
+    <div className="bg-white dark:bg-[#18181B] rounded-2xl p-5 sm:p-6 border border-stone-200/90 dark:border-stone-800 border-t-4 border-t-indigo-600 dark:border-t-indigo-500 shadow-[0_1px_3px_0_rgba(0,0,0,0.03)] flex flex-col justify-between h-full group hover:shadow-md transition-shadow">
       <div>
         {/* Header */}
         <div className="flex items-start justify-between gap-2 mb-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="font-serif font-bold text-stone-900 dark:text-stone-100 text-lg tracking-tight">
-                Répartition par région
-              </h3>
-              <button
-                onClick={handleManualRefresh}
-                disabled={isRefreshing || isLoading}
-                title="Actualiser les données"
-                className="p-1 rounded-md text-stone-400 hover:text-[#1F4E79] hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing || isLoading ? 'animate-spin text-[#1F4E79]' : ''}`} />
-              </button>
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-400 ring-1 ring-indigo-200 dark:ring-indigo-800 flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
+              <MapPin className="w-4 h-4" />
             </div>
-            <p className="text-xs text-stone-500 dark:text-stone-400 font-serif italic mt-0.5">
-              {total.toLocaleString('fr-FR')} fiches · {regionStats.length} zone{regionStats.length > 1 ? 's' : ''} actives
-            </p>
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="font-serif font-bold text-stone-900 dark:text-stone-100 text-base sm:text-lg tracking-tight">
+                  Répartition par région
+                </h3>
+                <button
+                  onClick={handleManualRefresh}
+                  disabled={isRefreshing || isLoading}
+                  title="Actualiser les données géographiques"
+                  className="p-1 rounded-md text-stone-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition-colors cursor-pointer"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing || isLoading ? 'animate-spin text-indigo-600' : ''}`} />
+                </button>
+              </div>
+              <p className="text-xs text-stone-500 dark:text-stone-400 font-serif italic mt-0.5">
+                <span className="font-semibold text-indigo-700 dark:text-indigo-400">{total.toLocaleString('fr-FR')} fiches</span> · {regionStats.length} zone{regionStats.length > 1 ? 's' : ''} actives
+              </p>
+            </div>
           </div>
         </div>
 
@@ -474,20 +515,25 @@ export const EvolutionLineChart: React.FC = () => {
   ];
 
   return (
-    <div className="bg-white dark:bg-[#18181B] rounded-2xl p-5 sm:p-6 border border-stone-200/90 dark:border-stone-800 shadow-[0_1px_3px_0_rgba(0,0,0,0.03)] flex flex-col justify-between h-full relative">
+    <div className="bg-white dark:bg-[#18181B] rounded-2xl p-5 sm:p-6 border border-stone-200/90 dark:border-stone-800 border-t-4 border-t-teal-500 dark:border-t-teal-400 shadow-[0_1px_3px_0_rgba(0,0,0,0.03)] flex flex-col justify-between h-full relative group hover:shadow-md transition-shadow">
       <div>
         {/* Header & Segmented Controls */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-          <div>
-            <span className="text-[11px] font-mono uppercase tracking-wider text-stone-500 font-semibold">
-              Dynamique Temporelle
-            </span>
-            <h3 className="font-serif font-bold text-stone-900 dark:text-stone-100 text-lg tracking-tight mt-0.5">
-              Évolution de la collecte
-            </h3>
-            <p className="text-xs text-stone-500 dark:text-stone-400 font-serif italic mt-0.5">
-              Progression réelle enregistrée par période
-            </p>
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 rounded-xl bg-teal-100 text-teal-700 dark:bg-teal-950/60 dark:text-teal-400 ring-1 ring-teal-200 dark:ring-teal-800 flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
+              <TrendingUp className="w-4 h-4" />
+            </div>
+            <div>
+              <span className="text-[11px] font-mono uppercase tracking-wider text-teal-700 dark:text-teal-400 font-bold">
+                Dynamique Temporelle
+              </span>
+              <h3 className="font-serif font-bold text-stone-900 dark:text-stone-100 text-base sm:text-lg tracking-tight">
+                Évolution de la collecte
+              </h3>
+              <p className="text-xs text-stone-500 dark:text-stone-400 font-serif italic mt-0.5">
+                Progression réelle enregistrée par période
+              </p>
+            </div>
           </div>
 
           {/* Clean Segmented Control Tabs */}
@@ -496,7 +542,7 @@ export const EvolutionLineChart: React.FC = () => {
               onClick={() => setTimeframe('7j')}
               className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all duration-150 cursor-pointer ${
                 timeframe === '7j'
-                  ? 'bg-white dark:bg-stone-700 text-[#1F4E79] dark:text-sky-300 shadow-2xs font-bold'
+                  ? 'bg-teal-600 text-white shadow-2xs font-bold'
                   : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
               }`}
             >
@@ -506,7 +552,7 @@ export const EvolutionLineChart: React.FC = () => {
               onClick={() => setTimeframe('30j')}
               className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all duration-150 cursor-pointer ${
                 timeframe === '30j'
-                  ? 'bg-white dark:bg-stone-700 text-[#1F4E79] dark:text-sky-300 shadow-2xs font-bold'
+                  ? 'bg-teal-600 text-white shadow-2xs font-bold'
                   : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
               }`}
             >
@@ -516,7 +562,7 @@ export const EvolutionLineChart: React.FC = () => {
               onClick={() => setTimeframe('90j')}
               className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all duration-150 cursor-pointer ${
                 timeframe === '90j'
-                  ? 'bg-white dark:bg-stone-700 text-[#1F4E79] dark:text-sky-300 shadow-2xs font-bold'
+                  ? 'bg-teal-600 text-white shadow-2xs font-bold'
                   : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
               }`}
             >
@@ -525,23 +571,23 @@ export const EvolutionLineChart: React.FC = () => {
           </div>
         </div>
 
-        {/* Micro stats ribbon */}
-        <div className="grid grid-cols-3 gap-2 py-2 px-3 rounded-xl bg-stone-50/80 dark:bg-stone-800/40 border border-stone-200/60 dark:border-stone-800 mb-3 text-xs">
-          <div>
-            <span className="text-[10px] font-mono uppercase tracking-wider text-stone-400 block">Total période</span>
-            <span className="font-serif font-bold text-stone-900 dark:text-stone-100 tabular-nums text-sm">
+        {/* Micro stats ribbon with distinct vibrant colors */}
+        <div className="grid grid-cols-3 gap-2.5 mb-3 text-xs">
+          <div className="p-2.5 rounded-xl bg-blue-50/80 dark:bg-blue-950/30 border border-blue-200/70 dark:border-blue-900/60 shadow-2xs">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-blue-700 dark:text-blue-400 font-semibold block">Total période</span>
+            <span className="font-serif font-bold text-blue-950 dark:text-blue-100 tabular-nums text-sm">
               {totalPeriod} fiches
             </span>
           </div>
-          <div>
-            <span className="text-[10px] font-mono uppercase tracking-wider text-stone-400 block">Moyenne / jour</span>
-            <span className="font-serif font-bold text-[#1F4E79] dark:text-sky-400 tabular-nums text-sm">
+          <div className="p-2.5 rounded-xl bg-teal-50/80 dark:bg-teal-950/30 border border-teal-200/70 dark:border-teal-900/60 shadow-2xs">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-teal-700 dark:text-teal-400 font-semibold block">Moyenne / jour</span>
+            <span className="font-serif font-bold text-teal-800 dark:text-teal-300 tabular-nums text-sm">
               ~{avgPerDay}
             </span>
           </div>
-          <div>
-            <span className="text-[10px] font-mono uppercase tracking-wider text-stone-400 block">Pic observé</span>
-            <span className="font-serif font-bold text-stone-900 dark:text-stone-100 tabular-nums text-sm">
+          <div className="p-2.5 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-900/60 shadow-2xs">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-amber-700 dark:text-amber-400 font-semibold block">Pic observé</span>
+            <span className="font-serif font-bold text-amber-950 dark:text-amber-100 tabular-nums text-sm">
               {maxCount} fiches
             </span>
           </div>
@@ -552,8 +598,13 @@ export const EvolutionLineChart: React.FC = () => {
           <svg viewBox={`0 0 ${width} ${height + 25}`} className="w-full h-auto overflow-visible select-none">
             <defs>
               <linearGradient id="evolutionGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#1F4E79" stopOpacity="0.25" />
-                <stop offset="100%" stopColor="#1F4E79" stopOpacity="0.0" />
+                <stop offset="0%" stopColor="#0D9488" stopOpacity="0.32" />
+                <stop offset="50%" stopColor="#2563EB" stopOpacity="0.15" />
+                <stop offset="100%" stopColor="#2563EB" stopOpacity="0.0" />
+              </linearGradient>
+              <linearGradient id="evolutionLineGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stopColor="#0D9488" />
+                <stop offset="100%" stopColor="#2563EB" />
               </linearGradient>
             </defs>
 
@@ -587,14 +638,14 @@ export const EvolutionLineChart: React.FC = () => {
             {/* Area Fill */}
             <path d={areaD} fill="url(#evolutionGrad)" />
 
-            {/* Curve */}
+            {/* Curve with dual gradient */}
             <path
               d={pathD}
               fill="none"
-              stroke="#1F4E79"
-              strokeWidth="2.5"
+              stroke="url(#evolutionLineGrad)"
+              strokeWidth="2.8"
               strokeLinecap="round"
-              className="dark:stroke-sky-400"
+              className="drop-shadow-xs"
             />
 
             {/* Interactive Data Dots */}
@@ -603,11 +654,11 @@ export const EvolutionLineChart: React.FC = () => {
                 <circle
                   cx={p.x}
                   cy={p.y}
-                  r="4"
-                  fill="#1F4E79"
+                  r="4.5"
+                  fill="#0D9488"
                   stroke="#FFFFFF"
                   strokeWidth="2"
-                  className="cursor-pointer transition-transform hover:scale-125 dark:fill-sky-400 dark:stroke-stone-900"
+                  className="cursor-pointer transition-transform hover:scale-130 dark:fill-teal-400 dark:stroke-stone-900 shadow-sm"
                   onMouseEnter={() => setHoveredPoint(p)}
                   onMouseLeave={() => setHoveredPoint(null)}
                 />

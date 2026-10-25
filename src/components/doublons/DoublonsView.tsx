@@ -32,6 +32,7 @@ import { formatRespondentName } from '../../utils/formatters';
 import { AnimatedTablePagination } from '../common/AnimatedTablePagination';
 import { ArbitrationModal } from './ArbitrationModal';
 import { AnimatedCounter } from '../common/AnimatedCounter';
+import { ExpandableSearchInput } from '../common/ExpandableSearchInput';
 import { staggeredContainer, staggeredCardItem, staggeredRowItem } from '../../utils/motionVariants';
 
 export const DoublonsView: React.FC = () => {
@@ -349,33 +350,17 @@ export const DoublonsView: React.FC = () => {
 
       {/* Filter and Search Bar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-0.5 pb-1">
-        <div className="relative w-full sm:w-80 sm:max-w-[320px] min-w-0 group">
-          <Search className="w-4 h-4 text-stone-400 group-focus-within:text-[#1F4E79] absolute left-0 top-1/2 -translate-y-1/2 transition-colors pointer-events-none" />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => {
-              setSearchTerm(e.target.value);
-              setCurrentPage(1);
-            }}
-            placeholder="Rechercher (nom, téléphone, code unique...)"
-            title="Rechercher par nom, téléphone, code unique, région..."
-            className="w-full pl-6 pr-8 py-1.5 bg-transparent border-b-2 border-stone-200 focus:border-[#1F4E79] text-xs text-stone-900 dark:text-stone-100 placeholder:text-stone-400 font-serif focus:outline-none transition-colors"
-          />
-          {searchTerm && (
-            <button
-              type="button"
-              onClick={() => {
-                setSearchTerm('');
-                setCurrentPage(1);
-              }}
-              className="absolute right-1 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 p-1 cursor-pointer transition-colors"
-              aria-label="Effacer"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
+        {/* Expandable Search Input with smooth animation */}
+        <ExpandableSearchInput
+          value={searchTerm}
+          onChange={(val) => {
+            setSearchTerm(val);
+            setCurrentPage(1);
+          }}
+          placeholder="Rechercher nom, code, tel..."
+          title="Rechercher par nom, téléphone, code unique, région..."
+          expandedWidth="w-full sm:w-80"
+        />
 
         <div className="flex items-center justify-end sm:ml-auto shrink-0">
           <select
