@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { NavTab } from '../../types';
-import arbreLogo from '../../assets/images/arbre_defis_logo.png';
+import { WecollectLogo } from '../common/WecollectLogo';
 import { AdminAvatar } from '../common/AdminAvatar';
 
 interface NavItem {
@@ -25,7 +25,7 @@ interface NavItem {
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   badge?: number;
-  badgeColor?: 'default' | 'amber' | 'rose' | 'blue';
+  badgeColor?: 'blue' | 'emerald' | 'sky' | 'rose' | 'amber' | 'purple' | 'default';
   adminOnly?: boolean;
 }
 
@@ -57,7 +57,7 @@ export const Sidebar: React.FC = () => {
       label: 'Enquêtes terrain',
       icon: ClipboardList,
       badge: stats.totalEnquetes,
-      badgeColor: 'default',
+      badgeColor: 'blue',
       iconColor: 'text-blue-500 dark:text-blue-400',
     },
     {
@@ -65,7 +65,7 @@ export const Sidebar: React.FC = () => {
       label: 'Questionnaires',
       icon: ClipboardCheck,
       badge: stats.totalQuestionnaires,
-      badgeColor: 'default',
+      badgeColor: 'emerald',
       iconColor: 'text-emerald-500 dark:text-emerald-400',
     },
     {
@@ -73,7 +73,7 @@ export const Sidebar: React.FC = () => {
       label: 'Synchronisation',
       icon: RefreshCw,
       badge: stats.nonSynchronisees > 0 ? stats.nonSynchronisees : undefined,
-      badgeColor: 'blue',
+      badgeColor: 'sky',
       iconColor: 'text-sky-500 dark:text-sky-400',
     },
     {
@@ -104,7 +104,7 @@ export const Sidebar: React.FC = () => {
       icon: Users,
       badge: stats.totalUsers,
       adminOnly: true,
-      badgeColor: 'default',
+      badgeColor: 'purple',
       iconColor: 'text-teal-500 dark:text-teal-400',
     },
   ];
@@ -196,29 +196,19 @@ export const Sidebar: React.FC = () => {
               <Menu className="w-5 h-5 text-[#1F4E79] dark:text-sky-400 transition-transform group-hover:scale-110" />
             </button>
           ) : (
-            <div className="flex items-center justify-between w-full min-w-0 gap-2">
+            <div className="relative flex items-center justify-center w-full min-w-0">
               <button
                 type="button"
                 onClick={() => setActiveTab('dashboard')}
-                className="flex items-center gap-2.5 min-w-0 cursor-pointer text-left bg-transparent border-0 outline-hidden group flex-1"
-                title="Tableau de bord Orion SARL"
+                className="flex items-center justify-center cursor-pointer bg-transparent border-0 outline-hidden group py-1 mx-auto"
+                title="wecollect - Tableau de bord"
               >
-                <img
-                  src={arbreLogo}
-                  alt="Logo Orion SARL"
-                  className="w-7.5 h-9 object-contain shrink-0 transition-transform group-hover:scale-105 drop-shadow-xs"
-                />
-                <div className="flex flex-col min-w-0">
-                  <span className="font-extrabold text-[10px] tracking-wider text-[#1F4E79] dark:text-sky-400 uppercase leading-none">
-                    ORION SARL
-                  </span>
-                  <span className="font-bold text-[12px] tracking-tight text-stone-900 dark:text-stone-100 uppercase leading-tight truncate mt-0.5">
-                    Enquêtes terrain
-                  </span>
+                <div className="flex items-center justify-center bg-transparent transition-transform duration-150 group-hover:scale-[1.03]">
+                  <WecollectLogo />
                 </div>
               </button>
 
-              {/* Button 3 traits (Menu) inside sidebar to collapse - No border */}
+              {/* Button 3 traits (Menu) inside sidebar to collapse - Positioned right */}
               <button
                 type="button"
                 id="sidebar-collapse-menu-btn"
@@ -229,7 +219,7 @@ export const Sidebar: React.FC = () => {
                     toggleSidebarCollapsed();
                   }
                 }}
-                className="p-1.5 rounded-xl text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer shrink-0 active:scale-95"
+                className="absolute right-0 top-1/2 -translate-y-1/2 p-1.5 rounded-xl text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer shrink-0 active:scale-95"
                 title="Réduire le menu (3 traits)"
                 aria-label="Réduire le menu"
               >
@@ -262,7 +252,7 @@ export const Sidebar: React.FC = () => {
                     : 'justify-between h-10 px-3'
                 } ${
                   active
-                    ? 'rounded-none border-l-[3.5px] border-[#102A45] dark:border-[#38BDF8] bg-[#102A45]/12 dark:bg-[#102A45]/40 text-[#102A45] dark:text-white font-bold'
+                    ? 'rounded-none border-l-[3.5px] border-[#102A45] dark:border-[#38BDF8] bg-[#102A45]/12 dark:bg-[#102A45]/40 font-bold'
                     : 'rounded-none border-l-[3.5px] border-transparent text-stone-600 dark:text-stone-300 hover:border-[#102A45] dark:hover:border-[#38BDF8] hover:bg-[#102A45]/10 dark:hover:bg-[#102A45]/40 hover:text-[#102A45] dark:hover:text-white font-medium'
                 }`}
                 aria-current={active ? 'page' : undefined}
@@ -276,12 +266,18 @@ export const Sidebar: React.FC = () => {
                   <Icon
                     className={`w-4 h-4 shrink-0 transition-colors ${
                       active
-                        ? 'text-[#102A45] dark:text-[#38BDF8]'
+                        ? 'text-[#C25E1A] dark:text-[#FDBA74]'
                         : `${item.iconColor} group-hover:text-[#102A45] dark:group-hover:text-white`
                     }`}
                   />
                   {!sidebarCollapsed && (
-                    <span className="text-[13px] tracking-tight truncate leading-tight">
+                    <span
+                      className={`text-[13px] tracking-tight truncate leading-tight ${
+                        active
+                          ? 'text-[#C25E1A] dark:text-[#FDBA74] font-bold'
+                          : 'text-stone-600 dark:text-stone-300 group-hover:text-[#102A45] dark:group-hover:text-white'
+                      }`}
+                    >
                       {item.label}
                     </span>
                   )}
@@ -290,16 +286,22 @@ export const Sidebar: React.FC = () => {
                 {/* Badge Counters */}
                 {!sidebarCollapsed && item.badge !== undefined && (
                   <span
-                    className={`text-[11px] min-w-[20px] h-5 px-1.5 rounded-full font-mono font-bold tabular-nums shrink-0 transition-colors flex items-center justify-center text-center leading-none ${
-                      active
-                        ? 'bg-[#102A45] text-white dark:bg-[#38BDF8] dark:text-[#0F172A]'
-                        : item.badgeColor === 'amber'
-                        ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/80 dark:text-amber-300'
+                    className={`text-[11px] min-w-[20px] h-5 px-1.5 rounded-full font-mono font-bold tabular-nums shrink-0 transition-all flex items-center justify-center text-center leading-none ${
+                      item.badgeColor === 'blue'
+                        ? 'bg-blue-100 text-blue-700 dark:bg-blue-950/80 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/60'
+                        : item.badgeColor === 'emerald'
+                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60'
+                        : item.badgeColor === 'sky'
+                        ? 'bg-sky-100 text-sky-700 dark:bg-sky-950/80 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800/60'
                         : item.badgeColor === 'rose'
-                        ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/80 dark:text-rose-300'
-                        : item.badgeColor === 'blue'
-                        ? 'bg-blue-100 text-blue-700 dark:bg-blue-950/80 dark:text-blue-300'
-                        : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400'
+                        ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/60'
+                        : item.badgeColor === 'amber'
+                        ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60'
+                        : item.badgeColor === 'purple'
+                        ? 'bg-purple-100 text-purple-700 dark:bg-purple-950/80 dark:text-purple-300 border border-purple-200/80 dark:border-purple-800/60'
+                        : 'bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300 border border-stone-200 dark:border-stone-700'
+                    } ${
+                      active ? 'font-extrabold shadow-2xs' : ''
                     }`}
                   >
                     {item.badge}
@@ -310,15 +312,19 @@ export const Sidebar: React.FC = () => {
                 {sidebarCollapsed && item.badge !== undefined && (
                   <span
                     className={`absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-mono font-bold tabular-nums flex items-center justify-center text-center leading-none ring-2 ring-white dark:ring-[#1E293B] shadow-xs select-none z-10 ${
-                      active
-                        ? 'bg-[#102A45] text-white dark:bg-[#38BDF8] dark:text-[#0F172A]'
-                        : item.badgeColor === 'amber'
-                        ? 'bg-amber-500 text-white'
+                      item.badgeColor === 'blue'
+                        ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200 border border-blue-300 dark:border-blue-700'
+                        : item.badgeColor === 'emerald'
+                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700'
+                        : item.badgeColor === 'sky'
+                        ? 'bg-sky-100 text-sky-800 dark:bg-sky-900 dark:text-sky-200 border border-sky-300 dark:border-sky-700'
                         : item.badgeColor === 'rose'
-                        ? 'bg-rose-500 text-white'
-                        : item.badgeColor === 'blue'
-                        ? 'bg-blue-500 text-white'
-                        : 'bg-stone-600 text-white dark:bg-stone-700 dark:text-stone-200'
+                        ? 'bg-rose-100 text-rose-800 dark:bg-rose-900 dark:text-rose-200 border border-rose-300 dark:border-rose-700'
+                        : item.badgeColor === 'amber'
+                        ? 'bg-amber-100 text-amber-900 dark:bg-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700'
+                        : item.badgeColor === 'purple'
+                        ? 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200 border border-purple-300 dark:border-purple-700'
+                        : 'bg-stone-200 text-stone-800 dark:bg-stone-700 dark:text-stone-200 border border-stone-300 dark:border-stone-600'
                     }`}
                   >
                     {item.badge}

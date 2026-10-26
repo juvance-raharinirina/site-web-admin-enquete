@@ -238,30 +238,33 @@ export const RegionDonutChart: React.FC = () => {
   };
 
   return (
-    <div className="bg-white dark:bg-[#18181B] rounded-2xl p-5 sm:p-6 border border-stone-200/90 dark:border-stone-800 border-t-4 border-t-indigo-600 dark:border-t-indigo-500 shadow-[0_1px_3px_0_rgba(0,0,0,0.03)] flex flex-col justify-between h-full group hover:shadow-md transition-shadow">
+    <div className="bg-white/95 dark:bg-[#18181B] rounded-2xl sm:rounded-3xl p-5 sm:p-6 border border-stone-200/80 dark:border-white/10 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)] flex flex-col justify-between h-full group hover:shadow-md transition-all">
       <div>
         {/* Header */}
         <div className="flex items-start justify-between gap-2 mb-4">
           <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-400 ring-1 ring-indigo-200 dark:ring-indigo-800 flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
-              <MapPin className="w-4 h-4" />
+            <div className="w-10 h-10 rounded-xl bg-black/5 dark:bg-white/10 flex items-center justify-center text-stone-800 dark:text-stone-200 shrink-0 mt-0.5 shadow-2xs">
+              <MapPin className="w-4.5 h-4.5 text-stone-700 dark:text-stone-200" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h3 className="font-serif font-bold text-stone-900 dark:text-stone-100 text-base sm:text-lg tracking-tight">
+              <span className="text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
+                RÉPARTITION GÉOGRAPHIQUE
+              </span>
+              <div className="flex items-center gap-2 mt-0.5">
+                <h3 className="font-sans font-extrabold text-stone-900 dark:text-stone-100 text-base sm:text-lg tracking-tight">
                   Répartition par région
                 </h3>
                 <button
                   onClick={handleManualRefresh}
                   disabled={isRefreshing || isLoading}
                   title="Actualiser les données géographiques"
-                  className="p-1 rounded-md text-stone-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition-colors cursor-pointer"
+                  className="p-1 rounded-md text-stone-400 hover:text-stone-800 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer"
                 >
-                  <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing || isLoading ? 'animate-spin text-indigo-600' : ''}`} />
+                  <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing || isLoading ? 'animate-spin text-[#EA580C]' : ''}`} />
                 </button>
               </div>
-              <p className="text-xs text-stone-500 dark:text-stone-400 font-serif italic mt-0.5">
-                <span className="font-semibold text-indigo-700 dark:text-indigo-400">{total.toLocaleString('fr-FR')} fiches</span> · {regionStats.length} zone{regionStats.length > 1 ? 's' : ''} actives
+              <p className="text-xs text-stone-500 dark:text-stone-400 font-normal mt-0.5">
+                <span className="font-bold text-stone-900 dark:text-stone-100">{total.toLocaleString('fr-FR')} fiches</span> · {regionStats.length} zone{regionStats.length > 1 ? 's' : ''} actives
               </p>
             </div>
           </div>
@@ -279,7 +282,7 @@ export const RegionDonutChart: React.FC = () => {
                 fill="none"
                 stroke="currentColor"
                 strokeWidth={strokeWidth}
-                className="text-stone-100 dark:text-stone-800"
+                className="text-stone-100 dark:text-stone-800/80"
               />
               {total > 0 && segments.length === 1 && segments[0].count > 0 && (
                 <circle
@@ -322,16 +325,16 @@ export const RegionDonutChart: React.FC = () => {
 
             {/* Centered Indicator */}
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none select-none px-2 text-center">
-              <span className="text-2xl font-serif font-bold text-stone-900 dark:text-stone-100 tracking-tight tabular-nums">
+              <span className="text-2xl font-sans font-black text-stone-900 dark:text-stone-100 tracking-tight tabular-nums">
                 {hoveredIdx !== null && regionStats[hoveredIdx]
                   ? regionStats[hoveredIdx].count.toLocaleString('fr-FR')
                   : total.toLocaleString('fr-FR')}
               </span>
-              <span className="text-[10px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 truncate max-w-[110px]">
+              <span className="text-[10px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 truncate max-w-[110px] font-bold">
                 {hoveredIdx !== null && regionStats[hoveredIdx] ? regionStats[hoveredIdx].name : 'Total fiches'}
               </span>
               {hoveredIdx !== null && regionStats[hoveredIdx] && (
-                <span className="text-[11px] font-mono font-bold text-[#1F4E79] dark:text-sky-400 tabular-nums">
+                <span className="text-[11px] font-mono font-bold text-[#EA580C] dark:text-[#FB923C] tabular-nums mt-0.5">
                   {regionStats[hoveredIdx].percentage}%
                 </span>
               )}
@@ -341,13 +344,13 @@ export const RegionDonutChart: React.FC = () => {
           {/* Interactive Legend List */}
           <div className="flex-1 space-y-1.5 w-full max-h-56 overflow-y-auto pr-1">
             {isLoading && dossiers.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-6 text-center text-stone-500 text-xs font-serif italic">
-                <Loader2 className="w-5 h-5 text-[#1F4E79] animate-spin mb-1" />
+              <div className="flex flex-col items-center justify-center py-6 text-center text-stone-500 text-xs">
+                <Loader2 className="w-5 h-5 text-[#EA580C] animate-spin mb-1" />
                 <span>Chargement des données géographiques...</span>
               </div>
             ) : regionStats.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-6 text-center text-stone-400 text-xs font-serif italic">
-                <MapPin className="w-5 h-5 text-stone-300 mb-1" />
+              <div className="flex flex-col items-center justify-center py-6 text-center text-stone-400 text-xs">
+                <MapPin className="w-5 h-5 text-stone-300 dark:text-stone-600 mb-1" />
                 <span>Aucune région enregistrée pour le moment</span>
               </div>
             ) : (
@@ -362,7 +365,7 @@ export const RegionDonutChart: React.FC = () => {
                     title={`${item.name} : ${item.count} fiches (${item.percentage}%) — Cliquer pour filtrer`}
                     className={`group flex flex-col gap-1 p-2 rounded-xl cursor-pointer border transition-all duration-150 ${
                       isHovered
-                        ? 'bg-stone-50 dark:bg-stone-800/80 border-stone-300 dark:border-stone-700 shadow-2xs'
+                        ? 'bg-stone-50 dark:bg-stone-800/80 border-stone-200 dark:border-stone-700 shadow-2xs'
                         : 'bg-transparent border-transparent hover:bg-stone-50/70 dark:hover:bg-stone-800/50'
                     }`}
                   >
@@ -372,7 +375,7 @@ export const RegionDonutChart: React.FC = () => {
                           className="w-2.5 h-2.5 rounded-full shrink-0 shadow-2xs"
                           style={{ backgroundColor: item.color }}
                         />
-                        <span className="text-stone-800 dark:text-stone-200 font-medium truncate group-hover:text-[#1F4E79] dark:group-hover:text-sky-400 transition-colors">
+                        <span className="text-stone-800 dark:text-stone-200 font-semibold truncate group-hover:text-[#EA580C] transition-colors">
                           {item.name}
                         </span>
                       </div>
@@ -382,7 +385,7 @@ export const RegionDonutChart: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Progress bar */}
+                    {/* Progress bar matching reference styling */}
                     <div className="w-full bg-stone-100 dark:bg-stone-800 h-1.5 rounded-full overflow-hidden">
                       <div
                         className="h-full rounded-full transition-all duration-300"
@@ -401,13 +404,13 @@ export const RegionDonutChart: React.FC = () => {
       </div>
 
       {/* Footer bar */}
-      <div className="mt-4 pt-3.5 border-t border-stone-200/80 dark:border-stone-800 flex items-center justify-between text-xs">
-        <span className="text-stone-400 font-serif italic text-[11px]">
-          Cliquez sur une région pour filtrer le registre
+      <div className="mt-4 pt-3.5 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between text-xs">
+        <span className="text-stone-400 text-[11px]">
+          Cliquer sur une région pour filtrer le registre
         </span>
         <button
           onClick={() => setActiveTab('rapports')}
-          className="font-semibold text-[#1F4E79] hover:text-[#163A5C] dark:text-sky-400 dark:hover:text-sky-300 flex items-center gap-1.5 transition-colors cursor-pointer group"
+          className="font-bold text-[#EA580C] hover:text-[#C2410C] dark:text-[#FB923C] dark:hover:text-orange-300 flex items-center gap-1.5 transition-colors cursor-pointer group"
         >
           <span className="link-animated">Rapport détaillé</span>
           <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform duration-150" />
@@ -515,55 +518,55 @@ export const EvolutionLineChart: React.FC = () => {
   ];
 
   return (
-    <div className="bg-white dark:bg-[#18181B] rounded-2xl p-5 sm:p-6 border border-stone-200/90 dark:border-stone-800 border-t-4 border-t-teal-500 dark:border-t-teal-400 shadow-[0_1px_3px_0_rgba(0,0,0,0.03)] flex flex-col justify-between h-full relative group hover:shadow-md transition-shadow">
+    <div className="bg-white/95 dark:bg-[#18181B] rounded-2xl sm:rounded-3xl p-5 sm:p-6 border border-stone-200/80 dark:border-white/10 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)] flex flex-col justify-between h-full relative group hover:shadow-md transition-all">
       <div>
         {/* Header & Segmented Controls */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-xl bg-teal-100 text-teal-700 dark:bg-teal-950/60 dark:text-teal-400 ring-1 ring-teal-200 dark:ring-teal-800 flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
-              <TrendingUp className="w-4 h-4" />
+            <div className="w-10 h-10 rounded-xl bg-black/5 dark:bg-white/10 flex items-center justify-center text-stone-800 dark:text-stone-200 shrink-0 mt-0.5 shadow-2xs">
+              <TrendingUp className="w-4.5 h-4.5 text-stone-700 dark:text-stone-200" />
             </div>
             <div>
-              <span className="text-[11px] font-mono uppercase tracking-wider text-teal-700 dark:text-teal-400 font-bold">
-                Dynamique Temporelle
+              <span className="text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
+                DYNAMIQUE TEMPORELLE
               </span>
-              <h3 className="font-serif font-bold text-stone-900 dark:text-stone-100 text-base sm:text-lg tracking-tight">
+              <h3 className="font-sans font-extrabold text-stone-900 dark:text-stone-100 text-base sm:text-lg tracking-tight mt-0.5">
                 Évolution de la collecte
               </h3>
-              <p className="text-xs text-stone-500 dark:text-stone-400 font-serif italic mt-0.5">
+              <p className="text-xs text-stone-500 dark:text-stone-400 font-normal mt-0.5">
                 Progression réelle enregistrée par période
               </p>
             </div>
           </div>
 
-          {/* Clean Segmented Control Tabs */}
-          <div className="inline-flex items-center p-1 bg-stone-100 dark:bg-stone-800 rounded-xl border border-stone-200/70 dark:border-stone-700 self-start sm:self-auto">
+          {/* Clean Segmented Control Tabs matching reference model */}
+          <div className="inline-flex items-center p-1 bg-stone-100/90 dark:bg-stone-800/90 rounded-xl border border-stone-200/70 dark:border-stone-700 self-start sm:self-auto">
             <button
               onClick={() => setTimeframe('7j')}
-              className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all duration-150 cursor-pointer ${
+              className={`px-3 py-1.5 text-xs rounded-lg transition-all duration-150 cursor-pointer ${
                 timeframe === '7j'
-                  ? 'bg-teal-600 text-white shadow-2xs font-bold'
-                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+                  ? 'bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-xs font-bold'
+                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 font-medium'
               }`}
             >
               7 jours
             </button>
             <button
               onClick={() => setTimeframe('30j')}
-              className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all duration-150 cursor-pointer ${
+              className={`px-3 py-1.5 text-xs rounded-lg transition-all duration-150 cursor-pointer ${
                 timeframe === '30j'
-                  ? 'bg-teal-600 text-white shadow-2xs font-bold'
-                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+                  ? 'bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-xs font-bold'
+                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 font-medium'
               }`}
             >
               30 jours
             </button>
             <button
               onClick={() => setTimeframe('90j')}
-              className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all duration-150 cursor-pointer ${
+              className={`px-3 py-1.5 text-xs rounded-lg transition-all duration-150 cursor-pointer ${
                 timeframe === '90j'
-                  ? 'bg-teal-600 text-white shadow-2xs font-bold'
-                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+                  ? 'bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-xs font-bold'
+                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 font-medium'
               }`}
             >
               3 mois
@@ -571,23 +574,23 @@ export const EvolutionLineChart: React.FC = () => {
           </div>
         </div>
 
-        {/* Micro stats ribbon with distinct vibrant colors */}
+        {/* Micro stats ribbon with distinct soft pastel tints matching reference */}
         <div className="grid grid-cols-3 gap-2.5 mb-3 text-xs">
-          <div className="p-2.5 rounded-xl bg-blue-50/80 dark:bg-blue-950/30 border border-blue-200/70 dark:border-blue-900/60 shadow-2xs">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-blue-700 dark:text-blue-400 font-semibold block">Total période</span>
-            <span className="font-serif font-bold text-blue-950 dark:text-blue-100 tabular-nums text-sm">
+          <div className="p-2.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/60 dark:border-blue-900/40 shadow-2xs">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-blue-700 dark:text-blue-300 font-bold block">TOTAL PÉRIODE</span>
+            <span className="font-mono font-black text-blue-950 dark:text-blue-100 tabular-nums text-sm">
               {totalPeriod} fiches
             </span>
           </div>
-          <div className="p-2.5 rounded-xl bg-teal-50/80 dark:bg-teal-950/30 border border-teal-200/70 dark:border-teal-900/60 shadow-2xs">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-teal-700 dark:text-teal-400 font-semibold block">Moyenne / jour</span>
-            <span className="font-serif font-bold text-teal-800 dark:text-teal-300 tabular-nums text-sm">
+          <div className="p-2.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-900/40 shadow-2xs">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-emerald-700 dark:text-emerald-300 font-bold block">MOYENNE / JOUR</span>
+            <span className="font-mono font-black text-emerald-900 dark:text-emerald-100 tabular-nums text-sm">
               ~{avgPerDay}
             </span>
           </div>
-          <div className="p-2.5 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-900/60 shadow-2xs">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-amber-700 dark:text-amber-400 font-semibold block">Pic observé</span>
-            <span className="font-serif font-bold text-amber-950 dark:text-amber-100 tabular-nums text-sm">
+          <div className="p-2.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-900/40 shadow-2xs">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-amber-700 dark:text-amber-300 font-bold block">PIC OBSERVÉ</span>
+            <span className="font-mono font-black text-amber-950 dark:text-amber-100 tabular-nums text-sm">
               {maxCount} fiches
             </span>
           </div>
@@ -598,13 +601,13 @@ export const EvolutionLineChart: React.FC = () => {
           <svg viewBox={`0 0 ${width} ${height + 25}`} className="w-full h-auto overflow-visible select-none">
             <defs>
               <linearGradient id="evolutionGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#0D9488" stopOpacity="0.32" />
-                <stop offset="50%" stopColor="#2563EB" stopOpacity="0.15" />
-                <stop offset="100%" stopColor="#2563EB" stopOpacity="0.0" />
+                <stop offset="0%" stopColor="#EA580C" stopOpacity="0.25" />
+                <stop offset="60%" stopColor="#F97316" stopOpacity="0.08" />
+                <stop offset="100%" stopColor="#F97316" stopOpacity="0.0" />
               </linearGradient>
               <linearGradient id="evolutionLineGrad" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stopColor="#0D9488" />
-                <stop offset="100%" stopColor="#2563EB" />
+                <stop offset="0%" stopColor="#EA580C" />
+                <stop offset="100%" stopColor="#FB923C" />
               </linearGradient>
             </defs>
 
@@ -655,10 +658,10 @@ export const EvolutionLineChart: React.FC = () => {
                   cx={p.x}
                   cy={p.y}
                   r="4.5"
-                  fill="#0D9488"
+                  fill="#EA580C"
                   stroke="#FFFFFF"
                   strokeWidth="2"
-                  className="cursor-pointer transition-transform hover:scale-130 dark:fill-teal-400 dark:stroke-stone-900 shadow-sm"
+                  className="cursor-pointer transition-transform hover:scale-130 dark:fill-[#EA580C] dark:stroke-stone-900 shadow-sm"
                   onMouseEnter={() => setHoveredPoint(p)}
                   onMouseLeave={() => setHoveredPoint(null)}
                 />
@@ -677,7 +680,7 @@ export const EvolutionLineChart: React.FC = () => {
           {/* Floating Tooltip */}
           {hoveredPoint && (
             <div
-              className="absolute -top-1 bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900 px-2.5 py-1.5 rounded-lg shadow-lg pointer-events-none text-xs flex items-center gap-1.5 transform -translate-x-1/2 transition-all duration-150 font-mono z-10"
+              className="absolute -top-1 bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900 px-2.5 py-1.5 rounded-xl shadow-lg pointer-events-none text-xs flex items-center gap-1.5 transform -translate-x-1/2 transition-all duration-150 font-mono z-10"
               style={{
                 left: `${(hoveredPoint.x / width) * 100}%`,
                 top: `${(hoveredPoint.y / height) * 75}%`,
@@ -685,7 +688,7 @@ export const EvolutionLineChart: React.FC = () => {
             >
               <span className="font-semibold">{hoveredPoint.day}</span>
               <span className="opacity-40">·</span>
-              <span className="text-teal-400 dark:text-teal-600 font-bold tabular-nums">
+              <span className="text-[#FB923C] dark:text-[#EA580C] font-black tabular-nums">
                 {hoveredPoint.count} fiche{hoveredPoint.count > 1 ? 's' : ''}
               </span>
             </div>
@@ -694,11 +697,11 @@ export const EvolutionLineChart: React.FC = () => {
       </div>
 
       {/* Footer */}
-      <div className="mt-4 pt-3.5 border-t border-stone-200/80 dark:border-stone-800 flex items-center justify-between text-[11px] text-stone-500">
+      <div className="mt-4 pt-3.5 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between text-[11px] text-stone-500">
         <span className="font-mono">
           Suivi consolidé sur {timeframe === '7j' ? '7 jours' : timeframe === '30j' ? '30 jours' : '3 mois'}
         </span>
-        <span className="font-serif italic text-stone-400">
+        <span className="italic text-stone-400">
           Source : Buffer SQLite & Base PostgreSQL
         </span>
       </div>

@@ -25,6 +25,12 @@ import {
   Check,
   X,
   Radio,
+  Home,
+  ArrowUpRight,
+  BarChart3,
+  FileText,
+  Zap,
+  Sparkles,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Sparkline, RegionDonutChart, EvolutionLineChart, getRegionTheme } from './Charts';
@@ -67,7 +73,10 @@ export const DashboardView: React.FC = () => {
     stats,
     enquetes,
     uniqueEnquetesDossiers,
+    questionnaires,
     users,
+    currentUser,
+    authCredentials,
     setActiveTab,
     viewEnqueteDetail,
     openEditEnquete,
@@ -114,7 +123,7 @@ export const DashboardView: React.FC = () => {
   }, [uniqueEnquetesDossiers, enquetes]);
 
   // Real 7-day sparklines from actual enquetes data
-  const { totalSparkline, todaySparkline, syncSparkline, dupSparkline, todayDiffStr, isPositiveToday } =
+  const { totalSparkline, todaySparkline, syncSparkline, dupSparkline, todayDiffStr, isPositiveToday, dailyCounts } =
     useMemo(() => {
       const now = new Date();
       const dailyCounts: number[] = [];
@@ -165,8 +174,35 @@ export const DashboardView: React.FC = () => {
         dupSparkline: dupTrend.some((v) => v > 0) ? dupTrend : [0, 0, 0, 0, 0, 0, stats.doublonsDetectes],
         todayDiffStr: diff >= 0 ? `+${diff}%` : `${diff}%`,
         isPositiveToday: diff >= 0,
+        dailyCounts,
       };
     }, [enquetes, stats]);
+
+  const userName = authCredentials.prenom || currentUser?.prenom || 'Michael';
+  const syncRate = stats.totalEnquetes > 0
+    ? Math.round(((stats.totalEnquetes - stats.nonSynchronisees) / stats.totalEnquetes) * 100)
+    : 100;
+  const avgPerSurvey = stats.totalQuestionnaires > 0
+    ? (stats.totalEnquetes / stats.totalQuestionnaires).toFixed(1)
+    : '0';
+
+  const surveysByQuestionnaire = useMemo(() => {
+    const counts: Record<string, number> = {};
+    (questionnaires || []).forEach((q) => {
+      counts[q.titre || `Questionnaire #${q.id}`] = 0;
+    });
+    (deduplicatedEnquetes || []).forEach((e) => {
+      const title = e.questionnaire_titre || 'Enquête générale';
+      counts[title] = (counts[title] || 0) + 1;
+    });
+    const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+    const max = Math.max(1, ...entries.map(([, v]) => v));
+    return { entries: entries.slice(0, 5), max };
+  }, [questionnaires, deduplicatedEnquetes]);
+
+  const recentSurveysList = useMemo(() => {
+    return (deduplicatedEnquetes || []).slice(0, 3);
+  }, [deduplicatedEnquetes]);
 
   // Operational metrics summary
   const operationalMetrics = useMemo(() => {
@@ -383,45 +419,163 @@ export const DashboardView: React.FC = () => {
       className="space-y-6 pb-12"
     >
       {/* =======================================================================
-          1. TOP EXECUTIVE HEADER & COMMAND TOOLBAR
+          1. TOP WELCOME BANNER WITH PASTEL GRADIENT & MICRO-DOT PATTERN
+          (Exact visual aesthetic from reference screenshot)
          ======================================================================= */}
       <motion.div
         variants={progressiveSectionVariants}
-        className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-1 border-b border-stone-200/80 dark:border-stone-800"
+        className="relative overflow-hidden rounded-2xl sm:rounded-3xl p-6 sm:p-7 border border-stone-200/70 dark:border-white/10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] bg-gradient-to-r from-[#FEF9C3] via-[#D1FAE5] via-45%-[#E0F2FE] to-[#F3E8FF] dark:from-[#1E293B]/95 dark:via-[#132A3E]/90 dark:to-[#2B1B47]/90"
       >
-        <div>
-          <h1 className="text-xl sm:text-2xl font-serif font-bold text-stone-900 dark:text-stone-100 tracking-tight">
-            Tableau de bord de collecte
-          </h1>
-          <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 font-serif italic mt-0.5">
-            Suivi centralisé des questionnaires, agents enquêteurs et synchronisation des données
-          </p>
-        </div>
+        {/* Micro-dot grid texture overlay */}
+        <div
+          className="absolute inset-0 pointer-events-none opacity-60 dark:opacity-20"
+          style={{
+            backgroundImage: 'radial-gradient(rgba(0, 0, 0, 0.12) 1.2px, transparent 1.2px)',
+            backgroundSize: '14px 14px',
+          }}
+          aria-hidden="true"
+        />
 
-        {/* Action Toolbar */}
-        <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
-          <button
-            type="button"
-            onClick={handleGlobalRefresh}
-            disabled={isRefreshing || isLoading}
-            className="btn-interactive inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-stone-800 border border-stone-200/90 dark:border-stone-700 text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-750 transition-colors cursor-pointer shadow-2xs whitespace-nowrap"
-            title="Rafraîchir les données"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing || isLoading ? 'animate-spin text-[#1F4E79]' : 'text-stone-500'}`} />
-            <span>Actualiser</span>
-          </button>
+        {/* Top Row: Greeting & Action Buttons */}
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div className="flex items-start gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-black/5 dark:bg-white/10 flex items-center justify-center text-stone-850 dark:text-stone-100 shrink-0 mt-0.5 shadow-2xs">
+              <Home className="w-5 h-5 text-stone-800 dark:text-stone-100" />
+            </div>
+            <div>
+              <h1 className="text-xl sm:text-2xl md:text-[26px] font-extrabold text-stone-900 dark:text-white tracking-tight leading-tight">
+                Bonjour, {userName}
+              </h1>
+              <p className="text-xs sm:text-sm text-stone-700 dark:text-stone-200 font-normal mt-1 leading-snug">
+                Vous avez <strong className="font-bold text-stone-900 dark:text-white">{stats.totalQuestionnaires} questionnaires</strong> avec <strong className="font-bold text-stone-900 dark:text-white">{stats.totalEnquetes} enquêtes</strong> collectées à ce jour.
+              </p>
+            </div>
+          </div>
 
-          {stats.nonSynchronisees > 0 && (
+          {/* Action Buttons matching reference design */}
+          <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
             <button
               type="button"
-              onClick={handleTriggerSync}
-              disabled={isSyncing}
-              className="btn-interactive inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 text-amber-800 dark:text-amber-300 hover:bg-amber-100/70 transition-colors cursor-pointer shadow-2xs whitespace-nowrap"
+              onClick={handleGlobalRefresh}
+              disabled={isRefreshing || isLoading}
+              className="btn-interactive inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-white/85 hover:bg-white dark:bg-stone-800/85 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-100 border border-white/90 dark:border-stone-700/80 shadow-xs backdrop-blur-xs transition-colors cursor-pointer"
+              title="Rafraîchir les données"
             >
-              <Cloud className={`w-3.5 h-3.5 ${isSyncing ? 'animate-bounce text-amber-600' : 'text-amber-600'}`} />
-              <span>Synchroniser ({stats.nonSynchronisees})</span>
+              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing || isLoading ? 'animate-spin text-[#1F4E79]' : 'text-stone-600 dark:text-stone-300'}`} />
+              <span>Actualiser</span>
             </button>
-          )}
+
+            {stats.nonSynchronisees > 0 && (
+              <button
+                type="button"
+                onClick={handleTriggerSync}
+                disabled={isSyncing}
+                className="btn-interactive inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 dark:bg-amber-950/60 text-amber-950 dark:text-amber-200 border border-amber-500/40 rounded-xl transition-colors cursor-pointer shadow-xs"
+              >
+                <Cloud className={`w-3.5 h-3.5 ${isSyncing ? 'animate-bounce text-amber-700 dark:text-amber-300' : 'text-amber-700 dark:text-amber-300'}`} />
+                <span>Sync ({stats.nonSynchronisees})</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Bottom Row: 4 Integrated KPI Stats with Divider Lines (Exact Reference Look) */}
+        <div className="relative z-10 pt-6 mt-6 border-t border-stone-900/10 dark:border-white/10 grid grid-cols-2 md:grid-cols-4 gap-4 divide-y sm:divide-y-0 sm:divide-x divide-stone-900/10 dark:divide-white/10">
+          {/* Stat 1: Questionnaires */}
+          <div
+            onClick={() => setActiveTab('questionnaires')}
+            className="flex items-center gap-3 cursor-pointer group pt-2 sm:pt-0"
+            title="Voir les questionnaires"
+          >
+            <div className="w-9 h-9 rounded-xl bg-black/5 dark:bg-white/10 flex items-center justify-center text-stone-800 dark:text-stone-200 shrink-0 group-hover:scale-105 transition-transform">
+              <FileText className="w-4.5 h-4.5 text-stone-800 dark:text-stone-200" />
+            </div>
+            <div>
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-2xl font-black font-mono text-stone-900 dark:text-white tabular-nums tracking-tight">
+                  <AnimatedCounter value={stats.totalQuestionnaires} />
+                </span>
+                <span className="text-[10px] font-mono uppercase tracking-wider text-stone-700 dark:text-stone-300 font-bold">
+                  QUESTIONNAIRES
+                </span>
+              </div>
+              <p className="text-[11px] text-stone-600 dark:text-stone-400 font-normal leading-tight">
+                total modèles créés
+              </p>
+            </div>
+          </div>
+
+          {/* Stat 2: Enquêtes collectées */}
+          <div
+            onClick={() => setActiveTab('enquetes')}
+            className="flex items-center gap-3 cursor-pointer group pt-2 sm:pt-0 sm:pl-4"
+            title="Voir les fiches d'enquêtes"
+          >
+            <div className="w-9 h-9 rounded-xl bg-black/5 dark:bg-white/10 flex items-center justify-center text-stone-800 dark:text-stone-200 shrink-0 group-hover:scale-105 transition-transform">
+              <Users className="w-4.5 h-4.5 text-stone-800 dark:text-stone-200" />
+            </div>
+            <div>
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-2xl font-black font-mono text-stone-900 dark:text-white tabular-nums tracking-tight">
+                  <AnimatedCounter value={stats.totalEnquetes} />
+                </span>
+                <span className="text-[10px] font-mono uppercase tracking-wider text-stone-700 dark:text-stone-300 font-bold">
+                  ENQUÊTES
+                </span>
+              </div>
+              <p className="text-[11px] text-stone-600 dark:text-stone-400 font-normal leading-tight">
+                {deduplicatedEnquetes.length} dossiers collectés
+              </p>
+            </div>
+          </div>
+
+          {/* Stat 3: Collectées aujourd'hui */}
+          <div
+            onClick={() => setActiveTab('enquetes')}
+            className="flex items-center gap-3 cursor-pointer group pt-2 sm:pt-0 sm:pl-4"
+            title="Enquêtes collectées aujourd'hui"
+          >
+            <div className="w-9 h-9 rounded-xl bg-black/5 dark:bg-white/10 flex items-center justify-center text-stone-800 dark:text-stone-200 shrink-0 group-hover:scale-105 transition-transform">
+              <Zap className="w-4.5 h-4.5 text-stone-800 dark:text-stone-200" />
+            </div>
+            <div>
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-2xl font-black font-mono text-stone-900 dark:text-white tabular-nums tracking-tight">
+                  <AnimatedCounter value={stats.enquetesToday} />
+                </span>
+                <span className="text-[10px] font-mono uppercase tracking-wider text-stone-700 dark:text-stone-300 font-bold">
+                  AUJOURD'HUI
+                </span>
+              </div>
+              <p className="text-[11px] text-stone-600 dark:text-stone-400 font-normal leading-tight">
+                {todayDiffStr} vs hier
+              </p>
+            </div>
+          </div>
+
+          {/* Stat 4: Synchronisation */}
+          <div
+            onClick={() => setActiveTab('synchronisation')}
+            className="flex items-center gap-3 cursor-pointer group pt-2 sm:pt-0 sm:pl-4"
+            title="Statut de synchronisation"
+          >
+            <div className="w-9 h-9 rounded-xl bg-black/5 dark:bg-white/10 flex items-center justify-center text-stone-800 dark:text-stone-200 shrink-0 group-hover:scale-105 transition-transform">
+              <BarChart3 className="w-4.5 h-4.5 text-stone-800 dark:text-stone-200" />
+            </div>
+            <div>
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-2xl font-black font-mono text-stone-900 dark:text-white tabular-nums tracking-tight">
+                  {syncRate}%
+                </span>
+                <span className="text-[10px] font-mono uppercase tracking-wider text-stone-700 dark:text-stone-300 font-bold">
+                  SYNCHRONISÉ
+                </span>
+              </div>
+              <p className="text-[11px] text-stone-600 dark:text-stone-400 font-normal leading-tight">
+                {stats.nonSynchronisees > 0 ? `${stats.nonSynchronisees} en attente` : '100% à jour'}
+              </p>
+            </div>
+          </div>
         </div>
       </motion.div>
 
@@ -429,173 +583,204 @@ export const DashboardView: React.FC = () => {
       <UrgentAnnonceBanner />
 
       {/* =======================================================================
-          2. HIGH-PRECISION KPI STATS GRID (4 METRIC CARDS)
+          2. THREE-CARD RESPONSIVE SECTION (MATCHING REFERENCE IMAGE)
+             - Card 1: Responses with Pastel Gradient & Progress bars
+             - Card 2: Activity with Vertical Bars chart
+             - Card 3: Recent Surveys with soft status pills
          ======================================================================= */}
       <motion.div
         variants={staggeredContainer}
-        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
+        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-5"
       >
-        {/* Card 1: Total Enquêtes Dossiers (Vibrant Sapphire Blue) */}
-        <motion.div
-          variants={staggeredCardItem}
-          whileHover={{ y: -3, scale: 1.01 }}
-          whileTap={{ scale: 0.99 }}
-          onClick={() => setActiveTab('enquetes')}
-          className="stat-card-custom hover:border-blue-400 dark:hover:border-blue-500 transition-all duration-150 cursor-pointer flex flex-col justify-between group border-t-4 border-t-blue-600 dark:border-t-blue-500 bg-gradient-to-b from-blue-50/50 via-white to-white dark:from-blue-950/20 dark:via-[#18181B] dark:to-[#18181B] shadow-2xs hover:shadow-md"
-        >
-          <div className="flex items-start justify-between">
-            <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 ring-1 ring-blue-200 dark:ring-blue-800 flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform">
-              <ClipboardList className="w-5 h-5" />
-            </div>
-            <Sparkline data={totalSparkline} color="#2563EB" id="total" />
-          </div>
+        {/* Card 1: Responses (4 cols on lg) - Pastel Gradient + Dot pattern */}
+        <div className="lg:col-span-4 relative overflow-hidden rounded-2xl sm:rounded-3xl p-5 sm:p-6 border border-stone-200/70 dark:border-white/10 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)] bg-gradient-to-br from-[#FEF9C3]/80 via-[#D1FAE5]/70 to-[#E0F2FE]/80 dark:from-[#1E293B] dark:via-[#132A3E] dark:to-[#1E293B] flex flex-col justify-between">
+          {/* Micro-dot grid overlay */}
+          <div
+            className="absolute inset-0 pointer-events-none opacity-50 dark:opacity-20"
+            style={{
+              backgroundImage: 'radial-gradient(rgba(0, 0, 0, 0.1) 1.2px, transparent 1.2px)',
+              backgroundSize: '14px 14px',
+            }}
+            aria-hidden="true"
+          />
 
-          <div className="mt-4">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-blue-700 dark:text-blue-400 font-bold">
-              Total Fiches Terrain
-            </span>
-            <div className="flex items-baseline justify-between gap-2 mt-1">
-              <span className="text-3xl font-serif font-bold text-stone-900 dark:text-stone-100 tracking-tight tabular-nums">
-                <AnimatedCounter value={stats.totalEnquetes} />
-              </span>
-              <span className="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-blue-100/80 text-blue-800 dark:bg-blue-950/70 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800">
-                {deduplicatedEnquetes.length} dossiers
-              </span>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between pb-3">
+              <h3 className="font-bold text-stone-900 dark:text-white text-base tracking-tight">
+                Responses
+              </h3>
+              <button
+                type="button"
+                onClick={() => setActiveTab('enquetes')}
+                className="text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-white transition-colors cursor-pointer"
+                title="Voir toutes les réponses"
+              >
+                <ArrowUpRight className="w-4 h-4" />
+              </button>
             </div>
-            <div className="mt-2.5 pt-2 border-t border-blue-100/70 dark:border-stone-800 flex items-center justify-between text-xs text-stone-500">
-              <span className="font-serif italic text-stone-400">Registre central consolidé</span>
-              <span className="font-mono text-[11px] text-blue-600 dark:text-blue-400 group-hover:underline flex items-center gap-1 font-bold">
-                Explorer
-                <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
-              </span>
-            </div>
-          </div>
-        </motion.div>
 
-        {/* Card 2: Enquêtes aujourd'hui (Vibrant Jade Emerald) */}
-        <motion.div
-          variants={staggeredCardItem}
-          whileHover={{ y: -3, scale: 1.01 }}
-          whileTap={{ scale: 0.99 }}
-          onClick={() => setActiveTab('enquetes')}
-          className="stat-card-custom hover:border-emerald-400 dark:hover:border-emerald-500 transition-all duration-150 cursor-pointer flex flex-col justify-between group border-t-4 border-t-emerald-500 dark:border-t-emerald-400 bg-gradient-to-b from-emerald-50/50 via-white to-white dark:from-emerald-950/20 dark:via-[#18181B] dark:to-[#18181B] shadow-2xs hover:shadow-md"
-        >
-          <div className="flex items-start justify-between">
-            <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 ring-1 ring-emerald-200 dark:ring-emerald-800 flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform">
-              <Calendar className="w-5 h-5" />
+            {/* Top metrics: TOTAL and PER SURVEY */}
+            <div className="flex items-baseline gap-6 pb-4">
+              <div>
+                <span className="text-2xl font-black font-mono text-stone-900 dark:text-white tabular-nums tracking-tight">
+                  {stats.totalEnquetes}
+                </span>
+                <span className="text-[10px] font-mono uppercase tracking-wider text-stone-600 dark:text-stone-400 block font-bold">
+                  TOTAL
+                </span>
+              </div>
+              <div>
+                <span className="text-2xl font-black font-mono text-stone-900 dark:text-white tabular-nums tracking-tight">
+                  {avgPerSurvey}
+                </span>
+                <span className="text-[10px] font-mono uppercase tracking-wider text-stone-600 dark:text-stone-400 block font-bold">
+                  PAR QUESTIONNAIRE
+                </span>
+              </div>
             </div>
-            <Sparkline data={todaySparkline} color="#059669" id="today" />
-          </div>
 
-          <div className="mt-4">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-emerald-700 dark:text-emerald-400 font-bold">
-              Collectées Aujourd’hui
-            </span>
-            <div className="flex items-baseline justify-between gap-2 mt-1">
-              <span className="text-3xl font-serif font-bold text-stone-900 dark:text-stone-100 tracking-tight tabular-nums">
-                <AnimatedCounter value={stats.enquetesToday} />
-              </span>
-              <span className={`px-2 py-0.5 rounded-full text-[11px] font-mono font-bold ${
-                isPositiveToday ? 'text-emerald-800 bg-emerald-100 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-300/80 dark:border-emerald-800' : 'text-stone-600 bg-stone-100 dark:bg-stone-800 dark:text-stone-400'
-              }`}>
-                {todayDiffStr} vs hier
-              </span>
-            </div>
-            <div className="mt-2.5 pt-2 border-t border-emerald-100/70 dark:border-stone-800 flex items-center justify-between text-xs text-stone-500">
-              <span className="font-serif italic text-stone-400">Rythme de collecte direct</span>
-              <span className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400 group-hover:underline flex items-center gap-1 font-bold">
-                Voir aujourd’hui
-                <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
-              </span>
+            {/* List of questionnaires with animated progress bars (exact reference look) */}
+            <div className="space-y-3 pt-2">
+              {surveysByQuestionnaire.entries.map(([title, count], idx) => {
+                const pct = Math.max(8, Math.round((count / surveysByQuestionnaire.max) * 100));
+                return (
+                  <div key={idx} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-stone-800 dark:text-stone-200 font-medium truncate max-w-[190px]">
+                        {title}
+                      </span>
+                      <span className="font-mono font-bold text-stone-900 dark:text-white tabular-nums text-xs">
+                        {count}
+                      </span>
+                    </div>
+                    {/* Dark pill progress bar */}
+                    <div className="h-1.5 w-full rounded-full bg-stone-900/15 dark:bg-white/15 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-stone-900 dark:bg-white transition-all duration-500 ease-out"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
-        </motion.div>
+        </div>
 
-        {/* Card 3: Synchronisation (Warm Solar Amber) */}
-        <motion.div
-          variants={staggeredCardItem}
-          whileHover={{ y: -3, scale: 1.01 }}
-          whileTap={{ scale: 0.99 }}
-          onClick={() => setActiveTab('synchronisation')}
-          className="stat-card-custom hover:border-amber-400 dark:hover:border-amber-500 transition-all duration-150 cursor-pointer flex flex-col justify-between group border-t-4 border-t-amber-500 dark:border-t-amber-400 bg-gradient-to-b from-amber-50/50 via-white to-white dark:from-amber-950/20 dark:via-[#18181B] dark:to-[#18181B] shadow-2xs hover:shadow-md"
-        >
-          <div className="flex items-start justify-between">
-            <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 ring-1 ring-amber-200 dark:ring-amber-800 flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform">
-              <Cloud className="w-5 h-5" />
+        {/* Card 2: Activity (4 cols on lg) - 7-day bar chart */}
+        <div className="lg:col-span-4 rounded-2xl sm:rounded-3xl p-5 sm:p-6 border border-stone-200/80 dark:border-stone-800 bg-white/95 dark:bg-[#18181B] shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)] flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between pb-3">
+              <h3 className="font-bold text-stone-900 dark:text-white text-base tracking-tight">
+                Activity
+              </h3>
+              <Zap className="w-4 h-4 text-stone-400 dark:text-stone-500" />
             </div>
-            <Sparkline data={syncSparkline} color="#D97706" id="sync" />
-          </div>
 
-          <div className="mt-4">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-amber-700 dark:text-amber-400 font-bold">
-              État Synchronisation
-            </span>
-            <div className="flex items-baseline justify-between gap-2 mt-1">
-              <span className="text-3xl font-serif font-bold text-stone-900 dark:text-stone-100 tracking-tight tabular-nums">
-                <AnimatedCounter value={stats.nonSynchronisees} />
-              </span>
-              <span className={`px-2 py-0.5 rounded-full text-[11px] font-mono font-bold ${
-                stats.nonSynchronisees > 0
-                  ? 'text-amber-800 bg-amber-100 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-300/80 dark:border-amber-800'
-                  : 'text-emerald-800 bg-emerald-100 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-300/80 dark:border-emerald-800'
-              }`}>
-                {stats.nonSynchronisees > 0 ? 'En attente' : '100% à jour'}
-              </span>
+            <div className="flex items-baseline gap-6 pb-4">
+              <div>
+                <span className="text-2xl font-black font-mono text-stone-900 dark:text-white tabular-nums tracking-tight">
+                  {stats.enquetesToday}
+                </span>
+                <span className="text-[10px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 block font-bold">
+                  AUJOURD'HUI
+                </span>
+              </div>
+              <div>
+                <span className="text-2xl font-black font-mono text-stone-900 dark:text-white tabular-nums tracking-tight">
+                  {stats.totalEnquetes}
+                </span>
+                <span className="text-[10px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 block font-bold">
+                  TOTAL
+                </span>
+              </div>
             </div>
-            <div className="mt-2.5 pt-2 border-t border-amber-100/70 dark:border-stone-800 flex items-center justify-between text-xs text-stone-500">
-              <span className="font-serif italic text-stone-400">
-                {stats.nonSynchronisees > 0 ? 'Tampon local SQLite actif' : 'Base Supabase synchronisée'}
-              </span>
-              <span className="font-mono text-[11px] text-amber-600 dark:text-amber-400 group-hover:underline flex items-center gap-1 font-bold">
-                Détails sync
-                <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
-              </span>
-            </div>
-          </div>
-        </motion.div>
 
-        {/* Card 4: Intégrité & Doublons (Amethyst Purple / Violet) */}
-        <motion.div
-          variants={staggeredCardItem}
-          whileHover={{ y: -3, scale: 1.01 }}
-          whileTap={{ scale: 0.99 }}
-          onClick={() => setActiveTab('doublons')}
-          className="stat-card-custom hover:border-purple-400 dark:hover:border-purple-500 transition-all duration-150 cursor-pointer flex flex-col justify-between group border-t-4 border-t-purple-600 dark:border-t-purple-500 bg-gradient-to-b from-purple-50/50 via-white to-white dark:from-purple-950/20 dark:via-[#18181B] dark:to-[#18181B] shadow-2xs hover:shadow-md"
-        >
-          <div className="flex items-start justify-between">
-            <div className="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 ring-1 ring-purple-200 dark:ring-purple-800 flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform">
-              <AlertTriangle className="w-5 h-5" />
+            {/* 7 Vertical Activity Bars (matching reference image) */}
+            <div className="h-28 pt-4 flex items-end justify-between gap-2 px-1">
+              {dailyCounts.map((c, i) => {
+                const max = Math.max(1, ...dailyCounts);
+                const barHeight = Math.max(15, Math.round((c / max) * 100));
+                return (
+                  <div key={i} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end group">
+                    <span className="text-[10px] font-mono font-bold text-stone-400 group-hover:text-stone-800 dark:group-hover:text-stone-200 opacity-0 group-hover:opacity-100 transition-opacity">
+                      {c}
+                    </span>
+                    <div
+                      className="w-full bg-stone-300 hover:bg-stone-400 dark:bg-stone-700 dark:hover:bg-stone-600 rounded-sm transition-all duration-300"
+                      style={{ height: `${barHeight}%` }}
+                      title={`Jour ${i + 1}: ${c} fiches`}
+                    />
+                  </div>
+                );
+              })}
             </div>
-            <Sparkline data={dupSparkline} color="#7C3AED" id="dup" />
+            <div className="flex justify-between items-center text-[10px] font-mono text-stone-400 dark:text-stone-500 pt-2 border-t border-stone-100 dark:border-stone-800 mt-2">
+              <span>Il y a 7j</span>
+              <span>Aujourd'hui</span>
+            </div>
           </div>
+        </div>
 
-          <div className="mt-4">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-purple-700 dark:text-purple-400 font-bold">
-              Contrôle Intégrité & Doublons
-            </span>
-            <div className="flex items-baseline justify-between gap-2 mt-1">
-              <span className="text-3xl font-serif font-bold text-stone-900 dark:text-stone-100 tracking-tight tabular-nums">
-                <AnimatedCounter value={stats.doublonsDetectes} />
+        {/* Card 3: Recent Surveys (4 cols on lg) - Clean list with soft pills */}
+        <div className="lg:col-span-4 rounded-2xl sm:rounded-3xl p-5 sm:p-6 border border-stone-200/80 dark:border-stone-800 bg-white/95 dark:bg-[#18181B] shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)] flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between pb-3">
+              <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                RECENT SURVEYS
               </span>
-              <span className={`px-2 py-0.5 rounded-full text-[11px] font-mono font-bold ${
-                stats.doublonsDetectes > 0
-                  ? 'text-rose-800 bg-rose-100 dark:bg-rose-950/70 dark:text-rose-300 border border-rose-300/80 dark:border-rose-800'
-                  : 'text-purple-800 bg-purple-100 dark:bg-purple-950/70 dark:text-purple-300 border border-purple-300/80 dark:border-purple-800'
-              }`}>
-                {stats.doublonsDetectes > 0 ? 'Arbitrage requis' : 'Conforme'}
-              </span>
+              <button
+                type="button"
+                onClick={() => setActiveTab('enquetes')}
+                className="text-xs font-semibold text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white flex items-center gap-1 transition-colors cursor-pointer"
+              >
+                <span>View all</span>
+                <ArrowRight className="w-3 h-3" />
+              </button>
             </div>
-            <div className="mt-2.5 pt-2 border-t border-purple-100/70 dark:border-stone-800 flex items-center justify-between text-xs text-stone-500">
-              <span className="font-serif italic text-stone-400">
-                {stats.doublonsDetectes > 0 ? 'Fiches similaires signalées' : 'Aucun conflit phonétique'}
-              </span>
-              <span className="font-mono text-[11px] text-purple-600 dark:text-purple-400 group-hover:underline flex items-center gap-1 font-bold">
-                Arbitrer
-                <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
-              </span>
+
+            {/* List of recent surveys with soft pill badges */}
+            <div className="divide-y divide-stone-100 dark:divide-stone-800">
+              {recentSurveysList.length > 0 ? (
+                recentSurveysList.map((enq, idx) => {
+                  const respondent = formatRespondentName(enq.nom, enq.prenom);
+                  const isSynced = enq.sync_status === 'SYNCHRONISEE';
+                  return (
+                    <div
+                      key={enq.id_enquete || enq.id || idx}
+                      onClick={() => viewEnqueteDetail(enq)}
+                      className="py-3 flex items-center justify-between gap-3 group cursor-pointer hover:bg-stone-50/60 dark:hover:bg-stone-800/40 rounded-lg px-1.5 transition-colors"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-semibold text-stone-900 dark:text-stone-100 group-hover:text-[#EA580C] truncate transition-colors">
+                          {respondent !== '—' ? respondent : enq.questionnaire_titre || 'Enquête terrain'}
+                        </p>
+                        <p className="text-[10.5px] text-stone-500 dark:text-stone-400 truncate mt-0.5">
+                          {enq.code_unique || `ID #${enq.id}`} • {enq.region || 'Terrain'}
+                        </p>
+                      </div>
+
+                      {/* Soft status pill badge matching reference */}
+                      <span
+                        className={`text-[10.5px] font-bold px-2.5 py-0.5 rounded-full shrink-0 border ${
+                          isSynced
+                            ? 'bg-emerald-100/80 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border-emerald-300/60 dark:border-emerald-800'
+                            : 'bg-amber-100/80 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border-amber-300/60 dark:border-amber-800'
+                        }`}
+                      >
+                        {isSynced ? 'Live' : 'Ready'}
+                      </span>
+                    </div>
+                  );
+                })
+              ) : (
+                <div className="py-6 text-center text-xs text-stone-400">
+                  Aucune enquête récente
+                </div>
+              )}
             </div>
           </div>
-        </motion.div>
+        </div>
       </motion.div>
 
       {/* =======================================================================
@@ -613,17 +798,17 @@ export const DashboardView: React.FC = () => {
         </div>
 
         {/* Supervision & Real-time Field Feed (3 cols) */}
-        <div className="lg:col-span-3 stat-card-custom border-t-4 border-t-rose-500 dark:border-t-rose-400 flex flex-col justify-between hover:shadow-md transition-shadow">
+        <div className="lg:col-span-3 bg-white/95 dark:bg-[#18181B] rounded-2xl sm:rounded-3xl p-5 sm:p-6 border border-stone-200/80 dark:border-white/10 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)] flex flex-col justify-between hover:shadow-md transition-all">
           <div>
-            <div className="flex items-start gap-3 mb-3">
-              <div className="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400 ring-1 ring-rose-200 dark:ring-rose-800 flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
-                <Radio className="w-4 h-4 animate-pulse text-rose-600 dark:text-rose-400" />
+            <div className="flex items-start gap-3 mb-4">
+              <div className="w-10 h-10 rounded-xl bg-black/5 dark:bg-white/10 flex items-center justify-center text-stone-800 dark:text-stone-200 shrink-0 mt-0.5 shadow-2xs">
+                <Radio className="w-4.5 h-4.5 animate-pulse text-[#EA580C] dark:text-[#FB923C]" />
               </div>
               <div>
-                <span className="text-[11px] font-mono uppercase tracking-wider text-rose-700 dark:text-rose-400 font-bold">
-                  Terrain en direct
+                <span className="text-[10px] sm:text-[11px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 font-bold block">
+                  TERRAIN EN DIRECT
                 </span>
-                <h3 className="font-serif font-bold text-stone-900 dark:text-stone-100 text-base sm:text-lg tracking-tight">
+                <h3 className="font-sans font-extrabold text-stone-900 dark:text-stone-100 text-base sm:text-lg tracking-tight mt-0.5">
                   Activités récentes
                 </h3>
               </div>
@@ -637,12 +822,12 @@ export const DashboardView: React.FC = () => {
                 return (
                   <div
                     key={act.id}
-                    className={`flex items-start gap-2.5 p-2 rounded-xl transition-colors ${
+                    className={`flex items-start gap-2.5 p-2.5 rounded-xl transition-colors border ${
                       isSuccess
-                        ? 'bg-emerald-50/70 dark:bg-emerald-950/20'
+                        ? 'bg-emerald-50/70 dark:bg-emerald-950/20 border-emerald-200/50 dark:border-emerald-900/40'
                         : isWarning
-                        ? 'bg-amber-50/70 dark:bg-amber-950/20'
-                        : 'bg-blue-50/70 dark:bg-blue-950/20'
+                        ? 'bg-amber-50/70 dark:bg-amber-950/20 border-amber-200/50 dark:border-amber-900/40'
+                        : 'bg-blue-50/70 dark:bg-blue-950/20 border-blue-200/50 dark:border-blue-900/40'
                     }`}
                   >
                     <div
@@ -664,8 +849,8 @@ export const DashboardView: React.FC = () => {
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-semibold text-stone-900 dark:text-stone-100 truncate">{act.title}</p>
-                      <p className="text-[11px] text-stone-600 dark:text-stone-300 truncate font-serif italic">{act.subtitle}</p>
-                      <span className="text-[10px] text-stone-400 dark:text-stone-500 font-mono">{act.time}</span>
+                      <p className="text-[11px] text-stone-600 dark:text-stone-300 truncate font-normal">{act.subtitle}</p>
+                      <span className="text-[10px] text-stone-400 dark:text-stone-500 font-mono font-medium">{act.time}</span>
                     </div>
                   </div>
                 );
@@ -674,9 +859,9 @@ export const DashboardView: React.FC = () => {
 
             {/* Top Active Surveyors list with distinctive colors */}
             {operationalMetrics.topSurveyors.length > 0 && (
-              <div className="mt-4 pt-3.5 border-t border-stone-200/70 dark:border-stone-800">
+              <div className="mt-4 pt-3.5 border-t border-stone-100 dark:border-stone-800">
                 <span className="text-[10px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 block mb-2 font-bold">
-                  Agents de terrain actifs ({operationalMetrics.activeSurveyorsCount})
+                  AGENTS ACTIFS ({operationalMetrics.activeSurveyorsCount})
                 </span>
                 <div className="space-y-1.5">
                   {operationalMetrics.topSurveyors.map((s, idx) => {
@@ -691,7 +876,7 @@ export const DashboardView: React.FC = () => {
                             {s.name}
                           </span>
                         </div>
-                        <span className={`text-[11px] font-mono font-bold px-2 py-0.5 rounded-full border tabular-nums shrink-0 ml-2 ${agentStyle.bg} ${agentStyle.text} border-current/20`}>
+                        <span className={`text-[10.5px] font-mono font-bold px-2 py-0.5 rounded-full border tabular-nums shrink-0 ml-2 ${agentStyle.bg} ${agentStyle.text} border-current/20`}>
                           {s.count} fiche{s.count > 1 ? 's' : ''}
                         </span>
                       </div>
@@ -702,10 +887,10 @@ export const DashboardView: React.FC = () => {
             )}
           </div>
 
-          <div className="mt-4 pt-3 border-t border-stone-200/70 dark:border-stone-800 flex items-center justify-between">
+          <div className="mt-4 pt-3 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between">
             <button
               onClick={() => setActiveTab('synchronisation')}
-              className="text-xs font-bold text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300 flex items-center gap-1.5 transition-colors cursor-pointer group"
+              className="text-xs font-bold text-[#EA580C] hover:text-[#C2410C] dark:text-[#FB923C] dark:hover:text-orange-300 flex items-center gap-1.5 transition-colors cursor-pointer group"
             >
               <span className="link-animated">Journal de synchronisation</span>
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform duration-150" />
@@ -719,27 +904,27 @@ export const DashboardView: React.FC = () => {
          ======================================================================= */}
       <motion.div
         variants={progressiveSectionVariants}
-        className="w-full bg-white dark:bg-[#18181B] rounded-2xl p-5 sm:p-6 border border-stone-200/90 dark:border-stone-800 border-t-4 border-t-indigo-600 dark:border-t-indigo-500 shadow-[0_1px_3px_0_rgba(0,0,0,0.03)] hover:shadow-md transition-shadow"
+        className="w-full bg-white/95 dark:bg-[#18181B] rounded-2xl sm:rounded-3xl p-5 sm:p-7 border border-stone-200/80 dark:border-white/10 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)] hover:shadow-md transition-all"
       >
         {/* Table Header & Search Filter Bar */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-stone-200/80 dark:border-stone-800">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-stone-100 dark:border-stone-800">
           <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-400 ring-1 ring-indigo-200 dark:ring-indigo-800 flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
-              <ClipboardList className="w-4 h-4" />
+            <div className="w-10 h-10 rounded-xl bg-black/5 dark:bg-white/10 flex items-center justify-center text-stone-800 dark:text-stone-200 shrink-0 mt-0.5 shadow-2xs">
+              <ClipboardList className="w-4.5 h-4.5 text-stone-700 dark:text-stone-200" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-indigo-700 dark:text-indigo-400 font-bold">
-                  Registre Terrain
+                <span className="text-[10px] sm:text-[11px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 font-bold">
+                  REGISTRE TERRAIN
                 </span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-indigo-100/80 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300 border border-stone-200/80 dark:border-stone-700">
                   {deduplicatedEnquetes.length} dossiers
                 </span>
               </div>
-              <h3 className="font-serif font-bold text-stone-900 dark:text-stone-100 text-base sm:text-lg tracking-tight mt-0.5">
+              <h3 className="font-sans font-extrabold text-stone-900 dark:text-stone-100 text-base sm:text-lg tracking-tight mt-0.5">
                 Dernières enquêtes collectées
               </h3>
-              <p className="text-xs text-stone-500 dark:text-stone-400 font-serif italic mt-0.5">
+              <p className="text-xs text-stone-500 dark:text-stone-400 font-normal mt-0.5">
                 Consultez, modifiez et contrôlez l’intégrité des réponses soumises
               </p>
             </div>
@@ -747,17 +932,17 @@ export const DashboardView: React.FC = () => {
 
           {/* Quick Table Controls with distinct colors */}
           <div className="flex items-center gap-3 flex-wrap">
-            {/* Filter Tabs */}
-            <div className="inline-flex items-center p-1 bg-stone-100 dark:bg-stone-800 rounded-xl border border-stone-200/70 dark:border-stone-700">
+            {/* Filter Tabs matching reference model */}
+            <div className="inline-flex items-center p-1 bg-stone-100/90 dark:bg-stone-800/90 rounded-xl border border-stone-200/70 dark:border-stone-700">
               <button
                 onClick={() => {
                   setTableFilter('all');
                   setCurrentPage(1);
                 }}
-                className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
+                className={`px-3 py-1.5 text-xs rounded-lg transition-all cursor-pointer ${
                   tableFilter === 'all'
-                    ? 'bg-indigo-600 text-white shadow-2xs font-bold'
-                    : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
+                    ? 'bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-xs font-bold'
+                    : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 font-medium'
                 }`}
               >
                 Toutes ({deduplicatedEnquetes.length})
@@ -767,10 +952,10 @@ export const DashboardView: React.FC = () => {
                   setTableFilter('synced');
                   setCurrentPage(1);
                 }}
-                className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
+                className={`px-3 py-1.5 text-xs rounded-lg transition-all cursor-pointer ${
                   tableFilter === 'synced'
-                    ? 'bg-emerald-600 text-white shadow-2xs font-bold'
-                    : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
+                    ? 'bg-emerald-600 text-white shadow-xs font-bold'
+                    : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 font-medium'
                 }`}
               >
                 Synchronisées
@@ -780,10 +965,10 @@ export const DashboardView: React.FC = () => {
                   setTableFilter('pending');
                   setCurrentPage(1);
                 }}
-                className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
+                className={`px-3 py-1.5 text-xs rounded-lg transition-all cursor-pointer ${
                   tableFilter === 'pending'
-                    ? 'bg-amber-600 text-white shadow-2xs font-bold'
-                    : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
+                    ? 'bg-amber-600 text-white shadow-xs font-bold'
+                    : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 font-medium'
                 }`}
               >
                 En attente ({stats.nonSynchronisees})
@@ -805,7 +990,7 @@ export const DashboardView: React.FC = () => {
             {/* Jump to full surveys list */}
             <button
               onClick={() => setActiveTab('enquetes')}
-              className="text-xs font-bold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300 flex items-center gap-1 transition-colors cursor-pointer"
+              className="text-xs font-bold text-[#EA580C] hover:text-[#C2410C] dark:text-[#FB923C] dark:hover:text-orange-300 flex items-center gap-1 transition-colors cursor-pointer"
             >
               <span className="link-animated">Voir registre complet</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -817,7 +1002,7 @@ export const DashboardView: React.FC = () => {
         <div className="overflow-x-auto min-h-[300px] mt-2 pb-6 table-hover-custom">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr className="border-b border-indigo-100 dark:border-stone-800 bg-gradient-to-r from-indigo-50/70 via-stone-50/80 to-indigo-50/50 dark:from-stone-900 dark:to-stone-900 text-indigo-950 dark:text-indigo-300 text-[11px] uppercase tracking-wider font-bold">
+              <tr className="border-b border-stone-100 dark:border-stone-800 bg-stone-50/70 dark:bg-stone-900/50 text-stone-500 dark:text-stone-400 text-[10.5px] uppercase tracking-wider font-bold">
                 <th className="py-3 px-4">Code Unique</th>
                 <th className="py-3 px-4">Répondant</th>
                 <th className="py-3 px-4">Téléphone</th>
@@ -828,6 +1013,7 @@ export const DashboardView: React.FC = () => {
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
+
             <motion.tbody
               variants={staggeredContainer}
               initial="hidden"

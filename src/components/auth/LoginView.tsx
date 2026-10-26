@@ -33,20 +33,7 @@ import { ElectricPlugAnimation } from './ElectricPlugAnimation';
 import surveyDeskBg from '../../assets/images/survey_login_bg_1790257074772.jpg';
 import surveyCircuitBg from '../../assets/images/survey_circuit_bg_1790273705319.jpg';
 import orionSarlLogo from '../../assets/images/orion_sarl_logo.svg';
-import enqueteLogoNoBg from '../../assets/images/enquete_publique_logo_nobg.png';
-
-// Logo officiel Enquête Publique - Orion SARL 100% détouré sans aucun arrière-plan blanc
-const EnquetePubliqueLogo: React.FC<{ className?: string }> = ({ className = 'w-52 sm:w-60 md:w-64 h-auto' }) => (
-  <div className="relative flex flex-col items-center justify-center select-none w-full mx-auto">
-    {/* Logo pur détouré transparent sans aucun fond blanc ni carte, centré */}
-    <img
-      src={enqueteLogoNoBg}
-      alt="Enquête publique - Orion SARL"
-      className={`${className} object-contain select-none drop-shadow-[0_6px_18px_rgba(0,12,36,0.4)] transition-transform duration-300 hover:scale-[1.03] block mx-auto`}
-      draggable={false}
-    />
-  </div>
-);
+import { WecollectLogo, WecollectSurveyEmblem } from '../common/WecollectLogo';
 
 // Professional Enter & Exit animated domain badge: mivoaka tsikelikely avy ao amin'ny icon dia miditra ao indray
 const AnimatedDomainBadge: React.FC = () => {
@@ -636,31 +623,42 @@ export const LoginView: React.FC = () => {
       <div className="relative z-10 w-full max-w-5xl lg:max-w-[980px] flex flex-col md:flex-row items-center md:items-stretch justify-center gap-6 md:gap-8 lg:gap-10">
 
         {/* ========================================================================= */}
-        {/* LEFT PART: RESTORED ORIGINAL SIZE AND PROPORTIONS                         */}
+        {/* LEFT PART: ELEVATED WECOLLECT AT THE TOP & BALANCED PROPORTIONS           */}
         {/* ========================================================================= */}
-        <div className="w-full md:flex-1 flex flex-col justify-between py-4 md:py-8 px-2 sm:px-4 md:px-6 select-none text-white">
-          {/* Top Brand Logo Banner with Enquête Publique Logo & Orion SARL (Centré) */}
-          <div className="flex flex-col items-center justify-center text-center w-full mx-auto">
+        <div className="w-full md:flex-1 flex flex-col justify-start pt-1 sm:pt-2 md:pt-3 pb-4 md:pb-6 px-2 sm:px-4 md:px-6 select-none text-white">
+          {/* Top Brand Logo Banner with WeCollect Survey Logo (Emblème officiel Enquête de Terrain) */}
+          <div className="flex flex-col items-center justify-center text-center w-full mx-auto -mt-2 sm:-mt-4 md:-mt-6 lg:-mt-8 mb-3 sm:mb-5">
             <div
-              className="flex flex-col items-center justify-center text-center select-none w-full mx-auto"
-              title="ORION SARL - Plateforme d'Enquêtes Publiques et Terrain"
+              className="flex flex-col items-center justify-center text-center select-none w-full mx-auto group cursor-default"
+              title="wecollect - Plateforme d'Enquêtes et Collecte de Données Terrain"
             >
-              <EnquetePubliqueLogo className="w-48 sm:w-56 md:w-64 h-auto mx-auto" />
-              <span className="text-2xl sm:text-[28px] md:text-3xl font-black tracking-[0.24em] text-white leading-tight drop-shadow-[0_2px_4px_rgba(0,10,30,0.6)] drop-shadow-[0_8px_20px_rgba(0,18,60,0.45)] mt-3.5 text-center block w-full">
-                ORION SARL
-              </span>
+              {/* Logo complet: Emblème Enquêtes de Terrain (GPS & Relief) AU-DESSUS + Typographie wecollect EN-DESSOUS */}
+              <div className="flex flex-col items-center justify-center gap-2 sm:gap-2.5 pt-0 pb-1 transition-transform duration-300 group-hover:scale-[1.03]">
+                {/* Emblème GPS Relief & Signal - AMBONY (AU-DESSUS) */}
+                <div className="shrink-0 drop-shadow-[0_4px_20px_rgba(0,102,255,0.55)]">
+                  <WecollectSurveyEmblem size="2xl" />
+                </div>
+                {/* Texte de marque wecollect - AMBANY (EN-DESSOUS) */}
+                <WecollectLogo
+                  size="2xl"
+                  weColor="text-[#FB923C] drop-shadow-[0_2px_10px_rgba(251,146,60,0.5)]"
+                  collectColor="text-white drop-shadow-[0_2px_10px_rgba(255,255,255,0.4)]"
+                />
+              </div>
+
+              {/* Tagline Badge */}
               <div className="flex items-center justify-center gap-3 mt-2 w-full mx-auto">
-                <span className="w-8 h-[2px] bg-white/85 rounded-none shadow-[0_1px_3px_rgba(0,12,36,0.4)]" />
-                <span className="text-[11px] sm:text-xs font-bold text-white tracking-[0.26em] uppercase leading-none drop-shadow-[0_1px_4px_rgba(0,12,36,0.5)] text-center">
-                  ENQUÊTES TERRAIN & PUBLIQUES
+                <span className="w-8 h-[2px] bg-white/75 rounded-none shadow-[0_1px_3px_rgba(0,12,36,0.4)]" />
+                <span className="text-[11px] sm:text-xs font-bold text-sky-100 tracking-[0.28em] uppercase leading-none drop-shadow-[0_1px_4px_rgba(0,12,36,0.5)] text-center">
+                  COLLECTE & ENQUÊTES TERRAIN
                 </span>
-                <span className="w-8 h-[2px] bg-white/85 rounded-none shadow-[0_1px_3px_rgba(0,12,36,0.4)]" />
+                <span className="w-8 h-[2px] bg-white/75 rounded-none shadow-[0_1px_3px_rgba(0,12,36,0.4)]" />
               </div>
             </div>
           </div>
 
           {/* Center Welcome Typography */}
-          <div className="text-center my-6 sm:my-8 w-full mx-auto">
+          <div className="text-center my-auto py-2 sm:py-4 w-full mx-auto">
             <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-white tracking-tight leading-tight drop-shadow-[0_2px_12px_rgba(0,18,60,0.35)] text-center">
               Bienvenue
             </h1>
@@ -814,9 +812,9 @@ export const LoginView: React.FC = () => {
         </div>
 
         {/* ========================================================================= */}
-        {/* RIGHT COLUMN: COMPACT & SLEEK CONNEXION CARD WITH TOP-RIGHT CORNER ART    */}
+        {/* RIGHT COLUMN: BALANCED CONNEXION CARD (ANTONONY TSARA - TSY LAVA BE)      */}
         {/* ========================================================================= */}
-        <div className="w-full md:w-[360px] lg:w-[380px] shrink-0 bg-white rounded-none shadow-[0_14px_40px_rgba(0,35,110,0.16)] py-7 sm:py-8 px-6 sm:px-7 flex flex-col justify-center relative overflow-visible">
+        <div className="w-full md:w-[365px] lg:w-[380px] shrink-0 bg-white rounded-none shadow-[0_16px_42px_rgba(0,35,110,0.17)] min-h-[480px] sm:min-h-[500px] md:min-h-[510px] py-8 sm:py-9 px-6 sm:px-7 flex flex-col justify-center relative overflow-visible">
             
             {/* Top-Right Decorative Corner Art matching reference image (zert.png) - Sharp 90° edges */}
             <div className="absolute top-0 right-0 w-28 h-28 sm:w-32 sm:h-32 pointer-events-none overflow-hidden rounded-none z-10">
@@ -870,318 +868,324 @@ export const LoginView: React.FC = () => {
                   transition={{ duration: 0.25 }}
                   className="space-y-5 sm:space-y-6 overflow-visible"
                 >
-                  {/* Mobile Brand Header Badge */}
-                  <div className="md:hidden flex items-center gap-2 pb-2 mb-1 border-b border-stone-100">
-                    <div className="w-7 h-7 rounded-none bg-[#0052CC] flex items-center justify-center text-white shadow-2xs">
-                      <ShieldCheck className="w-3.5 h-3.5 text-sky-300" />
+                  <div>
+                    {/* Mobile Brand Header Badge */}
+                    <div className="md:hidden flex items-center justify-center py-2 mb-2 border-b border-stone-100">
+                      <WecollectLogo
+                        showIcon={true}
+                        size="md"
+                        weColor="text-[#FB923C]"
+                        collectColor="text-[#2A2969]"
+                      />
                     </div>
-                    <div>
-                      <span className="font-extrabold text-[11px] tracking-widest text-[#0052CC] block uppercase">
-                        ORION SARL
-                      </span>
-                      <span className="text-[9.5px] text-slate-500">
-                        Enquêtes de Terrain • Madagascar
-                      </span>
+
+                    {/* Header: Connexion (Centré avec badge emblème enquête terrain) */}
+                    <div className="text-center pb-1 flex flex-col items-center">
+                      <div className="mb-2 p-1.5 rounded-full bg-gradient-to-tr from-sky-50 to-orange-50/70 border border-sky-100 shadow-xs flex items-center justify-center" title="WeCollect Enquêtes de Terrain">
+                        <WecollectSurveyEmblem size="sm" />
+                      </div>
+                      <h2 className="text-2xl sm:text-[26px] font-bold tracking-tight text-slate-900">
+                        Connexion
+                      </h2>
                     </div>
-                  </div>
 
-                  {/* Header: Connexion (Centered & Positioned High) */}
-                  <div className="text-center pb-1">
-                    <h2 className="text-2xl sm:text-[26px] font-bold tracking-tight text-slate-900">
-                      Connexion
-                    </h2>
-                  </div>
-
-                  {/* Password recovery success banner */}
-                  <AnimatePresence>
-                    {recoverySuccessMessage && (
-                      <motion.div
-                        initial={{ opacity: 0, height: 0, y: -6 }}
-                        animate={{ opacity: 1, height: 'auto', y: 0 }}
-                        exit={{ opacity: 0, height: 0, y: -6 }}
-                        className="p-2.5 rounded-none bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-start gap-2 shadow-xs"
-                      >
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                        <span className="flex-1 text-[10.5px] leading-snug">{recoverySuccessMessage}</span>
-                        <button
-                          type="button"
-                          onClick={() => setRecoverySuccessMessage(null)}
-                          className="text-emerald-500 hover:text-emerald-800 p-0.5 cursor-pointer"
+                    {/* Password recovery success banner */}
+                    <AnimatePresence>
+                      {recoverySuccessMessage && (
+                        <motion.div
+                          initial={{ opacity: 0, height: 0, y: -6 }}
+                          animate={{ opacity: 1, height: 'auto', y: 0 }}
+                          exit={{ opacity: 0, height: 0, y: -6 }}
+                          className="p-2.5 rounded-none bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-start gap-2 shadow-xs mt-2"
                         >
-                          <X className="w-3 h-3" />
-                        </button>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                          <span className="flex-1 text-[10.5px] leading-snug">{recoverySuccessMessage}</span>
+                          <button
+                            type="button"
+                            onClick={() => setRecoverySuccessMessage(null)}
+                            className="text-emerald-500 hover:text-emerald-800 p-0.5 cursor-pointer"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
 
-                  {/* Login Form with Underline Input Fields (Spaced Comfortably Lower) */}
+                  {/* Login Form with Underline Input Fields */}
                   <form onSubmit={handleSubmit} className="space-y-5 pt-1 overflow-visible" noValidate>
                     
-                    {/* Email / Identifier Field */}
-                    <div className="space-y-1 group">
-                      <label htmlFor="login-email" className="sr-only">
-                        E-MAIL
-                      </label>
-                      <div className="relative flex items-center">
-                        <Mail
-                          className={`w-4 h-4 shrink-0 mr-2.5 transition-colors duration-300 ${
-                            error
-                              ? 'text-rose-500'
-                              : 'text-[#0EA5E9] group-focus-within:text-[#0284C7]'
-                          }`}
-                        />
-                        <input
-                          id="login-email"
-                          type="text"
-                          autoComplete="username"
-                          required
-                          value={email}
-                          onChange={(e) => {
-                            setEmail(e.target.value);
-                            if (error) setError(null);
-                          }}
-                          placeholder="E-mail"
-                          disabled={loading || isSuccess}
-                          className={`w-full py-2.5 bg-transparent border-0 border-b-2 text-xs sm:text-sm text-[#0f172a] placeholder:text-xs placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-transparent transition-colors disabled:opacity-60 ${
-                            error
-                              ? 'border-rose-500 focus:border-rose-600'
-                              : 'border-slate-200'
-                          }`}
-                        />
-                        {/* Animated bottom focus underline: vibrant royal blue */}
-                        <div
-                          className={`absolute bottom-0 left-0 right-0 h-[2px] transition-all duration-300 ease-out pointer-events-none ${
-                            error
-                              ? 'bg-rose-600 opacity-100 scale-x-100'
-                              : 'bg-gradient-to-r from-[#0066FF] via-[#2563EB] to-[#38BDF8] opacity-0 scale-x-95 group-focus-within:opacity-100 group-focus-within:scale-x-100 shadow-[0_1px_8px_rgba(0,102,255,0.45)]'
-                          }`}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Password Field with Underline & Eye Toggle */}
-                    <div className="space-y-1 group">
-                      <label htmlFor="login-password" className="sr-only">
-                        MOT DE PASSE
-                      </label>
-                      <div className="relative flex items-center">
-                        <Lock
-                          className={`w-4 h-4 shrink-0 mr-2.5 transition-colors duration-300 ${
-                            error
-                              ? 'text-rose-500'
-                              : 'text-[#0EA5E9] group-focus-within:text-[#0284C7]'
-                          }`}
-                        />
-                        <input
-                          id="login-password"
-                          type={showPassword ? 'text' : 'password'}
-                          autoComplete="current-password"
-                          required
-                          value={password}
-                          onChange={(e) => {
-                            setPassword(e.target.value);
-                            if (error) setError(null);
-                          }}
-                          placeholder="Mot de passe"
-                          disabled={loading || isSuccess}
-                          className={`w-full py-2.5 pr-8 bg-transparent border-0 border-b-2 text-xs sm:text-sm text-[#0f172a] placeholder:text-xs placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-transparent transition-colors disabled:opacity-60 ${
-                            error
-                              ? 'border-rose-500 focus:border-rose-600'
-                              : 'border-slate-200'
-                          }`}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowPassword(!showPassword)}
-                          className={`absolute right-0 top-1/2 -translate-y-1/2 p-1.5 transition-colors duration-200 cursor-pointer overflow-hidden ${
-                            error
-                              ? 'text-rose-500 hover:text-rose-700'
-                              : 'text-[#0EA5E9] hover:text-[#0284C7]'
-                          }`}
-                          title={showPassword ? 'Masquer' : 'Afficher'}
-                          aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
-                        >
-                          <AnimatePresence mode="wait" initial={false}>
-                            <motion.div
-                              key={showPassword ? 'eye-off' : 'eye'}
-                              initial={{ opacity: 0, rotate: -25, scale: 0.8 }}
-                              animate={{ opacity: 1, rotate: 0, scale: 1 }}
-                              exit={{ opacity: 0, rotate: 25, scale: 0.8 }}
-                              transition={{ duration: 0.18, ease: 'easeInOut' }}
-                            >
-                              {showPassword ? (
-                                <EyeOff className="w-4 h-4" />
-                              ) : (
-                                <Eye className="w-4 h-4" />
-                              )}
-                            </motion.div>
-                          </AnimatePresence>
-                        </button>
-                        {/* Animated bottom focus underline */}
-                        <div
-                          className={`absolute bottom-0 left-0 right-0 h-[2px] transition-all duration-300 ease-out pointer-events-none ${
-                            error
-                              ? 'bg-rose-600 opacity-100 scale-x-100'
-                              : 'bg-gradient-to-r from-[#0066FF] via-[#2563EB] to-[#38BDF8] opacity-0 scale-x-95 group-focus-within:opacity-100 group-focus-within:scale-x-100 shadow-[0_1px_8px_rgba(0,102,255,0.45)]'
-                          }`}
-                        />
+                    {/* Input Fields Group */}
+                    <div className="space-y-5">
+                      {/* Email / Identifier Field */}
+                      <div className="space-y-1 group">
+                        <label htmlFor="login-email" className="sr-only">
+                          E-MAIL
+                        </label>
+                        <div className="relative flex items-center">
+                          <Mail
+                            className={`w-4 h-4 shrink-0 mr-2.5 transition-colors duration-300 ${
+                              error
+                                ? 'text-rose-500'
+                                : 'text-[#0EA5E9] group-focus-within:text-[#0284C7]'
+                            }`}
+                          />
+                          <input
+                            id="login-email"
+                            type="text"
+                            autoComplete="username"
+                            required
+                            value={email}
+                            onChange={(e) => {
+                              setEmail(e.target.value);
+                              if (error) setError(null);
+                            }}
+                            placeholder="E-mail"
+                            disabled={loading || isSuccess}
+                            className={`w-full py-2.5 sm:py-3 bg-transparent border-0 border-b-2 text-xs sm:text-sm text-[#0f172a] placeholder:text-xs placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-transparent transition-colors disabled:opacity-60 ${
+                              error
+                                ? 'border-rose-500 focus:border-rose-600'
+                                : 'border-slate-200'
+                            }`}
+                          />
+                          {/* Animated bottom focus underline: vibrant royal blue */}
+                          <div
+                            className={`absolute bottom-0 left-0 right-0 h-[2px] transition-all duration-300 ease-out pointer-events-none ${
+                              error
+                                ? 'bg-rose-600 opacity-100 scale-x-100'
+                                : 'bg-gradient-to-r from-[#0066FF] via-[#2563EB] to-[#38BDF8] opacity-0 scale-x-95 group-focus-within:opacity-100 group-focus-within:scale-x-100 shadow-[0_1px_8px_rgba(0,102,255,0.45)]'
+                            }`}
+                          />
+                        </div>
                       </div>
 
-                      {/* Zero-Layout-Shift Fixed-Height Slot for Error Message */}
-                      <div className="h-5 flex items-center select-none overflow-hidden" aria-live="polite">
-                        <AnimatePresence mode="wait">
-                          {error && (
-                            <motion.div
-                              key="login-field-error"
-                              initial={{ opacity: 0, x: 0 }}
-                              animate={{
-                                opacity: 1,
-                                x: [0, -5, 5, -3, 3, -1, 1, 0],
-                              }}
-                              exit={{ opacity: 0, y: -2 }}
-                              transition={{
-                                x: { duration: 0.3, ease: 'easeInOut' },
-                                opacity: { duration: 0.15 },
-                              }}
-                              className="flex items-center gap-1.5 text-[11px] text-rose-600 font-medium leading-none"
-                            >
-                              <AlertCircle className="w-3 h-3 text-rose-600 shrink-0" />
-                              <span>{error}</span>
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
-                      </div>
-                    </div>
-
-                    {/* Checkbox "Se souvenir de moi" & "Mot de passe oublié ?" */}
-                    <div className="flex items-center justify-between pt-1">
-                      <label className="flex items-center gap-2 cursor-pointer select-none group">
-                        <input
-                          type="checkbox"
-                          checked={rememberMe}
-                          onChange={(e) => setRememberMe(e.target.checked)}
-                          className="sr-only"
-                        />
-                        <motion.div
-                          whileTap={{ scale: 0.88 }}
-                          animate={{
-                            scale: rememberMe ? [0.92, 1.08, 1] : 1,
-                            backgroundColor: rememberMe ? '#0066FF' : '#ffffff',
-                            borderColor: rememberMe ? '#0066FF' : '#cbd5e1',
-                          }}
-                          transition={{ duration: 0.2 }}
-                          className="w-4 h-4 rounded-full border flex items-center justify-center transition-colors group-hover:border-[#0066FF]"
-                        >
-                          <AnimatePresence>
-                            {rememberMe && (
+                      {/* Password Field with Underline & Eye Toggle */}
+                      <div className="space-y-1 group">
+                        <label htmlFor="login-password" className="sr-only">
+                          MOT DE PASSE
+                        </label>
+                        <div className="relative flex items-center">
+                          <Lock
+                            className={`w-4 h-4 shrink-0 mr-2.5 transition-colors duration-300 ${
+                              error
+                                ? 'text-rose-500'
+                                : 'text-[#0EA5E9] group-focus-within:text-[#0284C7]'
+                            }`}
+                          />
+                          <input
+                            id="login-password"
+                            type={showPassword ? 'text' : 'password'}
+                            autoComplete="current-password"
+                            required
+                            value={password}
+                            onChange={(e) => {
+                              setPassword(e.target.value);
+                              if (error) setError(null);
+                            }}
+                            placeholder="Mot de passe"
+                            disabled={loading || isSuccess}
+                            className={`w-full py-2.5 sm:py-3 pr-8 bg-transparent border-0 border-b-2 text-xs sm:text-sm text-[#0f172a] placeholder:text-xs placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-transparent transition-colors disabled:opacity-60 ${
+                              error
+                                ? 'border-rose-500 focus:border-rose-600'
+                                : 'border-slate-200'
+                            }`}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowPassword(!showPassword)}
+                            className={`absolute right-0 top-1/2 -translate-y-1/2 p-1.5 transition-colors duration-200 cursor-pointer overflow-hidden ${
+                              error
+                                ? 'text-rose-500 hover:text-rose-700'
+                                : 'text-[#0EA5E9] hover:text-[#0284C7]'
+                            }`}
+                            title={showPassword ? 'Masquer' : 'Afficher'}
+                            aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                          >
+                            <AnimatePresence mode="wait" initial={false}>
                               <motion.div
-                                initial={{ opacity: 0, scale: 0.3 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                exit={{ opacity: 0, scale: 0.3 }}
-                                transition={{ duration: 0.15, ease: 'easeOut' }}
+                                key={showPassword ? 'eye-off' : 'eye'}
+                                initial={{ opacity: 0, rotate: -25, scale: 0.8 }}
+                                animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                                exit={{ opacity: 0, rotate: 25, scale: 0.8 }}
+                                transition={{ duration: 0.18, ease: 'easeInOut' }}
                               >
-                                <Check className="w-3 h-3 text-white stroke-[3.5]" />
+                                {showPassword ? (
+                                  <EyeOff className="w-4 h-4" />
+                                ) : (
+                                  <Eye className="w-4 h-4" />
+                                )}
+                              </motion.div>
+                            </AnimatePresence>
+                          </button>
+                          {/* Animated bottom focus underline */}
+                          <div
+                            className={`absolute bottom-0 left-0 right-0 h-[2px] transition-all duration-300 ease-out pointer-events-none ${
+                              error
+                                ? 'bg-rose-600 opacity-100 scale-x-100'
+                                : 'bg-gradient-to-r from-[#0066FF] via-[#2563EB] to-[#38BDF8] opacity-0 scale-x-95 group-focus-within:opacity-100 group-focus-within:scale-x-100 shadow-[0_1px_8px_rgba(0,102,255,0.45)]'
+                            }`}
+                          />
+                        </div>
+
+                        {/* Zero-Layout-Shift Fixed-Height Slot for Error Message */}
+                        <div className="h-5 flex items-center select-none overflow-hidden" aria-live="polite">
+                          <AnimatePresence mode="wait">
+                            {error && (
+                              <motion.div
+                                key="login-field-error"
+                                initial={{ opacity: 0, x: 0 }}
+                                animate={{
+                                  opacity: 1,
+                                  x: [0, -5, 5, -3, 3, -1, 1, 0],
+                                }}
+                                exit={{ opacity: 0, y: -2 }}
+                                transition={{
+                                  x: { duration: 0.3, ease: 'easeInOut' },
+                                  opacity: { duration: 0.15 },
+                                }}
+                                className="flex items-center gap-1.5 text-[11px] text-rose-600 font-medium leading-none"
+                              >
+                                <AlertCircle className="w-3 h-3 text-rose-600 shrink-0" />
+                                <span>{error}</span>
                               </motion.div>
                             )}
                           </AnimatePresence>
-                        </motion.div>
-                        <span className="text-xs text-[#1e293b] font-medium transition-colors group-hover:text-[#0066FF]">
-                          Se souvenir de moi
-                        </span>
-                      </label>
+                        </div>
+                      </div>
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setError(null);
-                          setRecoverySuccessMessage(null);
-                          setAuthView('FORGOT_PASSWORD');
-                        }}
-                        className="text-xs font-semibold text-[#0066FF] hover:opacity-80 hover:underline underline-offset-4 transition-all duration-200 cursor-pointer"
-                      >
-                        Mot de passe oublié ?
-                      </button>
-                    </div>
+                      {/* Checkbox "Se souvenir de moi" & "Mot de passe oublié ?" */}
+                      <div className="flex items-center justify-between pt-1">
+                        <label className="flex items-center gap-2 cursor-pointer select-none group">
+                          <input
+                            type="checkbox"
+                            checked={rememberMe}
+                            onChange={(e) => setRememberMe(e.target.checked)}
+                            className="sr-only"
+                          />
+                          <motion.div
+                            whileTap={{ scale: 0.88 }}
+                            animate={{
+                              scale: rememberMe ? [0.92, 1.08, 1] : 1,
+                              backgroundColor: rememberMe ? '#0066FF' : '#ffffff',
+                              borderColor: rememberMe ? '#0066FF' : '#cbd5e1',
+                            }}
+                            transition={{ duration: 0.2 }}
+                            className="w-4 h-4 rounded-full border flex items-center justify-center transition-colors group-hover:border-[#0066FF]"
+                          >
+                            <AnimatePresence>
+                              {rememberMe && (
+                                <motion.div
+                                  initial={{ opacity: 0, scale: 0.3 }}
+                                  animate={{ opacity: 1, scale: 1 }}
+                                  exit={{ opacity: 0, scale: 0.3 }}
+                                  transition={{ duration: 0.15, ease: 'easeOut' }}
+                                >
+                                  <Check className="w-3 h-3 text-white stroke-[3.5]" />
+                                </motion.div>
+                              )}
+                            </AnimatePresence>
+                          </motion.div>
+                          <span className="text-xs text-[#1e293b] font-medium transition-colors group-hover:text-[#0066FF]">
+                            Se souvenir de moi
+                          </span>
+                        </label>
 
-                    {/* SUBMIT Button matching the reference image: protruding outward with professional sheen sweep & interactive micro-animations */}
-                    <div className="pt-4 pb-1 relative z-30 flex justify-center">
-                      <motion.button
-                        id="login-submit-btn"
-                        type="submit"
-                        disabled={loading || isSuccess}
-                        whileHover={!loading && !isSuccess ? { scale: 1.02, filter: 'brightness(1.08)' } : undefined}
-                        whileTap={!loading && !isSuccess ? { scale: 0.98 } : undefined}
-                        className="-mx-10 sm:-mx-11 w-[calc(100%+5rem)] sm:w-[calc(100%+5.5rem)] py-3.5 sm:py-4 bg-gradient-to-r from-[#00D4FF] via-[#0094FF] to-[#0055FF] text-white font-extrabold text-sm sm:text-base tracking-[0.26em] uppercase rounded-none shadow-[0_12px_32px_rgba(0,148,255,0.55),0_4px_12px_rgba(0,80,220,0.3)] hover:shadow-[0_18px_42px_rgba(0,148,255,0.75),0_6px_20px_rgba(0,80,220,0.45)] transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed disabled:transform-none relative overflow-hidden group"
-                      >
-                        {/* Professional Continuous Light Sheen Sweep Animation */}
-                        <motion.div
-                          initial={{ x: '-160%' }}
-                          animate={{ x: '260%' }}
-                          transition={{
-                            repeat: Infinity,
-                            duration: 2.8,
-                            ease: 'easeInOut',
-                            repeatDelay: 1.2,
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setError(null);
+                            setRecoverySuccessMessage(null);
+                            setAuthView('FORGOT_PASSWORD');
                           }}
-                          className="absolute inset-y-0 w-36 bg-gradient-to-r from-transparent via-white/40 to-transparent skew-x-[-25deg] pointer-events-none z-10"
-                        />
-
-                        <AnimatePresence mode="wait">
-                          {loading ? (
-                            <motion.div
-                              key="btn-loading"
-                              initial={{ opacity: 0, y: 3 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              exit={{ opacity: 0, y: -3 }}
-                              transition={{ duration: 0.15 }}
-                              className="flex items-center justify-center gap-2 relative z-20"
-                            >
-                              <Loader2 className="w-4 h-4 animate-spin text-white" />
-                              <span className="tracking-[0.2em]">CONNEXION...</span>
-                            </motion.div>
-                          ) : isSuccess ? (
-                            <motion.div
-                              key="btn-success"
-                              initial={{ opacity: 0, scale: 0.88, y: 3 }}
-                              animate={{ opacity: 1, scale: 1, y: 0 }}
-                              exit={{ opacity: 0, y: -3 }}
-                              transition={{ duration: 0.22, ease: 'easeOut' }}
-                              className="flex items-center justify-center gap-2 relative z-20"
-                            >
-                              <motion.div
-                                initial={{ scale: 0, rotate: -45 }}
-                                animate={{ scale: 1, rotate: 0 }}
-                                transition={{ type: 'spring', stiffness: 500, damping: 20 }}
-                              >
-                                <Check className="w-4 h-4 text-white stroke-[3.2]" />
-                              </motion.div>
-                              <span className="tracking-[0.2em]">SUCCÈS !</span>
-                            </motion.div>
-                          ) : (
-                            <motion.div
-                              key="btn-idle"
-                              initial={{ opacity: 0, y: 3 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              exit={{ opacity: 0, y: -3 }}
-                              transition={{ duration: 0.15 }}
-                              className="flex items-center justify-center gap-2 relative z-20 tracking-[0.26em]"
-                            >
-                              <span>SE CONNECTER</span>
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
-                      </motion.button>
+                          className="text-xs font-semibold text-[#0066FF] hover:opacity-80 hover:underline underline-offset-4 transition-all duration-200 cursor-pointer"
+                        >
+                          Mot de passe oublié ?
+                        </button>
+                      </div>
                     </div>
 
-                    {/* Bottom Link: "ou Créer un compte" matching "or Get Registered" */}
-                    <div className="text-center pt-2">
-                      <button
-                        type="button"
-                        onClick={handleRegisterClick}
-                        className="text-xs sm:text-[13px] font-medium text-slate-500 hover:text-[#0066FF] transition-colors duration-200 cursor-pointer"
-                      >
-                        ou <span className="font-bold underline underline-offset-4 text-[#0066FF]">Créer un compte</span>
-                      </button>
+                    {/* Bottom Action Area: Submit button and register link */}
+                    <div className="pt-5 sm:pt-6 pb-1 space-y-3">
+                      {/* SUBMIT Button matching the reference image: protruding outward with professional sheen sweep & interactive micro-animations */}
+                      <div className="relative z-30 flex justify-center">
+                        <motion.button
+                          id="login-submit-btn"
+                          type="submit"
+                          disabled={loading || isSuccess}
+                          whileHover={!loading && !isSuccess ? { scale: 1.02, filter: 'brightness(1.08)' } : undefined}
+                          whileTap={!loading && !isSuccess ? { scale: 0.98 } : undefined}
+                          className="-mx-10 sm:-mx-11 w-[calc(100%+5rem)] sm:w-[calc(100%+5.5rem)] py-3.5 sm:py-4 bg-gradient-to-r from-[#00D4FF] via-[#0094FF] to-[#0055FF] text-white font-extrabold text-sm sm:text-base tracking-[0.26em] uppercase rounded-none shadow-[0_12px_32px_rgba(0,148,255,0.55),0_4px_12px_rgba(0,80,220,0.3)] hover:shadow-[0_18px_42px_rgba(0,148,255,0.75),0_6px_20px_rgba(0,80,220,0.45)] transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed disabled:transform-none relative overflow-hidden group"
+                        >
+                          {/* Professional Continuous Light Sheen Sweep Animation */}
+                          <motion.div
+                            initial={{ x: '-160%' }}
+                            animate={{ x: '260%' }}
+                            transition={{
+                              repeat: Infinity,
+                              duration: 2.8,
+                              ease: 'easeInOut',
+                              repeatDelay: 1.2,
+                            }}
+                            className="absolute inset-y-0 w-36 bg-gradient-to-r from-transparent via-white/40 to-transparent skew-x-[-25deg] pointer-events-none z-10"
+                          />
+
+                          <AnimatePresence mode="wait">
+                            {loading ? (
+                              <motion.div
+                                key="btn-loading"
+                                initial={{ opacity: 0, y: 3 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -3 }}
+                                transition={{ duration: 0.15 }}
+                                className="flex items-center justify-center gap-2 relative z-20"
+                              >
+                                <Loader2 className="w-4 h-4 animate-spin text-white" />
+                                <span className="tracking-[0.2em]">CONNEXION...</span>
+                              </motion.div>
+                            ) : isSuccess ? (
+                              <motion.div
+                                key="btn-success"
+                                initial={{ opacity: 0, scale: 0.88, y: 3 }}
+                                animate={{ opacity: 1, scale: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -3 }}
+                                transition={{ duration: 0.22, ease: 'easeOut' }}
+                                className="flex items-center justify-center gap-2 relative z-20"
+                              >
+                                <motion.div
+                                  initial={{ scale: 0, rotate: -45 }}
+                                  animate={{ scale: 1, rotate: 0 }}
+                                  transition={{ type: 'spring', stiffness: 500, damping: 20 }}
+                                >
+                                  <Check className="w-4 h-4 text-white stroke-[3.2]" />
+                                </motion.div>
+                                <span className="tracking-[0.2em]">SUCCÈS !</span>
+                              </motion.div>
+                            ) : (
+                              <motion.div
+                                key="btn-idle"
+                                initial={{ opacity: 0, y: 3 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -3 }}
+                                transition={{ duration: 0.15 }}
+                                className="flex items-center justify-center gap-2 relative z-20 tracking-[0.26em]"
+                              >
+                                <span>SE CONNECTER</span>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+                        </motion.button>
+                      </div>
+
+                      {/* Bottom Link: "ou Créer un compte" matching "or Get Registered" */}
+                      <div className="text-center pt-1">
+                        <button
+                          type="button"
+                          onClick={handleRegisterClick}
+                          className="text-xs sm:text-[13px] font-medium text-slate-500 hover:text-[#0066FF] transition-colors duration-200 cursor-pointer"
+                        >
+                          ou <span className="font-bold underline underline-offset-4 text-[#0066FF]">Créer un compte</span>
+                        </button>
+                      </div>
                     </div>
 
                   </form>
