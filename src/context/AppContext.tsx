@@ -1343,6 +1343,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [isAuthenticated, setIsAuthenticatedState] = useState<boolean>(() => {
     try {
+      const savedUser = sessionStorage.getItem('orion_auth_user');
+      if (savedUser) {
+        const u = JSON.parse(savedUser);
+        if ((u?.role || '').toUpperCase() === 'ENQUETEUR') {
+          sessionStorage.removeItem('orion_auth_session');
+          sessionStorage.removeItem('orion_auth_user');
+          return false;
+        }
+      }
       return sessionStorage.getItem('orion_auth_session') === 'true';
     } catch {
       return false;
@@ -1401,7 +1410,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [currentUser, setCurrentUser] = useState<User | null>(() => {
     try {
       const saved = sessionStorage.getItem('orion_auth_user');
-      return saved ? JSON.parse(saved) : null;
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if ((parsed?.role || '').toUpperCase() === 'ENQUETEUR') {
+          sessionStorage.removeItem('orion_auth_user');
+          sessionStorage.removeItem('orion_auth_session');
+          return null;
+        }
+        return parsed;
+      }
+      return null;
     } catch {
       return null;
     }
@@ -2184,7 +2202,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               message: raw.message || 'Nouveau message reçu en direct de Supabase.',
               duration: 6000,
             });
-            showDesktopNotification(raw.titre || 'Notification ORION', raw.message || '');
+            showDesktopNotification(raw.titre || 'Notification wecollect', raw.message || '');
           }
         } else if (payload.eventType === 'UPDATE' && payload.new) {
           const raw = payload.new;
@@ -5458,7 +5476,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         message: 'Les notifications en direct sur le bureau sont activées.',
         duration: 5000,
       });
-      showDesktopNotification('ORION Collecte', 'Les notifications en temps réel fonctionnent parfaitement !');
+      showDesktopNotification('wecollect Collecte', 'Les notifications en temps réel fonctionnent parfaitement !');
       return true;
     }
     return false;

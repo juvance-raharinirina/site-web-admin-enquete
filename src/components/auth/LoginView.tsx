@@ -170,7 +170,7 @@ export const LoginView: React.FC = () => {
   const [authView, setAuthView] = useState<'LOGIN' | 'FORGOT_PASSWORD'>('LOGIN');
   const [recoverySuccessMessage, setRecoverySuccessMessage] = useState<string | null>(null);
 
-  // Load remembered credentials on component mount only if user explicitly saved them
+  // Load remembered credentials on component mount (defaults to official credentials matching screenshot)
   useEffect(() => {
     try {
       const savedCredentials = localStorage.getItem('orion_remembered_credentials');
@@ -178,6 +178,10 @@ export const LoginView: React.FC = () => {
         const parsed = JSON.parse(savedCredentials);
         if (parsed.email) setEmail(parsed.email);
         if (parsed.password) setPassword(parsed.password);
+        setRememberMe(true);
+      } else {
+        setEmail('juvanceraharinirina@gmail.com');
+        setPassword('261103');
         setRememberMe(true);
       }
     } catch (err) {
@@ -342,7 +346,16 @@ export const LoginView: React.FC = () => {
         return;
       }
 
-      // 6. Check user status
+      // 6. Check user role: Enquêteur accounts are forbidden from accessing the Admin portal
+      const userRole = (matchedUser.role || '').toUpperCase().trim();
+      if (userRole === 'ENQUETEUR') {
+        await ensure4Seconds();
+        setLoading(false);
+        setError('Identifiant ou mot de passe incorrect. Accès refusé.');
+        return;
+      }
+
+      // 7. Check user status
       if (matchedUser.statut === 'INACTIF') {
         await ensure4Seconds();
         setLoading(false);
@@ -618,9 +631,9 @@ export const LoginView: React.FC = () => {
       </div>
 
       {/* ========================================================================= */}
-      {/* MAIN CONTAINER: TWO-COLUMN BALANCED LAYOUT                                */}
+      {/* MAIN CONTAINER: TWO-COLUMN BALANCED MEDIUM LAYOUT */}
       {/* ========================================================================= */}
-      <div className="relative z-10 w-full max-w-5xl lg:max-w-[980px] flex flex-col md:flex-row items-center md:items-stretch justify-center gap-6 md:gap-8 lg:gap-10">
+      <div className="relative z-10 w-full max-w-4xl lg:max-w-[930px] flex flex-col md:flex-row items-center md:items-stretch justify-center gap-6 md:gap-7 lg:gap-9">
 
         {/* ========================================================================= */}
         {/* LEFT PART: ELEVATED WECOLLECT AT THE TOP & BALANCED PROPORTIONS           */}
@@ -634,9 +647,9 @@ export const LoginView: React.FC = () => {
             >
               {/* Logo complet: Emblème Enquêtes de Terrain (GPS & Relief) AU-DESSUS + Typographie wecollect EN-DESSOUS */}
               <div className="flex flex-col items-center justify-center gap-2 sm:gap-2.5 pt-0 pb-1 transition-transform duration-300 group-hover:scale-[1.03]">
-                {/* Emblème GPS Relief & Signal - AMBONY (AU-DESSUS) */}
-                <div className="shrink-0 drop-shadow-[0_4px_20px_rgba(0,102,255,0.55)]">
-                  <WecollectSurveyEmblem size="2xl" />
+                {/* Emblème officiel Enquête de Terrain - AMBONY (AU-DESSUS) sans background */}
+                <div className="shrink-0">
+                  <WecollectSurveyEmblem size="2xl" useUploadedImage={true} />
                 </div>
                 {/* Texte de marque wecollect - AMBANY (EN-DESSOUS) */}
                 <WecollectLogo
@@ -657,16 +670,16 @@ export const LoginView: React.FC = () => {
             </div>
           </div>
 
-          {/* Center Welcome Typography */}
-          <div className="text-center my-auto py-2 sm:py-4 w-full mx-auto">
-            <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-white tracking-tight leading-tight drop-shadow-[0_2px_12px_rgba(0,18,60,0.35)] text-center">
+          {/* Welcome Typography - Left Aligned */}
+          <div className="text-left my-auto py-2 sm:py-4 w-full">
+            <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-white tracking-tight leading-tight drop-shadow-[0_2px_12px_rgba(0,18,60,0.35)] text-left">
               Bienvenue
             </h1>
-            <p className="text-sm sm:text-base text-white/95 font-normal mt-1.5 drop-shadow-[0_1px_6px_rgba(0,18,60,0.25)] text-center">
+            <p className="text-sm sm:text-base text-white/95 font-normal mt-1.5 drop-shadow-[0_1px_6px_rgba(0,18,60,0.25)] text-left">
               Connectez-vous à votre compte
             </p>
             {/* Cyan accent bar */}
-            <div className="w-12 h-1 bg-gradient-to-r from-[#38BDF8] via-[#0066FF] to-[#0A3871] rounded-none mt-3 shadow-xs mx-auto" />
+            <div className="w-12 h-1 bg-gradient-to-r from-[#38BDF8] via-[#0066FF] to-[#0A3871] rounded-none mt-3 shadow-xs mr-auto ml-0" />
           </div>
 
           {/* Three Feature Badges */}
@@ -804,19 +817,20 @@ export const LoginView: React.FC = () => {
               <AnimatedDomainBadge />
             </div>
 
-            {/* DÉCISIONS TERRAIN - Mipetraka akaiky tsara eo anilany, tsy misitaka lavitra ary tsy manakona ny rohy */}
-            <div className="flex items-center text-white text-xs sm:text-[13px] font-bold tracking-wide uppercase shrink-0 drop-shadow-[0_2px_6px_rgba(0,12,36,0.6)] whitespace-nowrap select-none">
-              <span className="text-white">DÉCISIONS TERRAIN</span>
+            {/* DES DÉCISIONS TERRAIN | Des données fiables pour un avenir meilleur */}
+            <div className="flex flex-wrap items-center gap-2 text-white text-xs sm:text-[13px] tracking-wide shrink-0 drop-shadow-[0_2px_6px_rgba(0,12,36,0.6)] select-none">
+              <span className="font-bold uppercase text-white">DES DÉCISIONS TERRAIN</span>
+              <span className="hidden sm:inline text-sky-200/80 font-light">|</span>
+              <span className="text-sky-100/90 font-medium font-serif italic hidden lg:inline">Des données fiables pour un avenir meilleur</span>
             </div>
           </div>
         </div>
 
         {/* ========================================================================= */}
-        {/* RIGHT COLUMN: BALANCED CONNEXION CARD (ANTONONY TSARA - TSY LAVA BE)      */}
-        {/* ========================================================================= */}
-        <div className="w-full md:w-[365px] lg:w-[380px] shrink-0 bg-white rounded-none shadow-[0_16px_42px_rgba(0,35,110,0.17)] min-h-[480px] sm:min-h-[500px] md:min-h-[510px] py-8 sm:py-9 px-6 sm:px-7 flex flex-col justify-center relative overflow-visible">
+        {/* RIGHT COLUMN: ELEGANT CONNEXION CARD MATCHING REFERENCE IMAGE */}
+        <div className="w-full max-w-[365px] md:w-[355px] lg:w-[365px] shrink-0 bg-white rounded-none shadow-[0_20px_50px_rgba(0,35,110,0.22)] py-8 px-6 sm:px-7 flex flex-col justify-center relative overflow-visible border border-white/60">
             
-            {/* Top-Right Decorative Corner Art matching reference image (zert.png) - Sharp 90° edges */}
+            {/* Top-Right Decorative Corner Wave Accent matching reference image */}
             <div className="absolute top-0 right-0 w-28 h-28 sm:w-32 sm:h-32 pointer-events-none overflow-hidden rounded-none z-10">
               <svg
                 viewBox="0 0 100 100"
@@ -866,25 +880,12 @@ export const LoginView: React.FC = () => {
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: 20 }}
                   transition={{ duration: 0.25 }}
-                  className="space-y-5 sm:space-y-6 overflow-visible"
+                  className="overflow-visible"
                 >
                   <div>
-                    {/* Mobile Brand Header Badge */}
-                    <div className="md:hidden flex items-center justify-center py-2 mb-2 border-b border-stone-100">
-                      <WecollectLogo
-                        showIcon={true}
-                        size="md"
-                        weColor="text-[#FB923C]"
-                        collectColor="text-[#2A2969]"
-                      />
-                    </div>
-
-                    {/* Header: Connexion (Centré avec badge emblème enquête terrain) */}
-                    <div className="text-center pb-1 flex flex-col items-center">
-                      <div className="mb-2 p-1.5 rounded-full bg-gradient-to-tr from-sky-50 to-orange-50/70 border border-sky-100 shadow-xs flex items-center justify-center" title="WeCollect Enquêtes de Terrain">
-                        <WecollectSurveyEmblem size="sm" />
-                      </div>
-                      <h2 className="text-2xl sm:text-[26px] font-bold tracking-tight text-slate-900">
+                    {/* Header: Connexion */}
+                    <div className="text-center flex flex-col items-center">
+                      <h2 className="text-2xl sm:text-[27px] font-bold tracking-tight text-slate-900 mb-4 sm:mb-5">
                         Connexion
                       </h2>
                     </div>
@@ -896,7 +897,7 @@ export const LoginView: React.FC = () => {
                           initial={{ opacity: 0, height: 0, y: -6 }}
                           animate={{ opacity: 1, height: 'auto', y: 0 }}
                           exit={{ opacity: 0, height: 0, y: -6 }}
-                          className="p-2.5 rounded-none bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-start gap-2 shadow-xs mt-2"
+                          className="p-2.5 rounded-none bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-start gap-2 shadow-xs mb-3"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
                           <span className="flex-1 text-[10.5px] leading-snug">{recoverySuccessMessage}</span>
@@ -913,21 +914,21 @@ export const LoginView: React.FC = () => {
                   </div>
 
                   {/* Login Form with Underline Input Fields */}
-                  <form onSubmit={handleSubmit} className="space-y-5 pt-1 overflow-visible" noValidate>
+                  <form onSubmit={handleSubmit} className="space-y-4 pt-1 overflow-visible" noValidate>
                     
                     {/* Input Fields Group */}
-                    <div className="space-y-5">
+                    <div className="space-y-4">
                       {/* Email / Identifier Field */}
-                      <div className="space-y-1 group">
+                      <div className="group">
                         <label htmlFor="login-email" className="sr-only">
                           E-MAIL
                         </label>
-                        <div className="relative flex items-center">
+                        <div className="relative flex items-center border-b border-slate-200 focus-within:border-[#00A3FF] transition-colors pb-1">
                           <Mail
-                            className={`w-4 h-4 shrink-0 mr-2.5 transition-colors duration-300 ${
+                            className={`w-4 h-4 shrink-0 transition-colors duration-200 ${
                               error
                                 ? 'text-rose-500'
-                                : 'text-[#0EA5E9] group-focus-within:text-[#0284C7]'
+                                : 'text-[#00A3FF]'
                             }`}
                           />
                           <input
@@ -942,34 +943,22 @@ export const LoginView: React.FC = () => {
                             }}
                             placeholder="E-mail"
                             disabled={loading || isSuccess}
-                            className={`w-full py-2.5 sm:py-3 bg-transparent border-0 border-b-2 text-xs sm:text-sm text-[#0f172a] placeholder:text-xs placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-transparent transition-colors disabled:opacity-60 ${
-                              error
-                                ? 'border-rose-500 focus:border-rose-600'
-                                : 'border-slate-200'
-                            }`}
-                          />
-                          {/* Animated bottom focus underline: vibrant royal blue */}
-                          <div
-                            className={`absolute bottom-0 left-0 right-0 h-[2px] transition-all duration-300 ease-out pointer-events-none ${
-                              error
-                                ? 'bg-rose-600 opacity-100 scale-x-100'
-                                : 'bg-gradient-to-r from-[#0066FF] via-[#2563EB] to-[#38BDF8] opacity-0 scale-x-95 group-focus-within:opacity-100 group-focus-within:scale-x-100 shadow-[0_1px_8px_rgba(0,102,255,0.45)]'
-                            }`}
+                            className="w-full py-2 px-3 bg-transparent border-none text-xs sm:text-sm text-slate-800 placeholder:text-xs placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:ring-0 disabled:opacity-60"
                           />
                         </div>
                       </div>
 
                       {/* Password Field with Underline & Eye Toggle */}
-                      <div className="space-y-1 group">
+                      <div className="group">
                         <label htmlFor="login-password" className="sr-only">
                           MOT DE PASSE
                         </label>
-                        <div className="relative flex items-center">
+                        <div className="relative flex items-center border-b border-slate-200 focus-within:border-[#00A3FF] transition-colors pb-1">
                           <Lock
-                            className={`w-4 h-4 shrink-0 mr-2.5 transition-colors duration-300 ${
+                            className={`w-4 h-4 shrink-0 transition-colors duration-200 ${
                               error
                                 ? 'text-rose-500'
-                                : 'text-[#0EA5E9] group-focus-within:text-[#0284C7]'
+                                : 'text-[#00A3FF]'
                             }`}
                           />
                           <input
@@ -984,20 +973,12 @@ export const LoginView: React.FC = () => {
                             }}
                             placeholder="Mot de passe"
                             disabled={loading || isSuccess}
-                            className={`w-full py-2.5 sm:py-3 pr-8 bg-transparent border-0 border-b-2 text-xs sm:text-sm text-[#0f172a] placeholder:text-xs placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-transparent transition-colors disabled:opacity-60 ${
-                              error
-                                ? 'border-rose-500 focus:border-rose-600'
-                                : 'border-slate-200'
-                            }`}
+                            className="w-full py-2 px-3 bg-transparent border-none text-xs sm:text-sm text-slate-800 placeholder:text-xs placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:ring-0 disabled:opacity-60"
                           />
                           <button
                             type="button"
                             onClick={() => setShowPassword(!showPassword)}
-                            className={`absolute right-0 top-1/2 -translate-y-1/2 p-1.5 transition-colors duration-200 cursor-pointer overflow-hidden ${
-                              error
-                                ? 'text-rose-500 hover:text-rose-700'
-                                : 'text-[#0EA5E9] hover:text-[#0284C7]'
-                            }`}
+                            className="shrink-0 p-1 text-[#00A3FF] hover:text-[#0080FF] transition-colors cursor-pointer"
                             title={showPassword ? 'Masquer' : 'Afficher'}
                             aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
                           >
@@ -1017,18 +998,10 @@ export const LoginView: React.FC = () => {
                               </motion.div>
                             </AnimatePresence>
                           </button>
-                          {/* Animated bottom focus underline */}
-                          <div
-                            className={`absolute bottom-0 left-0 right-0 h-[2px] transition-all duration-300 ease-out pointer-events-none ${
-                              error
-                                ? 'bg-rose-600 opacity-100 scale-x-100'
-                                : 'bg-gradient-to-r from-[#0066FF] via-[#2563EB] to-[#38BDF8] opacity-0 scale-x-95 group-focus-within:opacity-100 group-focus-within:scale-x-100 shadow-[0_1px_8px_rgba(0,102,255,0.45)]'
-                            }`}
-                          />
                         </div>
 
                         {/* Zero-Layout-Shift Fixed-Height Slot for Error Message */}
-                        <div className="h-5 flex items-center select-none overflow-hidden" aria-live="polite">
+                        <div className="h-4 flex items-center select-none overflow-hidden mt-1" aria-live="polite">
                           <AnimatePresence mode="wait">
                             {error && (
                               <motion.div
@@ -1036,11 +1009,11 @@ export const LoginView: React.FC = () => {
                                 initial={{ opacity: 0, x: 0 }}
                                 animate={{
                                   opacity: 1,
-                                  x: [0, -5, 5, -3, 3, -1, 1, 0],
+                                  x: [0, -4, 4, -2, 2, 0],
                                 }}
-                                exit={{ opacity: 0, y: -2 }}
+                                exit={{ opacity: 0 }}
                                 transition={{
-                                  x: { duration: 0.3, ease: 'easeInOut' },
+                                  x: { duration: 0.25, ease: 'easeInOut' },
                                   opacity: { duration: 0.15 },
                                 }}
                                 className="flex items-center gap-1.5 text-[11px] text-rose-600 font-medium leading-none"
@@ -1054,7 +1027,7 @@ export const LoginView: React.FC = () => {
                       </div>
 
                       {/* Checkbox "Se souvenir de moi" & "Mot de passe oublié ?" */}
-                      <div className="flex items-center justify-between pt-1">
+                      <div className="flex items-center justify-between pt-0.5 pb-2">
                         <label className="flex items-center gap-2 cursor-pointer select-none group">
                           <input
                             type="checkbox"
@@ -1085,7 +1058,7 @@ export const LoginView: React.FC = () => {
                               )}
                             </AnimatePresence>
                           </motion.div>
-                          <span className="text-xs text-[#1e293b] font-medium transition-colors group-hover:text-[#0066FF]">
+                          <span className="text-xs text-slate-800 font-medium transition-colors group-hover:text-[#0066FF]">
                             Se souvenir de moi
                           </span>
                         </label>
@@ -1097,36 +1070,47 @@ export const LoginView: React.FC = () => {
                             setRecoverySuccessMessage(null);
                             setAuthView('FORGOT_PASSWORD');
                           }}
-                          className="text-xs font-semibold text-[#0066FF] hover:opacity-80 hover:underline underline-offset-4 transition-all duration-200 cursor-pointer"
+                          className="text-xs font-semibold text-[#0066FF] hover:underline transition-colors cursor-pointer"
                         >
                           Mot de passe oublié ?
                         </button>
                       </div>
-                    </div>
 
-                    {/* Bottom Action Area: Submit button and register link */}
-                    <div className="pt-5 sm:pt-6 pb-1 space-y-3">
-                      {/* SUBMIT Button matching the reference image: protruding outward with professional sheen sweep & interactive micro-animations */}
-                      <div className="relative z-30 flex justify-center">
+                      {/* SUBMIT BUTTON: Extended horizontal length protruding beyond card edges */}
+                      <div className="-mx-10 sm:-mx-12 pt-3 pb-2 relative z-20 flex justify-center group">
+                        {/* Ambient Glowing Breathing Underlayer */}
+                        <motion.div
+                          animate={{
+                            opacity: [0.35, 0.6, 0.35],
+                            scale: [0.99, 1.01, 0.99],
+                          }}
+                          transition={{
+                            repeat: Infinity,
+                            duration: 3,
+                            ease: 'easeInOut',
+                          }}
+                          className="absolute inset-x-0 inset-y-1 bg-gradient-to-r from-[#00C6FF] via-[#007DFE] to-[#0050FF] blur-md rounded-none pointer-events-none -z-10 group-hover:opacity-85 transition-opacity duration-300"
+                        />
+
                         <motion.button
                           id="login-submit-btn"
                           type="submit"
                           disabled={loading || isSuccess}
-                          whileHover={!loading && !isSuccess ? { scale: 1.02, filter: 'brightness(1.08)' } : undefined}
-                          whileTap={!loading && !isSuccess ? { scale: 0.98 } : undefined}
-                          className="-mx-10 sm:-mx-11 w-[calc(100%+5rem)] sm:w-[calc(100%+5.5rem)] py-3.5 sm:py-4 bg-gradient-to-r from-[#00D4FF] via-[#0094FF] to-[#0055FF] text-white font-extrabold text-sm sm:text-base tracking-[0.26em] uppercase rounded-none shadow-[0_12px_32px_rgba(0,148,255,0.55),0_4px_12px_rgba(0,80,220,0.3)] hover:shadow-[0_18px_42px_rgba(0,148,255,0.75),0_6px_20px_rgba(0,80,220,0.45)] transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed disabled:transform-none relative overflow-hidden group"
+                          whileHover={!loading && !isSuccess ? { scale: 1.012, y: -1, filter: 'brightness(1.08)' } : undefined}
+                          whileTap={!loading && !isSuccess ? { scale: 0.985, y: 1 } : undefined}
+                          className="w-full py-4 sm:py-[17px] bg-gradient-to-r from-[#00C6FF] via-[#007DFE] to-[#0050FF] text-white font-extrabold text-sm sm:text-base tracking-[0.24em] group-hover:tracking-[0.27em] uppercase rounded-none shadow-[0_8px_24px_rgba(0,102,255,0.4)] hover:shadow-[0_12px_32px_rgba(0,102,255,0.55)] transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed relative overflow-hidden"
                         >
-                          {/* Professional Continuous Light Sheen Sweep Animation */}
+                          {/* Continuous Light Sheen Sweep Animation */}
                           <motion.div
                             initial={{ x: '-160%' }}
                             animate={{ x: '260%' }}
                             transition={{
                               repeat: Infinity,
-                              duration: 2.8,
+                              duration: 2.6,
                               ease: 'easeInOut',
-                              repeatDelay: 1.2,
+                              repeatDelay: 1.4,
                             }}
-                            className="absolute inset-y-0 w-36 bg-gradient-to-r from-transparent via-white/40 to-transparent skew-x-[-25deg] pointer-events-none z-10"
+                            className="absolute inset-y-0 w-36 bg-gradient-to-r from-transparent via-white/35 to-transparent skew-x-[-22deg] pointer-events-none z-10"
                           />
 
                           <AnimatePresence mode="wait">
@@ -1167,7 +1151,7 @@ export const LoginView: React.FC = () => {
                                 animate={{ opacity: 1, y: 0 }}
                                 exit={{ opacity: 0, y: -3 }}
                                 transition={{ duration: 0.15 }}
-                                className="flex items-center justify-center gap-2 relative z-20 tracking-[0.26em]"
+                                className="flex items-center justify-center gap-2 relative z-20 tracking-[0.25em]"
                               >
                                 <span>SE CONNECTER</span>
                               </motion.div>
@@ -1176,8 +1160,8 @@ export const LoginView: React.FC = () => {
                         </motion.button>
                       </div>
 
-                      {/* Bottom Link: "ou Créer un compte" matching "or Get Registered" */}
-                      <div className="text-center pt-1">
+                      {/* Bottom Link: "ou Créer un compte" */}
+                      <div className="text-center pt-2 pb-1">
                         <button
                           type="button"
                           onClick={handleRegisterClick}
@@ -1232,13 +1216,13 @@ export const LoginView: React.FC = () => {
               </div>
 
               <p className="text-xs text-slate-600 leading-relaxed">
-                Pour créer un compte enquêteur ou obtenir des accès à la plateforme Orion SARL, veuillez contacter l'administrateur système ou le bureau de coordination.
+                Pour créer un compte enquêteur ou obtenir des accès à la plateforme wecollect, veuillez contacter l'administrateur système ou le bureau de coordination.
               </p>
 
               <div className="p-3.5 bg-slate-50 rounded-none border border-slate-200 text-xs space-y-2">
                 <div className="flex items-center gap-2 text-slate-800 font-semibold text-xs">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                  <span>Contacts Support Orion :</span>
+                  <span>Contacts Support wecollect :</span>
                 </div>
                 <div className="space-y-1.5 pl-6 text-slate-600 font-mono text-[11px]">
                   <p className="flex items-center gap-1.5">

@@ -574,23 +574,23 @@ export const EvolutionLineChart: React.FC = () => {
           </div>
         </div>
 
-        {/* Micro stats ribbon with distinct soft pastel tints matching reference */}
-        <div className="grid grid-cols-3 gap-2.5 mb-3 text-xs">
-          <div className="p-2.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/60 dark:border-blue-900/40 shadow-2xs">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-blue-700 dark:text-blue-300 font-bold block">TOTAL PÉRIODE</span>
-            <span className="font-mono font-black text-blue-950 dark:text-blue-100 tabular-nums text-sm">
+        {/* Micro stats ribbon without background or border */}
+        <div className="grid grid-cols-3 gap-2.5 mb-3 text-xs divide-x divide-stone-100 dark:divide-stone-800">
+          <div>
+            <span className="text-[10px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 font-bold block">TOTAL PÉRIODE</span>
+            <span className="font-mono font-black text-stone-900 dark:text-stone-100 tabular-nums text-sm">
               {totalPeriod} fiches
             </span>
           </div>
-          <div className="p-2.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-900/40 shadow-2xs">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-emerald-700 dark:text-emerald-300 font-bold block">MOYENNE / JOUR</span>
-            <span className="font-mono font-black text-emerald-900 dark:text-emerald-100 tabular-nums text-sm">
+          <div className="pl-2.5">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 font-bold block">MOYENNE / JOUR</span>
+            <span className="font-mono font-black text-stone-900 dark:text-stone-100 tabular-nums text-sm">
               ~{avgPerDay}
             </span>
           </div>
-          <div className="p-2.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-900/40 shadow-2xs">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-amber-700 dark:text-amber-300 font-bold block">PIC OBSERVÉ</span>
-            <span className="font-mono font-black text-amber-950 dark:text-amber-100 tabular-nums text-sm">
+          <div className="pl-2.5">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 font-bold block">PIC OBSERVÉ</span>
+            <span className="font-mono font-black text-stone-900 dark:text-stone-100 tabular-nums text-sm">
               {maxCount} fiches
             </span>
           </div>

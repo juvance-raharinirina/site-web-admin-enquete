@@ -220,39 +220,65 @@ export const DoublonsView: React.FC = () => {
 
   return (
     <div className="space-y-6 pb-12 animate-in fade-in duration-200">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-1">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-[#050505] dark:text-[#E4E6EB] tracking-tight">
-            Détection des Doublons
-          </h1>
-          <p className="text-xs sm:text-sm text-[#65676B] dark:text-[#B0B3B8] mt-1">
-            Contrôle d'intégrité en temps réel des fiches et répondants dans la base de données
-          </p>
-        </div>
+      {/* Signature Dashboard-Style Banner Header */}
+      <div className="relative overflow-hidden rounded-t-2xl sm:rounded-t-3xl rounded-b-none p-6 sm:p-7 border border-stone-200/70 dark:border-white/10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] bg-gradient-to-r from-[#FEE2E2] via-[#FEF9C3] via-40%-[#E0F2FE] to-[#F3E8FF] dark:from-[#331822]/95 dark:via-[#2A2018]/90 dark:to-[#1A2A38]/90">
+        {/* Micro-dot grid texture overlay */}
+        <div
+          className="absolute inset-0 pointer-events-none opacity-60 dark:opacity-20"
+          style={{
+            backgroundImage: 'radial-gradient(rgba(0, 0, 0, 0.12) 1.2px, transparent 1.2px)',
+            backgroundSize: '14px 14px',
+          }}
+          aria-hidden="true"
+        />
 
-        {/* Action buttons */}
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={handleManualRefresh}
-            disabled={isRefreshing}
-            className="p-2 text-[#050505] dark:text-[#E4E6EB] hover:bg-[#F2F3F5] dark:hover:bg-[#3A3B3C] rounded-xl transition-all cursor-pointer disabled:opacity-50"
-            title="Actualiser la détection des doublons"
-            aria-label="Actualiser"
-          >
-            <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[#1F4E79]' : 'text-slate-500'}`} />
-          </button>
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div className="flex items-start gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-black/5 dark:bg-white/10 flex items-center justify-center text-stone-850 dark:text-stone-100 shrink-0 mt-0.5 shadow-2xs">
+              <GitMerge className="w-5 h-5 text-stone-800 dark:text-stone-100" />
+            </div>
+            <div>
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-100">
+                Détection des Doublons
+              </h1>
+              <p className="mt-1 text-xs sm:text-sm text-stone-700 dark:text-stone-200 font-normal leading-snug">
+                Contrôle d'intégrité en temps réel des fiches et répondants dans la base de données
+              </p>
+              <div className="flex flex-wrap items-center gap-3 mt-2.5 text-xs font-semibold text-stone-800 dark:text-stone-200">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className={`w-1.5 h-1.5 rounded-full ${stats.doublonsDetectes > 0 ? 'bg-amber-500' : 'bg-emerald-500'}`} />
+                  {stats.doublonsDetectes} groupe(s) sous surveillance
+                </span>
+                <span className="text-stone-400 dark:text-stone-600">•</span>
+                <span className="inline-flex items-center gap-1.5 text-emerald-800 dark:text-emerald-300">
+                  {uniquenessRate}% taux d'unicité
+                </span>
+              </div>
+            </div>
+          </div>
 
-          <button
-            type="button"
-            onClick={handleExportCSV}
-            className="p-2 text-[#050505] dark:text-[#E4E6EB] hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 rounded-xl transition-all cursor-pointer"
-            title="Exporter CSV les doublons"
-            aria-label="Exporter CSV"
-          >
-            <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
-          </button>
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={handleManualRefresh}
+              disabled={isRefreshing}
+              className="p-2 text-stone-700 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white rounded-xl transition-all cursor-pointer disabled:opacity-50 active:scale-95"
+              title="Actualiser la détection des doublons"
+              aria-label="Actualiser"
+            >
+              <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[#1F4E79]' : 'text-stone-700 dark:text-stone-300'}`} />
+            </button>
+
+            <button
+              type="button"
+              onClick={handleExportCSV}
+              className="p-2 text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300 rounded-xl transition-all cursor-pointer active:scale-95"
+              title="Exporter CSV les doublons"
+              aria-label="Exporter CSV"
+            >
+              <FileSpreadsheet className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
+            </button>
+          </div>
         </div>
       </div>
 

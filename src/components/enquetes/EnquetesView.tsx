@@ -578,140 +578,172 @@ export const EnquetesView: React.FC = () => {
 
   return (
     <div className="space-y-5 pb-12 animate-in fade-in duration-150">
-      {/* Page Title & Main Action Buttons */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-serif font-bold text-stone-900 tracking-tight">
-            Registre des Enquêtes
-          </h1>
-          <p className="text-xs sm:text-sm text-stone-500 font-serif italic mt-0.5">
-            Base de données centrale des questionnaires collectés sur le terrain
-          </p>
-        </div>
+      {/* Signature Dashboard-Style Banner Header */}
+      <div className="relative overflow-hidden rounded-t-2xl sm:rounded-t-3xl rounded-b-none p-6 sm:p-7 border border-stone-200/70 dark:border-white/10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] bg-gradient-to-r from-[#E0F2FE] via-[#D1FAE5] via-45%-[#FEF9C3] to-[#F3E8FF] dark:from-[#1E293B]/95 dark:via-[#132A3E]/90 dark:to-[#2B1B47]/90">
+        {/* Micro-dot grid texture overlay */}
+        <div
+          className="absolute inset-0 pointer-events-none opacity-60 dark:opacity-20"
+          style={{
+            backgroundImage: 'radial-gradient(rgba(0, 0, 0, 0.12) 1.2px, transparent 1.2px)',
+            backgroundSize: '14px 14px',
+          }}
+          aria-hidden="true"
+        />
 
-        <div className="relative flex items-center gap-2 shrink-0">
-          <AnimatePresence>
-            {isActionsOpen && (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.88, x: 10 }}
-                animate={{ opacity: 1, scale: 1, x: 0 }}
-                exit={{ opacity: 0, scale: 0.88, x: 10 }}
-                transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-                className="flex items-center gap-1 bg-stone-50/95 backdrop-blur-md p-1 rounded-2xl border border-stone-200/90 shadow-md z-20"
-              >
-                {/* Actualiser Button */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    handleManualRefresh();
-                    setIsActionsOpen(false);
-                  }}
-                  disabled={isRefreshing}
-                  className="p-2 text-stone-600 hover:text-stone-900 hover:bg-stone-200/60 rounded-xl transition-all cursor-pointer disabled:opacity-50 relative group"
-                  title="Actualiser les données"
-                  aria-label="Actualiser"
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div className="flex items-start gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-black/5 dark:bg-white/10 flex items-center justify-center text-stone-850 dark:text-stone-100 shrink-0 mt-0.5 shadow-2xs">
+              <Layers className="w-5 h-5 text-stone-800 dark:text-stone-100" />
+            </div>
+            <div>
+              <h1 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
+                Registre des Enquêtes
+              </h1>
+              <p className="text-xs sm:text-sm text-stone-700 dark:text-stone-200 font-normal mt-1 leading-snug">
+                Base de données centrale des questionnaires collectés sur le terrain
+              </p>
+              <div className="flex flex-wrap items-center gap-3 mt-2.5 text-xs font-semibold text-stone-800 dark:text-stone-200">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />
+                  {totalUniqueEnquetesCount} dossiers uniques
+                </span>
+                <span className="text-stone-400 dark:text-stone-600">•</span>
+                <span className="inline-flex items-center gap-1.5 text-emerald-800 dark:text-emerald-300">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  {syncCounts.SYNCHRONISEE} synchronisées
+                </span>
+                {syncCounts.EN_ATTENTE > 0 && (
+                  <>
+                    <span className="text-stone-400 dark:text-stone-600">•</span>
+                    <span className="inline-flex items-center gap-1.5 text-amber-800 dark:text-amber-300">
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                      {syncCounts.EN_ATTENTE} en attente
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="relative flex items-center gap-2 shrink-0">
+            <AnimatePresence>
+              {isActionsOpen && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.88, x: 10 }}
+                  animate={{ opacity: 1, scale: 1, x: 0 }}
+                  exit={{ opacity: 0, scale: 0.88, x: 10 }}
+                  transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                  className="flex items-center gap-1 bg-white/90 dark:bg-stone-800/90 backdrop-blur-md p-1.5 rounded-2xl border border-stone-200/90 dark:border-stone-700 shadow-md z-20"
                 >
-                  <RotateCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-stone-800' : ''}`} />
-                  <span className="absolute -bottom-8 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-stone-800/90 backdrop-blur-xs text-stone-100 text-[10px] font-serif rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none shadow-2xs z-30">
-                    Actualiser
-                  </span>
-                </button>
+                  {/* Actualiser Button */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleManualRefresh();
+                      setIsActionsOpen(false);
+                    }}
+                    disabled={isRefreshing}
+                    className="p-2 text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white hover:bg-stone-200/60 dark:hover:bg-stone-700/60 rounded-xl transition-all cursor-pointer disabled:opacity-50 relative group"
+                    title="Actualiser les données"
+                    aria-label="Actualiser"
+                  >
+                    <RotateCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-stone-800' : ''}`} />
+                    <span className="absolute -bottom-8 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-stone-800/90 backdrop-blur-xs text-stone-100 text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none shadow-2xs z-30">
+                      Actualiser
+                    </span>
+                  </button>
 
-                {/* Exporter PDF Button */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    handleExportPDF(false);
-                    setIsActionsOpen(false);
-                  }}
-                  disabled={filteredEnquetes.length === 0 || isExportingPdf}
-                  className="p-2 text-stone-600 hover:text-rose-700 hover:bg-rose-50/80 rounded-xl transition-all cursor-pointer relative group disabled:opacity-50"
-                  title="Exporter la vue actuelle en PDF (reporting terrain)"
-                  aria-label="Exporter en PDF"
-                >
-                  <FileText className="w-4 h-4 text-rose-600" />
-                  <span className="absolute -bottom-8 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-stone-800/90 backdrop-blur-xs text-stone-100 text-[10px] font-serif rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none shadow-2xs z-30">
-                    Exporter PDF
-                  </span>
-                </button>
+                  {/* Exporter PDF Button */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleExportPDF(false);
+                      setIsActionsOpen(false);
+                    }}
+                    disabled={filteredEnquetes.length === 0 || isExportingPdf}
+                    className="p-2 text-stone-600 hover:text-rose-700 hover:bg-rose-50/80 rounded-xl transition-all cursor-pointer relative group disabled:opacity-50"
+                    title="Exporter la vue actuelle en PDF (reporting terrain)"
+                    aria-label="Exporter en PDF"
+                  >
+                    <FileText className="w-4 h-4 text-rose-600" />
+                    <span className="absolute -bottom-8 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-stone-800/90 backdrop-blur-xs text-stone-100 text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none shadow-2xs z-30">
+                      Exporter PDF
+                    </span>
+                  </button>
 
-                {/* Exporter CSV Button */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    handleExportCSV();
-                    setIsActionsOpen(false);
-                  }}
-                  className="p-2 text-stone-600 hover:text-emerald-800 hover:bg-emerald-50/80 rounded-xl transition-all cursor-pointer relative group"
-                  title="Exporter CSV (Excel)"
-                  aria-label="Exporter CSV"
-                >
-                  <FileSpreadsheet className="w-4 h-4 text-emerald-700/80" />
-                  <span className="absolute -bottom-8 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-stone-800/90 backdrop-blur-xs text-stone-100 text-[10px] font-serif rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none shadow-2xs z-30">
-                    Exporter CSV
-                  </span>
-                </button>
+                  {/* Exporter CSV Button */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleExportCSV();
+                      setIsActionsOpen(false);
+                    }}
+                    className="p-2 text-stone-600 hover:text-emerald-800 hover:bg-emerald-50/80 rounded-xl transition-all cursor-pointer relative group"
+                    title="Exporter CSV (Excel)"
+                    aria-label="Exporter CSV"
+                  >
+                    <FileSpreadsheet className="w-4 h-4 text-emerald-700/80" />
+                    <span className="absolute -bottom-8 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-stone-800/90 backdrop-blur-xs text-stone-100 text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none shadow-2xs z-30">
+                      Exporter CSV
+                    </span>
+                  </button>
 
-                {/* Exporter JSON Button */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    handleExportJSON();
-                    setIsActionsOpen(false);
-                  }}
-                  className="p-2 text-stone-600 hover:text-amber-800 hover:bg-amber-50/80 rounded-xl transition-all cursor-pointer relative group"
-                  title="Exporter JSON"
-                  aria-label="Exporter JSON"
-                >
-                  <Download className="w-4 h-4 text-amber-700/80" />
-                  <span className="absolute -bottom-8 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-stone-800/90 backdrop-blur-xs text-stone-100 text-[10px] font-serif rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none shadow-2xs z-30">
-                    Exporter JSON
-                  </span>
-                </button>
+                  {/* Exporter JSON Button */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleExportJSON();
+                      setIsActionsOpen(false);
+                    }}
+                    className="p-2 text-stone-600 hover:text-amber-800 hover:bg-amber-50/80 rounded-xl transition-all cursor-pointer relative group"
+                    title="Exporter JSON"
+                    aria-label="Exporter JSON"
+                  >
+                    <Download className="w-4 h-4 text-amber-700/80" />
+                    <span className="absolute -bottom-8 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-stone-800/90 backdrop-blur-xs text-stone-100 text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none shadow-2xs z-30">
+                      Exporter JSON
+                    </span>
+                  </button>
 
-                {/* Nouvelle enquête Button */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    openCreateEnquete();
-                    setIsActionsOpen(false);
-                  }}
-                  className="px-4 py-2 bg-stone-100 hover:bg-stone-200/90 text-stone-900 rounded-full transition-all duration-200 cursor-pointer flex items-center gap-2 border border-stone-200/90 hover:border-stone-300 shadow-2xs text-xs font-semibold"
-                >
-                  <Plus className="w-4 h-4 text-stone-700" />
-                  <span>Ajouter</span>
-                </button>
-              </motion.div>
-            )}
-          </AnimatePresence>
+                  {/* Nouvelle enquête Button */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      openCreateEnquete();
+                      setIsActionsOpen(false);
+                    }}
+                    className="px-3.5 py-1.5 bg-stone-900 text-white dark:bg-white dark:text-stone-900 rounded-xl transition-all duration-200 cursor-pointer flex items-center gap-1.5 shadow-2xs text-xs font-semibold"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Ajouter</span>
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
-          {/* Direct Visible Actualiser Button */}
-          <button
-            type="button"
-            onClick={handleManualRefresh}
-            disabled={isRefreshing || isLoading}
-            className="h-9 px-3 bg-stone-100 hover:bg-stone-200/90 text-stone-700 rounded-xl transition-all duration-200 cursor-pointer flex items-center gap-2 border border-stone-200/90 hover:border-stone-300 shadow-2xs text-xs font-semibold active:scale-95 disabled:opacity-50"
-            title="Actualiser immédiatement les données du registre depuis la base Supabase"
-            aria-label="Actualiser le registre"
-          >
-            <RotateCw className={`w-3.5 h-3.5 ${isRefreshing || isLoading ? 'animate-spin text-[#1F4E79]' : ''}`} />
-            <span className="hidden sm:inline font-serif">{isRefreshing || isLoading ? 'Actualisation...' : 'Actualiser'}</span>
-          </button>
+            {/* Direct Visible Actualiser Button */}
+            <button
+              type="button"
+              onClick={handleManualRefresh}
+              disabled={isRefreshing || isLoading}
+              className="h-10 px-3 text-stone-800 hover:text-stone-900 dark:text-stone-100 dark:hover:text-white rounded-xl transition-all duration-200 cursor-pointer flex items-center gap-2 text-xs font-semibold active:scale-95 disabled:opacity-50"
+              title="Actualiser immédiatement les données du registre depuis la base Supabase"
+              aria-label="Actualiser le registre"
+            >
+              <RotateCw className={`w-3.5 h-3.5 ${isRefreshing || isLoading ? 'animate-spin text-[#1F4E79]' : ''}`} />
+              <span className="hidden sm:inline font-medium">{isRefreshing || isLoading ? 'Actualisation...' : 'Actualiser'}</span>
+            </button>
 
-          {/* Main '+' Toggle Button */}
-          <button
-            type="button"
-            onClick={() => setIsActionsOpen((prev) => !prev)}
-            className={`w-9 h-9 rounded-xl transition-all duration-200 cursor-pointer flex items-center justify-center border shadow-2xs active:scale-95 ${
-              isActionsOpen
-                ? 'bg-stone-800 text-stone-100 border-stone-800'
-                : 'bg-stone-100 hover:bg-stone-200/80 text-stone-700 border-stone-200/90 hover:border-stone-300'
-            }`}
-            title={isActionsOpen ? 'Fermer les actions' : 'Ouvrir les actions (+)'}
-            aria-label="Actions"
-          >
-            <Plus className={`w-4 h-4 transition-transform duration-200 ${isActionsOpen ? 'rotate-45' : ''}`} />
-          </button>
+            {/* Main '+' Toggle Button */}
+            <button
+              type="button"
+              onClick={() => setIsActionsOpen((prev) => !prev)}
+              className="w-10 h-10 rounded-xl bg-stone-900 text-white dark:bg-white dark:text-stone-900 flex items-center justify-center shadow-2xs hover:bg-stone-800 dark:hover:bg-stone-100 transition-all cursor-pointer active:scale-95"
+              title="Plus d'actions"
+            >
+              <Plus className={`w-5 h-5 transition-transform duration-200 ${isActionsOpen ? 'rotate-45' : ''}`} />
+            </button>
+          </div>
         </div>
       </div>
 

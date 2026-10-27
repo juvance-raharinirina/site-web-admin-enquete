@@ -51,7 +51,7 @@ export const SmtpEmailManager: React.FC = () => {
   const [user, setUser] = useState('raharinirinajuvance2611@gmail.com');
   const [pass, setPass] = useState('ketm unsto rrgi mfa');
   const [savedDbPass, setSavedDbPass] = useState('ketm unsto rrgi mfa');
-  const [fromName, setFromName] = useState('Orion SARL');
+  const [fromName, setFromName] = useState('wecollect Enquêtes');
   const [fromEmail, setFromEmail] = useState('raharinirinajuvance2611@gmail.com');
 
   // Server state feedback & database persistence details (Permanent active database config)
@@ -83,7 +83,7 @@ export const SmtpEmailManager: React.FC = () => {
       if (serverRes.data && serverRes.data.success && serverRes.data.data) {
         const d = serverRes.data.data;
         setUser(d.user || 'raharinirinajuvance2611@gmail.com');
-        setFromName(d.fromName || 'Orion SARL');
+        setFromName(d.fromName || 'wecollect Enquêtes');
         setFromEmail(d.fromEmail || d.user || 'raharinirinajuvance2611@gmail.com');
         if (d.appPassword) {
           setPass(d.appPassword);

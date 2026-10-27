@@ -322,54 +322,84 @@ export const RapportsView: React.FC = () => {
 
   return (
     <div className="space-y-6 pb-12 animate-in fade-in duration-200">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-serif font-bold text-stone-900 tracking-tight">Rapports & Statistiques</h1>
-          <p className="text-xs sm:text-sm text-stone-500 font-serif italic mt-0.5">
-            Synthèse globale, répartition démographique et performance des équipes de collecte
-          </p>
-        </div>
-        <div className="flex items-center gap-1 shrink-0">
-          <div className="relative group">
-            <button
-              onClick={() => window.print()}
-              title="Imprimer la synthèse"
-              aria-label="Imprimer la synthèse"
-              className="p-2 text-stone-600 hover:text-stone-900 hover:bg-stone-200/60 rounded-lg transition-colors cursor-pointer flex items-center justify-center active:scale-95"
-            >
-              <Printer className="w-5 h-5" />
-            </button>
-            <div className="absolute right-0 top-full mt-1 hidden group-hover:flex items-center px-2 py-1 bg-stone-900 text-white text-[11px] font-serif rounded shadow-md whitespace-nowrap z-30 pointer-events-none">
-              Imprimer la synthèse
+      {/* Signature Dashboard-Style Banner Header */}
+      <div className="relative overflow-hidden rounded-t-2xl sm:rounded-t-3xl rounded-b-none p-6 sm:p-7 border border-stone-200/70 dark:border-white/10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] bg-gradient-to-r from-[#E0E7FF] via-[#F3E8FF] via-45%-[#D1FAE5] to-[#FEF9C3] dark:from-[#1E1B4B]/95 dark:via-[#2E1B4E]/90 dark:to-[#132A3E]/90">
+        {/* Micro-dot grid texture overlay */}
+        <div
+          className="absolute inset-0 pointer-events-none opacity-60 dark:opacity-20"
+          style={{
+            backgroundImage: 'radial-gradient(rgba(0, 0, 0, 0.12) 1.2px, transparent 1.2px)',
+            backgroundSize: '14px 14px',
+          }}
+          aria-hidden="true"
+        />
+
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div className="flex items-start gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-black/5 dark:bg-white/10 flex items-center justify-center text-stone-850 dark:text-stone-100 shrink-0 mt-0.5 shadow-2xs">
+              <FileBarChart className="w-5 h-5 text-stone-800 dark:text-stone-100" />
+            </div>
+            <div>
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-100">
+                Rapports & Statistiques
+              </h1>
+              <p className="mt-1 text-xs sm:text-sm text-stone-700 dark:text-stone-200 font-normal leading-snug">
+                Synthèse globale, répartition démographique et performance des équipes de collecte
+              </p>
+              <div className="flex flex-wrap items-center gap-3 mt-2.5 text-xs font-semibold text-stone-800 dark:text-stone-200">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-indigo-600 animate-pulse" />
+                  {deduplicatedEnquetes.length} répondants analysés
+                </span>
+                <span className="text-stone-400 dark:text-stone-600">•</span>
+                <span className="inline-flex items-center gap-1.5 text-emerald-800 dark:text-emerald-300">
+                  Intégrité {integrityRate}
+                </span>
+              </div>
             </div>
           </div>
 
-          <div className="relative group">
-            <button
-              onClick={handleExportCSV}
-              title="Exporter synthèse CSV (Excel)"
-              aria-label="Exporter synthèse CSV"
-              className="p-2 text-stone-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer flex items-center justify-center active:scale-95"
-            >
-              <FileSpreadsheet className="w-5 h-5 text-emerald-700" />
-            </button>
-            <div className="absolute right-0 top-full mt-1 hidden group-hover:flex items-center px-2 py-1 bg-stone-900 text-white text-[11px] font-serif rounded shadow-md whitespace-nowrap z-30 pointer-events-none">
-              Exporter CSV (Excel)
+          <div className="flex items-center gap-1 shrink-0">
+            <div className="relative group">
+              <button
+                onClick={() => window.print()}
+                title="Imprimer la synthèse"
+                aria-label="Imprimer la synthèse"
+                className="p-2 text-stone-700 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white rounded-xl transition-all cursor-pointer flex items-center justify-center active:scale-95"
+              >
+                <Printer className="w-4 h-4" />
+              </button>
+              <div className="absolute right-0 top-full mt-1 hidden group-hover:flex items-center px-2 py-1 bg-stone-900 text-white text-[11px] rounded shadow-md whitespace-nowrap z-30 pointer-events-none">
+                Imprimer la synthèse
+              </div>
             </div>
-          </div>
 
-          <div className="relative group">
-            <button
-              onClick={handleExportJSON}
-              title="Exporter données (JSON)"
-              aria-label="Exporter données (JSON)"
-              className="p-2 text-stone-600 hover:text-stone-900 hover:bg-stone-200/60 rounded-lg transition-colors cursor-pointer flex items-center justify-center active:scale-95"
-            >
-              <Download className="w-5 h-5" />
-            </button>
-            <div className="absolute right-0 top-full mt-1 hidden group-hover:flex items-center px-2 py-1 bg-stone-900 text-white text-[11px] font-serif rounded shadow-md whitespace-nowrap z-30 pointer-events-none">
-              Exporter données (JSON)
+            <div className="relative group">
+              <button
+                onClick={handleExportCSV}
+                title="Exporter synthèse CSV (Excel)"
+                aria-label="Exporter synthèse CSV"
+                className="p-2 text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300 rounded-xl transition-all cursor-pointer flex items-center justify-center active:scale-95"
+              >
+                <FileSpreadsheet className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
+              </button>
+              <div className="absolute right-0 top-full mt-1 hidden group-hover:flex items-center px-2 py-1 bg-stone-900 text-white text-[11px] rounded shadow-md whitespace-nowrap z-30 pointer-events-none">
+                Exporter CSV (Excel)
+              </div>
+            </div>
+
+            <div className="relative group">
+              <button
+                onClick={handleExportJSON}
+                title="Exporter données (JSON)"
+                aria-label="Exporter données (JSON)"
+                className="p-2 text-stone-700 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white rounded-xl transition-all cursor-pointer flex items-center justify-center active:scale-95"
+              >
+                <Download className="w-4 h-4" />
+              </button>
+              <div className="absolute right-0 top-full mt-1 hidden group-hover:flex items-center px-2 py-1 bg-stone-900 text-white text-[11px] rounded shadow-md whitespace-nowrap z-30 pointer-events-none">
+                Exporter données (JSON)
+              </div>
             </div>
           </div>
         </div>
@@ -428,9 +458,9 @@ export const RapportsView: React.FC = () => {
           </h3>
 
           <div className="space-y-2.5">
-            {regionalBreakdown.map((r) => (
+            {regionalBreakdown.map((r, idx) => (
               <div
-                key={r.name}
+                key={`reg-${r.name}-${idx}`}
                 onClick={() => {
                   if (setSelectedRegionFilter) setSelectedRegionFilter(r.name);
                   setActiveTab('enquetes');
@@ -501,7 +531,7 @@ export const RapportsView: React.FC = () => {
                   ];
 
                   return (
-                    <tr key={usr.id} className="hover:bg-stone-50/70 transition-colors">
+                    <tr key={`surveyor-${usr.id || usr.id_user || usr.email || rank}-${rank}`} className="hover:bg-stone-50/70 transition-colors">
                       <td className="py-3 px-3 text-center">
                         {rank === 0 ? (
                           <span

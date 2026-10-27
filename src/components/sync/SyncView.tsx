@@ -73,26 +73,44 @@ export const SyncView: React.FC = () => {
 
   return (
     <div id="sync-view-container" className="space-y-6 pb-12 animate-in fade-in duration-200">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-serif font-bold text-stone-900 dark:text-stone-100 tracking-tight">
-            Suivi de Synchronisation
-          </h1>
-          <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 font-serif italic mt-0.5">
-            État de synchronisation des enquêtes terrain avec la base de données
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            id="sync-retry-all-btn"
-            onClick={handleAllRetry}
-            disabled={isRetryingAll || (pendingCount === 0 && errorCount === 0)}
-            className="px-4 py-2 bg-[#1F4E79] hover:bg-[#163A5C] active:scale-95 disabled:opacity-40 text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-xs transition-all cursor-pointer disabled:cursor-not-allowed"
-          >
-            <RotateCw className={`w-3.5 h-3.5 ${isRetryingAll ? 'animate-spin' : ''}`} />
-            <span>{isRetryingAll ? 'Synchronisation...' : 'Synchroniser la file d’attente'}</span>
-          </button>
+      {/* Signature Dashboard-Style Banner Header */}
+      <div className="relative overflow-hidden rounded-t-2xl sm:rounded-t-3xl rounded-b-none p-6 sm:p-7 border border-stone-200/70 dark:border-white/10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] bg-gradient-to-r from-[#E0F2FE] via-[#D1FAE5] via-40%-[#FEF9C3] to-[#E0E7FF] dark:from-[#132A3E]/95 dark:via-[#142E28]/90 dark:to-[#1E1F42]/90">
+        {/* Micro-dot grid texture overlay */}
+        <div
+          className="absolute inset-0 pointer-events-none opacity-60 dark:opacity-20"
+          style={{
+            backgroundImage: 'radial-gradient(rgba(0, 0, 0, 0.12) 1.2px, transparent 1.2px)',
+            backgroundSize: '14px 14px',
+          }}
+          aria-hidden="true"
+        />
+
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div className="flex items-start gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-black/5 dark:bg-white/10 flex items-center justify-center text-stone-850 dark:text-stone-100 shrink-0 mt-0.5 shadow-2xs">
+              <Server className="w-5 h-5 text-stone-800 dark:text-stone-100" />
+            </div>
+            <div>
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-100">
+                Suivi de Synchronisation
+              </h1>
+              <p className="mt-1 text-xs sm:text-sm text-stone-700 dark:text-stone-200 font-normal leading-snug">
+                État de synchronisation des enquêtes terrain avec la base de données centrale
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              id="sync-retry-all-btn"
+              onClick={handleAllRetry}
+              disabled={isRetryingAll || (pendingCount === 0 && errorCount === 0)}
+              className="px-4 py-2.5 bg-stone-900 text-white dark:bg-white dark:text-stone-900 rounded-xl text-xs font-semibold flex items-center gap-2 shadow-2xs transition-all cursor-pointer active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <RotateCw className={`w-3.5 h-3.5 ${isRetryingAll ? 'animate-spin' : ''}`} />
+              <span>{isRetryingAll ? 'Synchronisation...' : 'Synchroniser la file d’attente'}</span>
+            </button>
+          </div>
         </div>
       </div>
 

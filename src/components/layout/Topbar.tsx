@@ -922,7 +922,7 @@ export const Topbar: React.FC = () => {
                   <span>·</span>
                   <span>Conditions</span>
                   <span>·</span>
-                  <span>Sécurité ORION</span>
+                  <span>Sécurité wecollect</span>
                   <span>·</span>
                   <span>v2.4</span>
                 </div>

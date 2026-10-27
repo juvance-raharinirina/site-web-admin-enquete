@@ -222,7 +222,7 @@ export const FALLBACK_ANNONCES: Annonce[] = [
   {
     "id_annonce": "f47ac10b-58cc-4372-a567-0e02b2c3d479",
     "titre": "Consignes de sécurité et vigilance terrain",
-    "contenu": "Rappel important à l'attention de tous les enquêteurs : Portez toujours votre badge officiel Orion visible, évitez les zones isolées après 18h et signalez immédiatement toute difficulté au superviseur régional.",
+    "contenu": "Rappel important à l'attention de tous les enquêteurs : Portez toujours votre badge officiel wecollect visible, évitez les zones isolées après 18h et signalez immédiatement toute difficulté au superviseur régional.",
     "type_annonce": "MIXTE",
     "priorite": "URGENTE",
     "statut": "PUBLIEE",

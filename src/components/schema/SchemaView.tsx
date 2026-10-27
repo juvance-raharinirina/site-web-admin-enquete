@@ -18,7 +18,7 @@ import {
 import { useApp } from '../../context/AppContext';
 
 export const OFFICIAL_SQL_SCHEMA = `-- ============================================================
--- ORION ENQUÊTES DE TERRAIN
+-- WECOLLECT ENQUÊTES DE TERRAIN
 -- SCHÉMA COMPLET SUPABASE / POSTGRESQL
 -- ============================================================
 
@@ -929,26 +929,34 @@ export const SchemaView: React.FC = () => {
 
   return (
     <div id="schema-view-root" className="max-w-7xl mx-auto space-y-6 pb-12">
-      {/* HEADER SECTION */}
-      <div className="bg-white dark:bg-[#242526] rounded-2xl border border-[#CED0D4]/70 dark:border-[#393A3B] p-6 shadow-[0_1px_2px_rgba(0,0,0,0.06)] relative overflow-hidden">
-        <div className="absolute top-0 right-0 -mt-8 -mr-8 w-64 h-64 bg-blue-50/30 rounded-full blur-2xl pointer-events-none opacity-60" />
+      {/* Signature Dashboard-Style Banner Header */}
+      <div className="relative overflow-hidden rounded-t-2xl sm:rounded-t-3xl rounded-b-none p-6 sm:p-7 border border-stone-200/70 dark:border-white/10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] bg-gradient-to-r from-[#E0F2FE] via-[#D1FAE5] via-45%-[#E0E7FF] to-[#F3E8FF] dark:from-[#18283B]/95 dark:via-[#142B27]/90 dark:to-[#221B3D]/90">
+        {/* Micro-dot grid texture overlay */}
+        <div
+          className="absolute inset-0 pointer-events-none opacity-60 dark:opacity-20"
+          style={{
+            backgroundImage: 'radial-gradient(rgba(0, 0, 0, 0.12) 1.2px, transparent 1.2px)',
+            backgroundSize: '14px 14px',
+          }}
+          aria-hidden="true"
+        />
 
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-start gap-4">
-            <div className="p-3 bg-[#1877F2]/10 text-[#1877F2] rounded-xl shrink-0 mt-1">
-              <Database className="w-7 h-7" />
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div className="flex items-start gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-black/5 dark:bg-white/10 flex items-center justify-center text-stone-850 dark:text-stone-100 shrink-0 mt-0.5 shadow-2xs">
+              <Database className="w-5 h-5 text-stone-800 dark:text-stone-100" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-bold text-[#050505] dark:text-[#E4E6EB] tracking-tight">
+                <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-100">
                   Schéma Supabase / PostgreSQL
                 </h1>
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 border border-emerald-500/30">
                   Version Officielle
                 </span>
               </div>
-              <p className="text-sm text-slate-600 dark:text-slate-400 mt-1 max-w-3xl">
-                Structure complète de la base de données relationnelle ORION Enquêtes de Terrain.
+              <p className="mt-1 text-xs sm:text-sm text-stone-700 dark:text-stone-200 font-normal leading-snug max-w-3xl">
+                Structure complète de la base de données relationnelle wecollect Enquêtes de Terrain.
                 Conforme avec clés primaires, clés étrangères, contraintes d’unicité et vérifications d’intégrité.
               </p>
             </div>

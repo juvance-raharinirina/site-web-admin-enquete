@@ -293,28 +293,51 @@ export const QuestionnairesView: React.FC = () => {
       ) : (
         /* List View */
         <div className="space-y-6">
-          {/* Page Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h1 className="text-xl sm:text-2xl font-serif font-bold text-stone-900 tracking-tight">
-                Modèles de Questionnaires
-              </h1>
-              <p className="text-xs sm:text-sm text-stone-500 font-serif italic mt-0.5">
-                Formulaires configurés pour la collecte hors-ligne des enquêteurs sur mobile
-              </p>
-            </div>
+          {/* Signature Dashboard-Style Banner Header */}
+          <div className="relative overflow-hidden rounded-t-2xl sm:rounded-t-3xl rounded-b-none p-6 sm:p-7 border border-stone-200/70 dark:border-white/10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] bg-gradient-to-r from-[#D1FAE5] via-[#FEF9C3] via-40%-[#E0F2FE] to-[#F3E8FF] dark:from-[#132A3E]/95 dark:via-[#1F2D3D]/90 dark:to-[#2A1B40]/90">
+            {/* Micro-dot grid texture overlay */}
+            <div
+              className="absolute inset-0 pointer-events-none opacity-60 dark:opacity-20"
+              style={{
+                backgroundImage: 'radial-gradient(rgba(0, 0, 0, 0.12) 1.2px, transparent 1.2px)',
+                backgroundSize: '14px 14px',
+              }}
+              aria-hidden="true"
+            />
 
-            <div className="relative shrink-0 flex items-center self-start sm:self-auto">
-              <button
-                type="button"
-                onClick={() => setIsNewModalOpen(true)}
-                className="px-4 py-2 bg-stone-100 hover:bg-stone-200/90 text-stone-900 rounded-full transition-all duration-200 cursor-pointer flex items-center gap-2 border border-stone-200/90 hover:border-stone-300 shadow-2xs text-xs font-semibold"
-                title="Nouveau questionnaire"
-                aria-label="Nouveau questionnaire"
-              >
-                <Plus className="w-4 h-4 text-stone-700" />
-                <span>Ajouter</span>
-              </button>
+            <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
+              <div className="flex items-start gap-3.5">
+                <div className="w-10 h-10 rounded-xl bg-black/5 dark:bg-white/10 flex items-center justify-center text-stone-850 dark:text-stone-100 shrink-0 mt-0.5 shadow-2xs">
+                  <FileText className="w-5 h-5 text-stone-800 dark:text-stone-100" />
+                </div>
+                <div>
+                  <h1 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
+                    Modèles de Questionnaires
+                  </h1>
+                  <p className="text-xs sm:text-sm text-stone-700 dark:text-stone-200 font-normal mt-1 leading-snug">
+                    Formulaires configurés pour la collecte hors-ligne des enquêteurs sur mobile
+                  </p>
+                  <div className="flex items-center gap-2 mt-2.5 text-xs font-semibold text-stone-800 dark:text-stone-200">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                      {questionnaires.length} formulaires actifs
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="relative shrink-0 flex items-center">
+                <button
+                  type="button"
+                  onClick={() => setIsNewModalOpen(true)}
+                  className="px-4 py-2.5 bg-stone-900 text-white dark:bg-white dark:text-stone-900 rounded-xl transition-all duration-200 cursor-pointer flex items-center gap-2 shadow-2xs text-xs font-semibold active:scale-95"
+                  title="Nouveau questionnaire"
+                  aria-label="Nouveau questionnaire"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Nouveau modèle</span>
+                </button>
+              </div>
             </div>
           </div>
 

@@ -173,43 +173,73 @@ export const AnnoncesView: React.FC = () => {
       {/* Emergency alert banner if urgent announcement unread */}
       <UrgentAnnonceBanner onSelectAnnonce={handleOpenDetail} />
 
-      {/* Page Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-100">
-            Annonces & Communications
-          </h1>
-          <p className="mt-1 text-xs sm:text-sm text-stone-500 dark:text-stone-400">
-            Diffusion des consignes prioritaires, protocoles d'enquêtes et directives opérationnelles à l'équipe.
-          </p>
-        </div>
+      {/* Signature Dashboard-Style Banner Header */}
+      <div className="relative overflow-hidden rounded-t-2xl sm:rounded-t-3xl rounded-b-none p-6 sm:p-7 border border-stone-200/70 dark:border-white/10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] bg-gradient-to-r from-[#FEF3C7] via-[#FEE2E2] via-40%-[#E0F2FE] to-[#D1FAE5] dark:from-[#2E2018]/95 dark:via-[#2D1B22]/90 dark:to-[#1A2A38]/90">
+        {/* Micro-dot grid texture overlay */}
+        <div
+          className="absolute inset-0 pointer-events-none opacity-60 dark:opacity-20"
+          style={{
+            backgroundImage: 'radial-gradient(rgba(0, 0, 0, 0.12) 1.2px, transparent 1.2px)',
+            backgroundSize: '14px 14px',
+          }}
+          aria-hidden="true"
+        />
 
-        <div className="flex items-center gap-2.5">
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div className="flex items-start gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-black/5 dark:bg-white/10 flex items-center justify-center text-stone-850 dark:text-stone-100 shrink-0 mt-0.5 shadow-2xs">
+              <Megaphone className="w-5 h-5 text-stone-800 dark:text-stone-100" />
+            </div>
+            <div>
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-100">
+                Annonces & Communications
+              </h1>
+              <p className="mt-1 text-xs sm:text-sm text-stone-700 dark:text-stone-200 font-normal leading-snug">
+                Diffusion des consignes prioritaires, protocoles d'enquêtes et directives opérationnelles à l'équipe.
+              </p>
+              <div className="flex flex-wrap items-center gap-3 mt-2.5 text-xs font-semibold text-stone-800 dark:text-stone-200">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
+                  {stats.totalAnnonces} communications
+                </span>
+                {stats.unreadAnnonces > 0 && (
+                  <>
+                    <span className="text-stone-400 dark:text-stone-600">•</span>
+                    <span className="inline-flex items-center gap-1.5 text-amber-800 dark:text-amber-300">
+                      {stats.unreadAnnonces} non lue(s)
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
 
-          {isAdmin && annonces.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setIsClearAllModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-2 py-1.5 text-xs font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300 transition-colors cursor-pointer"
-              title="Supprimer toutes les annonces existantes"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Vider</span>
-            </button>
-          )}
+          <div className="flex items-center gap-2.5 shrink-0">
+            {isAdmin && annonces.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setIsClearAllModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300 bg-white/80 dark:bg-stone-800/80 rounded-xl border border-rose-200/80 dark:border-rose-900/60 transition-colors cursor-pointer shadow-2xs active:scale-95"
+                title="Supprimer toutes les annonces existantes"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Vider</span>
+              </button>
+            )}
 
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={handleOpenCreate}
-              className="px-4 py-2 bg-stone-100 hover:bg-stone-200/90 text-stone-900 dark:bg-stone-800 dark:hover:bg-stone-700 dark:text-stone-100 rounded-full transition-all duration-200 cursor-pointer flex items-center gap-2 border border-stone-200/90 dark:border-stone-700 hover:border-stone-300 shadow-2xs text-xs font-semibold"
-              title="Nouvelle annonce"
-              aria-label="Nouvelle annonce"
-            >
-              <Plus className="w-4 h-4 text-stone-700 dark:text-stone-300" />
-              <span>Nouvelle annonce</span>
-            </button>
-          )}
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={handleOpenCreate}
+                className="px-4 py-2.5 bg-stone-900 text-white dark:bg-white dark:text-stone-900 rounded-xl transition-all duration-200 cursor-pointer flex items-center gap-2 shadow-2xs text-xs font-semibold active:scale-95"
+                title="Nouvelle annonce"
+                aria-label="Nouvelle annonce"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Nouvelle annonce</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
 

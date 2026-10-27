@@ -63,7 +63,7 @@ export const exportEnquetesToPdf = (
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(16);
   doc.setTextColor(0, 43, 102); // Deep Navy (#002B66)
-  doc.text('ORION SARL', 14, 15);
+  doc.text('wecollect Enquêtes de Terrain', 14, 15);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
@@ -234,7 +234,7 @@ export const exportEnquetesToPdf = (
 
       // Left footer
       doc.text(
-        `ORION SARL © ${currentYear} • Système Officiel de Gestion & Reporting des Enquêtes de Terrain • Madagascar`,
+        `wecollect © ${currentYear} • Système Officiel de Gestion & Reporting des Enquêtes de Terrain • Madagascar`,
         14,
         pageHeight - 6.5
       );
@@ -328,7 +328,7 @@ export const exportSingleEnqueteDossierPdf = (
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(14);
   doc.setTextColor(0, 43, 102);
-  doc.text('ORION SARL • DIRECTION DES ENQUÊTES DE TERRAIN', 14, 15);
+  doc.text('wecollect • DIRECTION DES ENQUÊTES DE TERRAIN', 14, 15);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
@@ -544,7 +544,7 @@ export const exportSingleEnqueteDossierPdf = (
     doc.setLineWidth(0.3);
     doc.line(14, pageHeight - 11, pageWidth - 14, pageHeight - 11);
     doc.text(
-      `ORION SARL • Fiche Dossier #${codeUnique} • Certifiée conforme pour Madagascar`,
+      `wecollect • Fiche Dossier #${codeUnique} • Certifiée conforme pour Madagascar`,
       14,
       pageHeight - 6.5
     );

@@ -142,26 +142,40 @@ export const SettingsView: React.FC = () => {
 
   return (
     <div className="space-y-6 pb-12 animate-in fade-in duration-200">
-      {/* Header - Simple & Pro */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
-        <div>
-          <div className="flex items-center gap-3">
-            <Settings className="w-6 h-6 text-slate-800 shrink-0" />
+      {/* Signature Dashboard-Style Banner Header */}
+      <div className="relative overflow-hidden rounded-t-2xl sm:rounded-t-3xl rounded-b-none p-6 sm:p-7 border border-stone-200/70 dark:border-white/10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] bg-gradient-to-r from-[#F1F5F9] via-[#E0F2FE] via-45%-[#E0E7FF] to-[#F3E8FF] dark:from-[#1E293B]/95 dark:via-[#1A283C]/90 dark:to-[#281C3F]/90">
+        {/* Micro-dot grid texture overlay */}
+        <div
+          className="absolute inset-0 pointer-events-none opacity-60 dark:opacity-20"
+          style={{
+            backgroundImage: 'radial-gradient(rgba(0, 0, 0, 0.12) 1.2px, transparent 1.2px)',
+            backgroundSize: '14px 14px',
+          }}
+          aria-hidden="true"
+        />
+
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div className="flex items-start gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-black/5 dark:bg-white/10 flex items-center justify-center text-stone-850 dark:text-stone-100 shrink-0 mt-0.5 shadow-2xs">
+              <Settings className="w-5 h-5 text-stone-800 dark:text-stone-100" />
+            </div>
             <div>
-              <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Paramètres du Système</h1>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-100">
+                Paramètres du Système
+              </h1>
+              <p className="mt-1 text-xs sm:text-sm text-stone-700 dark:text-stone-200 font-normal leading-snug">
                 Configuration de la sécurité, des communications et de l'infrastructure
               </p>
             </div>
           </div>
-        </div>
 
-        {savedSuccess && (
-          <div className="flex items-center gap-2 px-3.5 py-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-medium animate-in fade-in">
-            <Check className="w-4 h-4 text-emerald-600" />
-            <span>Paramètres enregistrés</span>
-          </div>
-        )}
+          {savedSuccess && (
+            <div className="flex items-center gap-2 px-3.5 py-2 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-semibold shadow-2xs animate-in fade-in shrink-0">
+              <Check className="w-4 h-4 text-emerald-600" />
+              <span>Paramètres enregistrés</span>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Tabs Navigation - UI Madio sy Tsotra */}

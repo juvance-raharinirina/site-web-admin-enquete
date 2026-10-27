@@ -424,7 +424,7 @@ export const DashboardView: React.FC = () => {
          ======================================================================= */}
       <motion.div
         variants={progressiveSectionVariants}
-        className="relative overflow-hidden rounded-2xl sm:rounded-3xl p-6 sm:p-7 border border-stone-200/70 dark:border-white/10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] bg-gradient-to-r from-[#FEF9C3] via-[#D1FAE5] via-45%-[#E0F2FE] to-[#F3E8FF] dark:from-[#1E293B]/95 dark:via-[#132A3E]/90 dark:to-[#2B1B47]/90"
+        className="relative overflow-hidden rounded-t-2xl sm:rounded-t-3xl rounded-b-none p-6 sm:p-7 border border-stone-200/70 dark:border-white/10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] bg-gradient-to-r from-[#FEF9C3] via-[#D1FAE5] via-45%-[#E0F2FE] to-[#F3E8FF] dark:from-[#1E293B]/95 dark:via-[#132A3E]/90 dark:to-[#2B1B47]/90"
       >
         {/* Micro-dot grid texture overlay */}
         <div
@@ -458,7 +458,7 @@ export const DashboardView: React.FC = () => {
               type="button"
               onClick={handleGlobalRefresh}
               disabled={isRefreshing || isLoading}
-              className="btn-interactive inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-white/85 hover:bg-white dark:bg-stone-800/85 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-100 border border-white/90 dark:border-stone-700/80 shadow-xs backdrop-blur-xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-stone-800 hover:text-stone-900 dark:text-stone-100 dark:hover:text-white transition-colors cursor-pointer active:scale-95 disabled:opacity-50"
               title="Rafraîchir les données"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing || isLoading ? 'animate-spin text-[#1F4E79]' : 'text-stone-600 dark:text-stone-300'}`} />
@@ -815,36 +815,30 @@ export const DashboardView: React.FC = () => {
             </div>
 
             {/* List of real dynamic activities */}
-            <div className="space-y-2.5 mt-3">
+            <div className="divide-y divide-stone-100 dark:divide-stone-800/60 mt-1">
               {recentActivities.map((act) => {
                 const isSuccess = act.type === 'success';
                 const isWarning = act.type === 'warning';
                 return (
                   <div
                     key={act.id}
-                    className={`flex items-start gap-2.5 p-2.5 rounded-xl transition-colors border ${
-                      isSuccess
-                        ? 'bg-emerald-50/70 dark:bg-emerald-950/20 border-emerald-200/50 dark:border-emerald-900/40'
-                        : isWarning
-                        ? 'bg-amber-50/70 dark:bg-amber-950/20 border-amber-200/50 dark:border-amber-900/40'
-                        : 'bg-blue-50/70 dark:bg-blue-950/20 border-blue-200/50 dark:border-blue-900/40'
-                    }`}
+                    className="flex items-start gap-2.5 py-2.5 px-1 rounded-lg transition-colors hover:bg-stone-50/60 dark:hover:bg-stone-800/40"
                   >
                     <div
-                      className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 shadow-2xs ${
+                      className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 mt-0.5 ${
                         isSuccess
-                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300'
+                          ? 'text-emerald-600 dark:text-emerald-400'
                           : isWarning
-                          ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300'
-                          : 'bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-300'
+                          ? 'text-amber-600 dark:text-amber-400'
+                          : 'text-blue-600 dark:text-blue-400'
                       }`}
                     >
                       {isSuccess ? (
-                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <CheckCircle2 className="w-4 h-4" />
                       ) : isWarning ? (
-                        <AlertTriangle className="w-3.5 h-3.5" />
+                        <AlertTriangle className="w-4 h-4" />
                       ) : (
-                        <TrendingUp className="w-3.5 h-3.5" />
+                        <TrendingUp className="w-4 h-4" />
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
