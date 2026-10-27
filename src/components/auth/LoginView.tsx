@@ -670,16 +670,14 @@ export const LoginView: React.FC = () => {
             </div>
           </div>
 
-          {/* Welcome Typography - Left Aligned */}
-          <div className="text-left my-auto py-2 sm:py-4 w-full">
-            <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-white tracking-tight leading-tight drop-shadow-[0_2px_12px_rgba(0,18,60,0.35)] text-left">
+          {/* Welcome Typography - Center Aligned */}
+          <div className="text-center my-auto py-2 sm:py-4 w-full">
+            <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-white tracking-tight leading-tight drop-shadow-[0_2px_12px_rgba(0,18,60,0.35)] text-center">
               Bienvenue
             </h1>
-            <p className="text-sm sm:text-base text-white/95 font-normal mt-1.5 drop-shadow-[0_1px_6px_rgba(0,18,60,0.25)] text-left">
+            <p className="text-sm sm:text-base text-white/95 font-normal mt-1.5 drop-shadow-[0_1px_6px_rgba(0,18,60,0.25)] text-center">
               Connectez-vous à votre compte
             </p>
-            {/* Cyan accent bar */}
-            <div className="w-12 h-1 bg-gradient-to-r from-[#38BDF8] via-[#0066FF] to-[#0A3871] rounded-none mt-3 shadow-xs mr-auto ml-0" />
           </div>
 
           {/* Three Feature Badges */}
