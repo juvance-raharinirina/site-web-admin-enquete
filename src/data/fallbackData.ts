@@ -10,6 +10,8 @@ export const FALLBACK_USERS: User[] = [
     "mot_de_passe": "261103",
     "role": "ADMIN",
     "statut": "ACTIF",
+    "region": "National",
+    "matricule": "ADM-2026-001",
     "created_at": "2026-09-17T14:39:01.10876+00:00",
     "updated_at": "2026-09-18T13:43:32.452516+00:00"
   },
@@ -22,6 +24,8 @@ export const FALLBACK_USERS: User[] = [
     "mot_de_passe": "Enqueteur@123",
     "role": "ENQUETEUR",
     "statut": "ACTIF",
+    "region": "Analamanga",
+    "matricule": "ENQ-2026-001",
     "created_at": "2026-09-17T14:54:13.559909+00:00",
     "updated_at": "2026-09-17T14:54:13.559909+00:00"
   },
@@ -34,6 +38,8 @@ export const FALLBACK_USERS: User[] = [
     "mot_de_passe": "261103",
     "role": "ENQUETEUR",
     "statut": "ACTIF",
+    "region": "Vakinankaratra",
+    "matricule": "ENQ-2026-002",
     "created_at": "2026-09-17T14:54:13.559909+00:00",
     "updated_at": "2026-09-17T19:50:03.490417+00:00"
   },
@@ -46,6 +52,8 @@ export const FALLBACK_USERS: User[] = [
     "mot_de_passe": "Enqueteur",
     "role": "ENQUETEUR",
     "statut": "ACTIF",
+    "region": "Atsinanana",
+    "matricule": "ENQ-2026-003",
     "created_at": "2026-09-17T14:54:13.559909+00:00",
     "updated_at": "2026-09-17T18:42:23.445048+00:00"
   }

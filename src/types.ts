@@ -17,6 +17,8 @@ export interface User {
   statut: UserStatut;
   photo?: string | null;
   photo_url?: string | null;
+  region?: string | null;
+  matricule?: string | null;
   created_at: string;
   updated_at: string;
   // Aliases / helpers

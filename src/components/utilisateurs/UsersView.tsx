@@ -34,13 +34,18 @@ import {
   Sparkles,
   Smartphone,
   ShieldCheck,
+  CreditCard,
+  Search,
+  Filter,
+  RotateCw,
 } from 'lucide-react';
-import { useApp } from '../../context/AppContext';
+import { useApp, MADAGASCAR_REGIONS } from '../../context/AppContext';
 import { User, UserRole } from '../../types';
 import { ActionMenu, ActionMenuItem } from '../common/ActionMenu';
 import { AnimatedTablePagination } from '../common/AnimatedTablePagination';
 import { AnimatedCounter } from '../common/AnimatedCounter';
 import { AdminAvatar } from '../common/AdminAvatar';
+import { UserBadgeModal } from './UserBadgeModal';
 import {
   staggeredContainer,
   staggeredCardItem,
@@ -52,14 +57,72 @@ import {
 export const UsersView: React.FC = () => {
   const { users, enquetes, viewEnqueteDetail, saveUser, toggleUserStatus, deleteUser, sidebarCollapsed } = useApp();
 
+  const [badgeUser, setBadgeUser] = useState<User | null>(null);
+
+  // Search & Filter state (by region, role, or text)
+  const [searchQuery, setSearchQuery] = useState('');
+  const [roleFilter, setRoleFilter] = useState<'ALL' | 'ENQUETEUR' | 'ADMIN'>('ALL');
+  const [regionFilter, setRegionFilter] = useState<string>('ALL');
+
+  // Dynamic unique regions present among current users
+  const availableRegions = React.useMemo(() => {
+    const set = new Set<string>();
+    users.forEach((u) => {
+      if (u.region && u.region.trim()) {
+        set.add(u.region.trim());
+      }
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [users]);
+
+  // Filtered users matching search and filters
+  const filteredUsers = React.useMemo(() => {
+    return users.filter((u) => {
+      // Role filter
+      if (roleFilter !== 'ALL' && u.role !== roleFilter) return false;
+
+      // Region filter
+      if (regionFilter !== 'ALL') {
+        const uReg = (u.region || '').trim().toLowerCase();
+        if (uReg !== regionFilter.trim().toLowerCase()) return false;
+      }
+
+      // Search query (name, email, phone, region)
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase().trim();
+        const fullName = `${u.nom || ''} ${u.prenom || ''}`.toLowerCase();
+        const reverseName = `${u.prenom || ''} ${u.nom || ''}`.toLowerCase();
+        const email = (u.email || '').toLowerCase();
+        const tel = (u.telephone || '').toLowerCase();
+        const reg = (u.region || '').toLowerCase();
+        if (
+          !fullName.includes(q) &&
+          !reverseName.includes(q) &&
+          !email.includes(q) &&
+          !tel.includes(q) &&
+          !reg.includes(q)
+        ) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+  }, [users, roleFilter, regionFilter, searchQuery]);
+
   // Pagination state (automatic threshold at 10)
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
 
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, roleFilter, regionFilter]);
+
   const paginatedUsers = React.useMemo(() => {
-    if (users.length <= 10) return users;
-    return users.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
-  }, [users, currentPage, itemsPerPage]);
+    if (filteredUsers.length <= itemsPerPage) return filteredUsers;
+    return filteredUsers.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+  }, [filteredUsers, currentPage, itemsPerPage]);
 
   const [selectedUserForDetail, setSelectedUserForDetail] = useState<User | null>(null);
   const [fullscreenPhoto, setFullscreenPhoto] = useState<{
@@ -151,6 +214,7 @@ export const UsersView: React.FC = () => {
     telephone: '',
     mot_de_passe: '',
     role: 'ENQUETEUR',
+    region: '',
     statut: 'ACTIF',
     photo: '',
   });
@@ -206,8 +270,28 @@ export const UsersView: React.FC = () => {
     setFormData(prev => ({ ...prev, photo: null, photo_url: null }));
   };
 
+  const generateNextMatricule = (role: UserRole = 'ENQUETEUR') => {
+    const currentYear = new Date().getFullYear();
+    const prefix = role === 'ADMIN' ? `ADM-${currentYear}-` : `ENQ-${currentYear}-`;
+    let maxNum = 0;
+    users.forEach(u => {
+      if (u.matricule) {
+        const match = u.matricule.match(/(?:ENQ|ADM)-\d{4}-(\d+)/i);
+        if (match) {
+          const num = parseInt(match[1], 10);
+          if (!isNaN(num) && num > maxNum) {
+            maxNum = num;
+          }
+        }
+      }
+    });
+    const nextNum = (maxNum + 1).toString().padStart(3, '0');
+    return `${prefix}${nextNum}`;
+  };
+
   const openAddModal = () => {
     setUserToEdit(null);
+    const autoMatricule = generateNextMatricule('ENQUETEUR');
     setFormData({
       nom: '',
       prenom: '',
@@ -215,6 +299,8 @@ export const UsersView: React.FC = () => {
       telephone: '034 ',
       mot_de_passe: `Enq@${Math.floor(1000 + Math.random() * 9000)}!`,
       role: 'ENQUETEUR',
+      region: '',
+      matricule: autoMatricule,
       statut: 'ACTIF',
       photo: '',
     });
@@ -225,8 +311,11 @@ export const UsersView: React.FC = () => {
 
   const openEditModal = (user: User) => {
     setUserToEdit(user);
+    const fallbackMatricule = user.matricule || generateNextMatricule(user.role || 'ENQUETEUR');
     setFormData({
       ...user,
+      matricule: fallbackMatricule,
+      region: user.region || '',
       photo: user.photo || user.photo_url || '',
       mot_de_passe: user.mot_de_passe || '••••••••',
     });
@@ -370,7 +459,7 @@ export const UsersView: React.FC = () => {
             </div>
           </div>
 
-          <div className="relative shrink-0 flex items-center">
+          <div className="relative shrink-0 flex items-center gap-2.5">
             <button
               type="button"
               onClick={openAddModal}
@@ -429,6 +518,88 @@ export const UsersView: React.FC = () => {
         </motion.div>
       </motion.div>
 
+      {/* Search & Region Filter Toolbar */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-[#242526] p-3.5 rounded-2xl border border-stone-200 dark:border-stone-700/80 shadow-2xs">
+        {/* Search input */}
+        <div className="relative flex-1 min-w-[220px]">
+          <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Rechercher par nom, email, tél, ou région..."
+            className="w-full pl-9 pr-8 py-2 bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-xl text-xs font-serif text-stone-800 dark:text-stone-200 focus:outline-hidden focus:border-[#1F4E79] focus:bg-white dark:focus:bg-stone-800 transition-all"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 p-0.5 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+
+        {/* Filters */}
+        <div className="flex items-center gap-2 flex-wrap">
+          {/* Region Filter Selector */}
+          <div className="flex items-center gap-1.5 px-3 py-1.5 bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-xl text-xs font-serif text-stone-700 dark:text-stone-300">
+            <MapPin className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+            <span className="text-[11px] font-bold text-stone-500 font-mono hidden md:inline">Région :</span>
+            <select
+              value={regionFilter}
+              onChange={(e) => setRegionFilter(e.target.value)}
+              className="bg-transparent border-0 text-xs font-medium focus:outline-hidden cursor-pointer text-stone-800 dark:text-stone-200"
+            >
+              <option value="ALL">Toutes les régions ({availableRegions.length})</option>
+              {availableRegions.map((reg) => (
+                <option key={reg} value={reg}>
+                  {reg}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Role Filter Selector */}
+          <div className="flex items-center gap-1 p-1 bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-xl text-xs font-serif">
+            <button
+              type="button"
+              onClick={() => setRoleFilter('ALL')}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors cursor-pointer ${
+                roleFilter === 'ALL'
+                  ? 'bg-blue-600 text-white font-bold shadow-2xs'
+                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+              }`}
+            >
+              Tous ({users.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setRoleFilter('ENQUETEUR')}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors cursor-pointer ${
+                roleFilter === 'ENQUETEUR'
+                  ? 'bg-blue-600 text-white font-bold shadow-2xs'
+                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+              }`}
+            >
+              Enquêteurs ({enqueteursCount})
+            </button>
+            <button
+              type="button"
+              onClick={() => setRoleFilter('ADMIN')}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors cursor-pointer ${
+                roleFilter === 'ADMIN'
+                  ? 'bg-blue-600 text-white font-bold shadow-2xs'
+                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+              }`}
+            >
+              Admins ({adminsCount})
+            </button>
+          </div>
+        </div>
+      </div>
+
       {/* Table - Placed Directly Without Background Border */}
       <div className="w-full">
         <div className="overflow-x-auto min-h-[360px] pb-16">
@@ -439,6 +610,7 @@ export const UsersView: React.FC = () => {
                 <th className="py-3 px-4">Email</th>
                 <th className="py-3 px-4">Téléphone</th>
                 <th className="py-3 px-4">Rôle</th>
+                <th className="py-3 px-4">Région d'intervention</th>
                 <th className="py-3 px-4">Statut</th>
                 <th className="py-3 px-4">Dernière activité</th>
                 <th className="py-3 px-4 text-right">Actions</th>
@@ -448,14 +620,14 @@ export const UsersView: React.FC = () => {
               variants={staggeredContainer}
               initial="hidden"
               animate="show"
-              className="divide-y divide-stone-200/70 text-stone-800"
+              className="divide-y divide-stone-200/70 dark:divide-stone-800 text-stone-800 dark:text-stone-200"
             >
               {paginatedUsers.map((item, uIdx) => (
                 <motion.tr
                   key={item.id_user ? `user-row-${item.id_user}` : `user-row-${item.id || uIdx}`}
                   variants={staggeredRowItem}
                   onClick={() => openUserDetails(item)}
-                  className="hover:bg-stone-50/80 transition-all duration-150 group cursor-pointer"
+                  className="hover:bg-stone-50/80 dark:hover:bg-stone-800/60 transition-all duration-150 group cursor-pointer"
                 >
                   <td className="py-3.5 px-4">
                     <div className="flex items-center gap-3">
@@ -470,7 +642,7 @@ export const UsersView: React.FC = () => {
                             });
                           }
                         }}
-                        className={`w-8 h-8 rounded-full overflow-hidden flex items-center justify-center shrink-0 shadow-xs border border-stone-200 bg-stone-100 ${
+                        className={`w-8 h-8 rounded-full overflow-hidden flex items-center justify-center shrink-0 shadow-xs border border-stone-200 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 ${
                           item.photo || item.photo_url ? 'hover:scale-110 hover:ring-2 hover:ring-[#1F4E79] transition-all cursor-zoom-in' : ''
                         }`}
                         title={item.photo || item.photo_url ? 'Cliquer pour afficher la photo en plein écran' : undefined}
@@ -492,21 +664,25 @@ export const UsersView: React.FC = () => {
                         )}
                       </div>
                       <div>
-                        <span className="font-serif font-semibold text-stone-900 group-hover:text-[#1F4E79] transition-colors block text-xs sm:text-sm">
+                        <span className="font-serif font-semibold text-stone-900 dark:text-stone-100 group-hover:text-[#1F4E79] dark:group-hover:text-sky-400 transition-colors block text-xs sm:text-sm">
                           {item.nom} {item.prenom}
+                        </span>
+                        <span className="text-[10.5px] font-mono font-bold text-amber-800 dark:text-amber-400 inline-flex items-center gap-1 mt-0.5">
+                          <CreditCard className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                          <span>{item.matricule || `ENQ-2026-${String(item.id_user || item.id || 1).padStart(3, '0')}`}</span>
                         </span>
                       </div>
                     </div>
                   </td>
 
-                  <td className="py-3.5 px-4 text-xs text-stone-700 font-mono">
+                  <td className="py-3.5 px-4 text-xs text-stone-700 dark:text-stone-300 font-mono">
                     <span className="flex items-center gap-1.5">
                       <Mail className="w-3.5 h-3.5 text-stone-400" />
                       {item.email}
                     </span>
                   </td>
 
-                  <td className="py-3.5 px-4 text-xs font-mono text-stone-600">
+                  <td className="py-3.5 px-4 text-xs font-mono text-stone-600 dark:text-stone-400">
                     <span className="flex items-center gap-1.5">
                       <Phone className="w-3.5 h-3.5 text-stone-400" />
                       {item.telephone}
@@ -517,40 +693,70 @@ export const UsersView: React.FC = () => {
                     <span
                       className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-mono font-semibold border ${
                         item.role === 'ADMIN'
-                          ? 'bg-[#EAF2F8] text-[#1F4E79] border-[#1F4E79]/20'
-                          : 'bg-stone-100 text-stone-700 border-stone-200'
+                          ? 'bg-[#EAF2F8] dark:bg-blue-950 text-[#1F4E79] dark:text-blue-300 border-[#1F4E79]/20'
+                          : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700'
                       }`}
                     >
                       {item.role === 'ADMIN' ? 'Admin' : 'Enquêteur'}
                     </span>
                   </td>
 
+                  {/* Région d'intervention */}
                   <td className="py-3.5 px-4">
-                    {item.is_active ? (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                    {item.role === 'ENQUETEUR' ? (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-serif font-bold bg-blue-50 dark:bg-blue-950/60 text-blue-900 dark:text-blue-200 border border-blue-200/90 dark:border-blue-800 shadow-2xs">
+                        <MapPin className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
+                        <span>{item.region || 'Analamanga'}</span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-xs text-stone-500 font-serif">
+                        <Shield className="w-3 h-3 text-stone-400" />
+                        <span>National / Siège</span>
+                      </span>
+                    )}
+                  </td>
+
+                  <td className="py-3.5 px-4">
+                    {item.is_active || item.statut === 'ACTIF' || (typeof item.statut === 'string' && item.statut.toUpperCase() === 'ACTIF') ? (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
                         Actif
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-stone-100 text-stone-600 border border-stone-200">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 border border-stone-200 dark:border-stone-700">
                         <span className="w-1.5 h-1.5 rounded-full bg-stone-400" />
                         Désactivé
                       </span>
                     )}
                   </td>
 
-                  <td className="py-3.5 px-4 text-xs text-stone-600 font-mono">
+                  <td className="py-3.5 px-4 text-xs text-stone-600 dark:text-stone-400 font-mono">
                     {item.last_login}
                   </td>
 
                   <td className="py-3.5 px-4 text-right">
                     <div
-                      className="inline-flex items-center justify-end"
+                      className="inline-flex items-center justify-end gap-1"
                       onClick={(e) => e.stopPropagation()}
                     >
+                      <button
+                        type="button"
+                        onClick={() => setBadgeUser(item)}
+                        className="p-1.5 text-stone-400 hover:text-amber-700 hover:bg-amber-50 rounded-lg transition-colors cursor-pointer"
+                        title={`Générer le badge officiel pour ${item.prenom} ${item.nom}`}
+                        aria-label="Générer badge"
+                      >
+                        <CreditCard className="w-4 h-4 text-amber-600" />
+                      </button>
+
                       <ActionMenu
                         id={`user-action-menu-${item.id}`}
                         items={[
+                          {
+                            label: 'Générer le badge officiel',
+                            icon: <CreditCard className="w-4 h-4 text-amber-600" />,
+                            onClick: () => setBadgeUser(item),
+                          },
                           {
                             label: 'Voir les détails',
                             icon: <Eye className="w-4 h-4 text-[#1F4E79]" />,
@@ -616,7 +822,7 @@ export const UsersView: React.FC = () => {
         {/* Animated Pagination (Automatically displayed when > 10 rows) */}
         <AnimatedTablePagination
           currentPage={currentPage}
-          totalItems={users.length}
+          totalItems={filteredUsers.length}
           itemsPerPage={itemsPerPage}
           onPageChange={setCurrentPage}
           onItemsPerPageChange={setItemsPerPage}
@@ -658,7 +864,7 @@ export const UsersView: React.FC = () => {
                       {userToEdit ? 'Modifier l’utilisateur' : 'Ajouter un utilisateur'}
                     </h3>
                     <p className="text-[11px] text-stone-500 font-serif">
-                      {userToEdit ? 'Mise à jour des identifiants et accès' : 'Création d’un nouvel accès système'}
+                      {userToEdit ? 'Mise à jour des identifiants et affectation' : 'Création d’un nouvel accès système'}
                     </p>
                   </div>
                 </div>
@@ -812,12 +1018,38 @@ export const UsersView: React.FC = () => {
                   </div>
                 </div>
 
+                {/* Matricule de l'agent */}
+                <div>
+                  <label className="block font-serif font-bold text-stone-800 mb-1 flex items-center gap-1.5">
+                    <CreditCard className="w-4 h-4 text-[#1F4E79] shrink-0" />
+                    <span>Matricule</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.matricule || ''}
+                    onChange={e => setFormData({ ...formData, matricule: e.target.value })}
+                    placeholder="ENQ-2026-001"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl text-xs font-mono bg-stone-50/60 focus:bg-white focus:outline-hidden focus:border-[#1F4E79] focus:ring-1 focus:ring-[#1F4E79] transition-all"
+                  />
+                </div>
+
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block font-serif font-bold text-stone-800 mb-1">Rôle</label>
                     <select
                       value={formData.role || 'ENQUETEUR'}
-                      onChange={e => setFormData({ ...formData, role: e.target.value as UserRole })}
+                      onChange={e => {
+                        const newRole = e.target.value as UserRole;
+                        const newMatricule = (!formData.matricule || formData.matricule.startsWith('ENQ-') || formData.matricule.startsWith('ADM-'))
+                          ? generateNextMatricule(newRole)
+                          : formData.matricule;
+                        setFormData({
+                          ...formData,
+                          role: newRole,
+                          matricule: newMatricule,
+                          region: newRole === 'ENQUETEUR' ? (formData.region || '') : 'National',
+                        });
+                      }}
                       className="w-full px-3 py-2 border border-stone-300 rounded-xl text-xs bg-stone-50/60 focus:bg-white focus:outline-hidden focus:border-[#1F4E79] cursor-pointer transition-all"
                     >
                       <option value="ENQUETEUR">Enquêteur</option>
@@ -840,6 +1072,31 @@ export const UsersView: React.FC = () => {
                     </select>
                   </div>
                 </div>
+
+                {/* Région d'intervention terrain pour l'Enquêteur */}
+                {formData.role === 'ENQUETEUR' && (
+                  <div>
+                    <label className="block font-serif font-bold text-stone-800 mb-1 flex items-center gap-1.5">
+                      <MapPin className="w-4 h-4 text-[#1F4E79] shrink-0" />
+                      <span>Région d'intervention terrain</span>
+                    </label>
+                    <div className="relative">
+                      <input
+                        type="text"
+                        list="madagascar-regions-list"
+                        value={formData.region || ''}
+                        onChange={e => setFormData({ ...formData, region: e.target.value })}
+                        placeholder="Soraty na fidio ny faritra (oh: Analamanga, Vakinankaratra, na tanàna vaovao)..."
+                        className="w-full px-3 py-2 border border-stone-300 rounded-xl text-xs bg-stone-50/60 focus:bg-white focus:outline-hidden focus:border-[#1F4E79] focus:ring-1 focus:ring-[#1F4E79] transition-all"
+                      />
+                      <datalist id="madagascar-regions-list">
+                        {MADAGASCAR_REGIONS.map((reg) => (
+                          <option key={reg} value={reg} />
+                        ))}
+                      </datalist>
+                    </div>
+                  </div>
+                )}
 
                 <div className="pt-4 border-t border-[#E2E8F0] flex items-center justify-end gap-2">
                   <button
@@ -884,7 +1141,9 @@ export const UsersView: React.FC = () => {
             animate="visible"
             exit="exit"
             onClick={() => setUserToDelete(null)}
-            className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-xs"
+            className={`fixed inset-0 z-60 flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-xs transition-all duration-300 ${
+              sidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[260px]'
+            }`}
           >
             <motion.div
               key="delete-modal-card"
@@ -968,27 +1227,27 @@ export const UsersView: React.FC = () => {
               className="absolute inset-0 bg-stone-950/40 backdrop-blur-xs"
             />
 
-            {/* Panneau latéral coulissant */}
-            <div className="fixed inset-y-0 right-0 max-w-full flex pl-6 sm:pl-10 pointer-events-none">
+            {/* Panneau latéral coulissant s'ouvrant depuis la droite */}
+            <div className="fixed inset-y-0 right-0 z-50 max-w-full flex pl-4 sm:pl-8 pointer-events-none">
               <motion.div
                 key="user-drawer-panel"
                 initial={{ x: '100%' }}
                 animate={{ x: 0 }}
                 exit={{ x: '100%' }}
                 transition={{ type: 'spring', damping: 28, stiffness: 280 }}
-                className="w-screen max-w-lg bg-white shadow-2xl flex flex-col justify-between overflow-hidden pointer-events-auto border-l border-stone-200"
+                className="w-screen max-w-md bg-white shadow-2xl flex flex-col justify-between overflow-hidden pointer-events-auto border-l border-stone-200 h-full"
               >
                 {/* En-tête officiel du panneau */}
-                <div className="px-6 py-4 border-b border-stone-200/80 flex items-center justify-between bg-stone-50/90">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-[#EAF2F8] text-[#1F4E79] flex items-center justify-center font-bold">
+                <div className="px-4 py-3 border-b border-stone-200/80 flex items-center justify-between bg-stone-50/90 shrink-0">
+                  <div className="flex items-center gap-2">
+                    <div className="w-7 h-7 rounded-lg bg-[#EAF2F8] text-[#1F4E79] flex items-center justify-center font-bold">
                       <ShieldCheck className="w-4 h-4" />
                     </div>
                     <div>
                       <span className="text-[10px] font-mono uppercase tracking-widest text-[#1F4E79] font-bold block">
                         Fiche Officielle
                       </span>
-                      <h2 className="text-sm font-serif font-bold text-stone-900 leading-tight mt-0.5">
+                      <h2 className="text-xs font-serif font-bold text-stone-900 leading-tight">
                         Détails & Activité de l'Enquêteur
                       </h2>
                     </div>
@@ -996,20 +1255,20 @@ export const UsersView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setSelectedUserForDetail(null)}
-                    className="p-1.5 text-stone-400 hover:text-stone-700 hover:bg-stone-200/60 rounded-lg transition-colors cursor-pointer"
+                    className="p-1 text-stone-400 hover:text-stone-700 hover:bg-stone-200/60 rounded-lg transition-colors cursor-pointer"
                     title="Fermer (Échap)"
                     aria-label="Fermer les détails"
                   >
-                    <X className="w-5 h-5" />
+                    <X className="w-4 h-4" />
                   </button>
                 </div>
 
-                {/* Corps défilant */}
-                <div className="px-6 py-5 overflow-y-auto flex-1 space-y-5 bg-[#FBFBFC]">
+                {/* Corps défilant compact */}
+                <div className="px-4 py-3.5 overflow-y-auto flex-1 space-y-3 bg-[#FBFBFC]">
                   {/* Hero Card Profil */}
-                  <div className="bg-white rounded-2xl p-5 border border-stone-200/80 shadow-2xs">
-                    <div className="flex items-start gap-4">
-                      {/* Avatar avec déclencheur plein écran */}
+                  <div className="bg-white rounded-xl p-3.5 border border-stone-200/80 shadow-2xs">
+                    <div className="flex items-center gap-3">
+                      {/* Avatar */}
                       <button
                         type="button"
                         onClick={() => {
@@ -1027,7 +1286,7 @@ export const UsersView: React.FC = () => {
                           }
                         }}
                         disabled={!selectedUserForDetail.photo && !selectedUserForDetail.photo_url}
-                        className={`w-16 h-16 rounded-2xl overflow-hidden flex items-center justify-center shrink-0 bg-stone-100 border-2 border-white shadow-xs relative group/avatar ${
+                        className={`w-12 h-12 rounded-xl overflow-hidden flex items-center justify-center shrink-0 bg-stone-100 border border-stone-200 shadow-2xs relative group/avatar ${
                           selectedUserForDetail.photo || selectedUserForDetail.photo_url
                             ? 'cursor-pointer hover:ring-2 hover:ring-[#1F4E79] transition-all'
                             : 'cursor-default'
@@ -1039,16 +1298,11 @@ export const UsersView: React.FC = () => {
                         }
                       >
                         {selectedUserForDetail.photo || selectedUserForDetail.photo_url ? (
-                          <>
-                            <img
-                              src={selectedUserForDetail.photo || selectedUserForDetail.photo_url || ''}
-                              alt={`${selectedUserForDetail.nom} ${selectedUserForDetail.prenom}`}
-                              className="w-full h-full object-cover transition-transform duration-200 group-hover/avatar:scale-105"
-                            />
-                            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/avatar:opacity-100 transition-opacity flex items-center justify-center text-white backdrop-blur-[1px]">
-                              <Maximize2 className="w-5 h-5 drop-shadow-md" />
-                            </div>
-                          </>
+                          <img
+                            src={selectedUserForDetail.photo || selectedUserForDetail.photo_url || ''}
+                            alt={`${selectedUserForDetail.nom} ${selectedUserForDetail.prenom}`}
+                            className="w-full h-full object-cover"
+                          />
                         ) : selectedUserForDetail.role === 'ADMIN' ? (
                           <AdminAvatar className="w-full h-full" />
                         ) : (
@@ -1069,84 +1323,50 @@ export const UsersView: React.FC = () => {
                       </button>
 
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 flex-wrap mb-1">
+                        <div className="flex items-center gap-1.5 flex-wrap">
                           <span
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold tracking-wider uppercase ${
+                            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase ${
                               selectedUserForDetail.role === 'ADMIN'
                                 ? 'bg-[#EAF2F8] text-[#1F4E79]'
                                 : 'bg-stone-100 text-stone-700'
                             }`}
                           >
-                            {selectedUserForDetail.role === 'ADMIN' ? (
-                              <>
-                                <Shield className="w-3 h-3 text-[#1F4E79]" />
-                                Admin Système
-                              </>
-                            ) : (
-                              <>
-                                <Users className="w-3 h-3 text-stone-500" />
-                                Enquêteur Terrain
-                              </>
-                            )}
+                            {selectedUserForDetail.role === 'ADMIN' ? 'Admin' : 'Enquêteur'}
                           </span>
-                          <span className="text-[11px] font-mono text-stone-400 font-semibold">
-                            {selectedUserForDetail.id || `USR-${selectedUserForDetail.id_user}`}
+                          <span className="text-[10px] font-mono font-bold text-amber-800 dark:text-amber-400">
+                            {selectedUserForDetail.matricule || `ENQ-2026-${String(selectedUserForDetail.id_user || selectedUserForDetail.id || 1).padStart(3, '0')}`}
                           </span>
                         </div>
 
-                        <h3 className="text-lg font-serif font-bold text-stone-900 leading-snug">
+                        <h3 className="text-sm font-serif font-bold text-stone-900 leading-tight mt-0.5 truncate">
                           {selectedUserForDetail.nom} {selectedUserForDetail.prenom}
                         </h3>
-
-                        {(selectedUserForDetail.photo || selectedUserForDetail.photo_url) && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const photoUrl = selectedUserForDetail.photo || selectedUserForDetail.photo_url;
-                              if (photoUrl) {
-                                setFullscreenPhoto({
-                                  url: photoUrl,
-                                  title: `${selectedUserForDetail.prenom} ${selectedUserForDetail.nom}`,
-                                  subtitle: `${
-                                    selectedUserForDetail.role === 'ADMIN'
-                                      ? 'Administrateur Système'
-                                      : 'Enquêteur terrain'
-                                  } • ${selectedUserForDetail.id || `USR-${selectedUserForDetail.id_user}`}`,
-                                });
-                              }
-                            }}
-                            className="mt-1 inline-flex items-center gap-1.5 text-xs text-[#1F4E79] hover:underline font-serif font-medium cursor-pointer"
-                          >
-                            <Maximize2 className="w-3.5 h-3.5" />
-                            <span>Voir la photo en plein écran</span>
-                          </button>
-                        )}
                       </div>
                     </div>
 
-                    {/* KPI Quick Stats */}
-                    <div className="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-stone-100 text-center">
-                      <div className="p-2.5 rounded-xl bg-stone-50/80 border border-stone-100">
-                        <span className="block text-[10px] font-mono uppercase tracking-wider text-stone-400 font-bold">
+                    {/* KPI Quick Stats - Compact */}
+                    <div className="grid grid-cols-3 gap-1.5 mt-3 pt-2.5 border-t border-stone-100 text-center">
+                      <div className="p-1.5 rounded-lg bg-stone-50 border border-stone-100">
+                        <span className="block text-[9px] font-mono uppercase text-stone-400 font-bold">
                           Enquêtes
                         </span>
-                        <span className="text-base sm:text-lg font-bold font-mono text-[#1F4E79]">
+                        <span className="text-sm font-bold font-mono text-[#1F4E79]">
                           {userSurveys.length}
                         </span>
                       </div>
-                      <div className="p-2.5 rounded-xl bg-stone-50/80 border border-stone-100">
-                        <span className="block text-[10px] font-mono uppercase tracking-wider text-stone-400 font-bold">
-                          Synchronisées
+                      <div className="p-1.5 rounded-lg bg-stone-50 border border-stone-100">
+                        <span className="block text-[9px] font-mono uppercase text-stone-400 font-bold">
+                          Synchro
                         </span>
-                        <span className="text-base sm:text-lg font-bold font-mono text-emerald-700">
+                        <span className="text-sm font-bold font-mono text-emerald-700">
                           {userStats?.syncCount || 0}
                         </span>
                       </div>
-                      <div className="p-2.5 rounded-xl bg-stone-50/80 border border-stone-100">
-                        <span className="block text-[10px] font-mono uppercase tracking-wider text-stone-400 font-bold">
+                      <div className="p-1.5 rounded-lg bg-stone-50 border border-stone-100">
+                        <span className="block text-[9px] font-mono uppercase text-stone-400 font-bold">
                           Régions
                         </span>
-                        <span className="text-base sm:text-lg font-bold font-mono text-stone-800">
+                        <span className="text-sm font-bold font-mono text-stone-800">
                           {userStats?.regions?.length || (userSurveys.length > 0 ? 1 : 0)}
                         </span>
                       </div>
@@ -1154,125 +1374,120 @@ export const UsersView: React.FC = () => {
                   </div>
 
                   {/* Section 1: Informations de Contact & Sécurité */}
-                  <div className="bg-white rounded-2xl p-5 border border-stone-200/80 shadow-2xs space-y-3.5">
-                    <span className="block text-[11px] font-mono uppercase tracking-wider text-stone-400 font-bold">
-                      Coordonnées & Accès
+                  <div className="bg-white rounded-xl p-3.5 border border-stone-200/80 shadow-2xs space-y-2.5">
+                    <span className="block text-[10px] font-mono uppercase tracking-wider text-stone-400 font-bold px-0.5">
+                      Coordonnées & Intervention
                     </span>
 
-                    {/* Email */}
-                    <div className="flex items-center justify-between gap-3 py-1.5">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="text-[#1F4E79] flex items-center justify-center shrink-0">
-                          <Mail className="w-4 h-4" />
-                        </div>
-                        <div className="min-w-0">
-                          <span className="block text-[10px] font-mono text-stone-400 uppercase font-semibold">
-                            Email
-                          </span>
-                          <a
-                            href={`mailto:${selectedUserForDetail.email}`}
-                            className="text-xs font-mono font-medium text-stone-900 truncate hover:text-[#1F4E79] transition-colors block select-all"
-                          >
-                            {selectedUserForDetail.email}
-                          </a>
+                    <div className="rounded-lg border border-stone-200/80 divide-y divide-stone-100 overflow-hidden bg-stone-50/20">
+                      {/* Région d'affectation terrain */}
+                      <div className="flex items-center justify-between gap-2 px-3 py-2 bg-blue-50/40">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <MapPin className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                          <div className="min-w-0">
+                            <span className="block text-[9px] font-mono text-blue-700 uppercase font-bold">
+                              Région
+                            </span>
+                            <span className="text-xs font-serif font-bold text-stone-900 truncate block">
+                              {selectedUserForDetail.role === 'ADMIN' ? 'National / Siège' : (selectedUserForDetail.region || 'Tsy voalaza')}
+                            </span>
+                          </div>
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => copyToClipboard(selectedUserForDetail.email, 'email')}
-                        className="p-1.5 text-stone-400 hover:text-[#1F4E79] rounded-lg transition-colors cursor-pointer shrink-0"
-                        title="Copier l'adresse email"
-                      >
-                        {copiedField === 'email' ? (
-                          <Check className="w-4 h-4 text-emerald-600" />
-                        ) : (
-                          <Copy className="w-4 h-4" />
-                        )}
-                      </button>
-                    </div>
 
-                    {/* Téléphone */}
-                    <div className="flex items-center justify-between gap-3 py-1.5">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="text-emerald-700 flex items-center justify-center shrink-0">
-                          <Smartphone className="w-4 h-4" />
+                      {/* Email */}
+                      <div className="flex items-center justify-between gap-2 px-3 py-2 bg-white">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Mail className="w-3.5 h-3.5 text-[#1F4E79] shrink-0" />
+                          <div className="min-w-0">
+                            <span className="block text-[9px] font-mono text-stone-400 uppercase font-semibold">
+                              Email
+                            </span>
+                            <a
+                              href={`mailto:${selectedUserForDetail.email}`}
+                              className="text-xs font-mono font-medium text-stone-900 truncate hover:text-[#1F4E79] transition-colors block select-all"
+                            >
+                              {selectedUserForDetail.email}
+                            </a>
+                          </div>
                         </div>
-                        <div className="min-w-0">
-                          <span className="block text-[10px] font-mono text-stone-400 uppercase font-semibold">
-                            Téléphone mobile
-                          </span>
-                          <a
-                            href={selectedUserForDetail.telephone ? `tel:${selectedUserForDetail.telephone}` : undefined}
-                            className="text-xs font-mono font-medium text-stone-900 truncate hover:text-emerald-700 transition-colors block select-all"
-                          >
-                            {selectedUserForDetail.telephone || 'Non renseigné'}
-                          </a>
-                        </div>
-                      </div>
-                      {selectedUserForDetail.telephone && (
                         <button
                           type="button"
-                          onClick={() => copyToClipboard(selectedUserForDetail.telephone || '', 'phone')}
-                          className="p-1.5 text-stone-400 hover:text-emerald-700 rounded-lg transition-colors cursor-pointer shrink-0"
-                          title="Copier le numéro de téléphone"
+                          onClick={() => copyToClipboard(selectedUserForDetail.email, 'email')}
+                          className="p-1 text-stone-400 hover:text-[#1F4E79] rounded transition-colors cursor-pointer shrink-0"
                         >
-                          {copiedField === 'phone' ? (
-                            <Check className="w-4 h-4 text-emerald-600" />
-                          ) : (
-                            <Copy className="w-4 h-4" />
-                          )}
+                          {copiedField === 'email' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                         </button>
-                      )}
-                    </div>
-
-                    {/* Mot de passe */}
-                    <div className="flex items-center justify-between gap-3 py-1.5">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="text-amber-700 flex items-center justify-center shrink-0">
-                          <Key className="w-4 h-4" />
-                        </div>
-                        <div className="min-w-0">
-                          <span className="block text-[10px] font-mono text-stone-400 uppercase font-semibold">
-                            Mot de passe d'accès
-                          </span>
-                          <span className="text-xs font-mono font-medium text-stone-900 truncate block tracking-wider select-all">
-                            {showDetailPassword
-                              ? selectedUserForDetail.mot_de_passe || 'Non défini'
-                              : '••••••••••••'}
-                          </span>
-                        </div>
                       </div>
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => setShowDetailPassword(prev => !prev)}
-                          className="p-1.5 text-stone-400 hover:text-stone-700 rounded-lg transition-colors cursor-pointer"
-                          title={showDetailPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
-                        >
-                          {showDetailPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                        </button>
-                        {selectedUserForDetail.mot_de_passe && (
+
+                      {/* Téléphone */}
+                      <div className="flex items-center justify-between gap-2 px-3 py-2 bg-white">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Smartphone className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                          <div className="min-w-0">
+                            <span className="block text-[9px] font-mono text-stone-400 uppercase font-semibold">
+                              Téléphone
+                            </span>
+                            <a
+                              href={selectedUserForDetail.telephone ? `tel:${selectedUserForDetail.telephone}` : undefined}
+                              className="text-xs font-mono font-medium text-stone-900 truncate hover:text-emerald-700 transition-colors block select-all"
+                            >
+                              {selectedUserForDetail.telephone || 'Non renseigné'}
+                            </a>
+                          </div>
+                        </div>
+                        {selectedUserForDetail.telephone && (
                           <button
                             type="button"
-                            onClick={() => copyToClipboard(selectedUserForDetail.mot_de_passe || '', 'password')}
-                            className="p-1.5 text-stone-400 hover:text-amber-700 rounded-lg transition-colors cursor-pointer"
-                            title="Copier le mot de passe"
+                            onClick={() => copyToClipboard(selectedUserForDetail.telephone || '', 'phone')}
+                            className="p-1 text-stone-400 hover:text-emerald-700 rounded transition-colors cursor-pointer shrink-0"
                           >
-                            {copiedField === 'password' ? (
-                              <Check className="w-4 h-4 text-emerald-600" />
-                            ) : (
-                              <Copy className="w-4 h-4" />
-                            )}
+                            {copiedField === 'phone' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                           </button>
                         )}
+                      </div>
+
+                      {/* Mot de passe */}
+                      <div className="flex items-center justify-between gap-2 px-3 py-2 bg-white">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Key className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                          <div className="min-w-0">
+                            <span className="block text-[9px] font-mono text-stone-400 uppercase font-semibold">
+                              Mot de passe
+                            </span>
+                            <span className="text-xs font-mono font-medium text-stone-900 truncate block tracking-wider select-all">
+                              {showDetailPassword
+                                ? selectedUserForDetail.mot_de_passe || 'Non défini'
+                                : '••••••••••••'}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => setShowDetailPassword(prev => !prev)}
+                            className="p-1 text-stone-400 hover:text-stone-700 rounded transition-colors cursor-pointer"
+                          >
+                            {showDetailPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                          </button>
+                          {selectedUserForDetail.mot_de_passe && (
+                            <button
+                              type="button"
+                              onClick={() => copyToClipboard(selectedUserForDetail.mot_de_passe || '', 'password')}
+                              className="p-1 text-stone-400 hover:text-amber-700 rounded transition-colors cursor-pointer"
+                            >
+                              {copiedField === 'password' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                            </button>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </div>
                 </div>
 
-                {/* Footer d'actions professionnelles */}
-                <div className="px-6 py-4 border-t border-stone-200/80 flex items-center justify-between gap-3 bg-white">
-                  <div className="flex items-center gap-2">
+                {/* Footer d'actions professionnelles compact */}
+                <div className="px-4 py-2.5 border-t border-stone-200/80 flex items-center justify-between gap-2 bg-white shrink-0">
+                  <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => {
@@ -1280,11 +1495,12 @@ export const UsersView: React.FC = () => {
                         setSelectedUserForDetail(null);
                         openEditModal(u);
                       }}
-                      className="px-4 py-2 bg-stone-100 hover:bg-stone-200 text-stone-800 rounded-xl text-xs font-serif font-semibold transition-colors cursor-pointer flex items-center gap-1.5"
+                      className="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-800 rounded-lg text-xs font-serif font-semibold transition-colors cursor-pointer flex items-center gap-1.5"
                     >
                       <Edit2 className="w-3.5 h-3.5 text-stone-600" />
                       <span>Modifier</span>
                     </button>
+
                     <button
                       type="button"
                       onClick={async () => {
@@ -1299,7 +1515,7 @@ export const UsersView: React.FC = () => {
                             : null
                         );
                       }}
-                      className="px-3.5 py-2 text-stone-600 hover:text-stone-900 hover:bg-stone-100 rounded-xl text-xs font-serif font-medium transition-colors cursor-pointer"
+                      className="px-3 py-1.5 text-stone-600 hover:text-stone-900 hover:bg-stone-100 border border-stone-200/80 rounded-lg text-xs font-serif font-medium transition-colors cursor-pointer"
                     >
                       {selectedUserForDetail.statut === 'ACTIF' ? 'Désactiver' : 'Activer'}
                     </button>
@@ -1308,7 +1524,7 @@ export const UsersView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setSelectedUserForDetail(null)}
-                    className="px-5 py-2 bg-[#1F4E79] hover:bg-[#163A5C] text-white rounded-xl text-xs font-serif font-semibold transition-colors cursor-pointer shadow-xs"
+                    className="px-3.5 py-1.5 text-stone-600 hover:text-stone-900 hover:bg-stone-100 border border-stone-200/80 rounded-lg text-xs font-serif font-semibold transition-colors cursor-pointer"
                   >
                     Fermer
                   </button>
@@ -1399,6 +1615,17 @@ export const UsersView: React.FC = () => {
           </div>
         )}
       </AnimatePresence>
+
+      {/* Official ID Badge Modal */}
+      {badgeUser && (
+        <UserBadgeModal
+          user={badgeUser}
+          usersList={users}
+          isOpen={Boolean(badgeUser)}
+          onClose={() => setBadgeUser(null)}
+          onSelectUser={(u) => setBadgeUser(u)}
+        />
+      )}
     </div>
   );
 };

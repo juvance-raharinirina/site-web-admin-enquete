@@ -628,5 +628,57 @@ html.dark .border-stone-200 {
   border-color: #334155;
 }
 
+/* =========================================================================
+   OFFICIAL ID BADGE PRINT STYLES
+   ========================================================================= */
+@media print {
+  body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+  
+  /* Hide UI chrome, sidebar, overlays when printing */
+  #app-sidebar,
+  header,
+  nav,
+  .print\:hidden {
+    display: none !important;
+  }
+
+  /* Badge printable area - Exact 86mm x 54mm CR-80 */
+  #badge-print-area {
+    visibility: visible !important;
+    position: relative !important;
+    left: auto !important;
+    top: auto !important;
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: 15mm !important;
+    padding: 10mm !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .badge-cr80-card {
+    width: 86mm !important;
+    height: 54mm !important;
+    min-width: 86mm !important;
+    min-height: 54mm !important;
+    max-width: 86mm !important;
+    max-height: 54mm !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    box-shadow: none !important;
+    border: 0.2mm solid #CBD5E1 !important;
+    border-radius: 3mm !important;
+  }
+
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+}
+
 
 

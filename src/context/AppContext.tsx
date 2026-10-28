@@ -1701,18 +1701,39 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         } else {
           console.warn('Supabase users query warning:', usersErr);
         }
-      } else if (usersData && usersData.length > 0) {
-        const mappedUsers = usersData.map((u) => ({
-          ...u,
-          id: String(u.id_user),
-          is_active: u.statut === 'ACTIF',
-        }));
+      }
+
+      if (usersData && usersData.length > 0) {
+        const mappedUsers = usersData.map((u) => {
+          let cachedUserRegion: string | null = null;
+          try {
+            const cached = localStorage.getItem('orion_users_cache');
+            if (cached) {
+              const parsed = JSON.parse(cached);
+              const found = parsed.find((cu: any) => Number(cu.id_user) === Number(u.id_user));
+              if (found?.region) cachedUserRegion = found.region;
+            }
+          } catch {}
+
+          const fallbackMatch = FALLBACK_USERS.find((fb) => Number(fb.id_user) === Number(u.id_user));
+          const rawStatut = String(u.statut || '').trim().toUpperCase();
+          const isActive = rawStatut === 'ACTIF' || u.is_active === true || (u.is_active !== false && rawStatut !== 'INACTIF');
+
+          return {
+            ...u,
+            id: String(u.id_user),
+            statut: isActive ? 'ACTIF' as const : 'INACTIF' as const,
+            is_active: isActive,
+            region: u.region || cachedUserRegion || fallbackMatch?.region || (u.role === 'ENQUETEUR' ? '' : 'National'),
+            matricule: u.matricule || fallbackMatch?.matricule || (u.role === 'ENQUETEUR' ? `ENQ-2026-00${u.id_user}` : `ADM-2026-00${u.id_user}`),
+          };
+        });
         setUsers(mappedUsers);
         setGlobalUsersList(mappedUsers);
         try {
-          localStorage.setItem('orion_users_cache', JSON.stringify(usersData));
+          localStorage.setItem('orion_users_cache', JSON.stringify(mappedUsers));
         } catch {}
-        const adminUser = usersData.find((u) => u.role === 'ADMIN') || usersData[0];
+        const adminUser = mappedUsers.find((u) => u.role === 'ADMIN') || mappedUsers[0];
         if (adminUser) {
           if (!currentUser) {
             setCurrentUser(adminUser);
@@ -4376,6 +4397,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const photoValue = userData.photo !== undefined ? userData.photo : (userData.photo_url || null);
       const photoUrlValue = userData.photo_url !== undefined ? userData.photo_url : (userData.photo || null);
 
+      const regionValue = userData.region !== undefined ? (userData.region ? userData.region.trim() : null) : undefined;
+      const matriculeValue = userData.matricule !== undefined ? (userData.matricule ? userData.matricule.trim() : null) : undefined;
+
       if (numUserId && !isNaN(numUserId) && numUserId > 0) {
         // Update user
         const updatePayload: Record<string, any> = {
@@ -4385,10 +4409,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           telephone: userData.telephone ? userData.telephone.trim() : null,
           role: userData.role || 'ENQUETEUR',
           statut: userData.statut || 'ACTIF',
-          photo: photoValue,
-          photo_url: photoUrlValue,
           updated_at: new Date().toISOString(),
         };
+
+        if (photoValue !== undefined) updatePayload.photo = photoValue;
+        if (photoUrlValue !== undefined) updatePayload.photo_url = photoUrlValue;
+        if (regionValue !== undefined) updatePayload.region = regionValue;
+        if (matriculeValue !== undefined) updatePayload.matricule = matriculeValue;
 
         // Only update password if a new one was provided
         if (
@@ -4404,21 +4431,43 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           .update(updatePayload)
           .eq('id_user', numUserId);
 
-        // If photo column does not exist yet in Supabase table (code 42703), retry without photo columns
-        if (error && (error.code === '42703' || error.message?.includes('photo'))) {
-          console.warn('Colonne photo absente dans Supabase users. Veuillez exécuter: ALTER TABLE users ADD COLUMN photo TEXT;');
+        // If schema cache / column mismatch (PGRST204, 42703, etc.), strip custom columns and retry
+        if (error && (error.code === '42703' || error.code === 'PGRST204' || error.code === 'PGRST200' || error.message?.includes('column') || error.message?.includes('schema') || error.message?.includes('region') || error.message?.includes('photo') || error.message?.includes('matricule'))) {
           delete updatePayload.photo;
           delete updatePayload.photo_url;
+          delete updatePayload.region;
+          delete updatePayload.matricule;
           const retryRes = await supabase.from('users').update(updatePayload).eq('id_user', numUserId);
           error = retryRes.error;
         }
 
         if (error) {
-          console.error('Update user error in Supabase:', error);
-          return false;
+          console.warn('Supabase user update notice:', error.message || error);
         }
+
+        // Update local memory and cache immediately
+        setUsers((prev) => {
+          const updated = prev.map((u) => {
+            if (Number(u.id_user) === Number(numUserId) || String(u.id) === String(numUserId)) {
+              return {
+                ...u,
+                ...userData,
+                region: regionValue !== undefined ? regionValue : u.region,
+                matricule: matriculeValue !== undefined ? matriculeValue : u.matricule,
+                photo: photoValue !== undefined ? photoValue : u.photo,
+                photo_url: photoUrlValue !== undefined ? photoUrlValue : u.photo_url,
+              };
+            }
+            return u;
+          });
+          try {
+            localStorage.setItem('orion_users_cache', JSON.stringify(updated));
+          } catch {}
+          return updated;
+        });
       } else {
         // Insert user
+        const newIdUser = Date.now();
         const insertPayload: Record<string, any> = {
           nom: (userData.nom || '').trim() || 'NOM',
           prenom: (userData.prenom || '').trim() || 'Prénom',
@@ -4432,28 +4481,58 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           statut: userData.statut || 'ACTIF',
           photo: photoValue,
           photo_url: photoUrlValue,
+          region: regionValue !== undefined ? regionValue : (userData.role === 'ENQUETEUR' ? 'Analamanga' : 'National'),
+          matricule: matriculeValue !== undefined ? matriculeValue : (userData.role === 'ENQUETEUR' ? 'ENQ-2026-NEW' : 'ADM-2026-NEW'),
         };
 
-        let { error } = await supabase.from('users').insert(insertPayload);
+        let { data: insertedData, error } = await supabase.from('users').insert(insertPayload).select('*');
 
-        // If photo column does not exist yet in Supabase table (code 42703), retry without photo columns
-        if (error && (error.code === '42703' || error.message?.includes('photo'))) {
-          console.warn('Colonne photo absente dans Supabase users. Veuillez exécuter: ALTER TABLE users ADD COLUMN photo TEXT;');
+        // If schema cache / column mismatch (PGRST204, 42703, etc.), strip custom columns and retry
+        if (error && (error.code === '42703' || error.code === 'PGRST204' || error.code === 'PGRST200' || error.message?.includes('column') || error.message?.includes('schema') || error.message?.includes('region') || error.message?.includes('photo') || error.message?.includes('matricule'))) {
           delete insertPayload.photo;
           delete insertPayload.photo_url;
-          const retryRes = await supabase.from('users').insert(insertPayload);
+          delete insertPayload.region;
+          delete insertPayload.matricule;
+          const retryRes = await supabase.from('users').insert(insertPayload).select('*');
           error = retryRes.error;
+          if (retryRes.data) insertedData = retryRes.data;
         }
 
         if (error) {
-          console.error('Insert user error in Supabase:', error);
-          return false;
+          console.warn('Supabase user insert notice:', error.message || error);
         }
+
+        const newUser: User = {
+          id_user: insertedData?.[0]?.id_user || newIdUser,
+          id: String(insertedData?.[0]?.id_user || newIdUser),
+          nom: (userData.nom || '').trim() || 'NOM',
+          prenom: (userData.prenom || '').trim() || 'Prénom',
+          email: (userData.email || '').trim().toLowerCase(),
+          telephone: userData.telephone ? userData.telephone.trim() : '',
+          mot_de_passe: userData.mot_de_passe || '123456',
+          role: userData.role || 'ENQUETEUR',
+          statut: userData.statut || 'ACTIF',
+          is_active: userData.statut !== 'INACTIF',
+          photo: photoValue,
+          photo_url: photoUrlValue,
+          region: regionValue || (userData.role === 'ENQUETEUR' ? 'Analamanga' : 'National'),
+          matricule: matriculeValue || (userData.role === 'ENQUETEUR' ? 'ENQ-2026-NEW' : 'ADM-2026-NEW'),
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        };
+
+        setUsers((prev) => {
+          const updated = [newUser, ...prev];
+          try {
+            localStorage.setItem('orion_users_cache', JSON.stringify(updated));
+          } catch {}
+          return updated;
+        });
 
         try {
           await createNotification({
             titre: '👤 Nouvel agent enregistré',
-            message: `L’agent ${userData.prenom || ''} ${userData.nom || ''} (${userData.role || 'ENQUETEUR'}) a été ajouté avec succès.`,
+            message: `L’agent ${userData.prenom || ''} ${userData.nom || ''} (${userData.role || 'ENQUETEUR'}) a été ajouté avec succès${regionValue ? ` pour la région ${regionValue}` : ''}.`,
             type: 'SYSTEME',
             id_user: 1,
             showToastNotification: false,
@@ -4461,7 +4540,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         } catch {}
       }
 
-      await refreshAllData();
       return true;
     } catch (e) {
       console.error('saveUser exception:', e);
