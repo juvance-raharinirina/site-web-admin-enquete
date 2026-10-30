@@ -632,6 +632,12 @@ html.dark .border-stone-200 {
    OFFICIAL ID BADGE PRINT STYLES
    ========================================================================= */
 @media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
+
   body {
     background: #FFFFFF !important;
     color: #000000 !important;
@@ -654,10 +660,11 @@ html.dark .border-stone-200 {
     left: auto !important;
     top: auto !important;
     display: flex !important;
+    flex-direction: row !important;
     justify-content: center !important;
     align-items: center !important;
     gap: 12mm !important;
-    padding: 5mm !important;
+    padding: 10mm 5mm !important;
     margin: 0 auto !important;
     background: transparent !important;
     box-shadow: none !important;
@@ -666,19 +673,14 @@ html.dark .border-stone-200 {
   }
 
   .badge-cr80-card {
-    width: 86mm !important;
-    height: 54mm !important;
-    min-width: 86mm !important;
-    min-height: 54mm !important;
-    max-width: 86mm !important;
-    max-height: 54mm !important;
+    /* Scale 480px to physical 86mm while maintaining exact proportions and background */
+    transform: scale(0.677) !important;
+    transform-origin: top center !important;
+    margin: 0 -45px !important;
+    box-shadow: none !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
-    box-shadow: none !important;
-    border: 0.2mm solid #CBD5E1 !important;
-    border-radius: 3mm !important;
-    margin: 0 !important;
-    overflow: hidden !important;
+    border: 0.3mm solid #CBD5E1 !important;
   }
 
   @page {

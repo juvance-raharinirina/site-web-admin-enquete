@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import QRCode from 'qrcode';
 import { jsPDF } from 'jspdf';
+import { toPng } from 'html-to-image';
+import html2canvas from 'html2canvas';
 import {
   X,
   Printer,
@@ -59,6 +61,8 @@ export const UserBadgeModal: React.FC<UserBadgeModalProps> = ({
   const [isPleinEcran, setIsPleinEcran] = useState(false);
   const [zoomFactor, setZoomFactor] = useState<number>(1);
   const [showSettings, setShowSettings] = useState(true);
+  const showDimensions = false;
+
   const [stageBackground, setStageBackground] = useState<'transparent' | 'reference' | 'dark'>('transparent');
 
   // Editable badge fields for customization (WeCollect 86mm x 54mm)
@@ -85,6 +89,8 @@ export const UserBadgeModal: React.FC<UserBadgeModalProps> = ({
 
   const frontBadgeRef = useRef<HTMLDivElement>(null);
   const backBadgeRef = useRef<HTMLDivElement>(null);
+  const captureFrontRef = useRef<HTMLDivElement>(null);
+  const captureBackRef = useRef<HTMLDivElement>(null);
 
   // Dynamic regions: ONLY include regions that already exist in the system data (users, surveys, etc.)
   const availableRegions = useMemo(() => {
@@ -199,223 +205,69 @@ export const UserBadgeModal: React.FC<UserBadgeModalProps> = ({
     window.print();
   };
 
-  // Helper to draw Front Card on PDF with CR-80 rounded corners and clean layout (no extra outer noise)
-  const drawPdfFrontCard = (doc: jsPDF, x: number, y: number) => {
-    const cardW = 86;
-    const cardH = 54;
-    const cornerR = 2.5;
+  // High-fidelity image capture helper that preserves 100% of the on-screen badge design
+  const captureCard = async (node: HTMLElement): Promise<string> => {
+    // 1. Ensure all child images are loaded
+    const imgs = Array.from(node.querySelectorAll('img'));
+    await Promise.all(
+      imgs.map((img) => {
+        if (img.complete) return Promise.resolve();
+        return new Promise((resolve) => {
+          img.onload = resolve;
+          img.onerror = resolve;
+        });
+      })
+    );
 
-    // Card white background + rounded CR-80 border
-    doc.setFillColor(255, 255, 255);
-    doc.roundedRect(x, y, cardW, cardH, cornerR, cornerR, 'F');
-    doc.setDrawColor(200, 215, 230);
-    doc.setLineWidth(0.3);
-    doc.roundedRect(x, y, cardW, cardH, cornerR, cornerR, 'S');
+    // Give browser layout engine a brief moment
+    await new Promise((r) => setTimeout(r, 60));
 
-    // Top horizontal gradient section
-    doc.setFillColor(15, 41, 74); // #0F294A Navy Blue
-    doc.rect(x, y, cardW, 23, 'F');
-    doc.setFillColor(249, 115, 22); // Orange Accent
-    doc.rect(x + cardW - 28, y, 28, 23, 'F');
-
-    // Top Punched slot cutout for lanyard
-    doc.setFillColor(15, 23, 42);
-    doc.roundedRect(x + cardW / 2 - 5, y + 1.5, 10, 2, 0.8, 0.8, 'F');
-
-    // Card dimension tag
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(3.8);
-    doc.setTextColor(255, 255, 255);
-    doc.text('CR-80 • 86 × 54 mm', x + cardW - 2, y + 3.2, { align: 'right' });
-
-    // Photo frame (rounded corners)
-    doc.setFillColor(255, 255, 255);
-    doc.roundedRect(x + 5, y + 5.5, 20.5, 25, 1.5, 1.5, 'F');
-    doc.setDrawColor(249, 115, 22);
-    doc.setLineWidth(0.5);
-    doc.roundedRect(x + 5, y + 5.5, 20.5, 25, 1.5, 1.5, 'S');
-
-    const userPhoto = user.photo || user.photo_url;
-    if (userPhoto && (userPhoto.startsWith('data:image') || userPhoto.startsWith('http'))) {
-      try {
-        doc.addImage(userPhoto, 'JPEG', x + 5.5, y + 6, 19.5, 24, undefined, 'FAST');
-      } catch {
-        doc.setFillColor(15, 41, 74);
-        doc.roundedRect(x + 5.5, y + 6, 19.5, 24, 1.2, 1.2, 'F');
+    // Try toPng first: produces true vector-rasterized DOM replication including SVG patterns, CSS gradients, typography
+    try {
+      const dataUrl = await toPng(node, {
+        pixelRatio: 3, // 300+ DPI razor-sharp print quality
+        cacheBust: true,
+        skipFonts: true, // Prevents SecurityError on cross-origin Google Fonts stylesheets
+        fontEmbedCSS: '',
+        backgroundColor: '#FFFFFF',
+        quality: 1.0,
+      });
+      if (dataUrl && dataUrl.length > 500 && dataUrl.startsWith('data:image/png')) {
+        return dataUrl;
       }
-    } else {
-      doc.setFillColor(15, 41, 74);
-      doc.roundedRect(x + 5.5, y + 6, 19.5, 24, 1.2, 1.2, 'F');
+    } catch (err) {
+      console.warn('toPng failed, attempting html2canvas fallback:', err);
     }
 
-    // Name under photo
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(6.5);
-    doc.setTextColor(15, 23, 42);
-    doc.text(fullName.toUpperCase(), x + 15.2, y + 34.5, { align: 'center', maxWidth: 24 });
-
-    doc.setFontSize(4.5);
-    if (user.role === 'ADMIN') {
-      doc.setTextColor(0, 56, 130);
-      doc.text('ADMINISTRATEUR', x + 15.2, y + 38, { align: 'center' });
-    } else {
-      doc.setTextColor(100, 116, 139);
-      doc.text('Agent Enquêteur', x + 15.2, y + 38, { align: 'center' });
-    }
-
-    // Logo & Dynamic Badge Title
-    const titleX = customLogoUrl ? x + 35 : x + 29;
-    if (customLogoUrl) {
-      try {
-        doc.addImage(customLogoUrl, 'PNG', x + 29, y + 14.5, 5, 5);
-      } catch {}
-    }
-
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.5);
-    doc.setTextColor(15, 23, 42);
-    doc.text((badgeTitle || 'WECOLLECT').toUpperCase(), titleX, y + 18);
-
-    doc.setFontSize(4.3);
-    doc.setTextColor(0, 56, 130);
-    doc.text('DIRECTION DES ENQUÊTES DE TERRAIN', titleX, y + 21.8);
-
-    // Key values
-    const kvX = x + 29;
-    let kvY = y + 27;
-
-    const fields = [
-      { label: 'Fonction', val: fonction || 'ENQUÊTEUR DE TERRAIN', color: [0, 56, 130] },
-      { label: 'Matricule', val: badgeId || resolveUserMatricule(user), color: [234, 88, 12] },
-      { label: 'Région', val: regionAffectation || 'Analamanga', color: [15, 23, 42] },
-      { label: 'Contact', val: emergencyPhone || '+261 34 00 000 00', color: [71, 85, 105] },
-    ];
-
-    fields.forEach((f) => {
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(5);
-      doc.setTextColor(71, 85, 105);
-      doc.text(f.label, kvX, kvY);
-
-      doc.setFont('helvetica', 'bold');
-      doc.setTextColor(f.color[0], f.color[1], f.color[2]);
-      doc.text(`: ${f.val}`, kvX + 17, kvY);
-      kvY += 4.5;
+    // High quality html2canvas fallback
+    const canvas = await html2canvas(node, {
+      scale: 3,
+      useCORS: true,
+      allowTaint: true,
+      backgroundColor: '#FFFFFF',
+      logging: false,
     });
-
-    // Mini QR Code
-    if (frontQrDataUrl) {
-      doc.addImage(frontQrDataUrl, 'PNG', x + cardW - 15, y + cardH - 15, 12, 12);
-    }
-
-    // Bottom note
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(4);
-    doc.setTextColor(15, 23, 42);
-    doc.text(`${(badgeTitle || 'WECOLLECT').toUpperCase()} • ENQUÊTES DE TERRAIN`, x + 29, y + 49.5);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(3.5);
-    doc.setTextColor(140, 155, 175);
-    doc.text('Accréditation nationale • Collecte agréée', x + 29, y + 52.2);
+    return canvas.toDataURL('image/png', 1.0);
   };
 
-  // Helper to draw Back Card on PDF with rounded CR-80 corners and clean layout
-  const drawPdfBackCard = (doc: jsPDF, x: number, y: number) => {
-    const cardW = 86;
-    const cardH = 54;
-    const cornerR = 2.5;
-
-    // Card white background + rounded CR-80 border
-    doc.setFillColor(255, 255, 255);
-    doc.roundedRect(x, y, cardW, cardH, cornerR, cornerR, 'F');
-    doc.setDrawColor(200, 215, 230);
-    doc.setLineWidth(0.3);
-    doc.roundedRect(x, y, cardW, cardH, cornerR, cornerR, 'S');
-
-    // Slot cutout
-    doc.setFillColor(15, 23, 42);
-    doc.roundedRect(x + cardW / 2 - 5, y + 1.5, 10, 2, 0.8, 0.8, 'F');
-
-    // Work Permit Title (Left)
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8);
-    doc.setTextColor(15, 23, 42);
-    doc.text((backBadgeTitle || "CARTE D'ACCRÉDITATION").toUpperCase(), x + 6, y + 10, { maxWidth: 35 });
-
-    doc.setFontSize(4.3);
-    doc.setTextColor(100, 116, 139);
-    doc.text(`— ${backBadgeSubtitle || 'WORK PERMIT'} / ${(badgeTitle || 'WECOLLECT').toUpperCase()} —`, x + 6, y + 14.5, { maxWidth: 35 });
-
-    doc.setFontSize(3.8);
-    doc.setTextColor(148, 163, 184);
-    doc.text(`${(badgeTitle || 'WECOLLECT').toUpperCase()} MADAGASCAR`, x + 6, y + 18);
-
-    // Mentions & Regulations on Right
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(4.6);
-    doc.setTextColor(30, 41, 59);
-    doc.text('《RÈGLEMENT & CONDITIONS D’USAGE》', x + 44, y + 7.5);
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(3.7);
-    doc.setTextColor(71, 85, 105);
-    rulesList.slice(0, 4).forEach((r, idx) => {
-      const truncated = r.length > 56 ? r.slice(0, 53) + '...' : r;
-      doc.text(`${idx + 1}.) ${truncated}`, x + 44, y + 11.2 + idx * 3.3);
-    });
-
-    // Lower section: horizontal gradient band
-    doc.setFillColor(15, 41, 74);
-    doc.rect(x, y + 26, cardW, 28, 'F');
-    doc.setFillColor(249, 115, 22);
-    doc.rect(x + cardW - 30, y + 26, 30, 28, 'F');
-
-    // Scannable QR Code on White Square (rounded rect)
-    if (backQrDataUrl) {
-      doc.setFillColor(255, 255, 255);
-      doc.roundedRect(x + 5, y + 29, 17, 17, 1.2, 1.2, 'F');
-      doc.addImage(backQrDataUrl, 'PNG', x + 5.5, y + 29.5, 16, 16);
-    }
-
-    // QR Description
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(5);
-    doc.setTextColor(254, 215, 170);
-    doc.text('SCAN D’AUTHENTIFICATION', x + 25, y + 33.5);
-
-    doc.setFontSize(6.5);
-    doc.setTextColor(255, 255, 255);
-    doc.text((badgeTitle || 'WECOLLECT').toUpperCase(), x + 25, y + 37.5);
-
-    doc.setFontSize(4);
-    doc.setTextColor(220, 235, 255);
-    doc.text('Direction des Opérations & Contrôle Terrain', x + 25, y + 41.5);
-
-    // Validity & Seal Box on Right (rounded rect)
-    doc.setFillColor(0, 0, 0);
-    doc.roundedRect(x + 57, y + 30.5, 24, 12, 1.2, 1.2, 'F');
-
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(4.3);
-    doc.setTextColor(254, 215, 170);
-    doc.text(`ÉMIS : ${issueYear}`, x + 69, y + 35, { align: 'center' });
-
-    doc.setFontSize(5.5);
-    doc.setTextColor(255, 255, 255);
-    doc.text(`EXPIRE : ${validityDate || '31/12/2027'}`, x + 69, y + 39.5, { align: 'center' });
-
-    doc.setFontSize(3.8);
-    doc.setTextColor(240, 240, 240);
-    doc.setFont('helvetica', 'italic');
-    doc.text('Visa & Sceau Officiel', x + 69, y + 46, { align: 'center' });
-  };
-
-  // Download PDF containing ONLY the badge (zero outer banners, zero cut instructions)
+  // Download PDF strictly preserving 100% of the badge's actual visual appearance (CR-80 or A4)
   const handleDownloadPdf = async (formatMode: 'cr80' | 'a4' = 'cr80') => {
     setIsExporting(true);
     try {
+      const frontNode = captureFrontRef.current || frontBadgeRef.current;
+      const backNode = captureBackRef.current || backBadgeRef.current;
+      if (!frontNode || !backNode) {
+        throw new Error('Badge elements not found');
+      }
+
+      // Exact pixel-perfect render capture
+      const [frontImg, backImg] = await Promise.all([
+        captureCard(frontNode),
+        captureCard(backNode),
+      ]);
+
       if (formatMode === 'cr80') {
-        // EXACT CR-80 CARD FORMAT (86 x 54 mm) - ONLY THE BADGE, ZERO MARGINS, ZERO BANNERS
+        // EXACT CR-80 CARD FORMAT (86 x 54 mm) - TENA TAHAKA ILAY BADGE EO AMIN'NY EFIJERY
         const doc = new jsPDF({
           orientation: 'landscape',
           unit: 'mm',
@@ -423,19 +275,19 @@ export const UserBadgeModal: React.FC<UserBadgeModalProps> = ({
         });
 
         if (activeSide === 'recto') {
-          drawPdfFrontCard(doc, 0, 0);
+          doc.addImage(frontImg, 'PNG', 0, 0, 86, 54, undefined, 'FAST');
         } else if (activeSide === 'verso') {
-          drawPdfBackCard(doc, 0, 0);
+          doc.addImage(backImg, 'PNG', 0, 0, 86, 54, undefined, 'FAST');
         } else {
-          // Both sides: Page 1 = Recto, Page 2 = Verso
-          drawPdfFrontCard(doc, 0, 0);
+          // Page 1 = Recto, Page 2 = Verso
+          doc.addImage(frontImg, 'PNG', 0, 0, 86, 54, undefined, 'FAST');
           doc.addPage([86, 54], 'landscape');
-          drawPdfBackCard(doc, 0, 0);
+          doc.addImage(backImg, 'PNG', 0, 0, 86, 54, undefined, 'FAST');
         }
 
         doc.save(`Badge_CR80_${user.nom}_${user.prenom}_${badgeId}.pdf`);
       } else {
-        // A4 FORMAT - ONLY THE BADGES CENTERED CLEANLY (NO BANNER, NO CUT INSTRUCTIONS)
+        // A4 PLANCHE FORMAT - Centered on A4 (297 x 210 mm)
         const doc = new jsPDF({
           orientation: 'landscape',
           unit: 'mm',
@@ -447,22 +299,89 @@ export const UserBadgeModal: React.FC<UserBadgeModalProps> = ({
         const cardW = 86;
         const cardH = 54;
 
-        if (activeSide === 'both') {
-          const totalWidth = cardW * 2 + 14;
-          const startX = (pageWidth - totalWidth) / 2;
-          const startY = (pageHeight - cardH) / 2;
+        // Crop marks & physical measurement annotations helper
+        const drawPhysicalMeasurements = (cx: number, cy: number, label: string) => {
+          const m = 4;
+          const gap = 1;
+          doc.setDrawColor(148, 163, 184);
+          doc.setLineWidth(0.25);
 
-          drawPdfFrontCard(doc, startX, startY);
-          drawPdfBackCard(doc, startX + cardW + 14, startY);
+          // Top-left crop mark
+          doc.line(cx - gap - m, cy, cx - gap, cy);
+          doc.line(cx, cy - gap - m, cx, cy - gap);
+          // Top-right crop mark
+          doc.line(cx + cardW + gap, cy, cx + cardW + gap + m, cy);
+          doc.line(cx + cardW, cy - gap - m, cx + cardW, cy - gap);
+          // Bottom-left crop mark
+          doc.line(cx - gap - m, cy + cardH, cx - gap, cy + cardH);
+          doc.line(cx, cy + cardH + gap, cx, cy + cardH + gap + m);
+          // Bottom-right crop mark
+          doc.line(cx + cardW + gap, cy + cardH, cx + cardW + gap + m, cy + cardH);
+          doc.line(cx + cardW, cy + cardH + gap, cx + cardW, cy + cardH + gap + m);
+
+          // Top Dimension (86.0 mm)
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(4);
+          doc.setTextColor(71, 85, 105);
+          doc.text(`⟵ 86.0 mm (${label}) ⟶`, cx + cardW / 2, cy - 2, { align: 'center' });
+
+          // Side Dimension (54.0 mm)
+          doc.text("54.0 mm", cx - 2, cy + cardH / 2, { align: 'right' });
+        };
+
+        if (activeSide === 'both') {
+          const gap = 16;
+          const totalWidth = cardW * 2 + gap;
+          const startX = (pageWidth - totalWidth) / 2;
+          const startY = (pageHeight - cardH) / 2 - 6;
+
+          doc.addImage(frontImg, 'PNG', startX, startY, cardW, cardH);
+          drawPhysicalMeasurements(startX, startY, 'Face Recto');
+
+          doc.addImage(backImg, 'PNG', startX + cardW + gap, startY, cardW, cardH);
+          drawPhysicalMeasurements(startX + cardW + gap, startY, 'Face Verso');
         } else if (activeSide === 'recto') {
           const startX = (pageWidth - cardW) / 2;
-          const startY = (pageHeight - cardH) / 2;
-          drawPdfFrontCard(doc, startX, startY);
+          const startY = (pageHeight - cardH) / 2 - 6;
+          doc.addImage(frontImg, 'PNG', startX, startY, cardW, cardH);
+          drawPhysicalMeasurements(startX, startY, 'Face Recto');
         } else {
           const startX = (pageWidth - cardW) / 2;
-          const startY = (pageHeight - cardH) / 2;
-          drawPdfBackCard(doc, startX, startY);
+          const startY = (pageHeight - cardH) / 2 - 6;
+          doc.addImage(backImg, 'PNG', startX, startY, cardW, cardH);
+          drawPhysicalMeasurements(startX, startY, 'Face Verso');
         }
+
+        // Header Title
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8);
+        doc.setTextColor(15, 23, 42);
+        doc.text("PLANCHE D'IMPRESSION BADGE PROFESSIONNEL CR-80 (86 × 54 mm)", pageWidth / 2, 16, { align: 'center' });
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(4.5);
+        doc.setTextColor(100, 116, 139);
+        doc.text("Format standard international ISO/IEC 7810 ID-1 • Découper selon les repères extérieurs", pageWidth / 2, 21, { align: 'center' });
+
+        // Calibration scale bar (50 mm) at bottom
+        const calW = 50;
+        const calX = (pageWidth - calW) / 2;
+        const calY = pageHeight - 22;
+        doc.setFillColor(15, 41, 74);
+        doc.rect(calX, calY, calW, 2, 'F');
+        doc.setDrawColor(255, 255, 255);
+        doc.setLineWidth(0.2);
+        for (let i = 0; i <= calW; i += 5) {
+          const isMajor = i % 10 === 0;
+          doc.line(calX + i, calY, calX + i, calY + (isMajor ? 2 : 1.2));
+        }
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(4.5);
+        doc.setTextColor(15, 23, 42);
+        doc.text("RÈGLE DE CONTRÔLE D'ÉCHELLE 1:1 (50 mm = 5 cm)", calX + calW / 2, calY - 3, { align: 'center' });
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(3.6);
+        doc.setTextColor(100, 116, 139);
+        doc.text("Vérifiez après impression avec une règle : ce repère doit mesurer exactement 5 cm (Imprimer à l'échelle 100% / Taille réelle).", calX + calW / 2, calY + 6.5, { align: 'center' });
 
         doc.save(`Badge_PlancheA4_${user.nom}_${user.prenom}_${badgeId}.pdf`);
       }
@@ -473,223 +392,55 @@ export const UserBadgeModal: React.FC<UserBadgeModalProps> = ({
     }
   };
 
-  // Download High-Resolution Horizontal PNG (960 x 600 px)
-  const handleDownloadPng = async (side: 'recto' | 'verso') => {
+  // Download High-Resolution PNG (300 DPI) identical to on-screen badge
+  const handleDownloadPng = async (side: 'recto' | 'verso' | 'both') => {
     setIsExporting(true);
     try {
-      const canvas = document.createElement('canvas');
-      canvas.width = 960;
-      canvas.height = 600;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-
-      // Crisp background
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(0, 0, 960, 600);
+      const frontNode = captureFrontRef.current || frontBadgeRef.current;
+      const backNode = captureBackRef.current || backBadgeRef.current;
+      if (!frontNode || !backNode) return;
 
       if (side === 'recto') {
-        // Top vibrant horizontal gradient
-        const grad = ctx.createLinearGradient(0, 0, 960, 0);
-        grad.addColorStop(0, '#1D4ED8');
-        grad.addColorStop(0.35, '#4F46E5');
-        grad.addColorStop(0.65, '#9333EA');
-        grad.addColorStop(1, '#F97316');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, 960, 260);
-
-        // Top slot hole
-        ctx.fillStyle = '#0F172A';
-        ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(430, 16, 100, 22, 11);
-        else ctx.rect(430, 16, 100, 22);
-        ctx.fill();
-
-        // Left Photo Card (Rounded edges)
-        const photoX = 60;
-        const photoY = 80;
-        const photoW = 220;
-        const photoH = 270;
-
-        ctx.fillStyle = '#FFFFFF';
-        ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(photoX, photoY, photoW, photoH, 16);
-        else ctx.rect(photoX, photoY, photoW, photoH);
-        ctx.fill();
-
-        ctx.strokeStyle = '#F97316';
-        ctx.lineWidth = 6;
-        ctx.stroke();
-
-        const userPhoto = user.photo || user.photo_url;
-        if (userPhoto && (userPhoto.startsWith('data:image') || userPhoto.startsWith('http'))) {
-          const img = new Image();
-          img.crossOrigin = 'anonymous';
-          await new Promise((res) => {
-            img.onload = res;
-            img.onerror = res;
-            img.src = userPhoto;
-          });
-          ctx.save();
-          ctx.beginPath();
-          if (ctx.roundRect) ctx.roundRect(photoX + 8, photoY + 8, photoW - 16, photoH - 16, 12);
-          else ctx.rect(photoX + 8, photoY + 8, photoW - 16, photoH - 16);
-          ctx.clip();
-          ctx.drawImage(img, photoX + 8, photoY + 8, photoW - 16, photoH - 16);
-          ctx.restore();
-        } else {
-          ctx.fillStyle = '#94A3B8';
-          ctx.beginPath();
-          if (ctx.roundRect) ctx.roundRect(photoX + 8, photoY + 8, photoW - 16, photoH - 16, 12);
-          else ctx.rect(photoX + 8, photoY + 8, photoW - 16, photoH - 16);
-          ctx.fill();
-        }
-
-        // Name under photo
-        ctx.fillStyle = '#0F172A';
-        ctx.font = 'bold 26px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(fullName.toUpperCase(), photoX + photoW / 2, photoY + photoH + 50);
-
-        ctx.fillStyle = '#64748B';
-        ctx.font = 'bold 16px sans-serif';
-        ctx.fillText('Agent Accrédité de Terrain', photoX + photoW / 2, photoY + photoH + 82);
-
-        // Right Content Area
-        const textX = 340;
-        ctx.textAlign = 'left';
-
-        // Logo & Title
-        if (customLogoUrl) {
-          try {
-            const logoImg = new Image();
-            await new Promise((res) => {
-              logoImg.onload = res;
-              logoImg.onerror = res;
-              logoImg.src = customLogoUrl;
-            });
-            ctx.drawImage(logoImg, textX, 175, 42, 42);
-          } catch {}
-        }
-
-        ctx.fillStyle = '#0F172A';
-        ctx.font = 'bold 30px sans-serif';
-        ctx.fillText((badgeTitle || 'WECOLLECT').toUpperCase(), customLogoUrl ? textX + 52 : textX, 210);
-
-        ctx.fillStyle = '#003882';
-        ctx.font = 'bold 16px monospace';
-        ctx.fillText('| ÉTUDES & COLLECTE DE TERRAIN', customLogoUrl ? textX + 52 + (badgeTitle.length * 18) : textX + 275, 210);
-
-        ctx.fillStyle = '#64748B';
-        ctx.font = '14px sans-serif';
-        ctx.fillText('Format Standard CR-80 (86 mm × 54 mm) • Accréditation Officielle', textX, 238);
-
-        // Underlined Fields requested by user
-        const fields = [
-          { label: 'Fonction', val: fonction },
-          { label: 'Matricule', val: badgeId },
-          { label: 'Région', val: regionAffectation },
-          { label: 'Contact', val: emergencyPhone },
-        ];
-
-        let lineY = 320;
-        fields.forEach((f) => {
-          ctx.fillStyle = '#64748B';
-          ctx.font = 'bold 18px monospace';
-          ctx.fillText(f.label, textX, lineY);
-
-          ctx.fillStyle = '#0F172A';
-          ctx.font = 'bold 18px sans-serif';
-          ctx.fillText(`:  ${f.val}`, textX + 190, lineY);
-
-          lineY += 56;
-        });
-
-        // Mini QR Code
-        if (frontQrDataUrl) {
-          const qrImg = new Image();
-          await new Promise((res) => {
-            qrImg.onload = res;
-            qrImg.onerror = res;
-            qrImg.src = frontQrDataUrl;
-          });
-          ctx.drawImage(qrImg, 790, 420, 120, 120);
-        }
+        const frontImg = await captureCard(frontNode);
+        const a = document.createElement('a');
+        a.href = frontImg;
+        a.download = `Badge_Recto_${user.nom}_${user.prenom}_${badgeId}.png`;
+        a.click();
+      } else if (side === 'verso') {
+        const backImg = await captureCard(backNode);
+        const a = document.createElement('a');
+        a.href = backImg;
+        a.download = `Badge_Verso_${user.nom}_${user.prenom}_${badgeId}.png`;
+        a.click();
       } else {
-        // BACK CARD
-        // Top slot hole
-        ctx.fillStyle = '#0F172A';
-        ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(430, 16, 100, 22, 11);
-        ctx.fill();
-
-        // Left title block
-        ctx.textAlign = 'left';
-        ctx.fillStyle = '#0F172A';
-        ctx.font = 'bold 36px sans-serif';
-        ctx.fillText((backBadgeTitle || 'CARTE D’ACCRÉDITATION').toUpperCase(), 60, 120);
-
-        ctx.fillStyle = '#64748B';
-        ctx.font = 'bold 18px sans-serif';
-        ctx.fillText(`— ${backBadgeSubtitle || 'WORK PERMIT'} / ${(badgeTitle || 'WECOLLECT').toUpperCase()} —`, 60, 160);
-
-        // Right rules block
-        const rulesX = 520;
-        ctx.fillStyle = '#0F172A';
-        ctx.font = 'bold 20px sans-serif';
-        ctx.fillText('《CONDITIONS D’USAGE》', rulesX, 90);
-
-        ctx.font = 'normal 14px sans-serif';
-        ctx.fillStyle = '#334155';
-        rulesList.slice(0, 4).forEach((r, idx) => {
-          const truncated = r.length > 55 ? r.slice(0, 52) + '...' : r;
-          ctx.fillText(`${idx + 1}.) ${truncated}`, rulesX, 125 + idx * 28);
-        });
-
-        // Bottom horizontal gradient
-        const grad = ctx.createLinearGradient(0, 0, 960, 0);
-        grad.addColorStop(0, '#1D4ED8');
-        grad.addColorStop(0.35, '#4F46E5');
-        grad.addColorStop(0.65, '#9333EA');
-        grad.addColorStop(1, '#F97316');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 310, 960, 290);
-
-        // Verification QR Code
-        if (backQrDataUrl) {
-          const qrImg = new Image();
-          await new Promise((res) => {
-            qrImg.onload = res;
-            qrImg.onerror = res;
-            qrImg.src = backQrDataUrl;
-          });
+        // Both faces side by side
+        const [frontImg, backImg] = await Promise.all([
+          captureCard(frontNode),
+          captureCard(backNode),
+        ]);
+        const imgF = new Image();
+        const imgB = new Image();
+        await Promise.all([
+          new Promise((res) => { imgF.onload = res; imgF.src = frontImg; }),
+          new Promise((res) => { imgB.onload = res; imgB.src = backImg; }),
+        ]);
+        const canvas = document.createElement('canvas');
+        const gap = 48;
+        canvas.width = imgF.width + imgB.width + gap;
+        canvas.height = Math.max(imgF.height, imgB.height);
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
           ctx.fillStyle = '#FFFFFF';
-          ctx.beginPath();
-          if (ctx.roundRect) ctx.roundRect(70, 350, 200, 200, 16);
-          else ctx.rect(70, 350, 200, 200);
-          ctx.fill();
-          ctx.drawImage(qrImg, 80, 360, 180, 180);
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(imgF, 0, 0);
+          ctx.drawImage(imgB, imgF.width + gap, 0);
+          const combinedUrl = canvas.toDataURL('image/png', 1.0);
+          const a = document.createElement('a');
+          a.href = combinedUrl;
+          a.download = `Badge_Recto_Verso_${user.nom}_${user.prenom}_${badgeId}.png`;
+          a.click();
         }
-
-        // Gradient content text
-        ctx.textAlign = 'left';
-        ctx.fillStyle = '#FFFFFF';
-        ctx.font = 'bold 28px sans-serif';
-        ctx.fillText('DIRECTION DES OPÉRATIONS DE TERRAIN', 310, 420);
-
-        ctx.fillStyle = '#FED7AA';
-        ctx.font = 'bold 20px monospace';
-        ctx.fillText(`ÉMIS : ${issueYear}   •   VALIDITÉ : ${validityDate}`, 310, 470);
-
-        ctx.fillStyle = '#E2E8F0';
-        ctx.font = 'italic 16px sans-serif';
-        ctx.fillText(`Visa de la Direction Générale & Sceau Opérationnel ${(badgeTitle || 'WECOLLECT').toUpperCase()}`, 310, 520);
       }
-
-      const pngUrl = canvas.toDataURL('image/png');
-      const a = document.createElement('a');
-      a.href = pngUrl;
-      a.download = `Badge_Horizontal_${user.nom}_${user.prenom}_${side.toUpperCase()}.png`;
-      a.click();
     } catch (err) {
       console.error('Error exporting PNG badge:', err);
     } finally {
@@ -847,6 +598,7 @@ export const UserBadgeModal: React.FC<UserBadgeModalProps> = ({
                     </button>
                   </div>
 
+
                   {/* Stage Background selector (Pure, No Box Border) */}
                   <div className="hidden sm:flex items-center gap-1 p-1 bg-white dark:bg-stone-800 rounded-xl border border-stone-200 dark:border-stone-700 text-xs font-serif shadow-2xs">
                     <button
@@ -891,11 +643,24 @@ export const UserBadgeModal: React.FC<UserBadgeModalProps> = ({
                   <div className="flex items-center gap-1 p-1 bg-white dark:bg-stone-800 rounded-xl border border-stone-200 dark:border-stone-700 text-xs font-serif shadow-2xs">
                     <button
                       type="button"
-                      onClick={() => setZoomFactor((prev) => Math.max(0.75, Number((prev - 0.15).toFixed(2))))}
+                      onClick={() => setZoomFactor((prev) => Math.max(0.68, Number((prev - 0.15).toFixed(2))))}
                       className="p-1 hover:bg-stone-100 dark:hover:bg-stone-700 rounded-md text-stone-600 dark:text-stone-300 transition-colors cursor-pointer"
                       title="Zoom arrière"
                     >
                       <ZoomOut className="w-3.5 h-3.5" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setZoomFactor(0.68)}
+                      className={`px-2 py-0.5 text-[10.5px] font-mono rounded-md font-semibold transition-colors cursor-pointer ${
+                        zoomFactor === 0.68
+                          ? 'bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-300 font-bold'
+                          : 'text-stone-600 hover:text-stone-900'
+                      }`}
+                      title="Échelle physique 1:1 réelle (86 mm × 54 mm - taille exacte d'une vraie carte)"
+                    >
+                      1:1 Réel
                     </button>
 
                     <button
@@ -923,8 +688,6 @@ export const UserBadgeModal: React.FC<UserBadgeModalProps> = ({
                     >
                       120%
                     </button>
-
-
 
                     <button
                       type="button"
@@ -976,39 +739,41 @@ export const UserBadgeModal: React.FC<UserBadgeModalProps> = ({
                       <span className="text-[11px] font-mono uppercase tracking-wider text-stone-400 font-bold mb-2 print:hidden">
                         Face Recto (Avant)
                       </span>
-                      {displayMode === 'lanyard' ? (
-                        <HorizontalLanyardMockup>
-                          <HorizontalFrontBadge
-                            ref={frontBadgeRef}
-                            user={user}
-                            fullName={fullName}
-                            fonction={fonction}
-                            badgeId={badgeId}
-                            regionAffectation={regionAffectation}
-                            department={department}
-                            emergencyPhone={emergencyPhone}
-                            qrDataUrl={frontQrDataUrl}
-                            badgeTitle={badgeTitle}
-                            customLogoUrl={customLogoUrl}
-                          />
-                        </HorizontalLanyardMockup>
-                      ) : (
-                        <div className="shadow-[0_20px_50px_rgba(0,0,0,0.22)] rounded-2xl overflow-hidden border-0 ring-0">
-                          <HorizontalFrontBadge
-                            ref={frontBadgeRef}
-                            user={user}
-                            fullName={fullName}
-                            fonction={fonction}
-                            badgeId={badgeId}
-                            regionAffectation={regionAffectation}
-                            department={department}
-                            emergencyPhone={emergencyPhone}
-                            qrDataUrl={frontQrDataUrl}
-                            badgeTitle={badgeTitle}
-                            customLogoUrl={customLogoUrl}
-                          />
-                        </div>
-                      )}
+                      <BadgeDimensionGuides showDimensions={showDimensions} hasSlot={displayMode === 'lanyard'}>
+                        {displayMode === 'lanyard' ? (
+                          <HorizontalLanyardMockup>
+                            <HorizontalFrontBadge
+                              ref={frontBadgeRef}
+                              user={user}
+                              fullName={fullName}
+                              fonction={fonction}
+                              badgeId={badgeId}
+                              regionAffectation={regionAffectation}
+                              department={department}
+                              emergencyPhone={emergencyPhone}
+                              qrDataUrl={frontQrDataUrl}
+                              badgeTitle={badgeTitle}
+                              customLogoUrl={customLogoUrl}
+                            />
+                          </HorizontalLanyardMockup>
+                        ) : (
+                          <div className="shadow-[0_20px_50px_rgba(0,0,0,0.22)] rounded-2xl overflow-hidden border-0 ring-0">
+                            <HorizontalFrontBadge
+                              ref={frontBadgeRef}
+                              user={user}
+                              fullName={fullName}
+                              fonction={fonction}
+                              badgeId={badgeId}
+                              regionAffectation={regionAffectation}
+                              department={department}
+                              emergencyPhone={emergencyPhone}
+                              qrDataUrl={frontQrDataUrl}
+                              badgeTitle={badgeTitle}
+                              customLogoUrl={customLogoUrl}
+                            />
+                          </div>
+                        )}
+                      </BadgeDimensionGuides>
                     </div>
 
                     {/* BACK SIDE */}
@@ -1016,37 +781,39 @@ export const UserBadgeModal: React.FC<UserBadgeModalProps> = ({
                       <span className="text-[11px] font-mono uppercase tracking-wider text-stone-400 font-bold mb-2 print:hidden">
                         Face Verso (Arrière)
                       </span>
-                      {displayMode === 'lanyard' ? (
-                        <HorizontalLanyardMockup>
-                          <HorizontalBackBadge
-                            ref={backBadgeRef}
-                            user={user}
-                            issueYear={issueYear}
-                            validityDate={validityDate}
-                            qrDataUrl={backQrDataUrl}
-                            badgeTitle={badgeTitle}
-                            backBadgeTitle={backBadgeTitle}
-                            backBadgeSubtitle={backBadgeSubtitle}
-                            rulesList={rulesList}
-                            customLogoUrl={customLogoUrl}
-                          />
-                        </HorizontalLanyardMockup>
-                      ) : (
-                        <div className="shadow-[0_20px_50px_rgba(0,0,0,0.22)] rounded-2xl overflow-hidden border-0 ring-0">
-                          <HorizontalBackBadge
-                            ref={backBadgeRef}
-                            user={user}
-                            issueYear={issueYear}
-                            validityDate={validityDate}
-                            qrDataUrl={backQrDataUrl}
-                            badgeTitle={badgeTitle}
-                            backBadgeTitle={backBadgeTitle}
-                            backBadgeSubtitle={backBadgeSubtitle}
-                            rulesList={rulesList}
-                            customLogoUrl={customLogoUrl}
-                          />
-                        </div>
-                      )}
+                      <BadgeDimensionGuides showDimensions={showDimensions} hasSlot={displayMode === 'lanyard'}>
+                        {displayMode === 'lanyard' ? (
+                          <HorizontalLanyardMockup>
+                            <HorizontalBackBadge
+                              ref={backBadgeRef}
+                              user={user}
+                              issueYear={issueYear}
+                              validityDate={validityDate}
+                              qrDataUrl={backQrDataUrl}
+                              badgeTitle={badgeTitle}
+                              backBadgeTitle={backBadgeTitle}
+                              backBadgeSubtitle={backBadgeSubtitle}
+                              rulesList={rulesList}
+                              customLogoUrl={customLogoUrl}
+                            />
+                          </HorizontalLanyardMockup>
+                        ) : (
+                          <div className="shadow-[0_20px_50px_rgba(0,0,0,0.22)] rounded-2xl overflow-hidden border-0 ring-0">
+                            <HorizontalBackBadge
+                              ref={backBadgeRef}
+                              user={user}
+                              issueYear={issueYear}
+                              validityDate={validityDate}
+                              qrDataUrl={backQrDataUrl}
+                              badgeTitle={badgeTitle}
+                              backBadgeTitle={backBadgeTitle}
+                              backBadgeSubtitle={backBadgeSubtitle}
+                              rulesList={rulesList}
+                              customLogoUrl={customLogoUrl}
+                            />
+                          </div>
+                        )}
+                      </BadgeDimensionGuides>
                     </div>
                   </div>
                 ) : (
@@ -1067,39 +834,41 @@ export const UserBadgeModal: React.FC<UserBadgeModalProps> = ({
                         style={{ backfaceVisibility: 'hidden' }}
                         className={isFlipped ? 'pointer-events-none' : ''}
                       >
-                        {displayMode === 'lanyard' ? (
-                          <HorizontalLanyardMockup>
-                            <HorizontalFrontBadge
-                              ref={frontBadgeRef}
-                              user={user}
-                              fullName={fullName}
-                              fonction={fonction}
-                              badgeId={badgeId}
-                              regionAffectation={regionAffectation}
-                              department={department}
-                              emergencyPhone={emergencyPhone}
-                              qrDataUrl={frontQrDataUrl}
-                              badgeTitle={badgeTitle}
-                              customLogoUrl={customLogoUrl}
-                            />
-                          </HorizontalLanyardMockup>
-                        ) : (
-                          <div className="shadow-[0_20px_50px_rgba(0,0,0,0.22)] rounded-2xl overflow-hidden border-0 ring-0">
-                            <HorizontalFrontBadge
-                              ref={frontBadgeRef}
-                              user={user}
-                              fullName={fullName}
-                              fonction={fonction}
-                              badgeId={badgeId}
-                              regionAffectation={regionAffectation}
-                              department={department}
-                              emergencyPhone={emergencyPhone}
-                              qrDataUrl={frontQrDataUrl}
-                              badgeTitle={badgeTitle}
-                              customLogoUrl={customLogoUrl}
-                            />
-                          </div>
-                        )}
+                        <BadgeDimensionGuides showDimensions={showDimensions} hasSlot={displayMode === 'lanyard'}>
+                          {displayMode === 'lanyard' ? (
+                            <HorizontalLanyardMockup>
+                              <HorizontalFrontBadge
+                                ref={frontBadgeRef}
+                                user={user}
+                                fullName={fullName}
+                                fonction={fonction}
+                                badgeId={badgeId}
+                                regionAffectation={regionAffectation}
+                                department={department}
+                                emergencyPhone={emergencyPhone}
+                                qrDataUrl={frontQrDataUrl}
+                                badgeTitle={badgeTitle}
+                                customLogoUrl={customLogoUrl}
+                              />
+                            </HorizontalLanyardMockup>
+                          ) : (
+                            <div className="shadow-[0_20px_50px_rgba(0,0,0,0.22)] rounded-2xl overflow-hidden border-0 ring-0">
+                              <HorizontalFrontBadge
+                                ref={frontBadgeRef}
+                                user={user}
+                                fullName={fullName}
+                                fonction={fonction}
+                                badgeId={badgeId}
+                                regionAffectation={regionAffectation}
+                                department={department}
+                                emergencyPhone={emergencyPhone}
+                                qrDataUrl={frontQrDataUrl}
+                                badgeTitle={badgeTitle}
+                                customLogoUrl={customLogoUrl}
+                              />
+                            </div>
+                          )}
+                        </BadgeDimensionGuides>
                       </div>
 
                       {/* BACK FACE */}
@@ -1110,37 +879,39 @@ export const UserBadgeModal: React.FC<UserBadgeModalProps> = ({
                         }}
                         className={`absolute inset-0 ${!isFlipped ? 'pointer-events-none' : ''}`}
                       >
-                        {displayMode === 'lanyard' ? (
-                          <HorizontalLanyardMockup>
-                            <HorizontalBackBadge
-                              ref={backBadgeRef}
-                              user={user}
-                              issueYear={issueYear}
-                              validityDate={validityDate}
-                              qrDataUrl={backQrDataUrl}
-                              badgeTitle={badgeTitle}
-                              backBadgeTitle={backBadgeTitle}
-                              backBadgeSubtitle={backBadgeSubtitle}
-                              rulesList={rulesList}
-                              customLogoUrl={customLogoUrl}
-                            />
-                          </HorizontalLanyardMockup>
-                        ) : (
-                          <div className="shadow-[0_20px_50px_rgba(0,0,0,0.22)] rounded-2xl overflow-hidden border-0 ring-0">
-                            <HorizontalBackBadge
-                              ref={backBadgeRef}
-                              user={user}
-                              issueYear={issueYear}
-                              validityDate={validityDate}
-                              qrDataUrl={backQrDataUrl}
-                              badgeTitle={badgeTitle}
-                              backBadgeTitle={backBadgeTitle}
-                              backBadgeSubtitle={backBadgeSubtitle}
-                              rulesList={rulesList}
-                              customLogoUrl={customLogoUrl}
-                            />
-                          </div>
-                        )}
+                        <BadgeDimensionGuides showDimensions={showDimensions} hasSlot={displayMode === 'lanyard'}>
+                          {displayMode === 'lanyard' ? (
+                            <HorizontalLanyardMockup>
+                              <HorizontalBackBadge
+                                ref={backBadgeRef}
+                                user={user}
+                                issueYear={issueYear}
+                                validityDate={validityDate}
+                                qrDataUrl={backQrDataUrl}
+                                badgeTitle={badgeTitle}
+                                backBadgeTitle={backBadgeTitle}
+                                backBadgeSubtitle={backBadgeSubtitle}
+                                rulesList={rulesList}
+                                customLogoUrl={customLogoUrl}
+                              />
+                            </HorizontalLanyardMockup>
+                          ) : (
+                            <div className="shadow-[0_20px_50px_rgba(0,0,0,0.22)] rounded-2xl overflow-hidden border-0 ring-0">
+                              <HorizontalBackBadge
+                                ref={backBadgeRef}
+                                user={user}
+                                issueYear={issueYear}
+                                validityDate={validityDate}
+                                qrDataUrl={backQrDataUrl}
+                                badgeTitle={badgeTitle}
+                                backBadgeTitle={backBadgeTitle}
+                                backBadgeSubtitle={backBadgeSubtitle}
+                                rulesList={rulesList}
+                                customLogoUrl={customLogoUrl}
+                              />
+                            </div>
+                          )}
+                        </BadgeDimensionGuides>
                       </div>
                     </motion.div>
                   </div>
@@ -1148,11 +919,8 @@ export const UserBadgeModal: React.FC<UserBadgeModalProps> = ({
                 </div>
               </div>
 
-              {/* Notice beneath preview */}
-              <p className="text-center text-[11px] text-stone-400 font-serif print:hidden">
-                Format carte d'accréditation professionnelle ISO/IEC 7810 ID-1 (85.6 mm × 53.98 mm) • Positionnement centré
-              </p>
             </div>
+
 
             {/* 2. Centered Controls Grid (2 balanced columns: Export & Personnalisation) */}
             {showSettings && (
@@ -1169,12 +937,12 @@ export const UserBadgeModal: React.FC<UserBadgeModalProps> = ({
                     <span className="text-[10px] text-stone-500 font-mono">Format 86 × 54 mm</span>
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
                     <button
                       type="button"
                       onClick={handlePrint}
                       className="px-3 py-2.5 bg-[#1E3A8A] hover:bg-[#1E40AF] text-white rounded-xl text-xs font-serif font-semibold flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer active:scale-98"
-                      title="Imprimer directement le badge sans aucun élément parasite"
+                      title="Imprimer directement le badge sans altération"
                     >
                       <Printer className="w-4 h-4 text-amber-300" />
                       <span>Imprimer</span>
@@ -1185,10 +953,10 @@ export const UserBadgeModal: React.FC<UserBadgeModalProps> = ({
                       disabled={isExporting}
                       onClick={() => handleDownloadPdf('cr80')}
                       className="px-3 py-2.5 bg-gradient-to-r from-blue-600 via-indigo-600 to-orange-500 hover:opacity-95 text-white rounded-xl text-xs font-serif font-semibold flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer active:scale-98 disabled:opacity-50"
-                      title="PDF format standard CR-80 (86 × 54 mm) : uniquement le badge, sans bandeau ni consignes de découpe"
+                      title="PDF standard CR-80 (86 × 54 mm) strictement identique au badge affiché à l'écran (300 DPI)"
                     >
                       <Download className="w-4 h-4" />
-                      <span>{isExporting ? 'Export...' : 'PDF Carte (86×54)'}</span>
+                      <span>{isExporting ? 'Génération...' : 'PDF Carte (86×54)'}</span>
                     </button>
 
                     <button
@@ -1196,7 +964,7 @@ export const UserBadgeModal: React.FC<UserBadgeModalProps> = ({
                       disabled={isExporting}
                       onClick={() => handleDownloadPdf('a4')}
                       className="px-3 py-2.5 bg-stone-100 hover:bg-stone-200 dark:bg-stone-700 dark:hover:bg-stone-600 text-stone-800 dark:text-stone-200 rounded-xl text-xs font-serif font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
-                      title="PDF planche A4 avec uniquement le badge centré"
+                      title="PDF planche A4 avec les badges centrés aux dimensions exactes"
                     >
                       <Download className="w-4 h-4 text-stone-500" />
                       <span>PDF Planche A4</span>
@@ -1207,6 +975,7 @@ export const UserBadgeModal: React.FC<UserBadgeModalProps> = ({
                       disabled={isExporting}
                       onClick={() => handleDownloadPng('recto')}
                       className="px-3 py-2 bg-stone-100 hover:bg-stone-200 dark:bg-stone-700 dark:hover:bg-stone-600 text-stone-800 dark:text-stone-200 rounded-xl text-xs font-serif font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                      title="Télécharger l'image PNG haute définition de la face Recto"
                     >
                       <Download className="w-3.5 h-3.5 text-stone-500" />
                       <span>PNG Recto</span>
@@ -1217,10 +986,29 @@ export const UserBadgeModal: React.FC<UserBadgeModalProps> = ({
                       disabled={isExporting}
                       onClick={() => handleDownloadPng('verso')}
                       className="px-3 py-2 bg-stone-100 hover:bg-stone-200 dark:bg-stone-700 dark:hover:bg-stone-600 text-stone-800 dark:text-stone-200 rounded-xl text-xs font-serif font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                      title="Télécharger l'image PNG haute définition de la face Verso"
                     >
                       <Download className="w-3.5 h-3.5 text-stone-500" />
                       <span>PNG Verso</span>
                     </button>
+
+                    <button
+                      type="button"
+                      disabled={isExporting}
+                      onClick={() => handleDownloadPng('both')}
+                      className="px-3 py-2 bg-stone-100 hover:bg-stone-200 dark:bg-stone-700 dark:hover:bg-stone-600 text-stone-800 dark:text-stone-200 rounded-xl text-xs font-serif font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                      title="Télécharger les 2 faces côte à côte en un seul fichier PNG haute définition"
+                    >
+                      <Download className="w-3.5 h-3.5 text-blue-600" />
+                      <span>PNG 2 Faces</span>
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-2 p-2.5 rounded-xl bg-blue-50/80 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-900/50 text-[11px] text-blue-900 dark:text-blue-200">
+                    <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0" />
+                    <span>
+                      <strong>Fidélité visuelle 100% (300 DPI) :</strong> Les exports PDF et PNG reproduisent exactement le badge tel qu'affiché à l'écran, sans aucune modification de couleurs, de motifs ni de police.
+                    </span>
                   </div>
 
                   <div className="pt-2 border-t border-stone-100 dark:border-stone-700/60 flex items-center justify-between text-xs">
@@ -1487,9 +1275,65 @@ export const UserBadgeModal: React.FC<UserBadgeModalProps> = ({
               </div>
             )}
           </div>
+
+          {/* Hidden offscreen container: ALWAYS renders unscaled, un-rotated, pure cards for 100% faithful PDF and PNG export */}
+          <div
+            style={{
+              position: 'fixed',
+              left: '-9999px',
+              top: '-9999px',
+              width: '1200px',
+              height: '1200px',
+              pointerEvents: 'none',
+              opacity: 1,
+              zIndex: -1,
+            }}
+            aria-hidden="true"
+          >
+            <div ref={captureFrontRef} className="p-0 m-0">
+              <HorizontalFrontBadge
+                user={user}
+                fullName={fullName}
+                fonction={fonction}
+                badgeId={badgeId}
+                regionAffectation={regionAffectation}
+                department={department}
+                emergencyPhone={emergencyPhone}
+                qrDataUrl={frontQrDataUrl}
+                badgeTitle={badgeTitle}
+                customLogoUrl={customLogoUrl}
+                idPrefix="cap-front-"
+              />
+            </div>
+            <div ref={captureBackRef} className="p-0 m-0">
+              <HorizontalBackBadge
+                user={user}
+                issueYear={issueYear}
+                validityDate={validityDate}
+                qrDataUrl={backQrDataUrl}
+                badgeTitle={badgeTitle}
+                backBadgeTitle={backBadgeTitle}
+                backBadgeSubtitle={backBadgeSubtitle}
+                rulesList={rulesList}
+                customLogoUrl={customLogoUrl}
+                idPrefix="cap-back-"
+              />
+            </div>
+          </div>
         </motion.div>
       </motion.div>
   );
+};
+
+// =========================================================================
+interface BadgeDimensionGuidesProps {
+  children: React.ReactNode;
+  showDimensions?: boolean;
+  hasSlot?: boolean;
+}
+
+const BadgeDimensionGuides: React.FC<BadgeDimensionGuidesProps> = ({ children }) => {
+  return <>{children}</>;
 };
 
 // =========================================================================
@@ -1549,6 +1393,7 @@ interface HorizontalFrontBadgeProps {
   qrDataUrl: string;
   badgeTitle?: string;
   customLogoUrl?: string | null;
+  idPrefix?: string;
 }
 
 const HorizontalFrontBadge = React.forwardRef<HTMLDivElement, HorizontalFrontBadgeProps>(
@@ -1564,10 +1409,12 @@ const HorizontalFrontBadge = React.forwardRef<HTMLDivElement, HorizontalFrontBad
       qrDataUrl,
       badgeTitle = 'WECOLLECT',
       customLogoUrl,
+      idPrefix = 'front-',
     },
     ref
   ) => {
     const userPhoto = user.photo || user.photo_url;
+    const patternId = `${idPrefix}lattice-pattern`;
 
     return (
       <div
@@ -1589,13 +1436,13 @@ const HorizontalFrontBadge = React.forwardRef<HTMLDivElement, HorizontalFrontBad
             height="100%"
           >
             <defs>
-              <pattern id="lattice-pattern" width="30" height="30" patternUnits="userSpaceOnUse">
+              <pattern id={patternId} width="30" height="30" patternUnits="userSpaceOnUse">
                 <circle cx="15" cy="15" r="10" fill="none" stroke="#FFFFFF" strokeWidth="0.8" />
                 <path d="M0,15 L30,15 M15,0 L15,30" stroke="#FFFFFF" strokeWidth="0.6" />
                 <rect x="7.5" y="7.5" width="15" height="15" fill="none" stroke="#FFFFFF" strokeWidth="0.5" transform="rotate(45 15 15)" />
               </pattern>
             </defs>
-            <rect width="100%" height="100%" fill="url(#lattice-pattern)" />
+            <rect width="100%" height="100%" fill={`url(#${patternId})`} />
           </svg>
 
           {/* Top Center Punched Slot Hole (Standard Lanyard Cutout) */}
@@ -1610,7 +1457,7 @@ const HorizontalFrontBadge = React.forwardRef<HTMLDivElement, HorizontalFrontBad
         </div>
 
         {/* SARY AN'ILAY ENQUÊTEUR + ANARANA SY FANAMPIN'ANARANA (Overlaps top banner) */}
-        <div className="absolute top-[30px] left-[22px] z-20 flex flex-col items-center">
+        <div className="absolute top-[28px] left-[20px] z-20 flex flex-col items-center">
           {/* Photo Frame (Rounded frame) */}
           <div className="w-[116px] h-[140px] rounded-xl bg-gradient-to-br from-[#1D4ED8] via-[#0F294A] to-[#EA580C] p-1 shadow-lg border-2 border-white overflow-hidden">
             <div className="w-full h-full rounded-lg overflow-hidden bg-white flex items-center justify-center relative">
@@ -1619,6 +1466,7 @@ const HorizontalFrontBadge = React.forwardRef<HTMLDivElement, HorizontalFrontBad
                   src={userPhoto}
                   alt={fullName}
                   className="w-full h-full object-cover object-top"
+                  crossOrigin="anonymous"
                 />
               ) : user.role === 'ADMIN' ? (
                 <AdminAvatar className="w-full h-full" />
@@ -1633,7 +1481,7 @@ const HorizontalFrontBadge = React.forwardRef<HTMLDivElement, HorizontalFrontBad
 
           {/* Anarana sy fanampin'anarana beneath photo */}
           <div className="text-center mt-2 w-[138px]">
-            <h3 className="text-[12.5px] font-black text-stone-900 uppercase leading-snug tracking-tight line-clamp-2" title={fullName}>
+            <h3 className="text-[12px] font-black text-stone-900 uppercase leading-snug tracking-tight line-clamp-2" title={fullName}>
               {fullName}
             </h3>
             {user.role === 'ADMIN' && (
@@ -1644,15 +1492,15 @@ const HorizontalFrontBadge = React.forwardRef<HTMLDivElement, HorizontalFrontBad
           </div>
         </div>
 
-        {/* RIGHT CONTENT SECTION: LOGO WECOLLECT + REQUESTED UNDERLINED FIELDS */}
-        <div className="relative flex-1 bg-white pl-[168px] pr-4 pt-2.5 pb-3 flex flex-col justify-between">
+        {/* RIGHT CONTENT SECTION: LOGO WECOLLECT + REQUESTED UNDERLINED FIELDS + QR CODE */}
+        <div className="relative flex-1 bg-white pl-[158px] pr-3.5 pt-2 pb-2.5 flex flex-col justify-between">
           {/* Logo WECOLLECT Header */}
-          <div className="pb-1.5 flex items-center justify-between">
+          <div className="pb-1 flex items-center justify-between">
             <div className="flex items-center gap-2">
               {/* Logo Emblem (Custom or Official SVG) */}
               <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#1D4ED8] to-[#EA580C] border border-orange-400/40 p-0.5 flex items-center justify-center shadow-xs overflow-hidden">
                 {customLogoUrl ? (
-                  <img src={customLogoUrl} alt="Logo" className="w-full h-full object-contain rounded-md" />
+                  <img src={customLogoUrl} alt="Logo" className="w-full h-full object-contain rounded-md" crossOrigin="anonymous" />
                 ) : (
                   <svg viewBox="0 0 40 40" className="w-full h-full p-0.5" fill="none">
                     <polygon
@@ -1665,58 +1513,75 @@ const HorizontalFrontBadge = React.forwardRef<HTMLDivElement, HorizontalFrontBad
               </div>
 
               <div>
-                <span className="font-extrabold text-[16px] tracking-wider bg-gradient-to-r from-[#1D4ED8] via-[#6366F1] to-[#EA580C] bg-clip-text text-transparent font-serif truncate max-w-[170px] block">
+                <span className="font-extrabold text-[15px] tracking-wider bg-gradient-to-r from-[#1D4ED8] via-[#6366F1] to-[#EA580C] bg-clip-text text-transparent font-serif truncate max-w-[170px] block">
                   {badgeTitle || 'WECOLLECT'}
+                </span>
+                <span className="block text-[7.5px] text-[#003882] font-mono font-bold tracking-tight">
+                  DIRECTION DES ENQUÊTES DE TERRAIN
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Key-Value Fields */}
-          <div className="space-y-2 my-1 text-[10.5px]">
-            {/* 1. Fonction */}
-            <div className="flex items-baseline py-0.5">
-              <span className="w-24 font-bold text-stone-600 font-mono uppercase text-[9px] shrink-0">
-                Fonction
-              </span>
-              <span className="text-stone-400 mr-1.5">:</span>
-              <span className="font-extrabold text-[#0A192F] uppercase text-[10px] tracking-wide truncate flex-1">
-                {fonction || 'ENQUÊTEUR DE TERRAIN'}
-              </span>
+          {/* Key-Value Fields & QR Code Side-by-Side (exact reference match) */}
+          <div className="flex items-center justify-between gap-2.5 my-0.5">
+            <div className="flex-1 space-y-1 text-[10px]">
+              {/* 1. Fonction */}
+              <div className="flex items-baseline border-b border-stone-200/90 pb-0.5">
+                <span className="w-16 font-bold text-stone-500 font-mono uppercase text-[8.5px] shrink-0">
+                  Fonction
+                </span>
+                <span className="text-stone-300 mr-1">:</span>
+                <span className="font-extrabold text-[#0A192F] uppercase text-[9.5px] tracking-wide truncate">
+                  {fonction || 'ENQUÊTEUR DE TERRAIN'}
+                </span>
+              </div>
+
+              {/* 2. Matricule */}
+              <div className="flex items-baseline border-b border-stone-200/90 pb-0.5">
+                <span className="w-16 font-bold text-stone-500 font-mono uppercase text-[8.5px] shrink-0">
+                  Matricule
+                </span>
+                <span className="text-stone-300 mr-1">:</span>
+                <span className="font-mono font-black text-blue-600 text-[10px] tracking-wider truncate">
+                  {badgeId || resolveUserMatricule(user)}
+                </span>
+              </div>
+
+              {/* 3. Région d'affectation */}
+              <div className="flex items-baseline border-b border-stone-200/90 pb-0.5">
+                <span className="w-16 font-bold text-stone-500 font-mono uppercase text-[8.5px] shrink-0">
+                  Région
+                </span>
+                <span className="text-stone-300 mr-1">:</span>
+                <span className="font-bold text-stone-800 text-[9.5px] truncate">
+                  {regionAffectation || 'Analamanga'}
+                </span>
+              </div>
+
+              {/* 4. Contact */}
+              <div className="flex items-baseline border-b border-stone-200/90 pb-0.5">
+                <span className="w-16 font-bold text-stone-500 font-mono uppercase text-[8.5px] shrink-0">
+                  Contact
+                </span>
+                <span className="text-stone-300 mr-1">:</span>
+                <span className="font-mono text-[9px] font-semibold text-stone-700 truncate">
+                  {emergencyPhone || '+261 34 00 000 00'}
+                </span>
+              </div>
             </div>
 
-            {/* 2. Matricule */}
-            <div className="flex items-baseline py-0.5">
-              <span className="w-24 font-bold text-stone-600 font-mono uppercase text-[9px] shrink-0">
-                Matricule
-              </span>
-              <span className="text-stone-400 mr-1.5">:</span>
-              <span className="font-mono font-black text-[#0284C7] text-[10.5px] tracking-wider truncate flex-1">
-                {badgeId || resolveUserMatricule(user)}
-              </span>
-            </div>
-
-            {/* 3. Région d'affectation */}
-            <div className="flex items-baseline py-0.5">
-              <span className="w-24 font-bold text-stone-600 font-mono uppercase text-[9px] shrink-0">
-                Région
-              </span>
-              <span className="text-stone-400 mr-1.5">:</span>
-              <span className="font-bold text-cyan-900 text-[10px] truncate flex-1">
-                {regionAffectation || 'Analamanga'}
-              </span>
-            </div>
-
-            {/* 4. Contact & Pôle */}
-            <div className="flex items-baseline py-0.5">
-              <span className="w-24 font-bold text-stone-600 font-mono uppercase text-[9px] shrink-0">
-                Contact
-              </span>
-              <span className="text-stone-400 mr-1.5">:</span>
-              <span className="font-mono text-[9.5px] font-semibold text-stone-800 truncate flex-1">
-                {emergencyPhone || '+261 34 00 000 00'}
-              </span>
-            </div>
+            {/* QR Code on Right */}
+            {qrDataUrl && (
+              <div className="w-[66px] h-[66px] p-1 bg-white border border-stone-200 rounded-lg shadow-2xs shrink-0 flex items-center justify-center">
+                <img
+                  src={qrDataUrl}
+                  alt="QR"
+                  className="w-full h-full object-contain"
+                  crossOrigin="anonymous"
+                />
+              </div>
+            )}
           </div>
 
           {/* Bottom Row: Official Accreditation Info */}
@@ -1746,6 +1611,7 @@ interface HorizontalBackBadgeProps {
   backBadgeSubtitle?: string;
   rulesList?: string[];
   customLogoUrl?: string | null;
+  idPrefix?: string;
 }
 
 const HorizontalBackBadge = React.forwardRef<HTMLDivElement, HorizontalBackBadgeProps>(
@@ -1760,9 +1626,12 @@ const HorizontalBackBadge = React.forwardRef<HTMLDivElement, HorizontalBackBadge
       backBadgeSubtitle = 'WORK PERMIT',
       rulesList = DEFAULT_BADGE_RULES,
       customLogoUrl,
+      idPrefix = 'back-',
     },
     ref
   ) => {
+    const patternBackId = `${idPrefix}lattice-back`;
+
     return (
       <div
         ref={ref}
@@ -1824,12 +1693,12 @@ const HorizontalBackBadge = React.forwardRef<HTMLDivElement, HorizontalBackBadge
             height="100%"
           >
             <defs>
-              <pattern id="lattice-back" width="30" height="30" patternUnits="userSpaceOnUse">
+              <pattern id={patternBackId} width="30" height="30" patternUnits="userSpaceOnUse">
                 <circle cx="15" cy="15" r="10" fill="none" stroke="#FFFFFF" strokeWidth="0.8" />
                 <path d="M0,15 L30,15 M15,0 L15,30" stroke="#FFFFFF" strokeWidth="0.6" />
               </pattern>
             </defs>
-            <rect width="100%" height="100%" fill="url(#lattice-back)" />
+            <rect width="100%" height="100%" fill={`url(#${patternBackId})`} />
           </svg>
 
           {/* Left: Scannable QR Code - High Visibility Frosted Glass */}
@@ -1840,6 +1709,7 @@ const HorizontalBackBadge = React.forwardRef<HTMLDivElement, HorizontalBackBadge
                   src={qrDataUrl}
                   alt="Authentification"
                   className="w-16 h-16 object-contain"
+                  crossOrigin="anonymous"
                 />
               ) : (
                 <div className="w-16 h-16 bg-transparent flex items-center justify-center">

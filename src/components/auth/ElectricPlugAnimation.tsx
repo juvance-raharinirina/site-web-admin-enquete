@@ -68,10 +68,10 @@ export const ElectricPlugAnimation: React.FC<ElectricPlugAnimationProps> = ({
           {/* Subtle soft glow aura behind logo */}
           <div className="absolute inset-0 -m-4 bg-gradient-to-r from-cyan-500/20 via-blue-600/25 to-orange-500/20 blur-2xl rounded-full pointer-events-none" />
 
-          <div className="relative z-10 flex flex-col items-center gap-3">
-            <WecollectSurveyEmblem size="2xl" className="drop-shadow-[0_6px_16px_rgba(0,102,255,0.35)]" />
-            <WecollectLogo size="2xl" showIcon={false} />
-            <span className="text-[11px] font-extrabold tracking-[0.22em] text-[#1E3A8A] dark:text-sky-300 uppercase mt-1">
+          <div className="relative z-10 flex flex-col items-center gap-2">
+            <WecollectSurveyEmblem size="lg" className="drop-shadow-[0_4px_12px_rgba(0,102,255,0.28)]" />
+            <WecollectLogo size="lg" showIcon={false} />
+            <span className="text-[10px] sm:text-[10.5px] font-extrabold tracking-[0.2em] text-[#1E3A8A] dark:text-sky-300 uppercase mt-0.5">
               ENQUÊTES DE TERRAIN
             </span>
           </div>

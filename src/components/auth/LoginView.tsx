@@ -950,6 +950,9 @@ export const LoginView: React.FC = () => {
                   <div>
                     {/* Header: Connexion */}
                     <div className="text-center flex flex-col items-center">
+                      <div className="md:hidden flex flex-col items-center mb-3">
+                        <WecollectSurveyEmblem size="lg" />
+                      </div>
                       <h2 className="text-2xl sm:text-[27px] font-bold tracking-tight text-slate-900 mb-4 sm:mb-5">
                         Connexion
                       </h2>

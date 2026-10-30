@@ -17,8 +17,9 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { NavTab } from '../../types';
-import { WecollectLogo } from '../common/WecollectLogo';
+import { WecollectLogo, WecollectSurveyEmblem } from '../common/WecollectLogo';
 import { AdminAvatar } from '../common/AdminAvatar';
+
 
 interface NavItem {
   id: NavTab;
@@ -183,32 +184,38 @@ export const Sidebar: React.FC = () => {
         aria-label="Navigation principale"
       >
         {/* Header: Logo & Brand + 3-Lines Toggle Menu Button */}
-        <div className="h-16 shrink-0 flex items-center justify-between px-3.5">
+        <div className="h-16 shrink-0 flex items-center justify-between px-3.5 relative">
           {sidebarCollapsed ? (
-            <button
-              type="button"
-              id="sidebar-expand-menu-btn"
-              onClick={toggleSidebarCollapsed}
-              className="p-2 rounded-xl text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer mx-auto flex items-center justify-center group"
-              title="Agrandir le menu (3 traits)"
-              aria-label="Agrandir le menu"
-            >
-              <Menu className="w-5 h-5 text-[#1F4E79] dark:text-sky-400 transition-transform group-hover:scale-110" />
-            </button>
+            <div className="flex items-center justify-center w-full">
+              <button
+                type="button"
+                id="sidebar-expand-menu-btn"
+                onClick={toggleSidebarCollapsed}
+                className="p-1 rounded-xl text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition-all duration-200 cursor-pointer mx-auto flex items-center justify-center group relative"
+                title="Agrandir le menu (3 traits) - wecollect"
+                aria-label="Agrandir le menu"
+              >
+                <WecollectSurveyEmblem size="md" />
+              </button>
+            </div>
           ) : (
-            <div className="relative flex items-center justify-center w-full min-w-0">
+            <div className="relative flex items-center justify-center w-full min-w-0 pr-6">
               <button
                 type="button"
                 onClick={() => setActiveTab('dashboard')}
-                className="flex items-center justify-center cursor-pointer bg-transparent border-0 outline-hidden group py-1 mx-auto"
+                className="flex items-center justify-center gap-2.5 cursor-pointer bg-transparent border-0 outline-hidden group py-1 select-none mx-auto"
                 title="wecollect - Tableau de bord"
               >
-                <div className="flex items-center justify-center bg-transparent transition-transform duration-150 group-hover:scale-[1.03]">
-                  <WecollectLogo />
+                {/* Logo eo afovoany tsara sady tsy kely loatra (size md: ~42px) */}
+                <div className="shrink-0 flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
+                  <WecollectSurveyEmblem size="md" />
+                </div>
+                <div className="flex items-center justify-center bg-transparent transition-transform duration-150 group-hover:scale-[1.02]">
+                  <WecollectLogo size="md" />
                 </div>
               </button>
 
-              {/* Button 3 traits (Menu) inside sidebar to collapse - Positioned right */}
+              {/* Button 3 traits (Menu) inside sidebar to collapse - Positioned absolute right */}
               <button
                 type="button"
                 id="sidebar-collapse-menu-btn"
