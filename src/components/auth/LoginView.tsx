@@ -809,18 +809,85 @@ export const LoginView: React.FC = () => {
             </div>
           </div>
 
-          {/* Left Footer: Website Domain & Motto */}
-          <div className="mt-auto pt-4 sm:pt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sky-100 relative">
-            <div className="shrink-0 flex items-center">
-              <AnimatedDomainBadge />
-            </div>
+          {/* Left Footer: Motto & Animated Official Domain */}
+          <div className="mt-auto pt-5 sm:pt-7 flex flex-wrap items-center gap-3.5 sm:gap-4 text-white text-xs sm:text-[13px] tracking-wide shrink-0 drop-shadow-[0_2px_6px_rgba(0,12,36,0.6)] select-none">
+            <span className="font-bold uppercase text-white tracking-wider">DES DÉCISIONS TERRAIN</span>
+            <span className="text-sky-200/60 font-light mx-0.5">|</span>
 
-            {/* DES DÉCISIONS TERRAIN | Des données fiables pour un avenir meilleur */}
-            <div className="flex flex-wrap items-center gap-2 text-white text-xs sm:text-[13px] tracking-wide shrink-0 drop-shadow-[0_2px_6px_rgba(0,12,36,0.6)] select-none">
-              <span className="font-bold uppercase text-white">DES DÉCISIONS TERRAIN</span>
-              <span className="hidden sm:inline text-sky-200/80 font-light">|</span>
-              <span className="text-sky-100/90 font-medium font-serif italic hidden lg:inline">Des données fiables pour un avenir meilleur</span>
-            </div>
+            <a
+              href="https://www.orion-enquetes.mg"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center group cursor-pointer select-none relative py-1 hover:opacity-95 shrink-0 overflow-hidden ml-1"
+              title="Accéder au portail officiel www.orion-enquetes.mg"
+            >
+              {/* Rotating Globe Icon */}
+              <div className="relative flex items-center justify-center text-[#38BDF8] shrink-0 z-20">
+                <motion.div
+                  animate={{ rotate: 360 }}
+                  transition={{ duration: 16, repeat: Infinity, ease: 'linear' }}
+                  className="flex items-center justify-center"
+                >
+                  <Globe className="w-4 h-4 text-[#38BDF8] drop-shadow-[0_0_8px_rgba(56,189,248,0.7)]" />
+                </motion.div>
+                <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399] animate-pulse" />
+              </div>
+
+              {/* Enter & Exit Animated Domain Text */}
+              <motion.div
+                className="overflow-hidden flex items-center whitespace-nowrap z-10"
+                animate={{
+                  width: [0, 0, 220, 220, 0, 0],
+                  opacity: [0, 0, 1, 1, 0, 0],
+                }}
+                transition={{
+                  duration: 5.6,
+                  repeat: Infinity,
+                  times: [0, 0.06, 0.34, 0.72, 0.92, 1],
+                  ease: [0.25, 1, 0.5, 1],
+                }}
+              >
+                <motion.div
+                  className="pl-3 flex items-center"
+                  animate={{
+                    x: [-24, -24, 0, 0, -24, -24],
+                    filter: [
+                      'blur(3px)',
+                      'blur(3px)',
+                      'blur(0px)',
+                      'blur(0px)',
+                      'blur(3px)',
+                      'blur(3px)',
+                    ],
+                  }}
+                  transition={{
+                    duration: 5.6,
+                    repeat: Infinity,
+                    times: [0, 0.06, 0.34, 0.72, 0.92, 1],
+                    ease: [0.25, 1, 0.5, 1],
+                  }}
+                >
+                  <span className="relative text-xs sm:text-[13px] font-bold tracking-wider font-mono text-cyan-200 group-hover:text-white transition-colors drop-shadow-sm whitespace-nowrap">
+                    www.orion-enquetes.mg
+                  </span>
+                </motion.div>
+              </motion.div>
+
+              {/* Animated Glowing Underline */}
+              <motion.div
+                className="absolute bottom-0 left-6 h-[1.5px] bg-linear-to-r from-[#38BDF8] via-cyan-300 to-transparent pointer-events-none"
+                animate={{
+                  width: [0, 0, 205, 205, 0, 0],
+                  opacity: [0, 0, 0.9, 0.9, 0, 0],
+                }}
+                transition={{
+                  duration: 5.6,
+                  repeat: Infinity,
+                  times: [0, 0.06, 0.34, 0.72, 0.92, 1],
+                  ease: [0.25, 1, 0.5, 1],
+                }}
+              />
+            </a>
           </div>
         </div>
 

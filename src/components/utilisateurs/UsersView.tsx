@@ -46,6 +46,7 @@ import { AnimatedTablePagination } from '../common/AnimatedTablePagination';
 import { AnimatedCounter } from '../common/AnimatedCounter';
 import { AdminAvatar } from '../common/AdminAvatar';
 import { UserBadgeModal } from './UserBadgeModal';
+import { resolveUserMatricule, generateNextUniqueMatricule } from '../../utils/userMatricule';
 import {
   staggeredContainer,
   staggeredCardItem,
@@ -271,27 +272,12 @@ export const UsersView: React.FC = () => {
   };
 
   const generateNextMatricule = (role: UserRole = 'ENQUETEUR') => {
-    const currentYear = new Date().getFullYear();
-    const prefix = role === 'ADMIN' ? `ADM-${currentYear}-` : `ENQ-${currentYear}-`;
-    let maxNum = 0;
-    users.forEach(u => {
-      if (u.matricule) {
-        const match = u.matricule.match(/(?:ENQ|ADM)-\d{4}-(\d+)/i);
-        if (match) {
-          const num = parseInt(match[1], 10);
-          if (!isNaN(num) && num > maxNum) {
-            maxNum = num;
-          }
-        }
-      }
-    });
-    const nextNum = (maxNum + 1).toString().padStart(3, '0');
-    return `${prefix}${nextNum}`;
+    return generateNextUniqueMatricule(role, users);
   };
 
   const openAddModal = () => {
     setUserToEdit(null);
-    const autoMatricule = generateNextMatricule('ENQUETEUR');
+    const autoMatricule = generateNextUniqueMatricule('ENQUETEUR', users);
     setFormData({
       nom: '',
       prenom: '',
@@ -311,10 +297,10 @@ export const UsersView: React.FC = () => {
 
   const openEditModal = (user: User) => {
     setUserToEdit(user);
-    const fallbackMatricule = user.matricule || generateNextMatricule(user.role || 'ENQUETEUR');
+    const resolvedMatricule = user.matricule || resolveUserMatricule(user, users);
     setFormData({
       ...user,
-      matricule: fallbackMatricule,
+      matricule: resolvedMatricule,
       region: user.region || '',
       photo: user.photo || user.photo_url || '',
       mot_de_passe: user.mot_de_passe || '••••••••',
@@ -519,7 +505,7 @@ export const UsersView: React.FC = () => {
       </motion.div>
 
       {/* Search & Region Filter Toolbar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-[#242526] p-3.5 rounded-2xl border border-stone-200 dark:border-stone-700/80 shadow-2xs">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-transparent p-0 border-0 shadow-none">
         {/* Search input */}
         <div className="relative flex-1 min-w-[220px]">
           <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -528,7 +514,7 @@ export const UsersView: React.FC = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Rechercher par nom, email, tél, ou région..."
-            className="w-full pl-9 pr-8 py-2 bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-xl text-xs font-serif text-stone-800 dark:text-stone-200 focus:outline-hidden focus:border-[#1F4E79] focus:bg-white dark:focus:bg-stone-800 transition-all"
+            className="w-full pl-9 pr-8 py-2 bg-white dark:bg-[#242526] border border-stone-200/80 dark:border-stone-700/80 rounded-xl text-xs font-serif text-stone-800 dark:text-stone-200 focus:outline-hidden focus:border-[#1F4E79] transition-all shadow-2xs"
           />
           {searchQuery && (
             <button
@@ -544,7 +530,7 @@ export const UsersView: React.FC = () => {
         {/* Filters */}
         <div className="flex items-center gap-2 flex-wrap">
           {/* Region Filter Selector */}
-          <div className="flex items-center gap-1.5 px-3 py-1.5 bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-xl text-xs font-serif text-stone-700 dark:text-stone-300">
+          <div className="flex items-center gap-1.5 px-3 py-1.5 bg-white dark:bg-[#242526] border border-stone-200/80 dark:border-stone-700/80 rounded-xl text-xs font-serif text-stone-700 dark:text-stone-300 shadow-2xs">
             <MapPin className="w-3.5 h-3.5 text-blue-600 shrink-0" />
             <span className="text-[11px] font-bold text-stone-500 font-mono hidden md:inline">Région :</span>
             <select
@@ -562,7 +548,7 @@ export const UsersView: React.FC = () => {
           </div>
 
           {/* Role Filter Selector */}
-          <div className="flex items-center gap-1 p-1 bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-xl text-xs font-serif">
+          <div className="flex items-center gap-1 p-1 bg-white dark:bg-[#242526] border border-stone-200/80 dark:border-stone-700/80 rounded-xl text-xs font-serif shadow-2xs">
             <button
               type="button"
               onClick={() => setRoleFilter('ALL')}
@@ -669,7 +655,7 @@ export const UsersView: React.FC = () => {
                         </span>
                         <span className="text-[10.5px] font-mono font-bold text-amber-800 dark:text-amber-400 inline-flex items-center gap-1 mt-0.5">
                           <CreditCard className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400 shrink-0" />
-                          <span>{item.matricule || `ENQ-2026-${String(item.id_user || item.id || 1).padStart(3, '0')}`}</span>
+                          <span>{item.matricule || resolveUserMatricule(item, users)}</span>
                         </span>
                       </div>
                     </div>
@@ -718,13 +704,13 @@ export const UsersView: React.FC = () => {
 
                   <td className="py-3.5 px-4">
                     {item.is_active || item.statut === 'ACTIF' || (typeof item.statut === 'string' && item.statut.toUpperCase() === 'ACTIF') ? (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+                      <span className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-emerald-700 dark:text-emerald-400">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
                         Actif
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 border border-stone-200 dark:border-stone-700">
-                        <span className="w-1.5 h-1.5 rounded-full bg-stone-400" />
+                      <span className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-stone-500 dark:text-stone-400">
+                        <span className="w-1.5 h-1.5 rounded-full bg-stone-400 shrink-0" />
                         Désactivé
                       </span>
                     )}
@@ -843,7 +829,7 @@ export const UsersView: React.FC = () => {
             animate="visible"
             exit="exit"
             onClick={() => setIsModalOpen(false)}
-            className={`fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-xs overflow-y-auto transition-all duration-300 ${sidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[260px]'}`}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-xs overflow-y-auto transition-all duration-300"
           >
             <motion.div
               key="user-modal-card"
@@ -1141,9 +1127,7 @@ export const UsersView: React.FC = () => {
             animate="visible"
             exit="exit"
             onClick={() => setUserToDelete(null)}
-            className={`fixed inset-0 z-60 flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-xs transition-all duration-300 ${
-              sidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[260px]'
-            }`}
+            className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-xs transition-all duration-300"
           >
             <motion.div
               key="delete-modal-card"
@@ -1212,333 +1196,411 @@ export const UsersView: React.FC = () => {
         )}
       </AnimatePresence>
 
-      {/* User Details Drawer (Fiche Enquêteur Ultra-Pro & Épurée) */}
+      {/* User Details Drawer (Spacious & Legible) */}
       <AnimatePresence>
         {selectedUserForDetail && (
-          <div className="fixed inset-0 z-50 overflow-hidden">
-            {/* Backdrop avec flou élégant */}
+          <motion.div
+            key="user-detail-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22, ease: 'easeOut' }}
+            onClick={() => setSelectedUserForDetail(null)}
+            className="fixed inset-0 z-50 flex justify-end items-stretch bg-stone-950/55 backdrop-blur-xs overflow-hidden transition-all duration-300"
+          >
             <motion.div
-              key="user-drawer-backdrop"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              onClick={() => setSelectedUserForDetail(null)}
-              className="absolute inset-0 bg-stone-950/40 backdrop-blur-xs"
-            />
-
-            {/* Panneau latéral coulissant s'ouvrant depuis la droite */}
-            <div className="fixed inset-y-0 right-0 z-50 max-w-full flex pl-4 sm:pl-8 pointer-events-none">
-              <motion.div
-                key="user-drawer-panel"
-                initial={{ x: '100%' }}
-                animate={{ x: 0 }}
-                exit={{ x: '100%' }}
-                transition={{ type: 'spring', damping: 28, stiffness: 280 }}
-                className="w-screen max-w-md bg-white shadow-2xl flex flex-col justify-between overflow-hidden pointer-events-auto border-l border-stone-200 h-full"
-              >
-                {/* En-tête officiel du panneau */}
-                <div className="px-4 py-3 border-b border-stone-200/80 flex items-center justify-between bg-stone-50/90 shrink-0">
-                  <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-lg bg-[#EAF2F8] text-[#1F4E79] flex items-center justify-center font-bold">
-                      <ShieldCheck className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <span className="text-[10px] font-mono uppercase tracking-widest text-[#1F4E79] font-bold block">
-                        Fiche Officielle
-                      </span>
-                      <h2 className="text-xs font-serif font-bold text-stone-900 leading-tight">
-                        Détails & Activité de l'Enquêteur
-                      </h2>
-                    </div>
+              key="user-detail-panel"
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{
+                type: 'spring',
+                damping: 30,
+                stiffness: 320,
+                mass: 0.8,
+              }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-lg sm:max-w-xl lg:max-w-2xl bg-white dark:bg-stone-900 border-l border-stone-200 dark:border-stone-800 rounded-none shadow-2xl flex flex-col h-full overflow-hidden"
+            >
+              {/* Header Officiel Général */}
+              <div className="px-6 py-4.5 border-b border-stone-200/80 dark:border-stone-800 flex items-center justify-between bg-stone-50/90 dark:bg-stone-900/90 shrink-0">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-[#EAF2F8] dark:bg-blue-950/70 text-[#1F4E79] dark:text-blue-300 flex items-center justify-center font-bold shrink-0 shadow-2xs">
+                    <ShieldCheck className="w-5 h-5" />
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedUserForDetail(null)}
-                    className="p-1 text-stone-400 hover:text-stone-700 hover:bg-stone-200/60 rounded-lg transition-colors cursor-pointer"
-                    title="Fermer (Échap)"
-                    aria-label="Fermer les détails"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
+                  <div className="min-w-0">
+                    <span className="text-[10px] font-mono uppercase tracking-widest text-[#1F4E79] dark:text-blue-300 font-bold block">
+                      Fiche Officielle d'Accréditation
+                    </span>
+                    <h2 className="text-base sm:text-lg font-serif font-bold text-stone-900 dark:text-stone-100 leading-tight truncate">
+                      Détails de l'Utilisateur
+                    </h2>
+                  </div>
                 </div>
 
-                {/* Corps défilant compact */}
-                <div className="px-4 py-3.5 overflow-y-auto flex-1 space-y-3 bg-[#FBFBFC]">
-                  {/* Hero Card Profil */}
-                  <div className="bg-white rounded-xl p-3.5 border border-stone-200/80 shadow-2xs">
-                    <div className="flex items-center gap-3">
-                      {/* Avatar */}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const photoUrl = selectedUserForDetail.photo || selectedUserForDetail.photo_url;
-                          if (photoUrl) {
-                            setFullscreenPhoto({
-                              url: photoUrl,
-                              title: `${selectedUserForDetail.prenom} ${selectedUserForDetail.nom}`,
-                              subtitle: `${
-                                selectedUserForDetail.role === 'ADMIN'
-                                  ? 'Administrateur Système'
-                                  : 'Enquêteur terrain'
-                              } • ${selectedUserForDetail.id || `USR-${selectedUserForDetail.id_user}`}`,
-                            });
-                          }
-                        }}
-                        disabled={!selectedUserForDetail.photo && !selectedUserForDetail.photo_url}
-                        className={`w-12 h-12 rounded-xl overflow-hidden flex items-center justify-center shrink-0 bg-stone-100 border border-stone-200 shadow-2xs relative group/avatar ${
-                          selectedUserForDetail.photo || selectedUserForDetail.photo_url
-                            ? 'cursor-pointer hover:ring-2 hover:ring-[#1F4E79] transition-all'
-                            : 'cursor-default'
-                        }`}
-                        title={
-                          selectedUserForDetail.photo || selectedUserForDetail.photo_url
-                            ? 'Cliquer pour afficher en plein écran'
-                            : undefined
+                <button
+                  type="button"
+                  onClick={() => setSelectedUserForDetail(null)}
+                  className="p-2 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-stone-200/60 dark:hover:bg-stone-800 rounded-xl transition-colors cursor-pointer shrink-0"
+                  title="Fermer (Échap)"
+                  aria-label="Fermer les détails"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Corps Défilant Aéré */}
+              <div className="p-6 space-y-6 overflow-y-auto flex-1 bg-stone-50/40 dark:bg-stone-950/30">
+                {/* Hero Profil Principal */}
+                <div className="bg-white dark:bg-stone-900 rounded-2xl p-5 sm:p-6 border border-stone-200/80 dark:border-stone-800 shadow-sm space-y-5">
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-5">
+                    {/* Avatar Photo Grand Format */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const photoUrl = selectedUserForDetail.photo || selectedUserForDetail.photo_url;
+                        if (photoUrl) {
+                          setFullscreenPhoto({
+                            url: photoUrl,
+                            title: `${selectedUserForDetail.prenom} ${selectedUserForDetail.nom}`,
+                            subtitle: `${
+                              selectedUserForDetail.role === 'ADMIN'
+                                ? 'Administrateur Système'
+                                : 'Enquêteur terrain'
+                            } • ${selectedUserForDetail.id || `USR-${selectedUserForDetail.id_user}`}`,
+                          });
                         }
-                      >
-                        {selectedUserForDetail.photo || selectedUserForDetail.photo_url ? (
+                      }}
+                      disabled={!selectedUserForDetail.photo && !selectedUserForDetail.photo_url}
+                      className={`w-20 h-20 sm:w-22 sm:h-22 rounded-2xl overflow-hidden flex items-center justify-center shrink-0 bg-stone-100 dark:bg-stone-800 border-2 border-stone-200 dark:border-stone-700 shadow-xs relative group ${
+                        selectedUserForDetail.photo || selectedUserForDetail.photo_url
+                          ? 'cursor-pointer hover:ring-2 hover:ring-[#1F4E79] transition-all'
+                          : 'cursor-default'
+                      }`}
+                      title={
+                        selectedUserForDetail.photo || selectedUserForDetail.photo_url
+                          ? 'Cliquer pour agrandir la photo'
+                          : undefined
+                      }
+                    >
+                      {selectedUserForDetail.photo || selectedUserForDetail.photo_url ? (
+                        <>
                           <img
                             src={selectedUserForDetail.photo || selectedUserForDetail.photo_url || ''}
                             alt={`${selectedUserForDetail.nom} ${selectedUserForDetail.prenom}`}
-                            className="w-full h-full object-cover"
+                            className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
                           />
-                        ) : selectedUserForDetail.role === 'ADMIN' ? (
-                          <AdminAvatar className="w-full h-full" />
-                        ) : (
-                          <svg
-                            viewBox="0 0 100 100"
-                            fill="none"
-                            xmlns="http://www.w3.org/2000/svg"
-                            className="w-full h-full"
-                          >
-                            <rect width="100" height="100" fill="#94A3B8" />
-                            <circle cx="50" cy="38" r="17" fill="#FFFFFF" />
-                            <path
-                              d="M50 59C31 59 21 70 21 81C21 84 50 84 50 84C50 84 79 84 79 81C79 70 69 59 50 59Z"
-                              fill="#FFFFFF"
-                            />
-                          </svg>
-                        )}
-                      </button>
+                          <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+                            <Maximize2 className="w-5 h-5 drop-shadow-xs" />
+                          </div>
+                        </>
+                      ) : selectedUserForDetail.role === 'ADMIN' ? (
+                        <AdminAvatar className="w-full h-full" />
+                      ) : (
+                        <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full">
+                          <rect width="100" height="100" fill="#94A3B8" />
+                          <circle cx="50" cy="38" r="17" fill="#FFFFFF" />
+                          <path d="M50 59C31 59 21 70 21 81C21 84 50 84 50 84C50 84 79 84 79 81C79 70 69 59 50 59Z" fill="#FFFFFF" />
+                        </svg>
+                      )}
+                    </button>
 
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span
-                            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase ${
-                              selectedUserForDetail.role === 'ADMIN'
-                                ? 'bg-[#EAF2F8] text-[#1F4E79]'
-                                : 'bg-stone-100 text-stone-700'
-                            }`}
-                          >
-                            {selectedUserForDetail.role === 'ADMIN' ? 'Admin' : 'Enquêteur'}
-                          </span>
-                          <span className="text-[10px] font-mono font-bold text-amber-800 dark:text-amber-400">
-                            {selectedUserForDetail.matricule || `ENQ-2026-${String(selectedUserForDetail.id_user || selectedUserForDetail.id || 1).padStart(3, '0')}`}
-                          </span>
-                        </div>
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-amber-700 dark:text-amber-400">
+                        <CreditCard className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                        <span>{selectedUserForDetail.matricule || resolveUserMatricule(selectedUserForDetail, users)}</span>
+                      </div>
 
-                        <h3 className="text-sm font-serif font-bold text-stone-900 leading-tight mt-0.5 truncate">
-                          {selectedUserForDetail.nom} {selectedUserForDetail.prenom}
-                        </h3>
-                      </div>
-                    </div>
+                      <h3 className="text-xl sm:text-2xl font-serif font-bold text-stone-900 dark:text-stone-100 leading-snug">
+                        {selectedUserForDetail.nom} {selectedUserForDetail.prenom}
+                      </h3>
 
-                    {/* KPI Quick Stats - Compact */}
-                    <div className="grid grid-cols-3 gap-1.5 mt-3 pt-2.5 border-t border-stone-100 text-center">
-                      <div className="p-1.5 rounded-lg bg-stone-50 border border-stone-100">
-                        <span className="block text-[9px] font-mono uppercase text-stone-400 font-bold">
-                          Enquêtes
-                        </span>
-                        <span className="text-sm font-bold font-mono text-[#1F4E79]">
-                          {userSurveys.length}
-                        </span>
-                      </div>
-                      <div className="p-1.5 rounded-lg bg-stone-50 border border-stone-100">
-                        <span className="block text-[9px] font-mono uppercase text-stone-400 font-bold">
-                          Synchro
-                        </span>
-                        <span className="text-sm font-bold font-mono text-emerald-700">
-                          {userStats?.syncCount || 0}
-                        </span>
-                      </div>
-                      <div className="p-1.5 rounded-lg bg-stone-50 border border-stone-100">
-                        <span className="block text-[9px] font-mono uppercase text-stone-400 font-bold">
-                          Régions
-                        </span>
-                        <span className="text-sm font-bold font-mono text-stone-800">
-                          {userStats?.regions?.length || (userSurveys.length > 0 ? 1 : 0)}
+                      <div className="flex items-center gap-2 text-xs text-stone-600 dark:text-stone-400">
+                        <MapPin className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
+                        <span className="font-semibold text-stone-800 dark:text-stone-200">
+                          Affectation : {selectedUserForDetail.role === 'ADMIN' ? 'Direction Nationale / Siège' : (selectedUserForDetail.region || 'Analamanga')}
                         </span>
                       </div>
                     </div>
                   </div>
 
-                  {/* Section 1: Informations de Contact & Sécurité */}
-                  <div className="bg-white rounded-xl p-3.5 border border-stone-200/80 shadow-2xs space-y-2.5">
-                    <span className="block text-[10px] font-mono uppercase tracking-wider text-stone-400 font-bold px-0.5">
-                      Coordonnées & Intervention
+                  {/* Cartes KPIs Activité (4 colonnes aérées) */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-stone-100 dark:border-stone-800">
+                    <div className="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/60 border border-stone-100 dark:border-stone-800/80 text-center">
+                      <span className="block text-[10px] font-mono uppercase text-stone-400 dark:text-stone-500 font-bold mb-0.5">
+                        Enquêtes Soumises
+                      </span>
+                      <span className="text-xl font-bold font-mono text-[#1F4E79] dark:text-sky-400">
+                        {userSurveys.length}
+                      </span>
+                    </div>
+
+                    <div className="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/60 border border-stone-100 dark:border-stone-800/80 text-center">
+                      <span className="block text-[10px] font-mono uppercase text-stone-400 dark:text-stone-500 font-bold mb-0.5">
+                        Synchronisées
+                      </span>
+                      <span className="text-xl font-bold font-mono text-emerald-600 dark:text-emerald-400">
+                        {userStats?.syncCount || 0}
+                      </span>
+                    </div>
+
+                    <div className="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/60 border border-stone-100 dark:border-stone-800/80 text-center">
+                      <span className="block text-[10px] font-mono uppercase text-stone-400 dark:text-stone-500 font-bold mb-0.5">
+                        En Attente
+                      </span>
+                      <span className="text-xl font-bold font-mono text-amber-600 dark:text-amber-400">
+                        {userStats?.pendingCount || 0}
+                      </span>
+                    </div>
+
+                    <div className="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/60 border border-stone-100 dark:border-stone-800/80 text-center">
+                      <span className="block text-[10px] font-mono uppercase text-stone-400 dark:text-stone-500 font-bold mb-0.5">
+                        Statut Réseau
+                      </span>
+                      <span className="text-xs font-bold font-mono text-stone-800 dark:text-stone-200 mt-1 block">
+                        Opérationnel
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Coordonnées & Accès - Présentation Aérée & Spacieuse */}
+                <div className="bg-white dark:bg-stone-900 rounded-2xl p-5 sm:p-6 border border-stone-200/80 dark:border-stone-800 shadow-sm space-y-4">
+                  <div className="flex items-center justify-between pb-2 border-b border-stone-100 dark:border-stone-800">
+                    <span className="text-xs font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 font-bold flex items-center gap-2">
+                      <Key className="w-4 h-4 text-[#1F4E79] dark:text-sky-400" />
+                      <span>Coordonnées & Accès Système</span>
                     </span>
+                  </div>
 
-                    <div className="rounded-lg border border-stone-200/80 divide-y divide-stone-100 overflow-hidden bg-stone-50/20">
-                      {/* Région d'affectation terrain */}
-                      <div className="flex items-center justify-between gap-2 px-3 py-2 bg-blue-50/40">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <MapPin className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                          <div className="min-w-0">
-                            <span className="block text-[9px] font-mono text-blue-700 uppercase font-bold">
-                              Région
-                            </span>
-                            <span className="text-xs font-serif font-bold text-stone-900 truncate block">
-                              {selectedUserForDetail.role === 'ADMIN' ? 'National / Siège' : (selectedUserForDetail.region || 'Tsy voalaza')}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Email */}
-                      <div className="flex items-center justify-between gap-2 px-3 py-2 bg-white">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <Mail className="w-3.5 h-3.5 text-[#1F4E79] shrink-0" />
-                          <div className="min-w-0">
-                            <span className="block text-[9px] font-mono text-stone-400 uppercase font-semibold">
-                              Email
-                            </span>
-                            <a
-                              href={`mailto:${selectedUserForDetail.email}`}
-                              className="text-xs font-mono font-medium text-stone-900 truncate hover:text-[#1F4E79] transition-colors block select-all"
-                            >
-                              {selectedUserForDetail.email}
-                            </a>
-                          </div>
-                        </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    {/* Email */}
+                    <div className="p-3.5 rounded-xl border border-stone-200/70 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-950/40 space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-mono text-stone-500 dark:text-stone-400 uppercase font-semibold flex items-center gap-1.5">
+                          <Mail className="w-3.5 h-3.5 text-[#1F4E79] dark:text-sky-400" />
+                          <span>Adresse Email</span>
+                        </span>
                         <button
                           type="button"
                           onClick={() => copyToClipboard(selectedUserForDetail.email, 'email')}
-                          className="p-1 text-stone-400 hover:text-[#1F4E79] rounded transition-colors cursor-pointer shrink-0"
+                          className="p-1 text-stone-400 hover:text-[#1F4E79] dark:hover:text-sky-400 rounded-lg transition-colors cursor-pointer"
+                          title="Copier l'email"
                         >
-                          {copiedField === 'email' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                          {copiedField === 'email' ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
                         </button>
                       </div>
+                      <a
+                        href={`mailto:${selectedUserForDetail.email}`}
+                        className="font-mono text-sm font-semibold text-stone-900 dark:text-stone-100 hover:text-[#1F4E79] dark:hover:text-sky-400 transition-colors block truncate"
+                      >
+                        {selectedUserForDetail.email}
+                      </a>
+                    </div>
 
-                      {/* Téléphone */}
-                      <div className="flex items-center justify-between gap-2 px-3 py-2 bg-white">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <Smartphone className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-                          <div className="min-w-0">
-                            <span className="block text-[9px] font-mono text-stone-400 uppercase font-semibold">
-                              Téléphone
-                            </span>
-                            <a
-                              href={selectedUserForDetail.telephone ? `tel:${selectedUserForDetail.telephone}` : undefined}
-                              className="text-xs font-mono font-medium text-stone-900 truncate hover:text-emerald-700 transition-colors block select-all"
-                            >
-                              {selectedUserForDetail.telephone || 'Non renseigné'}
-                            </a>
-                          </div>
-                        </div>
+                    {/* Téléphone */}
+                    <div className="p-3.5 rounded-xl border border-stone-200/70 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-950/40 space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-mono text-stone-500 dark:text-stone-400 uppercase font-semibold flex items-center gap-1.5">
+                          <Smartphone className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                          <span>Téléphone Mobile</span>
+                        </span>
                         {selectedUserForDetail.telephone && (
                           <button
                             type="button"
                             onClick={() => copyToClipboard(selectedUserForDetail.telephone || '', 'phone')}
-                            className="p-1 text-stone-400 hover:text-emerald-700 rounded transition-colors cursor-pointer shrink-0"
+                            className="p-1 text-stone-400 hover:text-emerald-600 rounded-lg transition-colors cursor-pointer"
+                            title="Copier le téléphone"
                           >
-                            {copiedField === 'phone' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                            {copiedField === 'phone' ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
                           </button>
                         )}
                       </div>
+                      <a
+                        href={selectedUserForDetail.telephone ? `tel:${selectedUserForDetail.telephone}` : undefined}
+                        className="font-mono text-sm font-semibold text-stone-900 dark:text-stone-100 hover:text-emerald-600 transition-colors block truncate"
+                      >
+                        {selectedUserForDetail.telephone || 'Non renseigné'}
+                      </a>
+                    </div>
 
-                      {/* Mot de passe */}
-                      <div className="flex items-center justify-between gap-2 px-3 py-2 bg-white">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <Key className="w-3.5 h-3.5 text-amber-700 shrink-0" />
-                          <div className="min-w-0">
-                            <span className="block text-[9px] font-mono text-stone-400 uppercase font-semibold">
-                              Mot de passe
-                            </span>
-                            <span className="text-xs font-mono font-medium text-stone-900 truncate block tracking-wider select-all">
-                              {showDetailPassword
-                                ? selectedUserForDetail.mot_de_passe || 'Non défini'
-                                : '••••••••••••'}
-                            </span>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-1 shrink-0">
+                    {/* Mot de passe */}
+                    <div className="p-3.5 rounded-xl border border-stone-200/70 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-950/40 space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-mono text-stone-500 dark:text-stone-400 uppercase font-semibold flex items-center gap-1.5">
+                          <Key className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                          <span>Mot de passe</span>
+                        </span>
+                        <div className="flex items-center gap-1">
                           <button
                             type="button"
                             onClick={() => setShowDetailPassword(prev => !prev)}
-                            className="p-1 text-stone-400 hover:text-stone-700 rounded transition-colors cursor-pointer"
+                            className="p-1 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 rounded-lg transition-colors cursor-pointer"
+                            title={showDetailPassword ? 'Masquer' : 'Afficher'}
                           >
-                            {showDetailPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                            {showDetailPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                           </button>
                           {selectedUserForDetail.mot_de_passe && (
                             <button
                               type="button"
                               onClick={() => copyToClipboard(selectedUserForDetail.mot_de_passe || '', 'password')}
-                              className="p-1 text-stone-400 hover:text-amber-700 rounded transition-colors cursor-pointer"
+                              className="p-1 text-stone-400 hover:text-amber-700 rounded-lg transition-colors cursor-pointer"
+                              title="Copier le mot de passe"
                             >
-                              {copiedField === 'password' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                              {copiedField === 'password' ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
                             </button>
                           )}
                         </div>
                       </div>
+                      <span className="font-mono text-sm font-semibold text-stone-900 dark:text-stone-100 tracking-wider block">
+                        {showDetailPassword
+                          ? selectedUserForDetail.mot_de_passe || 'Non défini'
+                          : '••••••••••••'}
+                      </span>
+                    </div>
+
+                    {/* Dernier accès */}
+                    <div className="p-3.5 rounded-xl border border-stone-200/70 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-950/40 space-y-1.5">
+                      <span className="text-[11px] font-mono text-stone-500 dark:text-stone-400 uppercase font-semibold flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                        <span>Dernière connexion</span>
+                      </span>
+                      <span className="font-mono text-sm font-semibold text-stone-900 dark:text-stone-100 block">
+                        {selectedUserForDetail.last_login || 'Aujourd’hui (En ligne)'}
+                      </span>
                     </div>
                   </div>
                 </div>
 
-                {/* Footer d'actions professionnelles compact */}
-                <div className="px-4 py-2.5 border-t border-stone-200/80 flex items-center justify-between gap-2 bg-white shrink-0">
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const u = selectedUserForDetail;
-                        setSelectedUserForDetail(null);
-                        openEditModal(u);
-                      }}
-                      className="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-800 rounded-lg text-xs font-serif font-semibold transition-colors cursor-pointer flex items-center gap-1.5"
-                    >
-                      <Edit2 className="w-3.5 h-3.5 text-stone-600" />
-                      <span>Modifier</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await handleToggleStatus(selectedUserForDetail);
-                        setSelectedUserForDetail(prev =>
-                          prev
-                            ? {
-                                ...prev,
-                                statut: prev.statut === 'ACTIF' ? 'INACTIF' : 'ACTIF',
-                                is_active: prev.statut !== 'ACTIF',
-                              }
-                            : null
-                        );
-                      }}
-                      className="px-3 py-1.5 text-stone-600 hover:text-stone-900 hover:bg-stone-100 border border-stone-200/80 rounded-lg text-xs font-serif font-medium transition-colors cursor-pointer"
-                    >
-                      {selectedUserForDetail.statut === 'ACTIF' ? 'Désactiver' : 'Activer'}
-                    </button>
+                {/* Historique des Enquêtes Soumises */}
+                <div className="bg-white dark:bg-stone-900 rounded-2xl p-5 sm:p-6 border border-stone-200/80 dark:border-stone-800 shadow-sm space-y-4">
+                  <div className="flex items-center justify-between pb-2 border-b border-stone-100 dark:border-stone-800">
+                    <span className="text-xs font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 font-bold flex items-center gap-2">
+                      <FileText className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                      <span>Enquêtes Récentes Collectées ({userSurveys.length})</span>
+                    </span>
                   </div>
 
+                  {userSurveys.length > 0 ? (
+                    <div className="space-y-2.5">
+                      {userSurveys.slice(0, 5).map((enq) => (
+                        <div
+                          key={enq.id_enquete || enq.id}
+                          onClick={() => {
+                            setSelectedUserForDetail(null);
+                            viewEnqueteDetail(enq);
+                          }}
+                          className="p-3.5 bg-stone-50/70 dark:bg-stone-800/50 hover:bg-stone-100/80 dark:hover:bg-stone-800 rounded-xl border border-stone-200/60 dark:border-stone-700/60 transition-all flex items-center justify-between gap-3 cursor-pointer group"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <h4 className="text-xs sm:text-sm font-serif font-bold text-stone-900 dark:text-stone-100 group-hover:text-blue-600 dark:group-hover:text-sky-400 transition-colors truncate">
+                              {enq.titre_enquete || enq.titre || 'Enquête de terrain'}
+                            </h4>
+                            <div className="flex items-center gap-2 text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+                              <span>Ménage : {enq.nom_chef_menage || enq.enqueteur_nom || 'Anonyme'}</span>
+                              <span>•</span>
+                              <span>{enq.date_enquete || enq.created_at || 'Date récente'}</span>
+                              <span>•</span>
+                              <span className="font-semibold text-stone-700 dark:text-stone-300">{enq.region || 'Analamanga'}</span>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span
+                              className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
+                                enq.sync_status === 'SYNCHRONISEE'
+                                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                                  : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                              }`}
+                            >
+                              {enq.sync_status === 'SYNCHRONISEE' ? 'Sync' : 'En attente'}
+                            </span>
+                            <ChevronRight className="w-4 h-4 text-stone-400 group-hover:translate-x-0.5 transition-transform" />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="p-6 text-center bg-stone-50/50 dark:bg-stone-950/20 rounded-xl border border-dashed border-stone-200 dark:border-stone-800">
+                      <p className="text-xs text-stone-500 font-serif">
+                        Aucune enquête enregistrée pour cet utilisateur actuellement.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Actions Footer - Boutons Compacts saun Background sur Fermer et Désactiver */}
+              <div className="px-5 py-3 border-t border-stone-200/80 dark:border-stone-800 flex items-center justify-between gap-2 bg-white dark:bg-stone-900 shrink-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  {/* Badge Direct */}
                   <button
                     type="button"
-                    onClick={() => setSelectedUserForDetail(null)}
-                    className="px-3.5 py-1.5 text-stone-600 hover:text-stone-900 hover:bg-stone-100 border border-stone-200/80 rounded-lg text-xs font-serif font-semibold transition-colors cursor-pointer"
+                    onClick={() => {
+                      const u = selectedUserForDetail;
+                      setSelectedUserForDetail(null);
+                      setBadgeUser(u);
+                    }}
+                    className="px-3 py-1.5 bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white rounded-lg text-xs font-serif font-semibold transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs active:scale-98"
+                    title="Voir le badge officiel WeCollect"
                   >
-                    Fermer
+                    <CreditCard className="w-3.5 h-3.5" />
+                    <span>Générer Badge</span>
+                  </button>
+
+                  {/* Modifier */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const u = selectedUserForDetail;
+                      setSelectedUserForDetail(null);
+                      openEditModal(u);
+                    }}
+                    className="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 rounded-lg text-xs font-serif font-semibold transition-colors cursor-pointer flex items-center gap-1.5"
+                  >
+                    <Edit2 className="w-3.5 h-3.5 text-stone-600 dark:text-stone-400" />
+                    <span>Modifier</span>
+                  </button>
+
+                  {/* Activer / Désactiver (Sans background) */}
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await handleToggleStatus(selectedUserForDetail);
+                      setSelectedUserForDetail(prev =>
+                        prev
+                          ? {
+                              ...prev,
+                              statut: prev.statut === 'ACTIF' ? 'INACTIF' : 'ACTIF',
+                              is_active: prev.statut !== 'ACTIF',
+                            }
+                          : null
+                      );
+                    }}
+                    className="px-2.5 py-1.5 bg-transparent hover:bg-stone-100 dark:hover:bg-stone-800/70 text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 rounded-lg text-xs font-serif font-medium transition-colors cursor-pointer"
+                  >
+                    {selectedUserForDetail.statut === 'ACTIF' ? 'Désactiver' : 'Activer'}
                   </button>
                 </div>
-              </motion.div>
-            </div>
-          </div>
+
+                {/* Fermer (Sans background) */}
+                <button
+                  type="button"
+                  onClick={() => setSelectedUserForDetail(null)}
+                  className="px-3 py-1.5 bg-transparent hover:bg-stone-100 dark:hover:bg-stone-800/70 text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200 rounded-lg text-xs font-serif font-medium transition-colors cursor-pointer"
+                >
+                  Fermer
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
         )}
       </AnimatePresence>
 
       {/* Fullscreen Photo Lightbox Modal */}
       <AnimatePresence>
         {fullscreenPhoto && (
-          <div className={`fixed inset-0 z-100 flex items-center justify-center overflow-hidden p-4 sm:p-6 transition-all duration-300 ${sidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[260px]'}`}>
+          <div className="fixed inset-0 z-100 flex items-center justify-center overflow-hidden p-4 sm:p-6 transition-all duration-300">
             {/* Dark backdrop with blur */}
             <motion.div
               key="fullscreen-photo-backdrop"
@@ -1616,16 +1678,19 @@ export const UsersView: React.FC = () => {
         )}
       </AnimatePresence>
 
-      {/* Official ID Badge Modal */}
-      {badgeUser && (
-        <UserBadgeModal
-          user={badgeUser}
-          usersList={users}
-          isOpen={Boolean(badgeUser)}
-          onClose={() => setBadgeUser(null)}
-          onSelectUser={(u) => setBadgeUser(u)}
-        />
-      )}
+      {/* Official ID Badge Modal / Slide-in Drawer from Right */}
+      <AnimatePresence>
+        {badgeUser && (
+          <UserBadgeModal
+            key="user-badge-drawer"
+            user={badgeUser}
+            usersList={users}
+            isOpen={Boolean(badgeUser)}
+            onClose={() => setBadgeUser(null)}
+            onSelectUser={(u) => setBadgeUser(u)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 };

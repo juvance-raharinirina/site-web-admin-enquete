@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { supabase } from '../utils/supabase';
 import { FALLBACK_USERS, FALLBACK_QUESTIONNAIRES, FALLBACK_ANNONCES } from '../data/fallbackData';
 import { detectDuplicates, DuplicateGroup } from '../utils/duplicateDetector';
+import { normalizeUsersMatricules, generateNextUniqueMatricule, resolveUserMatricule } from '../utils/userMatricule';
 import {
   Enquete,
   Questionnaire,
@@ -1522,8 +1523,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (Array.isArray(parsed) && parsed.length > 0) initialList = parsed;
       }
     } catch {}
-    setGlobalUsersList(initialList);
-    return initialList;
+    const normalized = normalizeUsersMatricules(initialList);
+    setGlobalUsersList(normalized);
+    return normalized;
   });
 
   // Notifications & Settings - Pure Supabase data
@@ -1706,12 +1708,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (usersData && usersData.length > 0) {
         const mappedUsers = usersData.map((u) => {
           let cachedUserRegion: string | null = null;
+          let cachedUserMatricule: string | null = null;
           try {
             const cached = localStorage.getItem('orion_users_cache');
             if (cached) {
               const parsed = JSON.parse(cached);
               const found = parsed.find((cu: any) => Number(cu.id_user) === Number(u.id_user));
               if (found?.region) cachedUserRegion = found.region;
+              if (found?.matricule) cachedUserMatricule = found.matricule;
             }
           } catch {}
 
@@ -1725,13 +1729,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             statut: isActive ? 'ACTIF' as const : 'INACTIF' as const,
             is_active: isActive,
             region: u.region || cachedUserRegion || fallbackMatch?.region || (u.role === 'ENQUETEUR' ? '' : 'National'),
-            matricule: u.matricule || fallbackMatch?.matricule || (u.role === 'ENQUETEUR' ? `ENQ-2026-00${u.id_user}` : `ADM-2026-00${u.id_user}`),
+            matricule: u.matricule || cachedUserMatricule || fallbackMatch?.matricule || null,
           };
         });
-        setUsers(mappedUsers);
-        setGlobalUsersList(mappedUsers);
+        const normalizedUsers = normalizeUsersMatricules(mappedUsers);
+        setUsers(normalizedUsers);
+        setGlobalUsersList(normalizedUsers);
         try {
-          localStorage.setItem('orion_users_cache', JSON.stringify(mappedUsers));
+          localStorage.setItem('orion_users_cache', JSON.stringify(normalizedUsers));
         } catch {}
         const adminUser = mappedUsers.find((u) => u.role === 'ADMIN') || mappedUsers[0];
         if (adminUser) {
@@ -4460,14 +4465,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             }
             return u;
           });
+          const normalized = normalizeUsersMatricules(updated);
           try {
-            localStorage.setItem('orion_users_cache', JSON.stringify(updated));
+            localStorage.setItem('orion_users_cache', JSON.stringify(normalized));
           } catch {}
-          return updated;
+          return normalized;
         });
       } else {
         // Insert user
         const newIdUser = Date.now();
+        const role = userData.role || 'ENQUETEUR';
+        const assignedMatricule =
+          matriculeValue && !matriculeValue.includes('NEW')
+            ? matriculeValue
+            : generateNextUniqueMatricule(role, users);
+
         const insertPayload: Record<string, any> = {
           nom: (userData.nom || '').trim() || 'NOM',
           prenom: (userData.prenom || '').trim() || 'Prénom',
@@ -4477,12 +4489,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             userData.mot_de_passe && userData.mot_de_passe !== '••••••••'
               ? userData.mot_de_passe.trim()
               : '123456',
-          role: userData.role || 'ENQUETEUR',
+          role: role,
           statut: userData.statut || 'ACTIF',
           photo: photoValue,
           photo_url: photoUrlValue,
-          region: regionValue !== undefined ? regionValue : (userData.role === 'ENQUETEUR' ? 'Analamanga' : 'National'),
-          matricule: matriculeValue !== undefined ? matriculeValue : (userData.role === 'ENQUETEUR' ? 'ENQ-2026-NEW' : 'ADM-2026-NEW'),
+          region: regionValue !== undefined ? regionValue : (role === 'ENQUETEUR' ? 'Analamanga' : 'National'),
+          matricule: assignedMatricule,
         };
 
         let { data: insertedData, error } = await supabase.from('users').insert(insertPayload).select('*');
@@ -4510,23 +4522,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           email: (userData.email || '').trim().toLowerCase(),
           telephone: userData.telephone ? userData.telephone.trim() : '',
           mot_de_passe: userData.mot_de_passe || '123456',
-          role: userData.role || 'ENQUETEUR',
+          role: role,
           statut: userData.statut || 'ACTIF',
           is_active: userData.statut !== 'INACTIF',
           photo: photoValue,
           photo_url: photoUrlValue,
-          region: regionValue || (userData.role === 'ENQUETEUR' ? 'Analamanga' : 'National'),
-          matricule: matriculeValue || (userData.role === 'ENQUETEUR' ? 'ENQ-2026-NEW' : 'ADM-2026-NEW'),
+          region: regionValue || (role === 'ENQUETEUR' ? 'Analamanga' : 'National'),
+          matricule: assignedMatricule,
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
         };
 
         setUsers((prev) => {
           const updated = [newUser, ...prev];
+          const normalized = normalizeUsersMatricules(updated);
           try {
-            localStorage.setItem('orion_users_cache', JSON.stringify(updated));
+            localStorage.setItem('orion_users_cache', JSON.stringify(normalized));
           } catch {}
-          return updated;
+          return normalized;
         });
 
         try {

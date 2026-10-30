@@ -635,9 +635,11 @@ html.dark .border-stone-200 {
   body {
     background: #FFFFFF !important;
     color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
   }
   
-  /* Hide UI chrome, sidebar, overlays when printing */
+  /* Hide UI chrome, sidebar, overlays, controls when printing */
   #app-sidebar,
   header,
   nav,
@@ -654,10 +656,13 @@ html.dark .border-stone-200 {
     display: flex !important;
     justify-content: center !important;
     align-items: center !important;
-    gap: 15mm !important;
-    padding: 10mm !important;
+    gap: 12mm !important;
+    padding: 5mm !important;
+    margin: 0 auto !important;
     background: transparent !important;
     box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
   }
 
   .badge-cr80-card {
@@ -672,10 +677,12 @@ html.dark .border-stone-200 {
     box-shadow: none !important;
     border: 0.2mm solid #CBD5E1 !important;
     border-radius: 3mm !important;
+    margin: 0 !important;
+    overflow: hidden !important;
   }
 
   @page {
-    size: A4 landscape;
+    size: auto;
     margin: 10mm;
   }
 }
