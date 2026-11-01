@@ -53,7 +53,7 @@ export const UserBadgeModal: React.FC<UserBadgeModalProps> = ({
   onSelectUser,
 }) => {
   const { sidebarCollapsed, users: contextUsers, enquetes } = useApp();
-  const [activeSide, setActiveSide] = useState<'both' | 'recto' | 'verso'>('both');
+  const [activeSide, setActiveSide] = useState<'both' | 'recto' | 'verso'>('recto');
   const [displayMode, setDisplayMode] = useState<'lanyard' | 'flat'>('lanyard');
   const [isFlipped, setIsFlipped] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
@@ -219,10 +219,10 @@ export const UserBadgeModal: React.FC<UserBadgeModalProps> = ({
       })
     );
 
-    // Give browser layout engine a brief moment
-    await new Promise((r) => setTimeout(r, 60));
+    // Give browser layout engine a brief moment to stabilize
+    await new Promise((r) => setTimeout(r, 80));
 
-    // Try toPng first: produces true vector-rasterized DOM replication including SVG patterns, CSS gradients, typography
+    // Try toPng with exact 480x301 dimensions (CR-80 aspect ratio: 86mm x 54mm)
     try {
       const dataUrl = await toPng(node, {
         pixelRatio: 3, // 300+ DPI razor-sharp print quality
@@ -231,6 +231,10 @@ export const UserBadgeModal: React.FC<UserBadgeModalProps> = ({
         fontEmbedCSS: '',
         backgroundColor: '#FFFFFF',
         quality: 1.0,
+        width: 480,
+        height: 301,
+        canvasWidth: 1440,
+        canvasHeight: 903,
       });
       if (dataUrl && dataUrl.length > 500 && dataUrl.startsWith('data:image/png')) {
         return dataUrl;
@@ -239,12 +243,20 @@ export const UserBadgeModal: React.FC<UserBadgeModalProps> = ({
       console.warn('toPng failed, attempting html2canvas fallback:', err);
     }
 
-    // High quality html2canvas fallback
+    // High quality html2canvas fallback with exact 480x301 dimensions
     const canvas = await html2canvas(node, {
       scale: 3,
       useCORS: true,
       allowTaint: true,
       backgroundColor: '#FFFFFF',
+      width: 480,
+      height: 301,
+      windowWidth: 480,
+      windowHeight: 301,
+      x: 0,
+      y: 0,
+      scrollX: 0,
+      scrollY: 0,
       logging: false,
     });
     return canvas.toDataURL('image/png', 1.0);
@@ -1276,22 +1288,24 @@ export const UserBadgeModal: React.FC<UserBadgeModalProps> = ({
             )}
           </div>
 
-          {/* Hidden offscreen container: ALWAYS renders unscaled, un-rotated, pure cards for 100% faithful PDF and PNG export */}
+          {/* Dedicated export container: ALWAYS renders unscaled, un-rotated, pure 480x301 cards for 100% faithful PDF and PNG export without empty margins */}
           <div
+            className="print:hidden pointer-events-none select-none"
             style={{
               position: 'fixed',
-              left: '-9999px',
-              top: '-9999px',
-              width: '1200px',
-              height: '1200px',
+              left: '-99999px',
+              top: '-99999px',
+              width: '480px',
+              height: '620px',
+              overflow: 'hidden',
               pointerEvents: 'none',
               opacity: 1,
-              zIndex: -1,
             }}
             aria-hidden="true"
           >
-            <div ref={captureFrontRef} className="p-0 m-0">
+            <div style={{ width: '480px', height: '301px', overflow: 'hidden' }}>
               <HorizontalFrontBadge
+                ref={captureFrontRef}
                 user={user}
                 fullName={fullName}
                 fonction={fonction}
@@ -1305,8 +1319,9 @@ export const UserBadgeModal: React.FC<UserBadgeModalProps> = ({
                 idPrefix="cap-front-"
               />
             </div>
-            <div ref={captureBackRef} className="p-0 m-0">
+            <div style={{ width: '480px', height: '301px', overflow: 'hidden', marginTop: '10px' }}>
               <HorizontalBackBadge
+                ref={captureBackRef}
                 user={user}
                 issueYear={issueYear}
                 validityDate={validityDate}
@@ -1523,65 +1538,51 @@ const HorizontalFrontBadge = React.forwardRef<HTMLDivElement, HorizontalFrontBad
             </div>
           </div>
 
-          {/* Key-Value Fields & QR Code Side-by-Side (exact reference match) */}
-          <div className="flex items-center justify-between gap-2.5 my-0.5">
-            <div className="flex-1 space-y-1 text-[10px]">
-              {/* 1. Fonction */}
-              <div className="flex items-baseline border-b border-stone-200/90 pb-0.5">
-                <span className="w-16 font-bold text-stone-500 font-mono uppercase text-[8.5px] shrink-0">
-                  Fonction
-                </span>
-                <span className="text-stone-300 mr-1">:</span>
-                <span className="font-extrabold text-[#0A192F] uppercase text-[9.5px] tracking-wide truncate">
-                  {fonction || 'ENQUÊTEUR DE TERRAIN'}
-                </span>
-              </div>
-
-              {/* 2. Matricule */}
-              <div className="flex items-baseline border-b border-stone-200/90 pb-0.5">
-                <span className="w-16 font-bold text-stone-500 font-mono uppercase text-[8.5px] shrink-0">
-                  Matricule
-                </span>
-                <span className="text-stone-300 mr-1">:</span>
-                <span className="font-mono font-black text-blue-600 text-[10px] tracking-wider truncate">
-                  {badgeId || resolveUserMatricule(user)}
-                </span>
-              </div>
-
-              {/* 3. Région d'affectation */}
-              <div className="flex items-baseline border-b border-stone-200/90 pb-0.5">
-                <span className="w-16 font-bold text-stone-500 font-mono uppercase text-[8.5px] shrink-0">
-                  Région
-                </span>
-                <span className="text-stone-300 mr-1">:</span>
-                <span className="font-bold text-stone-800 text-[9.5px] truncate">
-                  {regionAffectation || 'Analamanga'}
-                </span>
-              </div>
-
-              {/* 4. Contact */}
-              <div className="flex items-baseline border-b border-stone-200/90 pb-0.5">
-                <span className="w-16 font-bold text-stone-500 font-mono uppercase text-[8.5px] shrink-0">
-                  Contact
-                </span>
-                <span className="text-stone-300 mr-1">:</span>
-                <span className="font-mono text-[9px] font-semibold text-stone-700 truncate">
-                  {emergencyPhone || '+261 34 00 000 00'}
-                </span>
-              </div>
+          {/* Key-Value Fields (Full Width without QR on Recto) */}
+          <div className="my-1 space-y-1.5 text-[10px]">
+            {/* 1. Fonction */}
+            <div className="flex items-baseline border-b border-stone-200/90 pb-0.5">
+              <span className="w-20 font-bold text-stone-500 font-mono uppercase text-[8.5px] shrink-0">
+                Fonction
+              </span>
+              <span className="text-stone-300 mr-1.5">:</span>
+              <span className="font-extrabold text-[#0A192F] uppercase text-[9.5px] tracking-wide truncate">
+                {fonction || 'ENQUÊTEUR DE TERRAIN'}
+              </span>
             </div>
 
-            {/* QR Code on Right */}
-            {qrDataUrl && (
-              <div className="w-[66px] h-[66px] p-1 bg-white border border-stone-200 rounded-lg shadow-2xs shrink-0 flex items-center justify-center">
-                <img
-                  src={qrDataUrl}
-                  alt="QR"
-                  className="w-full h-full object-contain"
-                  crossOrigin="anonymous"
-                />
-              </div>
-            )}
+            {/* 2. Matricule */}
+            <div className="flex items-baseline border-b border-stone-200/90 pb-0.5">
+              <span className="w-20 font-bold text-stone-500 font-mono uppercase text-[8.5px] shrink-0">
+                Matricule
+              </span>
+              <span className="text-stone-300 mr-1.5">:</span>
+              <span className="font-mono font-black text-blue-600 text-[10.5px] tracking-wider truncate">
+                {badgeId || resolveUserMatricule(user)}
+              </span>
+            </div>
+
+            {/* 3. Région d'affectation */}
+            <div className="flex items-baseline border-b border-stone-200/90 pb-0.5">
+              <span className="w-20 font-bold text-stone-500 font-mono uppercase text-[8.5px] shrink-0">
+                Région
+              </span>
+              <span className="text-stone-300 mr-1.5">:</span>
+              <span className="font-bold text-stone-800 text-[9.5px] truncate">
+                {regionAffectation || 'Analamanga'}
+              </span>
+            </div>
+
+            {/* 4. Contact */}
+            <div className="flex items-baseline border-b border-stone-200/90 pb-0.5">
+              <span className="w-20 font-bold text-stone-500 font-mono uppercase text-[8.5px] shrink-0">
+                Contact
+              </span>
+              <span className="text-stone-300 mr-1.5">:</span>
+              <span className="font-mono text-[9px] font-semibold text-stone-700 truncate">
+                {emergencyPhone || '+261 34 00 000 00'}
+              </span>
+            </div>
           </div>
 
           {/* Bottom Row: Official Accreditation Info */}

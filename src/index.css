@@ -632,20 +632,29 @@ html.dark .border-stone-200 {
    OFFICIAL ID BADGE PRINT STYLES
    ========================================================================= */
 @media print {
+  @page {
+    size: A4 landscape;
+    margin: 8mm;
+  }
+
   * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
     color-adjust: exact !important;
   }
 
+  html,
   body {
     background: #FFFFFF !important;
     color: #000000 !important;
     margin: 0 !important;
     padding: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
   }
-  
-  /* Hide UI chrome, sidebar, overlays, controls when printing */
+
+  /* Hide app chrome and UI controls */
   #app-sidebar,
   header,
   nav,
@@ -653,39 +662,63 @@ html.dark .border-stone-200 {
     display: none !important;
   }
 
-  /* Badge printable area - Exact 86mm x 54mm CR-80 */
+  /* Reset modal positioning during print so it behaves as an in-flow full page */
+  .fixed.inset-0.z-50 {
+    position: static !important;
+    inset: auto !important;
+    background: transparent !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    display: block !important;
+  }
+
+  .fixed.inset-0.z-50 > div {
+    position: static !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    height: auto !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+
+  /* Printable area: clean horizontal row on landscape A4 */
   #badge-print-area {
     visibility: visible !important;
-    position: relative !important;
-    left: auto !important;
-    top: auto !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
     display: flex !important;
     flex-direction: row !important;
+    flex-wrap: nowrap !important;
     justify-content: center !important;
     align-items: center !important;
-    gap: 12mm !important;
-    padding: 10mm 5mm !important;
+    gap: 14mm !important;
+    padding: 15mm 0 !important;
     margin: 0 auto !important;
     background: transparent !important;
     box-shadow: none !important;
     border: none !important;
-    border-radius: 0 !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  #badge-print-area [style*="scale"] {
+    transform: none !important;
   }
 
   .badge-cr80-card {
-    /* Scale 480px to physical 86mm while maintaining exact proportions and background */
-    transform: scale(0.677) !important;
-    transform-origin: top center !important;
-    margin: 0 -45px !important;
-    box-shadow: none !important;
-    break-inside: avoid !important;
     page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    -webkit-column-break-inside: avoid !important;
+    box-shadow: none !important;
     border: 0.3mm solid #CBD5E1 !important;
-  }
-
-  @page {
-    size: auto;
-    margin: 10mm;
+    border-radius: 12px !important;
+    margin: 0 !important;
+    transform: none !important;
   }
 }
 
