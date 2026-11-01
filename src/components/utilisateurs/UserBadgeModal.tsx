@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import QRCode from 'qrcode';
 import { jsPDF } from 'jspdf';
+import { toPng } from 'html-to-image';
 import html2canvas from 'html2canvas';
 import {
   X,
@@ -220,6 +221,27 @@ export const UserBadgeModal: React.FC<UserBadgeModalProps> = ({
 
     // Give browser layout engine a brief moment to stabilize
     await new Promise((r) => setTimeout(r, 80));
+
+    // Try toPng with exact 480x301 dimensions (CR-80 aspect ratio: 86mm x 54mm, 300+ DPI)
+    try {
+      const dataUrl = await toPng(node, {
+        pixelRatio: 3,
+        cacheBust: true,
+        skipFonts: true,
+        fontEmbedCSS: '',
+        backgroundColor: '#FFFFFF',
+        quality: 1.0,
+        width: 480,
+        height: 301,
+        canvasWidth: 1440,
+        canvasHeight: 903,
+      });
+      if (dataUrl && dataUrl.length > 500 && dataUrl.startsWith('data:image/png')) {
+        return dataUrl;
+      }
+    } catch (err) {
+      console.warn('toPng failed, attempting html2canvas fallback:', err);
+    }
 
     // High quality html2canvas render with exact 480x301 dimensions (CR-80 aspect ratio: 86mm x 54mm, 300+ DPI)
     const canvas = await html2canvas(node, {
