@@ -96,15 +96,6 @@ export const SettingsView: React.FC = () => {
     );
     if (dbAdmin?.mot_de_passe && clean === dbAdmin.mot_de_passe) return true;
 
-    // 4. Identifiants mémorisés en localStorage
-    try {
-      const rem = localStorage.getItem('orion_remembered_credentials');
-      if (rem) {
-        const parsed = JSON.parse(rem);
-        if (parsed?.password && clean === parsed.password) return true;
-      }
-    } catch {}
-
     // 5. Codes administrateurs autorisés
     const allowed = ['261103', 'admin', 'admin123', '261104'];
     return allowed.includes(clean);

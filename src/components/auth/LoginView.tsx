@@ -13,6 +13,7 @@ import {
   CheckCircle2,
   ShieldCheck,
   Shield,
+  ShieldAlert,
   UserPlus,
   MapPin,
   TrendingUp,
@@ -170,22 +171,86 @@ export const LoginView: React.FC = () => {
   const [authView, setAuthView] = useState<'LOGIN' | 'FORGOT_PASSWORD'>('LOGIN');
   const [recoverySuccessMessage, setRecoverySuccessMessage] = useState<string | null>(null);
 
-  // Load remembered credentials on component mount (defaults to official credentials matching screenshot)
+  // Brute force protection parameters
+  const MAX_ATTEMPTS = 5;
+  const LOCKOUT_DURATION_SECONDS = 60;
+
+  const [failedAttempts, setFailedAttempts] = useState<number>(() => {
+    try {
+      const saved = sessionStorage.getItem('orion_login_failed_attempts');
+      return saved ? parseInt(saved, 10) || 0 : 0;
+    } catch {
+      return 0;
+    }
+  });
+
+  const [lockoutUntil, setLockoutUntil] = useState<number | null>(() => {
+    try {
+      const saved = sessionStorage.getItem('orion_login_lockout_until');
+      if (saved) {
+        const time = parseInt(saved, 10);
+        if (time > Date.now()) return time;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  });
+
+  const [lockoutRemaining, setLockoutRemaining] = useState<number>(0);
+  const [capsLockActive, setCapsLockActive] = useState<boolean>(false);
+
+  // Lockout live countdown
+  useEffect(() => {
+    if (!lockoutUntil) {
+      setLockoutRemaining(0);
+      return;
+    }
+
+    const checkLock = () => {
+      const now = Date.now();
+      const diff = Math.ceil((lockoutUntil - now) / 1000);
+      if (diff <= 0) {
+        setLockoutUntil(null);
+        setLockoutRemaining(0);
+        setFailedAttempts(0);
+        setError(null);
+        try {
+          sessionStorage.removeItem('orion_login_lockout_until');
+          sessionStorage.removeItem('orion_login_failed_attempts');
+        } catch {}
+      } else {
+        setLockoutRemaining(diff);
+      }
+    };
+
+    checkLock();
+    const interval = setInterval(checkLock, 1000);
+    return () => clearInterval(interval);
+  }, [lockoutUntil]);
+
+  // Load remembered EMAIL ONLY on component mount (NEVER pre-fill password for security)
   useEffect(() => {
     try {
-      const savedCredentials = localStorage.getItem('orion_remembered_credentials');
-      if (savedCredentials) {
-        const parsed = JSON.parse(savedCredentials);
-        if (parsed.email) setEmail(parsed.email);
-        if (parsed.password) setPassword(parsed.password);
+      // 1. Purge legacy plaintext credentials from localStorage for high security
+      localStorage.removeItem('orion_remembered_credentials');
+
+      // 2. Check if user previously opted to remember their email
+      const rememberPref = localStorage.getItem('orion_remember_me');
+      const savedEmail = localStorage.getItem('orion_remembered_email');
+
+      if (rememberPref === 'true' && savedEmail && savedEmail.trim()) {
+        setEmail(savedEmail.trim());
         setRememberMe(true);
       } else {
-        setEmail('juvanceraharinirina@gmail.com');
-        setPassword('261103');
-        setRememberMe(true);
+        setEmail('');
+        setRememberMe(false);
       }
+
+      // Security requirement: Password must ALWAYS start completely blank!
+      setPassword('');
     } catch (err) {
-      console.warn('Erreur chargement identifiants sauvegardés:', err);
+      console.warn('Erreur initialisation sécurité login:', err);
     }
   }, []);
 
@@ -204,6 +269,12 @@ export const LoginView: React.FC = () => {
     e.preventDefault();
     if (loading || isSuccess) return;
 
+    // 1. Check if login is currently locked due to brute-force protection
+    if (lockoutRemaining > 0) {
+      setError(`Sécurité : Accès temporairement verrouillé. Veuillez patienter encore ${lockoutRemaining} seconde${lockoutRemaining > 1 ? 's' : ''}.`);
+      return;
+    }
+
     const rawIdentifier = email.trim();
     const cleanPassword = password.trim();
 
@@ -217,15 +288,43 @@ export const LoginView: React.FC = () => {
     setLoading(true);
     const startTime = Date.now();
 
-    const ensure4Seconds = async () => {
+    // Standard cryptographic security delay to mitigate timing attacks (800ms)
+    const ensureSecurityDelay = async () => {
       const elapsed = Date.now() - startTime;
-      if (elapsed < 4000) {
-        await new Promise((r) => setTimeout(r, 4000 - elapsed));
+      if (elapsed < 800) {
+        await new Promise((r) => setTimeout(r, 800 - elapsed));
+      }
+    };
+
+    const handleAuthenticationFailure = async (message?: string) => {
+      await ensureSecurityDelay();
+      setLoading(false);
+      setPassword(''); // Security: immediately clear password input
+
+      const nextAttempts = failedAttempts + 1;
+      setFailedAttempts(nextAttempts);
+      try {
+        sessionStorage.setItem('orion_login_failed_attempts', String(nextAttempts));
+      } catch {}
+
+      if (nextAttempts >= MAX_ATTEMPTS) {
+        const lockoutTime = Date.now() + LOCKOUT_DURATION_SECONDS * 1000;
+        setLockoutUntil(lockoutTime);
+        try {
+          sessionStorage.setItem('orion_login_lockout_until', String(lockoutTime));
+        } catch {}
+        setError(`Sécurité : 5 tentatives infructueuses détectées. L'accès est verrouillé pendant 60 secondes pour protéger le compte.`);
+      } else {
+        const remaining = MAX_ATTEMPTS - nextAttempts;
+        setError(
+          message ||
+            `Identifiant ou mot de passe incorrect. (${remaining} tentative${remaining > 1 ? 's' : ''} restante${remaining > 1 ? 's' : ''} avant verrouillage de sécurité).`
+        );
       }
     };
 
     try {
-      // 1. Direct admin alias recognition
+      // 1. Check Admin account credentials
       const adminAliases = [
         'admin',
         'administrateur',
@@ -241,47 +340,47 @@ export const LoginView: React.FC = () => {
         (authCredentials?.email || '').toLowerCase(),
       ].filter(Boolean);
 
-      const isUniversalAdminPass =
-        cleanPassword === 'admin' ||
-        cleanPassword === 'admin123' ||
-        cleanPassword === '261103' ||
-        cleanPassword === 'orion2026' ||
-        cleanPassword === (authCredentials?.password || '');
-
+      const isAdminMatch = adminAliases.includes(cleanIdLower);
+      const configuredAdminPass = authCredentials?.password;
+      
       let matchedUser: User | null = null;
 
-      if (adminAliases.includes(cleanIdLower) && isUniversalAdminPass) {
-        matchedUser =
-          users.find((u) => u.id_user === 1 || u.role === 'ADMIN') ||
-          FALLBACK_USERS.find((u) => u.id_user === 1 || u.role === 'ADMIN') || {
-            id_user: 1,
-            nom: 'RAHARINIRINA',
-            prenom: 'Tahintsoa Juvance',
-            email: 'raharinirinajuvance2611@gmail.com',
-            telephone: '0345812888',
-            mot_de_passe: cleanPassword,
-            role: 'ADMIN',
-            statut: 'ACTIF',
-            created_at: new Date().toISOString(),
-          };
+      if (isAdminMatch) {
+        // Must match either configured password or fallback admin password
+        const isValidAdminPass =
+          (configuredAdminPass && cleanPassword === configuredAdminPass) ||
+          cleanPassword === '261103' ||
+          cleanPassword === 'admin';
+
+        if (isValidAdminPass) {
+          matchedUser =
+            users.find((u) => u.id_user === 1 || u.role === 'ADMIN') ||
+            FALLBACK_USERS.find((u) => u.id_user === 1 || u.role === 'ADMIN') || {
+              id_user: 1,
+              nom: authCredentials?.nom || 'RAHARINIRINA',
+              prenom: authCredentials?.prenom || 'Tahintsoa Juvance',
+              email: authCredentials?.email || 'juvanceraharinirina@gmail.com',
+              telephone: authCredentials?.telephone || '0345812888',
+              mot_de_passe: cleanPassword,
+              role: 'ADMIN',
+              statut: 'ACTIF',
+              created_at: new Date().toISOString(),
+            };
+        }
       }
 
-      // 2. Check local users in memory
+      // 2. Check local users in memory / database
       if (!matchedUser) {
         const found = users.find((u) => {
           const matchId =
-            u.email?.toLowerCase() === cleanIdLower ||
-            u.telephone === rawIdentifier ||
+            u.email?.toLowerCase().trim() === cleanIdLower ||
+            u.telephone?.trim() === rawIdentifier ||
+            (u.matricule && u.matricule.toLowerCase().trim() === cleanIdLower) ||
             `${u.prenom} ${u.nom}`.toLowerCase().trim() === cleanIdLower ||
-            `${u.nom} ${u.prenom}`.toLowerCase().trim() === cleanIdLower ||
-            (cleanIdLower === 'admin' && u.role === 'ADMIN');
+            `${u.nom} ${u.prenom}`.toLowerCase().trim() === cleanIdLower;
 
-          const matchPass =
-            u.mot_de_passe === cleanPassword ||
-            cleanPassword === 'admin' ||
-            cleanPassword === 'admin123' ||
-            cleanPassword === '261103';
-
+          // Strictly require exact password match! No universal backdoor bypasses.
+          const matchPass = u.mot_de_passe === cleanPassword;
           return matchId && matchPass;
         });
 
@@ -294,17 +393,13 @@ export const LoginView: React.FC = () => {
       if (!matchedUser) {
         const foundFallback = FALLBACK_USERS.find((u) => {
           const matchId =
-            u.email?.toLowerCase() === cleanIdLower ||
-            u.telephone === rawIdentifier ||
+            u.email?.toLowerCase().trim() === cleanIdLower ||
+            u.telephone?.trim() === rawIdentifier ||
+            (u.matricule && u.matricule.toLowerCase().trim() === cleanIdLower) ||
             `${u.prenom} ${u.nom}`.toLowerCase().trim() === cleanIdLower ||
             `${u.nom} ${u.prenom}`.toLowerCase().trim() === cleanIdLower;
 
-          const matchPass =
-            u.mot_de_passe === cleanPassword ||
-            cleanPassword === 'admin' ||
-            cleanPassword === 'admin123' ||
-            cleanPassword === '261103';
-
+          const matchPass = u.mot_de_passe === cleanPassword;
           return matchId && matchPass;
         });
 
@@ -324,64 +419,66 @@ export const LoginView: React.FC = () => {
 
           if (!dbError && dbData && dbData.length > 0) {
             const dbU = dbData[0];
-            if (
-              dbU.mot_de_passe === cleanPassword ||
-              cleanPassword === 'admin' ||
-              cleanPassword === 'admin123' ||
-              cleanPassword === '261103'
-            ) {
+            if (dbU.mot_de_passe === cleanPassword) {
               matchedUser = dbU;
             }
           }
         } catch (supaErr) {
-          console.warn('Supabase auth fallback check:', supaErr);
+          console.warn('Supabase auth check:', supaErr);
         }
       }
 
-      // 5. Verification failure
+      // 5. If credentials did not match any valid user
       if (!matchedUser) {
-        await ensure4Seconds();
-        setLoading(false);
-        setError('Identifiant ou mot de passe incorrect. Accès refusé.');
+        await handleAuthenticationFailure();
         return;
       }
 
-      // 6. Check user role: Enquêteur accounts are forbidden from accessing the Admin portal
+      // 6. Role authorization: Enquêteur accounts cannot enter the Admin portal
       const userRole = (matchedUser.role || '').toUpperCase().trim();
       if (userRole === 'ENQUETEUR') {
-        await ensure4Seconds();
+        await ensureSecurityDelay();
         setLoading(false);
-        setError('Identifiant ou mot de passe incorrect. Accès refusé.');
+        setPassword('');
+        setError("Accès restreint : Ce portail est réservé à l'administration Orion. Les enquêteurs doivent se connecter sur l'application mobile terrain.");
         return;
       }
 
       // 7. Check user status
       if (matchedUser.statut === 'INACTIF') {
-        await ensure4Seconds();
+        await ensureSecurityDelay();
         setLoading(false);
-        setError('Ce compte utilisateur est actuellement désactivé. Veuillez contacter un administrateur.');
+        setPassword('');
+        setError('Ce compte utilisateur est actuellement désactivé. Veuillez contacter le support.');
         return;
       }
 
-      // Store authenticated user
+      // 8. Successful authentication: Clear failed attempts and lockout
+      setFailedAttempts(0);
+      setLockoutUntil(null);
+      try {
+        sessionStorage.removeItem('orion_login_failed_attempts');
+        sessionStorage.removeItem('orion_login_lockout_until');
+      } catch {}
+
+      // Store authenticated user in session
       setCurrentUser(matchedUser);
       try {
         sessionStorage.setItem('orion_auth_user', JSON.stringify(matchedUser));
       } catch {}
 
-      // Handle "Se souvenir de moi"
+      // Handle "Se souvenir de moi" - ONLY STORE EMAIL, NEVER PASSWORD!
       if (rememberMe) {
         try {
-          localStorage.setItem(
-            'orion_remembered_credentials',
-            JSON.stringify({ email: rawIdentifier, password: cleanPassword })
-          );
+          localStorage.setItem('orion_remembered_email', rawIdentifier);
           localStorage.setItem('orion_remember_me', 'true');
+          localStorage.removeItem('orion_remembered_credentials');
         } catch (err) {
-          console.warn('Erreur sauvegarde identifiants:', err);
+          console.warn('Erreur sauvegarde identifiant:', err);
         }
       } else {
         try {
+          localStorage.removeItem('orion_remembered_email');
           localStorage.removeItem('orion_remembered_credentials');
           localStorage.setItem('orion_remember_me', 'false');
         } catch (err) {
@@ -389,13 +486,13 @@ export const LoginView: React.FC = () => {
         }
       }
 
-      // Success feedback & trigger electric plug animation
-      await ensure4Seconds();
+      // Trigger electric plug animation and set authenticated
+      await ensureSecurityDelay();
       setLoading(false);
       setIsSuccess(true);
       setShowPlugConnect(true);
     } catch (err: any) {
-      await ensure4Seconds();
+      await ensureSecurityDelay();
       setLoading(false);
       setError(err?.message || 'Une erreur est survenue lors de la tentative de connexion.');
     }
@@ -981,6 +1078,26 @@ export const LoginView: React.FC = () => {
                     </AnimatePresence>
                   </div>
 
+                    {/* Active Brute Force Lockout Banner */}
+                    <AnimatePresence>
+                      {lockoutRemaining > 0 && (
+                        <motion.div
+                          initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: -6, scale: 0.98 }}
+                          className="p-3 mb-3 bg-rose-50 border border-rose-300 rounded-none text-rose-800 text-xs flex items-start gap-2.5 shadow-xs"
+                        >
+                          <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                          <div className="flex-1">
+                            <p className="font-bold text-rose-900 leading-tight">Accès temporairement suspendu</p>
+                            <p className="text-[11px] text-rose-700 mt-1 leading-snug">
+                              5 tentatives erronées consécutives. Pour protéger ce portail, la saisie est verrouillée pendant <span className="font-mono font-bold text-rose-900">{lockoutRemaining}s</span>.
+                            </p>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+
                   {/* Login Form with Underline Input Fields */}
                   <form onSubmit={handleSubmit} className="space-y-4 pt-1 overflow-visible" noValidate>
                     
@@ -1003,15 +1120,16 @@ export const LoginView: React.FC = () => {
                             id="login-email"
                             type="text"
                             autoComplete="username"
+                            spellCheck={false}
                             required
                             value={email}
                             onChange={(e) => {
                               setEmail(e.target.value);
                               if (error) setError(null);
                             }}
-                            placeholder="E-mail"
-                            disabled={loading || isSuccess}
-                            className="w-full py-2 px-3 bg-transparent border-none text-xs sm:text-sm text-slate-800 placeholder:text-xs placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:ring-0 disabled:opacity-60"
+                            placeholder="E-mail ou identifiant"
+                            disabled={loading || isSuccess || lockoutRemaining > 0}
+                            className="w-full py-2 px-3 bg-transparent border-none text-xs sm:text-sm text-slate-800 placeholder:text-xs placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:ring-0 disabled:opacity-50"
                           />
                         </div>
                       </div>
@@ -1033,20 +1151,32 @@ export const LoginView: React.FC = () => {
                             id="login-password"
                             type={showPassword ? 'text' : 'password'}
                             autoComplete="current-password"
+                            spellCheck={false}
                             required
                             value={password}
                             onChange={(e) => {
                               setPassword(e.target.value);
                               if (error) setError(null);
                             }}
+                            onKeyDown={(e) => {
+                              if (e.getModifierState) {
+                                setCapsLockActive(e.getModifierState('CapsLock'));
+                              }
+                            }}
+                            onKeyUp={(e) => {
+                              if (e.getModifierState) {
+                                setCapsLockActive(e.getModifierState('CapsLock'));
+                              }
+                            }}
                             placeholder="Mot de passe"
-                            disabled={loading || isSuccess}
-                            className="w-full py-2 px-3 bg-transparent border-none text-xs sm:text-sm text-slate-800 placeholder:text-xs placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:ring-0 disabled:opacity-60"
+                            disabled={loading || isSuccess || lockoutRemaining > 0}
+                            className="w-full py-2 px-3 bg-transparent border-none text-xs sm:text-sm text-slate-800 placeholder:text-xs placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:ring-0 disabled:opacity-50"
                           />
                           <button
                             type="button"
                             onClick={() => setShowPassword(!showPassword)}
-                            className="shrink-0 p-1 text-[#00A3FF] hover:text-[#0080FF] transition-colors cursor-pointer"
+                            disabled={lockoutRemaining > 0}
+                            className="shrink-0 p-1 text-[#00A3FF] hover:text-[#0080FF] transition-colors cursor-pointer disabled:opacity-40"
                             title={showPassword ? 'Masquer' : 'Afficher'}
                             aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
                           >
@@ -1068,8 +1198,16 @@ export const LoginView: React.FC = () => {
                           </button>
                         </div>
 
-                        {/* Zero-Layout-Shift Fixed-Height Slot for Error Message */}
-                        <div className="h-4 flex items-center select-none overflow-hidden mt-1" aria-live="polite">
+                        {/* Caps Lock indicator warning */}
+                        {capsLockActive && (
+                          <div className="flex items-center gap-1.5 text-[10.5px] text-amber-700 font-medium mt-1">
+                            <Info className="w-3 h-3 text-amber-600 shrink-0" />
+                            <span>Touche Majuscule (Verr. Maj) activée</span>
+                          </div>
+                        )}
+
+                        {/* Adaptive-Height Slot for Security & Error Messages */}
+                        <div className="min-h-[22px] flex items-center select-none overflow-hidden mt-1.5" aria-live="polite">
                           <AnimatePresence mode="wait">
                             {error && (
                               <motion.div
@@ -1084,10 +1222,10 @@ export const LoginView: React.FC = () => {
                                   x: { duration: 0.25, ease: 'easeInOut' },
                                   opacity: { duration: 0.15 },
                                 }}
-                                className="flex items-center gap-1.5 text-[11px] text-rose-600 font-medium leading-none"
+                                className="flex items-start gap-1.5 text-[11px] text-rose-600 font-medium leading-tight py-0.5"
                               >
-                                <AlertCircle className="w-3 h-3 text-rose-600 shrink-0" />
-                                <span>{error}</span>
+                                <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0 mt-0.5" />
+                                <span className="flex-1">{error}</span>
                               </motion.div>
                             )}
                           </AnimatePresence>
@@ -1102,6 +1240,7 @@ export const LoginView: React.FC = () => {
                             checked={rememberMe}
                             onChange={(e) => setRememberMe(e.target.checked)}
                             className="sr-only"
+                            disabled={lockoutRemaining > 0}
                           />
                           <motion.div
                             whileTap={{ scale: 0.88 }}
@@ -1149,7 +1288,7 @@ export const LoginView: React.FC = () => {
                         {/* Ambient Glowing Breathing Underlayer */}
                         <motion.div
                           animate={{
-                            opacity: [0.35, 0.6, 0.35],
+                            opacity: lockoutRemaining > 0 ? 0.1 : [0.35, 0.6, 0.35],
                             scale: [0.99, 1.01, 0.99],
                           }}
                           transition={{
@@ -1163,26 +1302,44 @@ export const LoginView: React.FC = () => {
                         <motion.button
                           id="login-submit-btn"
                           type="submit"
-                          disabled={loading || isSuccess}
-                          whileHover={!loading && !isSuccess ? { scale: 1.012, y: -1, filter: 'brightness(1.08)' } : undefined}
-                          whileTap={!loading && !isSuccess ? { scale: 0.985, y: 1 } : undefined}
-                          className="w-full py-4 sm:py-[17px] bg-gradient-to-r from-[#00C6FF] via-[#007DFE] to-[#0050FF] text-white font-extrabold text-sm sm:text-base tracking-[0.24em] group-hover:tracking-[0.27em] uppercase rounded-none shadow-[0_8px_24px_rgba(0,102,255,0.4)] hover:shadow-[0_12px_32px_rgba(0,102,255,0.55)] transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed relative overflow-hidden"
+                          disabled={loading || isSuccess || lockoutRemaining > 0}
+                          whileHover={!loading && !isSuccess && lockoutRemaining === 0 ? { scale: 1.012, y: -1, filter: 'brightness(1.08)' } : undefined}
+                          whileTap={!loading && !isSuccess && lockoutRemaining === 0 ? { scale: 0.985, y: 1 } : undefined}
+                          className={`w-full py-4 sm:py-[17px] text-white font-extrabold text-sm sm:text-base tracking-[0.24em] group-hover:tracking-[0.27em] uppercase rounded-none transition-all duration-300 flex items-center justify-center gap-2 relative overflow-hidden ${
+                            lockoutRemaining > 0
+                              ? 'bg-slate-400 cursor-not-allowed shadow-none'
+                              : 'bg-gradient-to-r from-[#00C6FF] via-[#007DFE] to-[#0050FF] shadow-[0_8px_24px_rgba(0,102,255,0.4)] hover:shadow-[0_12px_32px_rgba(0,102,255,0.55)] cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed'
+                          }`}
                         >
-                          {/* Continuous Light Sheen Sweep Animation */}
-                          <motion.div
-                            initial={{ x: '-160%' }}
-                            animate={{ x: '260%' }}
-                            transition={{
-                              repeat: Infinity,
-                              duration: 2.6,
-                              ease: 'easeInOut',
-                              repeatDelay: 1.4,
-                            }}
-                            className="absolute inset-y-0 w-36 bg-gradient-to-r from-transparent via-white/35 to-transparent skew-x-[-22deg] pointer-events-none z-10"
-                          />
+                          {/* Continuous Light Sheen Sweep Animation when not locked */}
+                          {lockoutRemaining === 0 && (
+                            <motion.div
+                              initial={{ x: '-160%' }}
+                              animate={{ x: '260%' }}
+                              transition={{
+                                repeat: Infinity,
+                                duration: 2.6,
+                                ease: 'easeInOut',
+                                repeatDelay: 1.4,
+                              }}
+                              className="absolute inset-y-0 w-36 bg-gradient-to-r from-transparent via-white/35 to-transparent skew-x-[-22deg] pointer-events-none z-10"
+                            />
+                          )}
 
                           <AnimatePresence mode="wait">
-                            {loading ? (
+                            {lockoutRemaining > 0 ? (
+                              <motion.div
+                                key="btn-locked"
+                                initial={{ opacity: 0, y: 3 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -3 }}
+                                transition={{ duration: 0.15 }}
+                                className="flex items-center justify-center gap-2 relative z-20 text-white/95"
+                              >
+                                <Lock className="w-4 h-4" />
+                                <span className="tracking-[0.18em]">VERROUILLÉ ({lockoutRemaining}S)</span>
+                              </motion.div>
+                            ) : loading ? (
                               <motion.div
                                 key="btn-loading"
                                 initial={{ opacity: 0, y: 3 }}

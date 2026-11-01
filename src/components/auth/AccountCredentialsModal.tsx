@@ -264,17 +264,6 @@ export const AccountCredentialsModal: React.FC = () => {
       return true;
     }
 
-    // 4. Identifiants mémorisés en localStorage
-    try {
-      const remembered = localStorage.getItem('orion_remembered_credentials');
-      if (remembered) {
-        const parsed = JSON.parse(remembered);
-        if (parsed?.password && clean === parsed.password) {
-          return true;
-        }
-      }
-    } catch {}
-
     // 5. Mots de passe administrateurs standards
     const allowedAdminPasswords = ['261103', 'admin', 'admin123', '261104'];
     if (allowedAdminPasswords.includes(clean)) {
