@@ -9,6 +9,7 @@ export default defineConfig(() => {
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
+        'html-to-image': path.resolve(__dirname, 'src/utils/htmlToImageShim.ts'),
       },
     },
     server: {
