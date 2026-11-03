@@ -38,6 +38,9 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../../context/AppContext';
 import { Reponse, Enquete, cleanQuestionLibelle } from '../../types';
 import { formatRespondentName, cleanResponseValue } from '../../utils/formatters';
+import { LatLng, parseGpsCoordinates, getGoogleMapsPinUrl } from '../../utils/geoUtils';
+import { GpsMapModal } from '../common/GpsMapModal';
+import { GpsInlineMapCard } from '../common/GpsInlineMapCard';
 import { SupabasePhotoViewer } from './SupabasePhotoViewer';
 import { SupabaseAudioPlayer } from './SupabaseAudioPlayer';
 import { exportSingleEnqueteDossierPdf } from '../../utils/pdfExporter';
@@ -100,9 +103,35 @@ export const EnqueteDetailModal: React.FC = () => {
   // Image lightbox preview
   const [previewPhotoUrl, setPreviewPhotoUrl] = useState<string | null>(null);
 
+  // GPS Map modal with red pin
+  const [isMapModalOpen, setIsMapModalOpen] = useState(false);
+  const [mapModalCoords, setMapModalCoords] = useState<LatLng | null>(null);
+  const [mapModalTitle, setMapModalTitle] = useState<string>('Localisation GPS');
+
   // In-modal deletion confirmation
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  // Compute clean GPS coordinates for the current survey
+  const enqueteCoords = useMemo<LatLng | null>(() => {
+    if (!selectedEnquete) return null;
+    if (selectedEnquete.latitude && selectedEnquete.longitude) {
+      const parsed = parseGpsCoordinates({
+        lat: selectedEnquete.latitude,
+        lng: selectedEnquete.longitude,
+      });
+      if (parsed) return parsed;
+    }
+    if (selectedEnquete.reponses && selectedEnquete.reponses.length > 0) {
+      for (const r of selectedEnquete.reponses) {
+        if (r.valeur) {
+          const parsed = parseGpsCoordinates(r.valeur);
+          if (parsed) return parsed;
+        }
+      }
+    }
+    return null;
+  }, [selectedEnquete]);
 
   // Lock background body scroll when drawer is open
   useEffect(() => {
@@ -209,6 +238,11 @@ export const EnqueteDetailModal: React.FC = () => {
       return selectedEnquete.code_unique.trim();
     }
     return String(selectedEnquete.id || '');
+  }, [selectedEnquete]);
+
+  const displayRespondent = useMemo(() => {
+    if (!selectedEnquete) return '';
+    return formatRespondentName(selectedEnquete.nom, selectedEnquete.prenom);
   }, [selectedEnquete]);
 
   const handleCopyId = () => {
@@ -633,27 +667,6 @@ export const EnqueteDetailModal: React.FC = () => {
                   >
                     {copiedId ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                   </button>
-
-                  {/* Google Maps quick indicator if region or commune exists */}
-                  {(selectedEnquete.region || selectedEnquete.commune) && (
-                    <a
-                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                        [selectedEnquete.commune, selectedEnquete.district, selectedEnquete.region, 'Madagascar']
-                          .filter(Boolean)
-                          .join(', ')
-                      )}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[11px] font-mono text-[#1F4E79] hover:underline hover:text-[#163A5C] bg-[#EAF2F8] px-2 py-0.5 rounded-md transition-colors"
-                      title="Ouvrir la localisation sur Google Maps"
-                    >
-                      <MapPin className="w-3 h-3 text-[#1F4E79] shrink-0" />
-                      <span className="truncate max-w-[130px]">
-                        {[selectedEnquete.commune, selectedEnquete.region].filter(Boolean).join(' • ')}
-                      </span>
-                      <ExternalLink className="w-2.5 h-2.5 opacity-60 shrink-0" />
-                    </a>
-                  )}
                 </div>
               </div>
 
@@ -829,6 +842,8 @@ export const EnqueteDetailModal: React.FC = () => {
                                   !isPhoto &&
                                   (val.startsWith('http://') || val.startsWith('https://'));
 
+                                const parsedGps = parseGpsCoordinates(val);
+
                                 const isGps =
                                   !isAudio &&
                                   !isVideo &&
@@ -841,6 +856,7 @@ export const EnqueteDetailModal: React.FC = () => {
                                     qLib.includes('gps') ||
                                     qLib.includes('géolocalisation') ||
                                     qLib.includes('geolocalisation') ||
+                                    parsedGps !== null ||
                                     /^-?\d{1,3}\.\d+,\s*-?\d{1,3}\.\d+/.test(val.trim()));
 
                                 const isFullWidth = isAudio || isVideo || isPhoto || isGps || val.length > 75;
@@ -856,7 +872,7 @@ export const EnqueteDetailModal: React.FC = () => {
                                         {item.question_libelle}
                                         {item.obligatoire && <span className="text-rose-500 ml-0.5">*</span>}
                                       </span>
-                                      {val && !isPhoto && !isVideo && !isAudio && (
+                                      {val && !isPhoto && !isVideo && !isAudio && !isGps && (
                                         <button
                                           type="button"
                                           onClick={() => handleCopyText(val, copyKey)}
@@ -929,23 +945,37 @@ export const EnqueteDetailModal: React.FC = () => {
                                           <span className="truncate max-w-xs">{item.valeur}</span>
                                         </a>
                                       ) : isGps ? (
-                                        <div className="mt-1 flex items-center gap-2 flex-wrap">
-                                          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-50 border border-sky-200 text-sky-950 font-mono text-xs font-bold">
-                                            <MapPin className="w-3.5 h-3.5 text-sky-600 shrink-0" />
-                                            <span>{cleanResponseValue(val) || 'Position satellite'}</span>
+                                        parsedGps ? (
+                                          <GpsInlineMapCard
+                                            rawCoords={parsedGps}
+                                            title={cleanQuestionLibelle(item.question_libelle)}
+                                            onExpand={(coords) => {
+                                              setMapModalCoords(coords);
+                                              setMapModalTitle(`Point GPS • ${cleanQuestionLibelle(item.question_libelle)}`);
+                                              setIsMapModalOpen(true);
+                                            }}
+                                          />
+                                        ) : (
+                                          <div className="mt-1 flex items-center gap-2 flex-wrap">
+                                            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-50 border border-sky-200 text-sky-950 font-mono text-xs font-bold">
+                                              <MapPin className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                                              <span>{cleanResponseValue(val) || 'Position satellite'}</span>
+                                            </div>
+                                            {val && (
+                                              <a
+                                                href={getGoogleMapsPinUrl(val)}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-semibold transition-colors border border-stone-200 shadow-2xs"
+                                                title="Ouvrir sur Google Maps avec le repère rouge automatique"
+                                              >
+                                                <MapPin className="w-3.5 h-3.5 fill-white text-red-600" />
+                                                <span>Google Maps</span>
+                                                <ExternalLink className="w-2.5 h-2.5 opacity-80" />
+                                              </a>
+                                            )}
                                           </div>
-                                          {val && (
-                                            <a
-                                              href={`https://www.google.com/maps?q=${val.replace(/[^\d.,-]/g, '')}`}
-                                              target="_blank"
-                                              rel="noopener noreferrer"
-                                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold transition-colors"
-                                            >
-                                              <ExternalLink className="w-3 h-3 text-stone-500" />
-                                              <span>Google Maps</span>
-                                            </a>
-                                          )}
-                                        </div>
+                                        )
                                       ) : (
                                         <p className="text-base font-serif font-bold text-stone-900 mt-1 break-words">
                                           {cleanResponseValue(val) || <span className="text-stone-400 font-normal italic text-xs">Non renseigné</span>}
@@ -1273,6 +1303,19 @@ export const EnqueteDetailModal: React.FC = () => {
               </div>
             </div>
           )}
+
+          {/* GPS Interactive Map Modal with Point Mena */}
+          <GpsMapModal
+            isOpen={isMapModalOpen}
+            onClose={() => setIsMapModalOpen(false)}
+            coords={mapModalCoords}
+            title={mapModalTitle}
+            respondentName={displayRespondent}
+            codeUnique={displayCodeUnique}
+            locationDetails={[selectedEnquete.commune, selectedEnquete.district, selectedEnquete.region]
+              .filter(Boolean)
+              .join(' • ')}
+          />
         </div>
       )}
     </AnimatePresence>

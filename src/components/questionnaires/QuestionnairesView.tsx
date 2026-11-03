@@ -29,6 +29,8 @@ import { staggeredContainer, staggeredRowItem, pageVariants } from '../../utils/
 export const QuestionnairesView: React.FC = () => {
   const {
     questionnaires,
+    enquetes,
+    uniqueEnquetesDossiers,
     addQuestionnaire,
     updateQuestionnaire,
     deleteQuestionnaire,
@@ -37,6 +39,57 @@ export const QuestionnairesView: React.FC = () => {
     setActiveTab,
     setSelectedQuestionnaireFilter,
   } = useApp();
+
+  // Dynamically count responses per questionnaire with robust ID and title matching
+  const questionnaireResponseCounts = useMemo(() => {
+    const countsMap = new Map<string, number>();
+    const normTitleToIdMap = new Map<string, string>();
+
+    (questionnaires || []).forEach((q) => {
+      const qId = String(q.id_questionnaire || q.id || q.code || q.titre);
+      countsMap.set(qId, 0);
+
+      const title = (q.titre || q.title || '').trim();
+      const normTitle = title.toLowerCase().replace(/\s+/g, '');
+      if (normTitle) {
+        normTitleToIdMap.set(normTitle, qId);
+      }
+    });
+
+    const listToCount = enquetes && enquetes.length > 0 ? enquetes : (uniqueEnquetesDossiers || []);
+
+    (listToCount || []).forEach((e) => {
+      const eQId = String(e.id_questionnaire || e.questionnaire_id || e.questionnaires?.id_questionnaire || '');
+      const rawTitle = (e.questionnaire_titre || e.questionnaires?.titre || '').trim();
+      const normTitle = rawTitle.toLowerCase().replace(/\s+/g, '');
+
+      let matchedId: string | null = null;
+
+      // 1. Try matching by ID first
+      if (eQId && countsMap.has(eQId)) {
+        matchedId = eQId;
+      }
+      // 2. Try matching by normalized title (ignoring spaces/case)
+      else if (normTitle && normTitleToIdMap.has(normTitle)) {
+        matchedId = normTitleToIdMap.get(normTitle)!;
+      }
+      // 3. Try fuzzy/sub-string title matching
+      else if (normTitle) {
+        for (const [nT, id] of normTitleToIdMap.entries()) {
+          if (nT === normTitle || nT.includes(normTitle) || normTitle.includes(nT)) {
+            matchedId = id;
+            break;
+          }
+        }
+      }
+
+      if (matchedId && countsMap.has(matchedId)) {
+        countsMap.set(matchedId, (countsMap.get(matchedId) || 0) + 1);
+      }
+    });
+
+    return countsMap;
+  }, [questionnaires, enquetes, uniqueEnquetesDossiers]);
 
   // Navigation state: 'list' | 'detail'
   const [activeView, setActiveView] = useState<'list' | 'detail'>('list');
@@ -486,98 +539,100 @@ export const QuestionnairesView: React.FC = () => {
                       </td>
                     </tr>
                   ) : (
-                    paginatedQuestionnaires.map((q) => {
-                      const title = q.titre || q.title || 'Sans titre';
-                      const version = q.version || '1.0';
-                      const questionsCount = q.questions?.length ?? q.questionsCount ?? 0;
-                      const isSelected = selectedIds.has(q.id);
+                      paginatedQuestionnaires.map((q) => {
+                        const title = q.titre || q.title || 'Sans titre';
+                        const version = q.version || '1.0';
+                        const questionsCount = q.questions?.length ?? q.questionsCount ?? 0;
+                        const isSelected = selectedIds.has(q.id);
+                        const qIdKey = String(q.id_questionnaire || q.id || q.code || q.titre);
+                        const reponsesCount = q.reponsesCount ?? q.enquetesCount ?? questionnaireResponseCounts.get(qIdKey) ?? 0;
 
-                      return (
-                        <motion.tr
-                          key={q.id}
-                          variants={staggeredRowItem}
-                          className={`hover:bg-stone-50/70 transition-all duration-150 cursor-pointer group ${
-                            isSelected ? 'bg-[#EAF2F8]/70 border-l-4 border-l-[#1F4E79]' : ''
-                          }`}
-                          onClick={() => handleOpenDetail(q)}
-                        >
-                          {/* Titre du Questionnaire avec Checkbox intégrée */}
-                          <td className="py-3.5 px-4">
-                            <div className="flex items-start gap-2.5">
-                              {/* Bouton Checkbox / Icône de sélection */}
-                              <div
-                                className="flex items-center justify-center shrink-0 mt-0.5"
-                                onClick={(e) => e.stopPropagation()}
-                              >
+                        return (
+                          <motion.tr
+                            key={q.id}
+                            variants={staggeredRowItem}
+                            className={`hover:bg-stone-50/70 transition-all duration-150 cursor-pointer group ${
+                              isSelected ? 'bg-[#EAF2F8]/70 border-l-4 border-l-[#1F4E79]' : ''
+                            }`}
+                            onClick={() => handleOpenDetail(q)}
+                          >
+                            {/* Titre du Questionnaire avec Checkbox intégrée */}
+                            <td className="py-3.5 px-4">
+                              <div className="flex items-start gap-2.5">
+                                {/* Bouton Checkbox / Icône de sélection */}
+                                <div
+                                  className="flex items-center justify-center shrink-0 mt-0.5"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() => handleToggleSelectOne(q.id)}
+                                    className="cursor-pointer text-stone-400 hover:text-[#1F4E79] transition-all p-0.5 rounded-md hover:bg-stone-100 flex items-center justify-center"
+                                    title={isSelected ? 'Désélectionner' : 'Sélectionner ce questionnaire'}
+                                  >
+                                    {isSelected ? (
+                                      <CheckSquare className="w-4 h-4 text-[#1F4E79]" />
+                                    ) : selectedIds.size > 0 ? (
+                                      <Square className="w-4 h-4 text-stone-400 hover:text-[#1F4E79]" />
+                                    ) : (
+                                      <div className="relative group/check flex items-center justify-center">
+                                        <FileText className="w-4 h-4 text-[#1F4E79] group-hover:hidden transition-all" />
+                                        <Square className="w-4 h-4 text-stone-400 group-hover:text-[#1F4E79] hidden group-hover:block transition-all" />
+                                      </div>
+                                    )}
+                                  </button>
+                                </div>
+
+                                <div>
+                                  <span className="font-serif font-semibold text-stone-900 block text-xs sm:text-sm group-hover:text-[#1F4E79] transition-colors">
+                                    {title}
+                                  </span>
+                                  {q.description && (
+                                    <p className="text-[11px] text-stone-500 font-serif italic line-clamp-1 mt-0.5 max-w-lg">
+                                      {q.description}
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+                            </td>
+
+                            {/* Version */}
+                            <td className="py-3.5 px-4 font-mono text-xs text-stone-700 font-semibold">
+                              v{version}
+                            </td>
+
+                            {/* Statut */}
+                            <td className="py-3.5 px-4">
+                              {renderStatusBadge(q.statut, q.status)}
+                            </td>
+
+                            {/* Questions count */}
+                            <td className="py-3.5 px-4 font-mono text-xs text-stone-600">
+                              {questionsCount} question{questionsCount > 1 ? 's' : ''}
+                            </td>
+
+                            {/* Réponses count */}
+                            <td
+                              className="py-3.5 px-4 font-mono text-xs"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedQuestionnaireFilter(String(q.id_questionnaire || q.id || q.titre));
+                                setActiveTab('enquetes');
+                              }}
+                            >
+                              {reponsesCount > 0 ? (
                                 <button
                                   type="button"
-                                  onClick={() => handleToggleSelectOne(q.id)}
-                                  className="cursor-pointer text-stone-400 hover:text-[#1F4E79] transition-all p-0.5 rounded-md hover:bg-stone-100 flex items-center justify-center"
-                                  title={isSelected ? 'Désélectionner' : 'Sélectionner ce questionnaire'}
+                                  className="text-emerald-800 hover:text-emerald-900 hover:underline font-semibold cursor-pointer inline-flex items-center gap-1 group font-mono"
+                                  title={`Voir les ${reponsesCount} réponses dans le Registre des Enquêtes`}
                                 >
-                                  {isSelected ? (
-                                    <CheckSquare className="w-4 h-4 text-[#1F4E79]" />
-                                  ) : selectedIds.size > 0 ? (
-                                    <Square className="w-4 h-4 text-stone-400 hover:text-[#1F4E79]" />
-                                  ) : (
-                                    <div className="relative group/check flex items-center justify-center">
-                                      <FileText className="w-4 h-4 text-[#1F4E79] group-hover:hidden transition-all" />
-                                      <Square className="w-4 h-4 text-stone-400 group-hover:text-[#1F4E79] hidden group-hover:block transition-all" />
-                                    </div>
-                                  )}
+                                  <span>{reponsesCount} réponse{reponsesCount > 1 ? 's' : ''}</span>
+                                  <ArrowRight className="w-3 h-3 opacity-70 group-hover:translate-x-0.5 transition-transform" />
                                 </button>
-                              </div>
-
-                              <div>
-                                <span className="font-serif font-semibold text-stone-900 block text-xs sm:text-sm group-hover:text-[#1F4E79] transition-colors">
-                                  {title}
-                                </span>
-                                {q.description && (
-                                  <p className="text-[11px] text-stone-500 font-serif italic line-clamp-1 mt-0.5 max-w-lg">
-                                    {q.description}
-                                  </p>
-                                )}
-                              </div>
-                            </div>
-                          </td>
-
-                          {/* Version */}
-                          <td className="py-3.5 px-4 font-mono text-xs text-stone-700 font-semibold">
-                            v{version}
-                          </td>
-
-                          {/* Statut */}
-                          <td className="py-3.5 px-4">
-                            {renderStatusBadge(q.statut, q.status)}
-                          </td>
-
-                          {/* Questions count */}
-                          <td className="py-3.5 px-4 font-mono text-xs text-stone-600">
-                            {questionsCount} question{questionsCount > 1 ? 's' : ''}
-                          </td>
-
-                          {/* Réponses count */}
-                          <td
-                            className="py-3.5 px-4 font-mono text-xs"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSelectedQuestionnaireFilter(q.id);
-                              setActiveTab('enquetes');
-                            }}
-                          >
-                            {q.reponsesCount ? (
-                              <button
-                                type="button"
-                                className="text-emerald-800 hover:text-emerald-900 hover:underline font-semibold cursor-pointer inline-flex items-center gap-1 group font-mono"
-                                title="Voir les réponses dans le Registre des Enquêtes"
-                              >
-                                <span>{q.reponsesCount} réponse{q.reponsesCount > 1 ? 's' : ''}</span>
-                                <ArrowRight className="w-3 h-3 opacity-70 group-hover:translate-x-0.5 transition-transform" />
-                              </button>
-                            ) : (
-                              <span className="text-stone-400 font-mono">0 réponse</span>
-                            )}
-                          </td>
+                              ) : (
+                                <span className="text-stone-400 font-mono">0 réponse</span>
+                              )}
+                            </td>
 
                           {/* Actions: ONLY inside the three dots (trois points) */}
                           <td

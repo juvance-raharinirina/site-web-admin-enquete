@@ -61,6 +61,102 @@ const AVATAR_PALETTES = [
   { bg: 'bg-cyan-100 dark:bg-cyan-950/60', text: 'text-cyan-700 dark:text-cyan-300', ring: 'ring-cyan-300/80 dark:ring-cyan-800' },
 ];
 
+const QUESTIONNAIRE_THEMES = [
+  {
+    bg: 'bg-indigo-50/90 dark:bg-indigo-950/70',
+    border: 'border-indigo-200 dark:border-indigo-800/70',
+    bar: 'bg-gradient-to-r from-indigo-500 via-blue-500 to-indigo-600',
+    text: 'text-indigo-950 dark:text-indigo-100',
+    pill: 'bg-indigo-600 text-white dark:bg-indigo-500 dark:text-white',
+    badgeSecondary: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/80 dark:text-indigo-200',
+    dot: 'bg-indigo-500',
+  },
+  {
+    bg: 'bg-emerald-50/90 dark:bg-emerald-950/70',
+    border: 'border-emerald-200 dark:border-emerald-800/70',
+    bar: 'bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600',
+    text: 'text-emerald-950 dark:text-emerald-100',
+    pill: 'bg-emerald-600 text-white dark:bg-emerald-500 dark:text-white',
+    badgeSecondary: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/80 dark:text-emerald-200',
+    dot: 'bg-emerald-500',
+  },
+  {
+    bg: 'bg-amber-50/90 dark:bg-amber-950/70',
+    border: 'border-amber-200 dark:border-amber-800/70',
+    bar: 'bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600',
+    text: 'text-amber-950 dark:text-amber-100',
+    pill: 'bg-amber-600 text-white dark:bg-amber-500 dark:text-white',
+    badgeSecondary: 'bg-amber-100 text-amber-800 dark:bg-amber-900/80 dark:text-amber-200',
+    dot: 'bg-amber-500',
+  },
+  {
+    bg: 'bg-purple-50/90 dark:bg-purple-950/70',
+    border: 'border-purple-200 dark:border-purple-800/70',
+    bar: 'bg-gradient-to-r from-purple-500 via-fuchsia-500 to-purple-600',
+    text: 'text-purple-950 dark:text-purple-100',
+    pill: 'bg-purple-600 text-white dark:bg-purple-500 dark:text-white',
+    badgeSecondary: 'bg-purple-100 text-purple-800 dark:bg-purple-900/80 dark:text-purple-200',
+    dot: 'bg-purple-500',
+  },
+  {
+    bg: 'bg-rose-50/90 dark:bg-rose-950/70',
+    border: 'border-rose-200 dark:border-rose-800/70',
+    bar: 'bg-gradient-to-r from-rose-500 via-pink-500 to-rose-600',
+    text: 'text-rose-950 dark:text-rose-100',
+    pill: 'bg-rose-600 text-white dark:bg-rose-500 dark:text-white',
+    badgeSecondary: 'bg-rose-100 text-rose-800 dark:bg-rose-900/80 dark:text-rose-200',
+    dot: 'bg-rose-500',
+  },
+  {
+    bg: 'bg-cyan-50/90 dark:bg-cyan-950/70',
+    border: 'border-cyan-200 dark:border-cyan-800/70',
+    bar: 'bg-gradient-to-r from-cyan-500 via-sky-500 to-cyan-600',
+    text: 'text-cyan-950 dark:text-cyan-100',
+    pill: 'bg-cyan-600 text-white dark:bg-cyan-500 dark:text-white',
+    badgeSecondary: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/80 dark:text-cyan-200',
+    dot: 'bg-cyan-500',
+  },
+];
+
+const DAY_BAR_THEMES = [
+  {
+    gradient: 'from-cyan-500 to-sky-400 hover:from-cyan-600 hover:to-sky-500',
+    pillBg: 'bg-cyan-100 dark:bg-cyan-950/80 text-cyan-800 dark:text-cyan-200 border-cyan-200/60 dark:border-cyan-800',
+    label: 'J-6',
+  },
+  {
+    gradient: 'from-blue-500 to-indigo-400 hover:from-blue-600 hover:to-indigo-500',
+    pillBg: 'bg-blue-100 dark:bg-blue-950/80 text-blue-800 dark:text-blue-200 border-blue-200/60 dark:border-blue-800',
+    label: 'J-5',
+  },
+  {
+    gradient: 'from-indigo-500 to-violet-400 hover:from-indigo-600 hover:to-violet-500',
+    pillBg: 'bg-indigo-100 dark:bg-indigo-950/80 text-indigo-800 dark:text-indigo-200 border-indigo-200/60 dark:border-indigo-800',
+    label: 'J-4',
+  },
+  {
+    gradient: 'from-purple-500 to-fuchsia-400 hover:from-purple-600 hover:to-fuchsia-500',
+    pillBg: 'bg-purple-100 dark:bg-purple-950/80 text-purple-800 dark:text-purple-200 border-purple-200/60 dark:border-purple-800',
+    label: 'J-3',
+  },
+  {
+    gradient: 'from-pink-500 to-rose-400 hover:from-pink-600 hover:to-rose-500',
+    pillBg: 'bg-pink-100 dark:bg-pink-950/80 text-pink-800 dark:text-pink-200 border-pink-200/60 dark:border-pink-800',
+    label: 'J-2',
+  },
+  {
+    gradient: 'from-amber-500 to-orange-400 hover:from-amber-600 hover:to-orange-500',
+    pillBg: 'bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-200 border-amber-200/60 dark:border-amber-800',
+    label: 'Hier',
+  },
+  {
+    gradient: 'from-emerald-500 to-teal-400 hover:from-emerald-600 hover:to-teal-500',
+    pillBg: 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-200 border-emerald-200/60 dark:border-emerald-800',
+    label: 'Aujourd’hui',
+    isToday: true,
+  },
+];
+
 const getAvatarStyle = (name?: string | null) => {
   if (!name || name.trim() === '') return AVATAR_PALETTES[0];
   let hash = 0;
@@ -187,18 +283,74 @@ export const DashboardView: React.FC = () => {
     : '0';
 
   const surveysByQuestionnaire = useMemo(() => {
-    const counts: Record<string, number> = {};
+    const qMapById = new Map<string, { id: string; title: string; count: number }>();
+    const normTitleToIdMap = new Map<string, string>();
+
     (questionnaires || []).forEach((q) => {
-      counts[q.titre || `Questionnaire #${q.id}`] = 0;
+      const qId = String(q.id_questionnaire || q.id || q.code || q.titre);
+      const title = (q.titre || q.title || `Questionnaire #${qId}`).trim();
+      qMapById.set(qId, { id: qId, title, count: 0 });
+
+      const normTitle = title.toLowerCase().replace(/\s+/g, '');
+      if (normTitle) {
+        normTitleToIdMap.set(normTitle, qId);
+      }
     });
-    (deduplicatedEnquetes || []).forEach((e) => {
-      const title = e.questionnaire_titre || 'Enquête générale';
-      counts[title] = (counts[title] || 0) + 1;
+
+    const listToCount = enquetes && enquetes.length > 0 ? enquetes : deduplicatedEnquetes;
+
+    (listToCount || []).forEach((e) => {
+      const eQId = String(e.id_questionnaire || e.questionnaire_id || e.questionnaires?.id_questionnaire || '');
+      const rawTitle = (e.questionnaire_titre || e.questionnaires?.titre || '').trim();
+      const normTitle = rawTitle.toLowerCase().replace(/\s+/g, '');
+
+      let matchedId: string | null = null;
+
+      // 1. Try matching by questionnaire ID
+      if (eQId && qMapById.has(eQId)) {
+        matchedId = eQId;
+      }
+      // 2. Try matching by normalized title (ignoring spaces/case)
+      else if (normTitle && normTitleToIdMap.has(normTitle)) {
+        matchedId = normTitleToIdMap.get(normTitle)!;
+      }
+      // 3. Try fuzzy/sub-string title matching
+      else if (normTitle) {
+        for (const [nT, id] of normTitleToIdMap.entries()) {
+          if (nT === normTitle || nT.includes(normTitle) || normTitle.includes(nT)) {
+            matchedId = id;
+            break;
+          }
+        }
+      }
+
+      if (matchedId && qMapById.has(matchedId)) {
+        qMapById.get(matchedId)!.count += 1;
+      } else if (rawTitle) {
+        const normKey = rawTitle.toLowerCase().replace(/\s+/g, '');
+        if (normTitleToIdMap.has(normKey)) {
+          const existingId = normTitleToIdMap.get(normKey)!;
+          qMapById.get(existingId)!.count += 1;
+        } else {
+          const fallbackId = `custom_${rawTitle}`;
+          qMapById.set(fallbackId, { id: fallbackId, title: rawTitle, count: 1 });
+          normTitleToIdMap.set(normKey, fallbackId);
+        }
+      } else {
+        const fallbackId = Array.from(qMapById.keys())[0] || 'general';
+        if (qMapById.has(fallbackId)) {
+          qMapById.get(fallbackId)!.count += 1;
+        }
+      }
     });
-    const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+
+    const entries = Array.from(qMapById.values())
+      .map((item) => [item.title, item.count] as [string, number])
+      .sort((a, b) => b[1] - a[1]);
+
     const max = Math.max(1, ...entries.map(([, v]) => v));
     return { entries: entries.slice(0, 5), max };
-  }, [questionnaires, deduplicatedEnquetes]);
+  }, [questionnaires, enquetes, deduplicatedEnquetes]);
 
   const recentSurveysList = useMemo(() => {
     return (deduplicatedEnquetes || []).slice(0, 3);
@@ -592,13 +744,13 @@ export const DashboardView: React.FC = () => {
         variants={staggeredContainer}
         className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-5"
       >
-        {/* Card 1: Responses (4 cols on lg) - Pastel Gradient + Dot pattern */}
-        <div className="lg:col-span-4 relative overflow-hidden rounded-2xl sm:rounded-3xl p-5 sm:p-6 border border-stone-200/70 dark:border-white/10 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)] bg-gradient-to-br from-[#FEF9C3]/80 via-[#D1FAE5]/70 to-[#E0F2FE]/80 dark:from-[#1E293B] dark:via-[#132A3E] dark:to-[#1E293B] flex flex-col justify-between">
-          {/* Micro-dot grid overlay */}
+        {/* Card 1: Responses (4 cols on lg) - Pastel Gradient matching top banner */}
+        <div className="lg:col-span-4 relative overflow-hidden rounded-2xl sm:rounded-3xl p-5 sm:p-6 border border-stone-200/70 dark:border-white/10 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)] bg-gradient-to-r from-[#FEF9C3] via-[#D1FAE5] via-45%-[#E0F2FE] to-[#F3E8FF] dark:from-[#1E293B]/95 dark:via-[#132A3E]/90 dark:to-[#2B1B47]/90 flex flex-col justify-between">
+          {/* Micro-dot grid texture overlay */}
           <div
-            className="absolute inset-0 pointer-events-none opacity-50 dark:opacity-20"
+            className="absolute inset-0 pointer-events-none opacity-60 dark:opacity-20"
             style={{
-              backgroundImage: 'radial-gradient(rgba(0, 0, 0, 0.1) 1.2px, transparent 1.2px)',
+              backgroundImage: 'radial-gradient(rgba(0, 0, 0, 0.12) 1.2px, transparent 1.2px)',
               backgroundSize: '14px 14px',
             }}
             aria-hidden="true"
@@ -606,20 +758,23 @@ export const DashboardView: React.FC = () => {
 
           <div className="relative z-10">
             <div className="flex items-center justify-between pb-3">
-              <h3 className="font-bold text-stone-900 dark:text-white text-base tracking-tight">
-                Responses
-              </h3>
+              <div className="flex items-center gap-2">
+                <FileText className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                <h3 className="font-bold text-stone-900 dark:text-white text-base tracking-tight">
+                  Responses
+                </h3>
+              </div>
               <button
                 type="button"
                 onClick={() => setActiveTab('enquetes')}
-                className="text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-white transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg bg-black/5 hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/20 text-stone-700 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white transition-colors cursor-pointer"
                 title="Voir toutes les réponses"
               >
                 <ArrowUpRight className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Top metrics: TOTAL and PER SURVEY */}
+            {/* Top metrics: TOTAL and PAR QUESTIONNAIRE - Clean unboxed text */}
             <div className="flex items-baseline gap-6 pb-4">
               <div>
                 <span className="text-2xl font-black font-mono text-stone-900 dark:text-white tabular-nums tracking-tight">
@@ -639,10 +794,12 @@ export const DashboardView: React.FC = () => {
               </div>
             </div>
 
-            {/* List of questionnaires with animated progress bars (exact reference look) */}
+            {/* List of questionnaires with clean unboxed text and progress bars */}
             <div className="space-y-3 pt-2">
               {surveysByQuestionnaire.entries.map(([title, count], idx) => {
-                const pct = Math.max(8, Math.round((count / surveysByQuestionnaire.max) * 100));
+                const theme = QUESTIONNAIRE_THEMES[idx % QUESTIONNAIRE_THEMES.length];
+                const pct = count > 0 ? Math.max(12, Math.round((count / surveysByQuestionnaire.max) * 100)) : 0;
+
                 return (
                   <div key={idx} className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
@@ -650,14 +807,14 @@ export const DashboardView: React.FC = () => {
                         {title}
                       </span>
                       <span className="font-mono font-bold text-stone-900 dark:text-white tabular-nums text-xs">
-                        {count}
+                        {count} {count > 1 ? 'réponses' : 'réponse'}
                       </span>
                     </div>
-                    {/* Dark pill progress bar */}
-                    <div className="h-1.5 w-full rounded-full bg-stone-900/15 dark:bg-white/15 overflow-hidden">
+                    {/* Distinct vibrant color progress bar */}
+                    <div className="h-1.5 w-full rounded-full bg-stone-100 dark:bg-stone-800 overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-stone-900 dark:bg-white transition-all duration-500 ease-out"
-                        style={{ width: `${pct}%` }}
+                        className={`h-full rounded-full ${theme.bar} transition-all duration-500 ease-out`}
+                        style={{ width: `${count > 0 ? pct : 2}%` }}
                       />
                     </div>
                   </div>
@@ -667,16 +824,32 @@ export const DashboardView: React.FC = () => {
           </div>
         </div>
 
-        {/* Card 2: Activity (4 cols on lg) - 7-day bar chart */}
-        <div className="lg:col-span-4 rounded-2xl sm:rounded-3xl p-5 sm:p-6 border border-stone-200/80 dark:border-stone-800 bg-white/95 dark:bg-[#18181B] shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)] flex flex-col justify-between">
-          <div>
+        {/* Card 2: Activity (4 cols on lg) - Pastel Gradient matching top banner */}
+        <div className="lg:col-span-4 relative overflow-hidden rounded-2xl sm:rounded-3xl p-5 sm:p-6 border border-stone-200/70 dark:border-white/10 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)] bg-gradient-to-r from-[#FEF9C3] via-[#D1FAE5] via-45%-[#E0F2FE] to-[#F3E8FF] dark:from-[#1E293B]/95 dark:via-[#132A3E]/90 dark:to-[#2B1B47]/90 flex flex-col justify-between">
+          {/* Micro-dot grid texture overlay */}
+          <div
+            className="absolute inset-0 pointer-events-none opacity-60 dark:opacity-20"
+            style={{
+              backgroundImage: 'radial-gradient(rgba(0, 0, 0, 0.12) 1.2px, transparent 1.2px)',
+              backgroundSize: '14px 14px',
+            }}
+            aria-hidden="true"
+          />
+
+          <div className="relative z-10">
             <div className="flex items-center justify-between pb-3">
-              <h3 className="font-bold text-stone-900 dark:text-white text-base tracking-tight">
-                Activity
-              </h3>
-              <Zap className="w-4 h-4 text-stone-400 dark:text-stone-500" />
+              <div className="flex items-center gap-2">
+                <Zap className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
+                <h3 className="font-bold text-stone-900 dark:text-white text-base tracking-tight">
+                  Activity
+                </h3>
+              </div>
+              <span className="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 border border-amber-300/50">
+                7 DERNIERS JOURS
+              </span>
             </div>
 
+            {/* Top metrics: AUJOURD'HUI and TOTAL - Clean unboxed text */}
             <div className="flex items-baseline gap-6 pb-4">
               <div>
                 <span className="text-2xl font-black font-mono text-stone-900 dark:text-white tabular-nums tracking-tight">
@@ -696,28 +869,41 @@ export const DashboardView: React.FC = () => {
               </div>
             </div>
 
-            {/* 7 Vertical Activity Bars (matching reference image) */}
-            <div className="h-28 pt-4 flex items-end justify-between gap-2 px-1">
+            {/* 7 Vertical Activity Bars with distinct rainbow gradient colors */}
+            <div className="h-32 pt-2 flex items-end justify-between gap-1.5 sm:gap-2 px-1">
               {dailyCounts.map((c, i) => {
+                const barTheme = DAY_BAR_THEMES[i % DAY_BAR_THEMES.length];
                 const max = Math.max(1, ...dailyCounts);
-                const barHeight = Math.max(15, Math.round((c / max) * 100));
+                const barHeight = Math.max(16, Math.round((c / max) * 100));
                 return (
                   <div key={i} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end group">
-                    <span className="text-[10px] font-mono font-bold text-stone-400 group-hover:text-stone-800 dark:group-hover:text-stone-200 opacity-0 group-hover:opacity-100 transition-opacity">
+                    {/* Unboxed count above bar */}
+                    <span className="text-[10px] font-mono font-bold text-stone-500 dark:text-stone-400 group-hover:text-stone-900 dark:group-hover:text-white transition-colors">
                       {c}
                     </span>
+
+                    {/* Gradient vertical bar */}
                     <div
-                      className="w-full bg-stone-300 hover:bg-stone-400 dark:bg-stone-700 dark:hover:bg-stone-600 rounded-sm transition-all duration-300"
+                      className={`w-full rounded-t-md bg-gradient-to-t ${barTheme.gradient} transition-all duration-300 shadow-xs cursor-pointer group-hover:scale-105 ${
+                        barTheme.isToday ? 'ring-2 ring-emerald-400/80 shadow-emerald-500/30' : ''
+                      }`}
                       style={{ height: `${barHeight}%` }}
-                      title={`Jour ${i + 1}: ${c} fiches`}
+                      title={`${barTheme.label}: ${c} fiches`}
                     />
+
+                    {/* Label below bar */}
+                    <span
+                      className={`text-[10px] font-mono font-bold tracking-tight truncate max-w-full ${
+                        barTheme.isToday
+                          ? 'text-emerald-700 dark:text-emerald-400 font-extrabold'
+                          : 'text-stone-500 dark:text-stone-400'
+                      }`}
+                    >
+                      {barTheme.label}
+                    </span>
                   </div>
                 );
               })}
-            </div>
-            <div className="flex justify-between items-center text-[10px] font-mono text-stone-400 dark:text-stone-500 pt-2 border-t border-stone-100 dark:border-stone-800 mt-2">
-              <span>Il y a 7j</span>
-              <span>Aujourd'hui</span>
             </div>
           </div>
         </div>

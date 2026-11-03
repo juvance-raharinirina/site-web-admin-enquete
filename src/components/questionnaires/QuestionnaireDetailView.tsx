@@ -39,6 +39,7 @@ import {
   cleanQuestionLibelle,
   getQuestionnaireStatusDisplay,
 } from '../../types';
+import { getGoogleMapsPinUrl } from '../../utils/geoUtils';
 import { QuestionEditModal } from './QuestionEditModal';
 import { DeleteQuestionnaireModal } from './DeleteQuestionnaireModal';
 import { initialStandardQuestions } from '../../data/initialData';
@@ -1069,7 +1070,17 @@ export const QuestionnaireDetailView: React.FC<QuestionnaireDetailViewProps> = (
                               {answer}
                             </div>
                             <div className="flex items-center justify-between pt-0.5 text-[9px] text-sky-300">
-                              <span>Précision satellite : OK</span>
+                              <a
+                                href={getGoogleMapsPinUrl(answer)}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 text-red-400 hover:text-red-300 font-bold underline"
+                                title="Ouvrir dans Google Maps avec le repère rouge automatique"
+                              >
+                                <MapPin className="w-2.5 h-2.5 text-red-400" />
+                                <span>Google Maps (Point rouge)</span>
+                                <ExternalLink className="w-2.5 h-2.5 opacity-70" />
+                              </a>
                               <span className="text-emerald-400 font-medium">✓ Validé</span>
                             </div>
                           </div>

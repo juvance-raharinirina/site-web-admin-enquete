@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Question, Option, EnqueteStatut, EnqueteSyncStatus, cleanQuestionLibelle } from '../../types';
+import { getGoogleMapsPinUrl } from '../../utils/geoUtils';
 import { PhotoCaptureField, AudioRecordingField } from './MediaCaptureInputs';
 
 export const EnqueteFormModal: React.FC = () => {
@@ -639,12 +640,14 @@ export const EnqueteFormModal: React.FC = () => {
                             </div>
                             <div className="flex items-center gap-2">
                               <a
-                                href={`https://www.google.com/maps?q=${currentAnswer.replace(' ', '')}`}
+                                href={getGoogleMapsPinUrl(currentAnswer)}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="text-[11px] text-sky-600 hover:text-sky-800 font-sans font-semibold underline flex items-center gap-1"
+                                className="text-[11px] text-red-600 hover:text-red-700 font-sans font-bold underline flex items-center gap-1"
+                                title="Ouvrir sur Google Maps avec le repère rouge automatique"
                               >
-                                <span>Voir sur Maps</span>
+                                <MapPin className="w-3 h-3 text-red-600 fill-red-100" />
+                                <span>Google Maps (Point rouge)</span>
                               </a>
                               <button
                                 type="button"

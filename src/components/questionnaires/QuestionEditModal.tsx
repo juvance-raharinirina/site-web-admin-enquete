@@ -26,6 +26,7 @@ import {
   Check,
 } from 'lucide-react';
 import { Question, QuestionType, Option, normalizeQuestionType } from '../../types';
+import { getGoogleMapsPinUrl } from '../../utils/geoUtils';
 import { optionsContainer, optionItem } from '../../utils/motionVariants';
 
 interface QuestionEditModalProps {
@@ -554,13 +555,15 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
 
                     <div className="flex items-center justify-between pt-1">
                       <a
-                        href={`https://www.google.com/maps?q=${gpsTestCoords.lat},${gpsTestCoords.lng}`}
+                        href={getGoogleMapsPinUrl(gpsTestCoords)}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-[11px] text-sky-700 hover:text-sky-900 font-semibold inline-flex items-center gap-1 underline"
+                        className="text-[11px] text-red-600 hover:text-red-800 font-semibold inline-flex items-center gap-1.5 underline"
+                        title="Ouvrir sur Google Maps avec le repère rouge automatique (Point Mena)"
                       >
+                        <MapPin className="w-3.5 h-3.5 text-red-600 fill-red-100" />
+                        <span>Visualiser sur Google Maps (Point rouge)</span>
                         <ExternalLink className="w-3 h-3" />
-                        <span>Visualiser sur Google Maps</span>
                       </a>
                       <button
                         type="button"

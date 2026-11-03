@@ -343,32 +343,24 @@ export const Sidebar: React.FC = () => {
         </nav>
 
         {/* Footer: Logout button */}
-        <div className="shrink-0 p-3 bg-transparent">
-          <div
-            className={`flex items-center ${
-              sidebarCollapsed ? 'flex-col gap-2 justify-center' : 'justify-end gap-2'
-            }`}
-          >
-            {sidebarCollapsed && (
-              <button
-                type="button"
-                onClick={toggleSidebarCollapsed}
-                className="hidden lg:flex p-1.5 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-stone-200/60 dark:hover:bg-stone-800 rounded-lg transition-colors cursor-pointer"
-                title="Agrandir le menu"
-                aria-label="Agrandir le menu"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            )}
-
+        <div className="shrink-0 p-3 bg-stone-50/50 dark:bg-stone-900/30 border-t border-stone-200/60 dark:border-stone-800/60">
+          <div className="flex items-center justify-center w-full">
             <button
               type="button"
+              id="sidebar-logout-btn"
               onClick={() => triggerLogout()}
-              className="p-1.5 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors cursor-pointer shrink-0"
+              className={`py-2 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl transition-all cursor-pointer flex items-center justify-center gap-2 font-medium w-full active:scale-95 ${
+                sidebarCollapsed ? 'px-1.5' : 'px-3'
+              }`}
               title="Se déconnecter"
               aria-label="Se déconnecter"
             >
-              <LogOut className="w-4 h-4" />
+              {!sidebarCollapsed && (
+                <span className="text-xs font-bold tracking-tight text-center">
+                  Se déconnecter
+                </span>
+              )}
+              <LogOut className="w-4 h-4 shrink-0" />
             </button>
           </div>
         </div>
