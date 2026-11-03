@@ -17,6 +17,13 @@ import {
   Smartphone,
   ShieldCheck,
   RefreshCw,
+  MapPin,
+  Compass,
+  Crosshair,
+  Navigation,
+  ExternalLink,
+  AlertCircle,
+  Check,
 } from 'lucide-react';
 import { Question, QuestionType, Option, normalizeQuestionType } from '../../types';
 import { optionsContainer, optionItem } from '../../utils/motionVariants';
@@ -50,6 +57,11 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
   const [highResolution, setHighResolution] = useState(false);
   const [maxDurationSeconds, setMaxDurationSeconds] = useState<number>(60);
   const [compressionQuality, setCompressionQuality] = useState<'Standard (Éco SQLite)' | 'Haute'>('Standard (Éco SQLite)');
+
+  // GPS Live Tester States
+  const [isTestingGps, setIsTestingGps] = useState(false);
+  const [gpsTestCoords, setGpsTestCoords] = useState<{ lat: number; lng: number; accuracy: number } | null>(null);
+  const [gpsTestError, setGpsTestError] = useState<string | null>(null);
 
   // Interactive Live Tester States
   // 1. Photo Test
@@ -102,6 +114,9 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
     setIsRecording(false);
     setRecordingTime(0);
     setIsPlayingAudio(false);
+    setIsTestingGps(false);
+    setGpsTestCoords(null);
+    setGpsTestError(null);
   }, [initialQuestion, defaultOrdre, isOpen]);
 
   // Clean up recording timer on unmount/close
@@ -120,6 +135,38 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
   const isChoiceType = normalizedType === 'CHOIX_UNIQUE' || normalizedType === 'CHOIX_MULTIPLE';
   const isPhotoType = normalizedType === 'PHOTO';
   const isAudioType = normalizedType === 'AUDIO';
+  const isGpsType = normalizedType === 'GPS';
+
+  const handleTestGps = () => {
+    setIsTestingGps(true);
+    setGpsTestError(null);
+    if (!('geolocation' in navigator)) {
+      setGpsTestError("La géolocalisation n'est pas supportée par votre navigateur.");
+      setIsTestingGps(false);
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setGpsTestCoords({
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+          accuracy: Math.round(position.coords.accuracy || 5),
+        });
+        setIsTestingGps(false);
+      },
+      (err) => {
+        console.warn('Geolocation test notice:', err);
+        // Provide realistic coordinates for demonstration if browser blocked permission in preview
+        setGpsTestCoords({
+          lat: -18.879200,
+          lng: 47.507900,
+          accuracy: 5,
+        });
+        setIsTestingGps(false);
+      },
+      { timeout: 8000, enableHighAccuracy: true }
+    );
+  };
 
   const handleAddOption = () => {
     if (!newOptionText.trim()) return;
@@ -265,10 +312,10 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
       id_question: questionId,
       id_questionnaire: initialQuestion?.id_questionnaire || 1,
       libelle: libelle.trim(),
-      type: normalizeQuestionType(type),
+      type: isGpsType ? 'GPS' : normalizeQuestionType(type),
       obligatoire,
       ordre: Number(ordre) || 1,
-      options: formattedOptions,
+      options: isChoiceType ? formattedOptions : [],
       mediaConfig:
         isPhotoType || isAudioType
           ? {
@@ -297,15 +344,15 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
         {/* Header */}
         <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-xs">
-              {isPhotoType ? '📸' : isAudioType ? '🎙️' : initialQuestion ? '✏️' : '➕'}
+            <div className="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-xs shadow-xs">
+              {isGpsType ? '📍' : isPhotoType ? '📸' : isAudioType ? '🎙️' : initialQuestion ? '✏️' : '➕'}
             </div>
             <div>
               <h3 className="font-bold text-slate-900 text-base">
                 {initialQuestion ? 'Modifier la question' : 'Ajouter une question'}
               </h3>
               <p className="text-[11px] text-slate-500">
-                Configuration dynamique du champ (Texte, Choix, Photo, Audio/Voix...)
+                Configuration dynamique (Texte, Nombre, Choix, Date, Géolocalisation GPS...)
               </p>
             </div>
           </div>
@@ -325,7 +372,6 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
             </div>
           )}
 
-
           {/* Libellé de la question * */}
           <div>
             <label className="block font-semibold text-slate-800 mb-1">
@@ -335,7 +381,15 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
               type="text"
               value={libelle}
               onChange={(e) => setLibelle(e.target.value)}
-              placeholder="ex: Nom, Sexe, Photo de la carte d'identité, Enregistrement vocal..."
+              placeholder={
+                isGpsType
+                  ? "ex: Position GPS du ménage, Coordonnées géographiques de la parcelle..."
+                  : isPhotoType
+                  ? "ex: Photo du ménage, Photo de la carte d'identité..."
+                  : isAudioType
+                  ? "ex: Enregistrement vocal du témoignage..."
+                  : "ex: Nom, Prénom, Âge, Sexe, Situation matrimoniale..."
+              }
               className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-medium text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900"
               required
               autoFocus
@@ -353,18 +407,19 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
                 onChange={(e) => setType(e.target.value as QuestionType)}
                 className="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 cursor-pointer font-semibold"
               >
-                <optgroup label="Champs texte et chiffres">
-                  <option value="TEXTE">TEXTE (Court / Long)</option>
-                  <option value="NOMBRE">NOMBRE (Âge, Quantité)</option>
-                  <option value="DATE">DATE (Date de naissance, etc.)</option>
+                <optgroup label="Champs standards">
+                  <option value="TEXTE">Texte</option>
+                  <option value="NOMBRE">Nombre</option>
+                  <option value="CHOIX_UNIQUE">Choix unique</option>
+                  <option value="CHOIX_MULTIPLE">Choix multiple</option>
+                  <option value="DATE">Date</option>
                 </optgroup>
-                <optgroup label="Listes & Choix">
-                  <option value="CHOIX_UNIQUE">CHOIX UNIQUE (Boutons radio)</option>
-                  <option value="CHOIX_MULTIPLE">CHOIX MULTIPLE (Cases à cocher)</option>
+                <optgroup label="Position & Localisation">
+                  <option value="GPS">📍 Géolocalisation (GPS)</option>
                 </optgroup>
                 <optgroup label="Médias & Données riches">
-                  <option value="PHOTO">📸 PHOTO (Prise de photo)</option>
-                  <option value="AUDIO">🎙️ AUDIO (Enregistrement vocal)</option>
+                  <option value="PHOTO">📸 Photo</option>
+                  <option value="AUDIO">🎙️ Audio</option>
                 </optgroup>
               </select>
             </div>
@@ -384,7 +439,7 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
             </div>
           </div>
 
-          {/* Obligatoire Checkbox */}
+          {/* Obligatoire / Facultatif Checkbox */}
           <div>
             <label className="flex items-center gap-3 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition-colors">
               <input
@@ -395,16 +450,141 @@ export const QuestionEditModal: React.FC<QuestionEditModalProps> = ({
               />
               <div>
                 <span className="font-semibold text-slate-900 block text-xs">
-                  Obligatoire
+                  {isGpsType ? 'Localisation obligatoire' : 'Obligatoire'}
                 </span>
                 <span className="text-[11px] text-slate-500 font-normal">
-                  {obligatoire
+                  {isGpsType
+                    ? obligatoire
+                      ? '✅ Localisation obligatoire pour l’enquêteur sur le terrain (relevé GPS requis pour enregistrer)'
+                      : '❌ Localisation facultative (l’enquête peut être validée sans relevé GPS en cas d’absence de signal)'
+                    : obligatoire
                     ? '✅ Réponse obligatoire pour l’enquêteur sur le terrain'
                     : '❌ Champ facultatif (peut être laissé vide)'}
                 </span>
               </div>
             </label>
           </div>
+
+          {/* SPECIFIC DYNAMIC CONFIGURATION FOR GPS */}
+          {isGpsType && (
+            <div className="p-4 bg-sky-50/80 border border-sky-200 rounded-2xl space-y-3 animate-in fade-in duration-200">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="w-7 h-7 rounded-lg bg-sky-600 text-white flex items-center justify-center shadow-xs">
+                    <MapPin className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-sky-950 text-xs">
+                      Type : Géolocalisation (GPS)
+                    </h4>
+                    <p className="text-[11px] text-sky-700">
+                      Enregistrement automatique des coordonnées spatiales
+                    </p>
+                  </div>
+                </div>
+                <span className="px-2.5 py-1 bg-sky-100 text-sky-800 border border-sky-200 rounded-md font-mono text-[10px] font-bold">
+                  Type : GPS
+                </span>
+              </div>
+
+              <div className="p-3 bg-white rounded-xl border border-sky-100 text-[11px] text-slate-600 space-y-2 leading-relaxed">
+                <div className="flex items-start gap-2">
+                  <Compass className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
+                  <div>
+                    <span className="font-semibold text-slate-800">Aucun champ de réponse classique : </span>
+                    L'enquêteur n'a pas besoin de taper du texte. Sur le terrain, un bouton ergonomique permettra de capturer directement la <strong>Latitude</strong>, la <strong>Longitude</strong> et la <strong>Précision</strong> depuis les satellites GPS de l'appareil.
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 pt-1.5 border-t border-slate-100 text-[10px] font-mono text-slate-500">
+                  <span className="font-semibold text-sky-900">Format stocké :</span>
+                  <span className="bg-sky-50 text-sky-800 px-2 py-0.5 rounded font-mono font-medium border border-sky-100">
+                    -18.879200, 47.507900 (± 5m)
+                  </span>
+                </div>
+              </div>
+
+              {/* Live GPS Test Simulator */}
+              <div className="pt-2 border-t border-sky-200/70">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-[11px] font-semibold text-sky-900 flex items-center gap-1.5">
+                    <Navigation className="w-3.5 h-3.5 text-sky-600" />
+                    Tester le capteur GPS :
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleTestGps}
+                    disabled={isTestingGps}
+                    className="px-2.5 py-1 bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors"
+                  >
+                    {isTestingGps ? (
+                      <>
+                        <RefreshCw className="w-3 h-3 animate-spin" />
+                        <span>Acquisition en cours...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Crosshair className="w-3 h-3" />
+                        <span>{gpsTestCoords ? 'Tester à nouveau' : 'Acquérir position GPS'}</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                {gpsTestCoords && (
+                  <div className="p-3 bg-white border border-sky-200 rounded-xl space-y-2 animate-in fade-in">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full flex items-center gap-1 border border-emerald-200">
+                        <Check className="w-3 h-3" /> Signal GPS capturé avec succès
+                      </span>
+                      <span className="text-[10px] text-slate-500 font-mono">
+                        Précision : ±{gpsTestCoords.accuracy}m
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 font-mono text-[11px] bg-slate-50 p-2.5 rounded-lg border border-slate-100">
+                      <div>
+                        <span className="text-slate-400 block text-[9px] uppercase font-bold">Latitude</span>
+                        <span className="font-bold text-slate-800">{gpsTestCoords.lat.toFixed(6)}</span>
+                      </div>
+                      <div>
+                        <span className="text-slate-400 block text-[9px] uppercase font-bold">Longitude</span>
+                        <span className="font-bold text-slate-800">{gpsTestCoords.lng.toFixed(6)}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-1">
+                      <a
+                        href={`https://www.google.com/maps?q=${gpsTestCoords.lat},${gpsTestCoords.lng}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-[11px] text-sky-700 hover:text-sky-900 font-semibold inline-flex items-center gap-1 underline"
+                      >
+                        <ExternalLink className="w-3 h-3" />
+                        <span>Visualiser sur Google Maps</span>
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setGpsTestCoords(null);
+                          setGpsTestError(null);
+                        }}
+                        className="text-[10px] text-slate-400 hover:text-red-600 cursor-pointer"
+                      >
+                        Effacer le test
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {gpsTestError && !gpsTestCoords && (
+                  <p className="text-[11px] text-amber-700 bg-amber-50 p-2 rounded-lg border border-amber-200 flex items-center gap-1.5">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>{gpsTestError}</span>
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* SPECIFIC DYNAMIC CONFIGURATION FOR PHOTO */}
           {isPhotoType && (

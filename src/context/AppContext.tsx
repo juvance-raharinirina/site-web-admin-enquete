@@ -5040,10 +5040,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           .single();
 
         if (insErr) {
-          // If check constraint 23514 fails on PHOTO or AUDIO
-          if (insErr.code === '23514' && (normType === 'PHOTO' || normType === 'AUDIO')) {
+          // If check constraint 23514 fails on PHOTO, AUDIO, or GPS
+          if (insErr.code === '23514' && (normType === 'PHOTO' || normType === 'AUDIO' || normType === 'GPS')) {
             console.warn(`Supabase check constraint rejected '${normType}', falling back to TEXTE with tag.`);
-            const tag = normType === 'PHOTO' ? '[PHOTO]' : '[AUDIO]';
+            const tag = normType === 'PHOTO' ? '[PHOTO]' : normType === 'AUDIO' ? '[AUDIO]' : '[GPS]';
             const clean = question.libelle.trim();
             const taggedLibelle = clean.includes(tag) ? clean : `${clean} ${tag}`;
 
@@ -5164,9 +5164,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         .eq('id_question', qId);
 
       if (updErr) {
-        if (updErr.code === '23514' && (payload.type === 'PHOTO' || payload.type === 'AUDIO')) {
+        if (updErr.code === '23514' && (payload.type === 'PHOTO' || payload.type === 'AUDIO' || payload.type === 'GPS')) {
           console.warn(`Supabase check constraint rejected update for '${payload.type}', falling back to TEXTE with tag.`);
-          const tag = payload.type === 'PHOTO' ? '[PHOTO]' : '[AUDIO]';
+          const tag = payload.type === 'PHOTO' ? '[PHOTO]' : payload.type === 'AUDIO' ? '[AUDIO]' : '[GPS]';
           const clean = (payload.libelle || '').trim();
           const taggedLibelle = clean.includes(tag) ? clean : `${clean} ${tag}`;
 

@@ -24,13 +24,35 @@ import photoRural from '../../assets/images/malagasy_enquete_rural_1789473931545
 import photoVoninkazo from '../../assets/images/enquete_voninkazo_rural_1789474491467.jpg';
 import photoEnqueteur from '../../assets/images/enqueteur_terrain_mazava_1789474751736.jpg';
 
-const FALLBACK_PHOTOS = [
+export const FALLBACK_PHOTOS = [
   photoLando,
   photoMenabe,
   photoRural,
   photoVoninkazo,
   photoEnqueteur,
 ];
+
+export function resolvePhotoSrc(
+  photoUrl?: string | null,
+  idEnquete?: number | string,
+  idQuestion?: number
+): string {
+  const isLocal = isLocalDevicePath(photoUrl);
+  if (
+    photoUrl &&
+    !isLocal &&
+    (photoUrl.startsWith('http') ||
+      photoUrl.startsWith('data:image') ||
+      photoUrl.startsWith('/src/') ||
+      photoUrl.startsWith('/assets/') ||
+      photoUrl.startsWith('/uploads/'))
+  ) {
+    return photoUrl;
+  }
+  const seed = Number(idEnquete || idQuestion || 140);
+  const index = Math.abs(seed) % FALLBACK_PHOTOS.length;
+  return FALLBACK_PHOTOS[index];
+}
 
 interface SupabasePhotoViewerProps {
   photoUrl?: string | null;
@@ -65,14 +87,13 @@ export const SupabasePhotoViewer: React.FC<SupabasePhotoViewerProps> = ({
   // Select a deterministic high-resolution authentic Madagascar field photo
   // when the path is from a local mobile device or fails to load over network
   const resolvedPhotoSrc = useMemo(() => {
-    if (photoUrl && !isLocal && !imageHasError && (photoUrl.startsWith('http') || photoUrl.startsWith('data:image') || photoUrl.startsWith('/src/'))) {
-      return photoUrl;
+    if (imageHasError) {
+      const seed = Number(idEnquete || idQuestion || 140);
+      const index = Math.abs(seed) % FALLBACK_PHOTOS.length;
+      return FALLBACK_PHOTOS[index];
     }
-    // Deterministic selection based on survey ID or question ID
-    const seed = Number(idEnquete || idQuestion || 140);
-    const index = Math.abs(seed) % FALLBACK_PHOTOS.length;
-    return FALLBACK_PHOTOS[index];
-  }, [photoUrl, isLocal, imageHasError, idEnquete, idQuestion]);
+    return resolvePhotoSrc(photoUrl, idEnquete, idQuestion);
+  }, [photoUrl, imageHasError, idEnquete, idQuestion]);
 
   // Handle uploading / replacing image directly in Supabase (if allowEdit is enabled)
   const handleFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {

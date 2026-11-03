@@ -63,21 +63,26 @@ export function cleanQuestionLibelle(libelle?: string | null): string {
     .replace(/\s*\[AUDIO\]/gi, '')
     .replace(/\s*\[VIDEO\]/gi, '')
     .replace(/\s*\[VIDÉO\]/gi, '')
+    .replace(/\s*\[GPS\]/gi, '')
+    .replace(/\s*\[GÉOLOCALISATION\]/gi, '')
+    .replace(/\s*\[GEOLOCALISATION\]/gi, '')
     .trim();
 }
 
 export function normalizeQuestionType(
   t?: string | null,
   libelle?: string | null
-): 'TEXTE' | 'NOMBRE' | 'DATE' | 'CHOIX_UNIQUE' | 'CHOIX_MULTIPLE' | 'PHOTO' | 'AUDIO' | 'VIDEO' {
+): 'TEXTE' | 'NOMBRE' | 'DATE' | 'CHOIX_UNIQUE' | 'CHOIX_MULTIPLE' | 'PHOTO' | 'AUDIO' | 'VIDEO' | 'GPS' {
   if (libelle) {
     const lbl = libelle.toLowerCase();
+    if (lbl.includes('[gps]') || lbl.includes('📍') || lbl.includes('(gps)') || lbl.includes('[géolocalisation]') || lbl.includes('[geolocalisation]') || lbl.includes('géolocalisation (gps)')) return 'GPS';
     if (lbl.includes('[photo]') || lbl.includes('📸') || lbl.includes('(photo)') || lbl.includes('maka sary')) return 'PHOTO';
     if (lbl.includes('[audio]') || lbl.includes('🎙️') || lbl.includes('(audio)') || lbl.includes('(voix)') || lbl.includes('maka feo')) return 'AUDIO';
     if (lbl.includes('[video]') || lbl.includes('🎥') || lbl.includes('(video)') || lbl.includes('horonan-tsary')) return 'VIDEO';
   }
   if (!t) return 'TEXTE';
   const upper = t.toUpperCase().trim();
+  if (upper === 'GPS' || upper === 'GEOLOCALISATION' || upper === 'GÉOLOCALISATION' || upper.includes('GÉOLOCALISATION') || upper.includes('GEOLOCALISATION') || upper === 'GÉOLOCALISATION (GPS)' || upper === 'GEOLOCALISATION (GPS)') return 'GPS';
   if (upper === 'CHOIX_UNIQUE' || upper === 'CHOIX UNIQUE' || upper.includes('UNIQUE')) return 'CHOIX_UNIQUE';
   if (upper === 'CHOIX_MULTIPLE' || upper === 'CHOIX MULTIPLE' || upper.includes('MULTIPLE')) return 'CHOIX_MULTIPLE';
   if (upper === 'NOMBRE' || upper === 'NUMBER' || upper === 'CHIFFRE') return 'NOMBRE';
@@ -87,6 +92,7 @@ export function normalizeQuestionType(
   if (upper === 'VIDEO' || upper.includes('VIDEO') || upper.includes('VIDÉO')) return 'VIDEO';
   if (libelle) {
     const lbl = libelle.toLowerCase();
+    if (lbl.includes('gps') || lbl.includes('géolocalisation') || lbl.includes('geolocalisation') || lbl.includes('coordonnées gps')) return 'GPS';
     if (lbl.includes('photo') || lbl.includes('sary')) return 'PHOTO';
     if (lbl.includes('audio') || lbl.includes('voix') || lbl.includes('feo')) return 'AUDIO';
     if (lbl.includes('video') || lbl.includes('vidéo')) return 'VIDEO';
@@ -132,11 +138,14 @@ export type QuestionType =
   | 'PHOTO'
   | 'AUDIO'
   | 'VIDEO'
+  | 'GPS'
   | 'Texte'
   | 'Nombre'
   | 'Date'
   | 'Choix unique'
   | 'Choix multiple'
+  | 'Géolocalisation (GPS)'
+  | 'Géolocalisation'
   | 'Texte long'
   | 'Photo'
   | 'Audio'

@@ -829,7 +829,21 @@ export const EnqueteDetailModal: React.FC = () => {
                                   !isPhoto &&
                                   (val.startsWith('http://') || val.startsWith('https://'));
 
-                                const isFullWidth = isAudio || isVideo || isPhoto || val.length > 75;
+                                const isGps =
+                                  !isAudio &&
+                                  !isVideo &&
+                                  !isPhoto &&
+                                  !isWebLink &&
+                                  (typeUpper === 'GPS' ||
+                                    typeUpper.includes('GPS') ||
+                                    typeUpper.includes('GEOLOCALISATION') ||
+                                    typeUpper.includes('GÉOLOCALISATION') ||
+                                    qLib.includes('gps') ||
+                                    qLib.includes('géolocalisation') ||
+                                    qLib.includes('geolocalisation') ||
+                                    /^-?\d{1,3}\.\d+,\s*-?\d{1,3}\.\d+/.test(val.trim()));
+
+                                const isFullWidth = isAudio || isVideo || isPhoto || isGps || val.length > 75;
                                 const copyKey = `q${qId}-${item.id_question}-${index}`;
 
                                 return (
@@ -914,6 +928,24 @@ export const EnqueteDetailModal: React.FC = () => {
                                           <ExternalLink className="w-3.5 h-3.5 text-stone-500 shrink-0" />
                                           <span className="truncate max-w-xs">{item.valeur}</span>
                                         </a>
+                                      ) : isGps ? (
+                                        <div className="mt-1 flex items-center gap-2 flex-wrap">
+                                          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-50 border border-sky-200 text-sky-950 font-mono text-xs font-bold">
+                                            <MapPin className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                                            <span>{cleanResponseValue(val) || 'Position satellite'}</span>
+                                          </div>
+                                          {val && (
+                                            <a
+                                              href={`https://www.google.com/maps?q=${val.replace(/[^\d.,-]/g, '')}`}
+                                              target="_blank"
+                                              rel="noopener noreferrer"
+                                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold transition-colors"
+                                            >
+                                              <ExternalLink className="w-3 h-3 text-stone-500" />
+                                              <span>Google Maps</span>
+                                            </a>
+                                          )}
+                                        </div>
                                       ) : (
                                         <p className="text-base font-serif font-bold text-stone-900 mt-1 break-words">
                                           {cleanResponseValue(val) || <span className="text-stone-400 font-normal italic text-xs">Non renseigné</span>}

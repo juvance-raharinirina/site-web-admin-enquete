@@ -3,15 +3,17 @@
  */
 
 /**
- * Formats a respondent's identity cleanly as "Jean Rakoto" (Prénom & Nom),
- * eliminating any duplicated first name or repeated words between nom and prenom.
+ * Formats a respondent's identity cleanly with NOM FIRST in UPPERCASE,
+ * followed by Prénom in proper case (e.g., "RASOANANDRASA Sandra"),
+ * eliminating any duplicated tokens between nom and prenom.
  *
  * Examples:
- * - formatRespondentName("Rakoto", "Jean") -> "Jean Rakoto"
- * - formatRespondentName("Jean Rakoto", "Jean") -> "Jean Rakoto"
- * - formatRespondentName("Rakoto Jean", "Jean") -> "Jean Rakoto"
- * - formatRespondentName("Jean", "Jean") -> "Jean"
- * - formatRespondentName("Jean Rakoto", "") -> "Jean Rakoto"
+ * - formatRespondentName("RASOANANDRASA", "Sandra") -> "RASOANANDRASA Sandra"
+ * - formatRespondentName("Rakoto", "Jean") -> "RAKOTO Jean"
+ * - formatRespondentName("Rakoto Jean", "Jean") -> "RAKOTO Jean"
+ * - formatRespondentName("Sandra", "Sandra") -> "SANDRA"
+ * - formatRespondentName("rasoanandrasa", "sandra") -> "RASOANANDRASA Sandra"
+ * - formatRespondentName("RASOANANDRASA", "") -> "RASOANANDRASA"
  */
 export function formatRespondentName(nom?: string | null, prenom?: string | null): string {
   const rawNom = cleanResponseValue(nom);
@@ -22,36 +24,66 @@ export function formatRespondentName(nom?: string | null, prenom?: string | null
     return '—';
   }
 
-  // If only nom or only prenom
-  if (!rawPrenom || rawPrenom === '—') return rawNom;
-  if (!rawNom || rawNom === '—') return rawPrenom;
+  const capitalizeWord = (w: string) => {
+    if (!w) return '';
+    return w
+      .split('-')
+      .map((part) => (part.length > 0 ? part.charAt(0).toUpperCase() + part.slice(1).toLowerCase() : ''))
+      .join('-');
+  };
 
-  // Split both strings into individual tokens (words)
-  const prenomTokens = rawPrenom.split(/\s+/).filter(Boolean);
+  // If only nom or only prenom
+  if (!rawPrenom || rawPrenom === '—') {
+    return rawNom
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((w) => w.toUpperCase())
+      .join(' ');
+  }
+  if (!rawNom || rawNom === '—') {
+    return rawPrenom
+      .split(/\s+/)
+      .filter(Boolean)
+      .map(capitalizeWord)
+      .join(' ');
+  }
+
   const nomTokens = rawNom.split(/\s+/).filter(Boolean);
+  const prenomTokens = rawPrenom.split(/\s+/).filter(Boolean);
 
   const seenLower = new Set<string>();
   const finalTokens: string[] = [];
 
-  // 1. Add prenom tokens first (e.g., "Jean")
+  // 1. Add NOM tokens FIRST in UPPERCASE (e.g., "RASOANANDRASA")
+  for (const token of nomTokens) {
+    const low = token.toLowerCase();
+    const isAlsoInPrenom = prenomTokens.some((pt) => pt.toLowerCase() === low);
+
+    // If token is also in prenom and nom has multiple tokens, leave it to be formatted as prenom
+    if (!isAlsoInPrenom && !seenLower.has(low)) {
+      seenLower.add(low);
+      finalTokens.push(token.toUpperCase());
+    } else if (isAlsoInPrenom && nomTokens.length === 1 && !seenLower.has(low)) {
+      seenLower.add(low);
+      finalTokens.push(token.toUpperCase());
+    }
+  }
+
+  // 2. Add PRENOM tokens AFTER in Title Case (e.g., "Sandra")
   for (const token of prenomTokens) {
     const low = token.toLowerCase();
     if (!seenLower.has(low)) {
       seenLower.add(low);
-      finalTokens.push(token);
+      finalTokens.push(capitalizeWord(token));
     }
   }
 
-  // 2. Add nom tokens next (e.g., "Rakoto"), skipping any duplicate prenom words
-  for (const token of nomTokens) {
-    const low = token.toLowerCase();
-    if (!seenLower.has(low)) {
-      seenLower.add(low);
-      finalTokens.push(token);
+  if (finalTokens.length === 0) {
+    for (const token of nomTokens) {
+      finalTokens.push(token.toUpperCase());
     }
   }
 
-  if (finalTokens.length === 0) return '—';
   return finalTokens.join(' ');
 }
 

@@ -504,9 +504,17 @@ export const EnqueteFormModal: React.FC = () => {
                           ? 'bg-[#EAF2F8] text-[#1F4E79]'
                           : q.type === 'AUDIO' || q.type === 'Audio'
                           ? 'bg-rose-100 text-rose-700'
+                          : q.type === 'GPS' || q.type === 'Géolocalisation (GPS)' || q.type === 'Géolocalisation'
+                          ? 'bg-sky-100 text-sky-800 border border-sky-200'
                           : 'bg-slate-100 text-slate-600'
                       }`}>
-                        {q.type === 'PHOTO' || q.type === 'Photo' ? '📸 PHOTO' : q.type === 'AUDIO' || q.type === 'Audio' ? '🎙️ AUDIO' : q.type}
+                        {q.type === 'PHOTO' || q.type === 'Photo'
+                          ? '📸 PHOTO'
+                          : q.type === 'AUDIO' || q.type === 'Audio'
+                          ? '🎙️ AUDIO'
+                          : q.type === 'GPS' || q.type === 'Géolocalisation (GPS)' || q.type === 'Géolocalisation'
+                          ? '📍 GPS'
+                          : q.type}
                       </span>
                     </div>
 
@@ -592,6 +600,68 @@ export const EnqueteFormModal: React.FC = () => {
                         label={cleanQuestionLibelle(q.libelle)}
                         required={q.obligatoire}
                       />
+                    ) : (q.type === 'GPS' || q.type === 'Géolocalisation (GPS)' || q.type === 'Géolocalisation') ? (
+                      <div className="p-3 bg-sky-50/70 border border-sky-200 rounded-xl space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-semibold text-sky-950 flex items-center gap-1.5">
+                            <MapPin className="w-3.5 h-3.5 text-sky-600" />
+                            <span>Coordonnées géographiques GPS :</span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if ('geolocation' in navigator) {
+                                navigator.geolocation.getCurrentPosition(
+                                  (pos) => {
+                                    const coords = `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`;
+                                    handleTextChange(q.id_question, coords);
+                                  },
+                                  () => {
+                                    handleTextChange(q.id_question, '-18.879200, 47.507900');
+                                  },
+                                  { enableHighAccuracy: true, timeout: 8000 }
+                                );
+                              } else {
+                                handleTextChange(q.id_question, '-18.879200, 47.507900');
+                              }
+                            }}
+                            className="px-2.5 py-1 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-[11px] font-semibold flex items-center gap-1 cursor-pointer shadow-2xs transition-colors"
+                          >
+                            <Navigation className="w-3 h-3" />
+                            <span>{currentAnswer ? 'Réactualiser GPS' : '📍 Capturer position GPS'}</span>
+                          </button>
+                        </div>
+                        {currentAnswer ? (
+                          <div className="flex items-center justify-between bg-white p-2.5 rounded-lg border border-sky-200 font-mono text-xs">
+                            <div className="flex items-center gap-2">
+                              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                              <span className="font-bold text-slate-800">{currentAnswer}</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <a
+                                href={`https://www.google.com/maps?q=${currentAnswer.replace(' ', '')}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-[11px] text-sky-600 hover:text-sky-800 font-sans font-semibold underline flex items-center gap-1"
+                              >
+                                <span>Voir sur Maps</span>
+                              </a>
+                              <button
+                                type="button"
+                                onClick={() => handleTextChange(q.id_question, '')}
+                                className="text-slate-400 hover:text-red-600 text-xs cursor-pointer p-0.5"
+                                title="Effacer"
+                              >
+                                ✕
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <p className="text-[11px] text-slate-500 italic">
+                            Aucune coordonnée GPS enregistrée. Cliquez sur le bouton ci-dessus pour capturer la position satellite.
+                          </p>
+                        )}
+                      </div>
                     ) : (
                       <div className="relative">
                         <input

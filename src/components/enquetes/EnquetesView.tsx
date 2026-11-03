@@ -34,7 +34,7 @@ import {
   Download,
 } from 'lucide-react';
 import { useApp, getQ1Survey, isQuestionnaire1, isQuestionnaire2 } from '../../context/AppContext';
-import { Enquete } from '../../types';
+import { Enquete, Questionnaire } from '../../types';
 import { formatRespondentName, cleanResponseValue } from '../../utils/formatters';
 import { ActionMenu } from '../common/ActionMenu';
 import { ConfirmDeleteModal } from '../common/ConfirmDeleteModal';
@@ -46,6 +46,75 @@ import { AnimatedTablePagination } from '../common/AnimatedTablePagination';
 import { AnimatedCounter } from '../common/AnimatedCounter';
 import { staggeredContainer, staggeredRowItem, staggeredCardItem } from '../../utils/motionVariants';
 import { exportEnquetesToPdf } from '../../utils/pdfExporter';
+import { resolvePhotoSrc } from './SupabasePhotoViewer';
+
+/**
+ * Helper to extract and resolve the photo for an enquete / unique code dossier,
+ * strictly matching what is displayed in the "View Details" modal.
+ */
+export const getEnquetePhoto = (item?: Enquete | null, allQ?: Questionnaire[]): string | null => {
+  if (!item) return null;
+
+  // 1. Direct photo_url on the primary enquete
+  if (item.photo_url && typeof item.photo_url === 'string' && item.photo_url.trim() !== '') {
+    return resolvePhotoSrc(item.photo_url, item.id_enquete || item.id);
+  }
+
+  // 2. Check all surveys belonging to this code unique (Q1, Q2, etc.)
+  const surveys = item.all_enquetes_for_code && item.all_enquetes_for_code.length > 0
+    ? item.all_enquetes_for_code
+    : [item];
+
+  for (const s of surveys) {
+    if (s.photo_url && typeof s.photo_url === 'string' && s.photo_url.trim() !== '') {
+      return resolvePhotoSrc(s.photo_url, s.id_enquete || s.id);
+    }
+    if (Array.isArray(s.reponses)) {
+      for (const r of s.reponses) {
+        const qLib = (r.question_libelle || r.questions?.libelle || '').toLowerCase();
+        const repType = String(r.type || r.questions?.type || '').toUpperCase();
+        const val = String(r.valeur || r.media_url || '').trim();
+
+        const isPhoto =
+          repType === 'PHOTO' ||
+          repType === 'IMAGE' ||
+          qLib.includes('photo') ||
+          qLib.includes('sary') ||
+          qLib.includes('image') ||
+          val.startsWith('data:image') ||
+          val.includes('survey_img') ||
+          val.startsWith('/data/user/') ||
+          val.startsWith('/storage/emulated/') ||
+          val.startsWith('file:///') ||
+          /\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(val) ||
+          (val.startsWith('http') && (val.includes('photo') || val.includes('image')));
+
+        if (isPhoto && (val || r.media_url)) {
+          return resolvePhotoSrc(val || r.media_url, r.id_question || s.id_enquete || 140);
+        }
+      }
+    }
+  }
+
+  // 3. Check if any questionnaire linked to this dossier has a PHOTO question (as rendered in View Details)
+  if (allQ && allQ.length > 0) {
+    for (const s of surveys) {
+      const qDef = allQ.find((q) => Number(q.id_questionnaire) === Number(s.id_questionnaire));
+      if (qDef && Array.isArray(qDef.questions)) {
+        const hasPhotoQ = qDef.questions.some((q) => {
+          const t = String(q.type).toUpperCase();
+          const l = (q.libelle || '').toLowerCase();
+          return t === 'PHOTO' || l.includes('photo') || l.includes('sary');
+        });
+        if (hasPhotoQ) {
+          return resolvePhotoSrc(s.photo_url || null, s.id_enquete || s.id || 140);
+        }
+      }
+    }
+  }
+
+  return null;
+};
 
 export const EnquetesView: React.FC = () => {
   const {
@@ -79,6 +148,14 @@ export const EnquetesView: React.FC = () => {
   const [isDeleting, setIsDeleting] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isActionsOpen, setIsActionsOpen] = useState(false);
+
+  // Quick photo preview lightbox state
+  const [previewModalPhoto, setPreviewModalPhoto] = useState<{
+    url: string;
+    codeUnique: string;
+    nom: string;
+    enquete?: Enquete;
+  } | null>(null);
 
   // Filters state
   const [localSearch, setLocalSearch] = useState('');
@@ -1213,6 +1290,7 @@ export const EnquetesView: React.FC = () => {
                     const isSelected = selectedIds.includes(item.id);
                     const isSync = item.sync_status === 'SYNCHRONISEE';
                     const isPending = item.sync_status === 'EN_ATTENTE';
+                    const photoSrc = getEnquetePhoto(item, questionnaires);
 
                     return (
                       <motion.tr
@@ -1225,9 +1303,9 @@ export const EnquetesView: React.FC = () => {
                             : ''
                         }`}
                       >
-                        {/* Code Unique avec Checkbox intégrée */}
-                        <td className="py-3.5 px-3">
-                          <div className="flex items-center gap-2">
+                        {/* Code Unique avec Checkbox intégrée et Photo miniature si existante */}
+                        <td className="py-2.5 px-3">
+                          <div className="flex items-center gap-2.5">
                             <div
                               className="shrink-0"
                               onClick={(e) => {
@@ -1253,7 +1331,34 @@ export const EnquetesView: React.FC = () => {
                               </button>
                             </div>
 
-                            <span className="font-mono font-bold text-stone-700 group-hover:text-[#1F4E79] transition-colors text-xs">
+                            {/* Photo miniature eo alohan'ny CODE UNIQUE raha misy photo ao amin'ny view details */}
+                            {photoSrc && (
+                              <div
+                                className="relative shrink-0 group/photo cursor-pointer"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setPreviewModalPhoto({
+                                    url: photoSrc,
+                                    codeUnique: item.code_unique || item.id,
+                                    nom: formatRespondentName(item.nom, item.prenom),
+                                    enquete: item,
+                                  });
+                                }}
+                                title="Cliquer pour agrandir la photo de terrain"
+                              >
+                                <img
+                                  src={photoSrc}
+                                  alt={`Photo terrain ${item.code_unique || item.id}`}
+                                  className="w-8 h-8 rounded-lg object-cover ring-1 ring-stone-200 dark:ring-stone-700 group-hover/photo:ring-2 group-hover/photo:ring-[#1F4E79] shadow-2xs group-hover/photo:scale-110 transition-all duration-200 bg-stone-100 dark:bg-stone-800"
+                                  loading="lazy"
+                                />
+                                <div className="absolute inset-0 bg-stone-900/35 opacity-0 group-hover/photo:opacity-100 rounded-lg flex items-center justify-center transition-opacity">
+                                  <Eye className="w-3.5 h-3.5 text-white drop-shadow-xs" />
+                                </div>
+                              </div>
+                            )}
+
+                            <span className="font-mono font-bold text-stone-700 dark:text-stone-200 group-hover:text-[#1F4E79] transition-colors text-xs whitespace-nowrap">
                               {item.code_unique || item.id}
                             </span>
                           </div>
@@ -1434,6 +1539,91 @@ export const EnquetesView: React.FC = () => {
         onConfirm={confirmBatchDelete}
         onClose={() => setShowBatchDeleteModal(false)}
       />
+
+      {/* Quick Photo Lightbox Preview Modal */}
+      <AnimatePresence>
+        {previewModalPhoto && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/80 backdrop-blur-xs select-none"
+            onClick={() => setPreviewModalPhoto(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.92, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.92, opacity: 0 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+              className="bg-white dark:bg-[#1E293B] rounded-2xl overflow-hidden shadow-2xl max-w-lg w-full border border-stone-200 dark:border-stone-700 flex flex-col"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Header */}
+              <div className="flex items-center justify-between px-4 py-3 border-b border-stone-100 dark:border-stone-800">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-[#1F4E79]/10 text-[#1F4E79] flex items-center justify-center shrink-0">
+                    <ImageIcon className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-stone-900 dark:text-stone-100 font-mono leading-tight">
+                      {previewModalPhoto.codeUnique}
+                    </p>
+                    <p className="text-[11px] text-stone-500 font-serif leading-tight mt-0.5">
+                      {previewModalPhoto.nom}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPreviewModalPhoto(null)}
+                  className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer"
+                  title="Fermer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Image Display */}
+              <div className="relative bg-stone-950 flex items-center justify-center max-h-[60vh] overflow-hidden p-2">
+                <img
+                  src={previewModalPhoto.url}
+                  alt={previewModalPhoto.codeUnique}
+                  className="w-full h-auto max-h-[58vh] object-contain rounded-lg shadow-inner"
+                />
+              </div>
+
+              {/* Footer actions */}
+              <div className="flex items-center justify-between px-4 py-3 bg-stone-50 dark:bg-stone-900 border-t border-stone-100 dark:border-stone-800 text-xs">
+                <a
+                  href={previewModalPhoto.url}
+                  download={`photo_${previewModalPhoto.codeUnique}.jpg`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-white dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 font-medium transition-colors cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5 text-stone-500" />
+                  <span>Télécharger</span>
+                </a>
+
+                {previewModalPhoto.enquete && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const enq = previewModalPhoto.enquete;
+                      setPreviewModalPhoto(null);
+                      if (enq) viewEnqueteDetail(enq);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#1F4E79] text-white hover:bg-[#163756] font-semibold transition-colors cursor-pointer shadow-xs active:scale-95"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>Voir détails complets</span>
+                  </button>
+                )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
