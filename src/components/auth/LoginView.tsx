@@ -663,6 +663,18 @@ export const LoginView: React.FC = () => {
                 <stop offset="100%" stopColor="#0052CC" stopOpacity="0.4" />
               </linearGradient>
 
+              {/* Glowing Neon Orange Highlight for the Orange Wave Crest (Tsimpika orange style tsara) */}
+              <linearGradient id="refWaveOrangeCrestGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#C2410C" stopOpacity="0.75" />
+                <stop offset="14%" stopColor="#EA580C" stopOpacity="0.95" />
+                <stop offset="32%" stopColor="#F97316" stopOpacity="1" />
+                <stop offset="50%" stopColor="#FB923C" stopOpacity="1" />
+                <stop offset="60%" stopColor="#FFF7ED" stopOpacity="1" />
+                <stop offset="70%" stopColor="#FB923C" stopOpacity="1" />
+                <stop offset="86%" stopColor="#EA580C" stopOpacity="0.95" />
+                <stop offset="100%" stopColor="#C2410C" stopOpacity="0.7" />
+              </linearGradient>
+
               {/* Soft glow filter for the wave ridge */}
               <filter id="refWaveNeonGlow" x="-10%" y="-40%" width="120%" height="200%">
                 <feGaussianBlur stdDeviation="3" result="blur1" />
@@ -674,13 +686,39 @@ export const LoginView: React.FC = () => {
                 </feMerge>
               </filter>
 
-              {/* Specular flare hotspot on the wave curve */}
+              {/* Soft luminous glow filter for the orange wave */}
+              <filter id="refWaveOrangeGlow" x="-10%" y="-40%" width="120%" height="200%">
+                <feGaussianBlur stdDeviation="3.5" result="blur1" />
+                <feGaussianBlur stdDeviation="7" result="blur2" />
+                <feMerge>
+                  <feMergeNode in="blur2" />
+                  <feMergeNode in="blur1" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+
+              {/* Specular flare hotspot on the blue wave curve */}
               <radialGradient id="refWaveSpecularFlare" cx="50%" cy="50%" r="50%">
                 <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.95" />
                 <stop offset="35%" stopColor="#38BDF8" stopOpacity="0.8" />
                 <stop offset="70%" stopColor="#0284C7" stopOpacity="0.25" />
                 <stop offset="100%" stopColor="#0066FF" stopOpacity="0.4" />
               </radialGradient>
+
+              {/* Specular flare hotspot on the orange wave curve */}
+              <radialGradient id="refWaveOrangeSpecularFlare" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.95" />
+                <stop offset="28%" stopColor="#FED7AA" stopOpacity="0.9" />
+                <stop offset="60%" stopColor="#F97316" stopOpacity="0.55" />
+                <stop offset="100%" stopColor="#EA580C" stopOpacity="0" />
+              </radialGradient>
+
+              {/* Translucent Warm Amber/Orange Ribbon Gradient */}
+              <linearGradient id="refWaveOrangeRibbonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#F97316" stopOpacity="0.28" />
+                <stop offset="45%" stopColor="#FB923C" stopOpacity="0.18" />
+                <stop offset="100%" stopColor="#F59E0B" stopOpacity="0.08" />
+              </linearGradient>
             </defs>
 
             {/* 1. Deep Navy Accent Underwave on the Left */}
@@ -696,7 +734,7 @@ export const LoginView: React.FC = () => {
               fill="url(#refWaveMainBodyGrad)"
             />
 
-            {/* 3. Luminous Specular Flare Hotspot on the wave curve */}
+            {/* 3. Luminous Specular Flare Hotspot on the blue wave curve */}
             <ellipse
               cx="610"
               cy="208"
@@ -720,6 +758,51 @@ export const LoginView: React.FC = () => {
               stroke="#FFFFFF"
               strokeWidth="1.2"
               strokeOpacity="0.9"
+              fill="none"
+              strokeLinecap="round"
+            />
+
+            {/* 5. Translucent Amber/Orange Ribbon Accent Band between waves */}
+            <path
+              d="M 0,146 C 105,122 200,118 305,135 C 425,155 515,194 645,194 C 775,194 865,152 1005,146 C 1140,140 1275,176 1440,208 L 1440,230 C 1270,198 1130,165 990,170 C 860,175 760,208 630,208 C 490,208 400,168 280,150 C 180,135 90,140 0,165 Z"
+              fill="url(#refWaveOrangeRibbonGrad)"
+            />
+
+            {/* 6. Luminous Specular Flare Hotspot on the Orange Wave Crest */}
+            <ellipse
+              cx="645"
+              cy="194"
+              rx="85"
+              ry="9"
+              fill="url(#refWaveOrangeSpecularFlare)"
+              opacity="0.85"
+            />
+
+            {/* 7. TSIMPIKA ORANGE STYLE TSARA ENY AMBANY (Primary Glowing Orange Wave Line) */}
+            <path
+              d="M 0,146 C 105,122 200,118 305,135 C 425,155 515,194 645,194 C 775,194 865,152 1005,146 C 1140,140 1275,176 1440,208"
+              stroke="url(#refWaveOrangeCrestGrad)"
+              strokeWidth="3.5"
+              fill="none"
+              strokeLinecap="round"
+              filter="url(#refWaveOrangeGlow)"
+            />
+            {/* Fine Crisp Highlight Core */}
+            <path
+              d="M 0,146 C 105,122 200,118 305,135 C 425,155 515,194 645,194 C 775,194 865,152 1005,146 C 1140,140 1275,176 1440,208"
+              stroke="#FFF7ED"
+              strokeWidth="1.2"
+              strokeOpacity="0.9"
+              fill="none"
+              strokeLinecap="round"
+            />
+
+            {/* 8. Second Companion Fine Orange Wave Filament (Double tsipika miolakolaka kanto) */}
+            <path
+              d="M 0,132 C 110,108 208,102 315,120 C 435,140 525,180 655,180 C 785,180 875,138 1015,132 C 1150,126 1285,162 1440,194"
+              stroke="url(#refWaveOrangeCrestGrad)"
+              strokeWidth="1.6"
+              strokeOpacity="0.8"
               fill="none"
               strokeLinecap="round"
             />
@@ -1011,6 +1094,23 @@ export const LoginView: React.FC = () => {
                 <path
                   d="M 44 0 C 54 4, 64 18, 72 42 C 80 62, 88 74, 100 78 L 100 0 Z"
                   fill="#0055FF"
+                />
+                {/* Layer 3: Stylish Orange Curved Line Accent matching the bottom wave (tsimpika orange style tsara) */}
+                <path
+                  d="M 38 0 C 48 4, 58 18, 66 42 C 74 62, 82 74, 100 81"
+                  stroke="#F97316"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  fill="none"
+                  opacity="0.9"
+                />
+                <path
+                  d="M 38 0 C 48 4, 58 18, 66 42 C 74 62, 82 74, 100 81"
+                  stroke="#FFEDD5"
+                  strokeWidth="0.8"
+                  strokeLinecap="round"
+                  fill="none"
+                  opacity="0.85"
                 />
               </svg>
             </div>
