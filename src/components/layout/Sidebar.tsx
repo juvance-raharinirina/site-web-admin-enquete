@@ -259,8 +259,8 @@ export const Sidebar: React.FC = () => {
                     : 'justify-between h-10 px-3'
                 } ${
                   active
-                    ? 'rounded-none border-l-[3.5px] border-[#102A45] dark:border-[#38BDF8] bg-[#102A45]/12 dark:bg-[#102A45]/40 font-bold'
-                    : 'rounded-none border-l-[3.5px] border-transparent text-stone-600 dark:text-stone-300 hover:border-[#102A45] dark:hover:border-[#38BDF8] hover:bg-[#102A45]/10 dark:hover:bg-[#102A45]/40 hover:text-[#102A45] dark:hover:text-white font-medium'
+                    ? 'rounded-none border-r-[3.5px] border-[#102A45] dark:border-[#38BDF8] bg-[#102A45]/12 dark:bg-[#102A45]/40 font-bold'
+                    : 'rounded-none border-r-[3.5px] border-transparent text-stone-600 dark:text-stone-300 hover:border-[#102A45] dark:hover:border-[#38BDF8] hover:bg-[#102A45]/10 dark:hover:bg-[#102A45]/40 hover:text-[#102A45] dark:hover:text-white font-medium'
                 }`}
                 aria-current={active ? 'page' : undefined}
               >

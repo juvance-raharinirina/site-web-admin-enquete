@@ -467,11 +467,20 @@ export interface NotificationItem {
   enqueteur_nom?: string;
   questionnaire_titre?: string;
   respondent_nom?: string;
+  region?: string;
   sync_status?: string;
   answers_count?: number;
 }
 
 export type AppNotification = NotificationItem;
+
+export interface ToastMeta {
+  enqueteur?: string;
+  respondent?: string;
+  questionnaire?: string;
+  region?: string;
+  answersCount?: number;
+}
 
 export interface ToastItem {
   id: string;
@@ -479,6 +488,10 @@ export interface ToastItem {
   title?: string;
   message: string;
   duration?: number;
+  badge?: string;
+  meta?: ToastMeta;
+  actionLabel?: string;
+  onAction?: () => void;
 }
 
 export interface AppSettings {

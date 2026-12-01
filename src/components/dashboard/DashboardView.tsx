@@ -17,6 +17,7 @@ import {
   Search,
   RefreshCw,
   Users,
+  UserCheck,
   CheckCheck,
   Clock,
   MapPin,
@@ -281,6 +282,18 @@ export const DashboardView: React.FC = () => {
   const avgPerSurvey = stats.totalQuestionnaires > 0
     ? (stats.totalEnquetes / stats.totalQuestionnaires).toFixed(1)
     : '0';
+
+  const enqueteursCount = useMemo(
+    () => (users || []).filter((u) => (u.role || '').toUpperCase() === 'ENQUETEUR').length,
+    [users]
+  );
+  const activeEnqueteursCount = useMemo(
+    () =>
+      (users || []).filter(
+        (u) => (u.role || '').toUpperCase() === 'ENQUETEUR' && (u.is_active || u.statut === 'ACTIF')
+      ).length,
+    [users]
+  );
 
   const surveysByQuestionnaire = useMemo(() => {
     const qMapById = new Map<string, { id: string; title: string; count: number }>();
@@ -631,8 +644,8 @@ export const DashboardView: React.FC = () => {
           </div>
         </div>
 
-        {/* Bottom Row: 4 Integrated KPI Stats with Divider Lines (Exact Reference Look) */}
-        <div className="relative z-10 pt-6 mt-6 border-t border-stone-900/10 dark:border-white/10 grid grid-cols-2 md:grid-cols-4 gap-4 divide-y sm:divide-y-0 sm:divide-x divide-stone-900/10 dark:divide-white/10">
+        {/* Bottom Row: 5 Integrated KPI Stats with Divider Lines (Exact Reference Look) */}
+        <div className="relative z-10 pt-6 mt-6 border-t border-stone-900/10 dark:border-white/10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 lg:divide-x divide-stone-900/10 dark:divide-white/10">
           {/* Stat 1: Questionnaires */}
           <div
             onClick={() => setActiveTab('questionnaires')}
@@ -660,7 +673,7 @@ export const DashboardView: React.FC = () => {
           {/* Stat 2: Enquêtes collectées */}
           <div
             onClick={() => setActiveTab('enquetes')}
-            className="flex items-center gap-3 cursor-pointer group pt-2 sm:pt-0 sm:pl-4"
+            className="flex items-center gap-3 cursor-pointer group pt-2 sm:pt-0 lg:pl-4"
             title="Voir les fiches d'enquêtes"
           >
             <div className="w-9 h-9 rounded-xl bg-black/5 dark:bg-white/10 flex items-center justify-center text-stone-800 dark:text-stone-200 shrink-0 group-hover:scale-105 transition-transform">
@@ -684,7 +697,7 @@ export const DashboardView: React.FC = () => {
           {/* Stat 3: Collectées aujourd'hui */}
           <div
             onClick={() => setActiveTab('enquetes')}
-            className="flex items-center gap-3 cursor-pointer group pt-2 sm:pt-0 sm:pl-4"
+            className="flex items-center gap-3 cursor-pointer group pt-2 sm:pt-0 lg:pl-4"
             title="Enquêtes collectées aujourd'hui"
           >
             <div className="w-9 h-9 rounded-xl bg-black/5 dark:bg-white/10 flex items-center justify-center text-stone-800 dark:text-stone-200 shrink-0 group-hover:scale-105 transition-transform">
@@ -708,7 +721,7 @@ export const DashboardView: React.FC = () => {
           {/* Stat 4: Synchronisation */}
           <div
             onClick={() => setActiveTab('synchronisation')}
-            className="flex items-center gap-3 cursor-pointer group pt-2 sm:pt-0 sm:pl-4"
+            className="flex items-center gap-3 cursor-pointer group pt-2 sm:pt-0 lg:pl-4"
             title="Statut de synchronisation"
           >
             <div className="w-9 h-9 rounded-xl bg-black/5 dark:bg-white/10 flex items-center justify-center text-stone-800 dark:text-stone-200 shrink-0 group-hover:scale-105 transition-transform">
@@ -725,6 +738,30 @@ export const DashboardView: React.FC = () => {
               </div>
               <p className="text-[11px] text-stone-600 dark:text-stone-400 font-normal leading-tight">
                 {stats.nonSynchronisees > 0 ? `${stats.nonSynchronisees} en attente` : '100% à jour'}
+              </p>
+            </div>
+          </div>
+
+          {/* Stat 5: Enquêteurs */}
+          <div
+            onClick={() => setActiveTab(isAdmin ? 'utilisateurs' : 'enquetes')}
+            className="flex items-center gap-3 cursor-pointer group pt-2 sm:pt-0 lg:pl-4"
+            title="Nombre d'enquêteurs"
+          >
+            <div className="w-9 h-9 rounded-xl bg-black/5 dark:bg-white/10 flex items-center justify-center text-stone-800 dark:text-stone-200 shrink-0 group-hover:scale-105 transition-transform">
+              <UserCheck className="w-4.5 h-4.5 text-stone-800 dark:text-stone-200" />
+            </div>
+            <div>
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-2xl font-black font-mono text-stone-900 dark:text-white tabular-nums tracking-tight">
+                  <AnimatedCounter value={enqueteursCount} />
+                </span>
+                <span className="text-[10px] font-mono uppercase tracking-wider text-stone-700 dark:text-stone-300 font-bold">
+                  {enqueteursCount > 1 ? 'ENQUÊTEURS' : 'ENQUÊTEUR'}
+                </span>
+              </div>
+              <p className="text-[11px] text-stone-600 dark:text-stone-400 font-normal leading-tight">
+                {activeEnqueteursCount} actif{activeEnqueteursCount > 1 ? 's' : ''} sur le terrain
               </p>
             </div>
           </div>
@@ -946,12 +983,12 @@ export const DashboardView: React.FC = () => {
                         </p>
                       </div>
 
-                      {/* Soft status pill badge matching reference */}
+                      {/* Clean status text without background or border */}
                       <span
-                        className={`text-[10.5px] font-bold px-2.5 py-0.5 rounded-full shrink-0 border ${
+                        className={`text-[11px] font-bold shrink-0 ${
                           isSynced
-                            ? 'bg-emerald-100/80 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border-emerald-300/60 dark:border-emerald-800'
-                            : 'bg-amber-100/80 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border-amber-300/60 dark:border-amber-800'
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : 'text-amber-700 dark:text-amber-400'
                         }`}
                       >
                         {isSynced ? 'Live' : 'Ready'}
