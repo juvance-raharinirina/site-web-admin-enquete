@@ -36,84 +36,20 @@ import surveyCircuitBg from '../../assets/images/survey_circuit_bg_1790273705319
 import orionSarlLogo from '../../assets/images/orion_sarl_logo.svg';
 import { WecollectLogo, WecollectSurveyEmblem } from '../common/WecollectLogo';
 
-// Professional Enter & Exit animated domain badge: mivoaka tsikelikely avy ao amin'ny icon dia miditra ao indray
+// Static official domain link (without animation)
 const AnimatedDomainBadge: React.FC = () => {
   return (
     <a
       href="https://www.orion-enquetes.mg"
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center group cursor-pointer select-none relative py-1 hover:opacity-95 w-[240px] sm:w-[255px] shrink-0 overflow-hidden"
+      className="inline-flex items-center gap-2 group cursor-pointer select-none py-1 hover:opacity-95 shrink-0"
       title="Accéder au portail officiel www.orion-enquetes.mg"
     >
-      {/* Icon Globe madio: tsy misy background na border */}
-      <div className="relative flex items-center justify-center text-[#38BDF8] shrink-0 z-20">
-        <motion.div
-          animate={{ rotate: 360 }}
-          transition={{ duration: 18, repeat: Infinity, ease: 'linear' }}
-          className="flex items-center justify-center"
-        >
-          <Globe className="w-4.5 h-4.5 text-[#38BDF8] drop-shadow-[0_0_8px_rgba(56,189,248,0.6)]" />
-        </motion.div>
-        {/* Pulsing online green beacon */}
-        <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399] animate-pulse" />
-      </div>
-
-      {/* Fitoerana misy ny soratra: Mivoaka tsikelikely avy ao amin'ny icon, dia miditra ao amin'ny icon indray */}
-      <motion.div
-        className="overflow-hidden flex items-center whitespace-nowrap z-10"
-        animate={{
-          width: [0, 0, 220, 220, 0, 0],
-          opacity: [0, 0, 1, 1, 0, 0],
-        }}
-        transition={{
-          duration: 5.6,
-          repeat: Infinity,
-          times: [0, 0.06, 0.34, 0.72, 0.92, 1],
-          ease: [0.25, 1, 0.5, 1],
-        }}
-      >
-        <motion.div
-          className="pl-2 flex items-center"
-          animate={{
-            x: [-28, -28, 0, 0, -28, -28],
-            filter: [
-              'blur(3px)',
-              'blur(3px)',
-              'blur(0px)',
-              'blur(0px)',
-              'blur(3px)',
-              'blur(3px)',
-            ],
-          }}
-          transition={{
-            duration: 5.6,
-            repeat: Infinity,
-            times: [0, 0.06, 0.34, 0.72, 0.92, 1],
-            ease: [0.25, 1, 0.5, 1],
-          }}
-        >
-          {/* Main Domain Text */}
-          <span className="relative text-xs sm:text-[13px] font-bold tracking-wider font-mono text-white group-hover:text-cyan-200 transition-colors drop-shadow-sm whitespace-nowrap">
-            www.orion-enquetes.mg
-          </span>
-        </motion.div>
-      </motion.div>
-
-      {/* Tsipika néon manaraka ny fivoahana sy fidirana avy ao amin'ny icon */}
-      <motion.div
-        className="absolute bottom-0 left-5 h-[1.5px] bg-linear-to-r from-[#38BDF8] via-cyan-300 to-transparent pointer-events-none"
-        animate={{
-          width: [0, 0, 210, 210, 0, 0],
-          opacity: [0, 0, 0.9, 0.9, 0, 0],
-        }}
-        transition={{
-          duration: 5.6,
-          repeat: Infinity,
-          times: [0, 0.06, 0.34, 0.72, 0.92, 1],
-          ease: [0.25, 1, 0.5, 1],
-        }}
-      />
+      <Globe className="w-4.5 h-4.5 text-[#38BDF8] shrink-0" />
+      <span className="text-xs sm:text-[13px] font-bold tracking-wider font-mono text-white group-hover:text-cyan-200 transition-colors drop-shadow-sm whitespace-nowrap">
+        www.orion-enquetes.mg
+      </span>
     </a>
   );
 };
@@ -989,7 +925,7 @@ export const LoginView: React.FC = () => {
             </div>
           </div>
 
-          {/* Left Footer: Motto & Animated Official Domain */}
+          {/* Left Footer: Motto & Official Domain */}
           <div className="mt-auto pt-5 sm:pt-7 flex flex-wrap items-center gap-3.5 sm:gap-4 text-white text-xs sm:text-[13px] tracking-wide shrink-0 drop-shadow-[0_2px_6px_rgba(0,12,36,0.6)] select-none">
             <span className="font-bold uppercase text-white tracking-wider">DES DÉCISIONS TERRAIN</span>
             <span className="text-sky-200/60 font-light mx-0.5">|</span>
@@ -998,75 +934,13 @@ export const LoginView: React.FC = () => {
               href="https://www.orion-enquetes.mg"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center group cursor-pointer select-none relative py-1 hover:opacity-95 shrink-0 overflow-hidden ml-1"
+              className="inline-flex items-center gap-2 group cursor-pointer select-none py-1 hover:opacity-95 shrink-0 ml-1"
               title="Accéder au portail officiel www.orion-enquetes.mg"
             >
-              {/* Rotating Globe Icon */}
-              <div className="relative flex items-center justify-center text-[#38BDF8] shrink-0 z-20">
-                <motion.div
-                  animate={{ rotate: 360 }}
-                  transition={{ duration: 16, repeat: Infinity, ease: 'linear' }}
-                  className="flex items-center justify-center"
-                >
-                  <Globe className="w-4 h-4 text-[#38BDF8] drop-shadow-[0_0_8px_rgba(56,189,248,0.7)]" />
-                </motion.div>
-                <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399] animate-pulse" />
-              </div>
-
-              {/* Enter & Exit Animated Domain Text */}
-              <motion.div
-                className="overflow-hidden flex items-center whitespace-nowrap z-10"
-                animate={{
-                  width: [0, 0, 220, 220, 0, 0],
-                  opacity: [0, 0, 1, 1, 0, 0],
-                }}
-                transition={{
-                  duration: 5.6,
-                  repeat: Infinity,
-                  times: [0, 0.06, 0.34, 0.72, 0.92, 1],
-                  ease: [0.25, 1, 0.5, 1],
-                }}
-              >
-                <motion.div
-                  className="pl-3 flex items-center"
-                  animate={{
-                    x: [-24, -24, 0, 0, -24, -24],
-                    filter: [
-                      'blur(3px)',
-                      'blur(3px)',
-                      'blur(0px)',
-                      'blur(0px)',
-                      'blur(3px)',
-                      'blur(3px)',
-                    ],
-                  }}
-                  transition={{
-                    duration: 5.6,
-                    repeat: Infinity,
-                    times: [0, 0.06, 0.34, 0.72, 0.92, 1],
-                    ease: [0.25, 1, 0.5, 1],
-                  }}
-                >
-                  <span className="relative text-xs sm:text-[13px] font-bold tracking-wider font-mono text-cyan-200 group-hover:text-white transition-colors drop-shadow-sm whitespace-nowrap">
-                    www.orion-enquetes.mg
-                  </span>
-                </motion.div>
-              </motion.div>
-
-              {/* Animated Glowing Underline */}
-              <motion.div
-                className="absolute bottom-0 left-6 h-[1.5px] bg-linear-to-r from-[#38BDF8] via-cyan-300 to-transparent pointer-events-none"
-                animate={{
-                  width: [0, 0, 205, 205, 0, 0],
-                  opacity: [0, 0, 0.9, 0.9, 0, 0],
-                }}
-                transition={{
-                  duration: 5.6,
-                  repeat: Infinity,
-                  times: [0, 0.06, 0.34, 0.72, 0.92, 1],
-                  ease: [0.25, 1, 0.5, 1],
-                }}
-              />
+              <Globe className="w-4 h-4 text-[#38BDF8] shrink-0" />
+              <span className="text-xs sm:text-[13px] font-bold tracking-wider font-mono text-cyan-200 group-hover:text-white transition-colors drop-shadow-sm whitespace-nowrap">
+                www.orion-enquetes.mg
+              </span>
             </a>
           </div>
         </div>
