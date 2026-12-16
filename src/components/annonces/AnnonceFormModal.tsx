@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   X,
@@ -38,7 +39,7 @@ export const AnnonceFormModal: React.FC<AnnonceFormModalProps> = ({
   onClose,
   onSave,
 }) => {
-  const { users, currentUser, sidebarCollapsed } = useApp();
+  const { users, currentUser } = useApp();
 
   const [titre, setTitre] = useState('');
   const [contenu, setContenu] = useState('');
@@ -103,7 +104,7 @@ export const AnnonceFormModal: React.FC<AnnonceFormModalProps> = ({
     }
   }, [users, isOpen, annonceToEdit, selectedUserIds.length]);
 
-  if (!isOpen) return null;
+  if (typeof document === 'undefined') return null;
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -196,27 +197,30 @@ export const AnnonceFormModal: React.FC<AnnonceFormModalProps> = ({
     return `${Math.round(bytes / 1024)} Ko`;
   };
 
-  return (
+  return createPortal(
     <AnimatePresence>
-      <div className={`fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto transition-all duration-300 ${sidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[260px]'}`}>
-        {/* Backdrop */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          onClick={onClose}
-          className="fixed inset-0 bg-stone-900/60 backdrop-blur-xs"
-        />
+      {isOpen && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4">
+          {/* Backdrop */}
+          <motion.div
+            key="annonce-modal-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={onClose}
+            className="fixed inset-0 bg-stone-900/60 backdrop-blur-xs"
+          />
 
-        {/* Modal Window */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.96, y: 12 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.96, y: 12 }}
-          className="relative w-full max-w-2xl overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xl dark:border-stone-800 dark:bg-stone-900 my-8 max-h-[90vh] flex flex-col"
-        >
-          {/* Header */}
-          <div className="flex items-center justify-between px-6 py-4 border-b border-stone-200 dark:border-stone-800 bg-stone-50/70 dark:bg-stone-950/40">
+          {/* Modal Window */}
+          <motion.div
+            key="annonce-modal-dialog"
+            initial={{ opacity: 0, scale: 0.96, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 12 }}
+            className="relative z-10 w-full max-w-2xl overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xl dark:border-stone-800 dark:bg-stone-900 max-h-[90dvh] flex flex-col"
+          >
+            {/* Header */}
+            <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-stone-200 dark:border-stone-800 bg-stone-50/70 dark:bg-stone-950/40">
             <div>
               <h2 className="text-base font-bold text-stone-900 dark:text-stone-100">
                 {annonceToEdit ? 'Modifier l’annonce' : 'Nouvelle annonce & communication'}
@@ -537,7 +541,7 @@ export const AnnonceFormModal: React.FC<AnnonceFormModalProps> = ({
           </div>
 
           {/* Footer Actions */}
-          <div className="flex items-center justify-between px-6 py-4 border-t border-stone-200 bg-stone-50/70 dark:border-stone-800 dark:bg-stone-950/60">
+          <div className="shrink-0 flex items-center justify-between px-6 py-4 border-t border-stone-200 bg-stone-50/70 dark:border-stone-800 dark:bg-stone-950/60">
             <button
               type="button"
               onClick={onClose}
@@ -578,8 +582,10 @@ export const AnnonceFormModal: React.FC<AnnonceFormModalProps> = ({
               </button>
             </div>
           </div>
-        </motion.div>
-      </div>
-    </AnimatePresence>
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>,
+    document.body
   );
 };

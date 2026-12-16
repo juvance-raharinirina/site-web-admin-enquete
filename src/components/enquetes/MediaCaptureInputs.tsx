@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Camera,
   Image as ImageIcon,
@@ -246,39 +247,43 @@ export const PhotoCaptureField: React.FC<PhotoCaptureFieldProps> = ({
       )}
 
       {/* Fullscreen Photo Preview Modal */}
-      {isPreviewOpen && value && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs animate-in fade-in"
-          onClick={() => setIsPreviewOpen(false)}
-        >
+      {isPreviewOpen &&
+        value &&
+        typeof document !== 'undefined' &&
+        createPortal(
           <div
-            className="relative max-w-2xl w-full bg-slate-900 rounded-2xl overflow-hidden shadow-2xl p-2 border border-slate-800"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-[120] flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-xs animate-in fade-in"
+            onClick={() => setIsPreviewOpen(false)}
           >
-            <div className="flex items-center justify-between p-3 text-white border-b border-slate-800">
-              <span className="text-xs font-bold flex items-center gap-2">
-                <Camera className="w-4 h-4 text-[#14B8A6]" />
-                <span>{label}</span>
-              </span>
-              <button
-                type="button"
-                onClick={() => setIsPreviewOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
-              >
-                <X className="w-5 h-5" />
-              </button>
+            <div
+              className="relative max-w-2xl w-full max-h-[90dvh] bg-slate-900 rounded-2xl overflow-hidden shadow-2xl p-2 border border-slate-800 flex flex-col"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="shrink-0 flex items-center justify-between p-3 text-white border-b border-slate-800">
+                <span className="text-xs font-bold flex items-center gap-2">
+                  <Camera className="w-4 h-4 text-[#14B8A6]" />
+                  <span>{label}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsPreviewOpen(false)}
+                  className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <div className="p-2 flex items-center justify-center bg-black/50 flex-1 min-h-0 overflow-hidden">
+                <img
+                  src={value}
+                  alt={label}
+                  className="max-h-[75dvh] w-auto object-contain rounded-lg"
+                  referrerPolicy="no-referrer"
+                />
+              </div>
             </div>
-            <div className="p-2 flex items-center justify-center bg-black/50">
-              <img
-                src={value}
-                alt={label}
-                className="max-h-[70vh] w-auto object-contain rounded-lg"
-                referrerPolicy="no-referrer"
-              />
-            </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

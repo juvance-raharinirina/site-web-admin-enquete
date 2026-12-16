@@ -1,4 +1,5 @@
 import React, { useState, useRef, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Image as ImageIcon,
   ZoomIn,
@@ -276,15 +277,17 @@ export const SupabasePhotoViewer: React.FC<SupabasePhotoViewerProps> = ({
       </div>
 
       {/* Fullscreen Lightbox Modal */}
-      {isLightboxOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/92 p-4 backdrop-blur-sm animate-in fade-in duration-200"
-          onClick={() => setIsLightboxOpen(false)}
-        >
+      {isLightboxOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
           <div
-            className="relative max-w-5xl w-full max-h-[92vh] flex flex-col items-center bg-stone-900 rounded-2xl border border-stone-800 p-3 sm:p-4 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-[120] flex items-center justify-center bg-stone-950/92 p-3 sm:p-4 backdrop-blur-sm animate-in fade-in duration-200"
+            onClick={() => setIsLightboxOpen(false)}
           >
+            <div
+              className="relative max-w-5xl w-full max-h-[92dvh] flex flex-col items-center bg-stone-900 rounded-2xl border border-stone-800 p-3 sm:p-4 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
             {/* Top Toolbar */}
             <div className="w-full flex items-center justify-between pb-3 text-white border-b border-stone-800">
               <div className="flex items-center gap-2">
@@ -363,7 +366,8 @@ export const SupabasePhotoViewer: React.FC<SupabasePhotoViewerProps> = ({
               <span>Enquête #{idEnquete || 'Terrain'}</span>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

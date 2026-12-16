@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Search,
@@ -1541,89 +1542,93 @@ export const EnquetesView: React.FC = () => {
       />
 
       {/* Quick Photo Lightbox Preview Modal */}
-      <AnimatePresence>
-        {previewModalPhoto && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/80 backdrop-blur-xs select-none"
-            onClick={() => setPreviewModalPhoto(null)}
-          >
-            <motion.div
-              initial={{ scale: 0.92, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.92, opacity: 0 }}
-              transition={{ duration: 0.2, ease: 'easeOut' }}
-              className="bg-white dark:bg-[#1E293B] rounded-2xl overflow-hidden shadow-2xl max-w-lg w-full border border-stone-200 dark:border-stone-700 flex flex-col"
-              onClick={(e) => e.stopPropagation()}
-            >
-              {/* Header */}
-              <div className="flex items-center justify-between px-4 py-3 border-b border-stone-100 dark:border-stone-800">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-[#1F4E79]/10 text-[#1F4E79] flex items-center justify-center shrink-0">
-                    <ImageIcon className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <p className="text-xs font-bold text-stone-900 dark:text-stone-100 font-mono leading-tight">
-                      {previewModalPhoto.codeUnique}
-                    </p>
-                    <p className="text-[11px] text-stone-500 font-serif leading-tight mt-0.5">
-                      {previewModalPhoto.nom}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setPreviewModalPhoto(null)}
-                  className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer"
-                  title="Fermer"
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {previewModalPhoto && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="fixed inset-0 z-[120] flex items-center justify-center p-3 sm:p-4 bg-stone-950/80 backdrop-blur-xs select-none"
+                onClick={() => setPreviewModalPhoto(null)}
+              >
+                <motion.div
+                  initial={{ scale: 0.92, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.92, opacity: 0 }}
+                  transition={{ duration: 0.2, ease: 'easeOut' }}
+                  className="bg-white dark:bg-[#1E293B] rounded-2xl overflow-hidden shadow-2xl max-w-lg w-full max-h-[90dvh] border border-stone-200 dark:border-stone-700 flex flex-col"
+                  onClick={(e) => e.stopPropagation()}
                 >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
+                  {/* Header */}
+                  <div className="shrink-0 flex items-center justify-between px-4 py-3 border-b border-stone-100 dark:border-stone-800">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-8 h-8 rounded-lg bg-[#1F4E79]/10 text-[#1F4E79] flex items-center justify-center shrink-0">
+                        <ImageIcon className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <p className="text-xs font-bold text-stone-900 dark:text-stone-100 font-mono leading-tight">
+                          {previewModalPhoto.codeUnique}
+                        </p>
+                        <p className="text-[11px] text-stone-500 font-serif leading-tight mt-0.5">
+                          {previewModalPhoto.nom}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewModalPhoto(null)}
+                      className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer"
+                      title="Fermer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
 
-              {/* Image Display */}
-              <div className="relative bg-stone-950 flex items-center justify-center max-h-[60vh] overflow-hidden p-2">
-                <img
-                  src={previewModalPhoto.url}
-                  alt={previewModalPhoto.codeUnique}
-                  className="w-full h-auto max-h-[58vh] object-contain rounded-lg shadow-inner"
-                />
-              </div>
+                  {/* Image Display */}
+                  <div className="relative bg-stone-950 flex items-center justify-center flex-1 min-h-0 max-h-[65dvh] overflow-hidden p-2">
+                    <img
+                      src={previewModalPhoto.url}
+                      alt={previewModalPhoto.codeUnique}
+                      className="w-full h-auto max-h-[60dvh] object-contain rounded-lg shadow-inner"
+                    />
+                  </div>
 
-              {/* Footer actions */}
-              <div className="flex items-center justify-between px-4 py-3 bg-stone-50 dark:bg-stone-900 border-t border-stone-100 dark:border-stone-800 text-xs">
-                <a
-                  href={previewModalPhoto.url}
-                  download={`photo_${previewModalPhoto.codeUnique}.jpg`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-white dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 font-medium transition-colors cursor-pointer"
-                >
-                  <Download className="w-3.5 h-3.5 text-stone-500" />
-                  <span>Télécharger</span>
-                </a>
+                  {/* Footer actions */}
+                  <div className="shrink-0 flex items-center justify-between px-4 py-3 bg-stone-50 dark:bg-stone-900 border-t border-stone-100 dark:border-stone-800 text-xs">
+                    <a
+                      href={previewModalPhoto.url}
+                      download={`photo_${previewModalPhoto.codeUnique}.jpg`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-white dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 font-medium transition-colors cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5 text-stone-500" />
+                      <span>Télécharger</span>
+                    </a>
 
-                {previewModalPhoto.enquete && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const enq = previewModalPhoto.enquete;
-                      setPreviewModalPhoto(null);
-                      if (enq) viewEnqueteDetail(enq);
-                    }}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#1F4E79] text-white hover:bg-[#163756] font-semibold transition-colors cursor-pointer shadow-xs active:scale-95"
-                  >
-                    <Eye className="w-3.5 h-3.5" />
-                    <span>Voir détails complets</span>
-                  </button>
-                )}
-              </div>
-            </motion.div>
-          </motion.div>
+                    {previewModalPhoto.enquete && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const enq = previewModalPhoto.enquete;
+                          setPreviewModalPhoto(null);
+                          if (enq) viewEnqueteDetail(enq);
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#1F4E79] text-white hover:bg-[#163756] font-semibold transition-colors cursor-pointer shadow-xs active:scale-95"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>Voir détails complets</span>
+                      </button>
+                    )}
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body
         )}
-      </AnimatePresence>
     </div>
   );
 };

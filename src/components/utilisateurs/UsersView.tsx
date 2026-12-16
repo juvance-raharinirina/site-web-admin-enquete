@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Users,
@@ -820,50 +821,52 @@ export const UsersView: React.FC = () => {
       </div>
 
       {/* User Modal (Ajouter / Modifier un utilisateur) */}
-      <AnimatePresence>
-        {isModalOpen && (
-          <motion.div
-            key="user-modal-overlay"
-            variants={modalOverlayVariants}
-            initial="hidden"
-            animate="visible"
-            exit="exit"
-            onClick={() => setIsModalOpen(false)}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-xs overflow-y-auto transition-all duration-300"
-          >
-            <motion.div
-              key="user-modal-card"
-              variants={modalDialogVariants}
-              initial="hidden"
-              animate="visible"
-              exit="exit"
-              onClick={(e) => e.stopPropagation()}
-              className="bg-white rounded-2xl shadow-2xl border border-stone-300 w-full max-w-md overflow-hidden my-8"
-            >
-              <div className="p-5 border-b border-stone-200 flex items-center justify-between bg-stone-50/80">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-[#EAF2F8] text-[#1F4E79] flex items-center justify-center font-bold">
-                    <UserPlus className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h3 className="font-serif font-bold text-stone-900 text-base leading-tight">
-                      {userToEdit ? 'Modifier l’utilisateur' : 'Ajouter un utilisateur'}
-                    </h3>
-                    <p className="text-[11px] text-stone-500 font-serif">
-                      {userToEdit ? 'Mise à jour des identifiants et affectation' : 'Création d’un nouvel accès système'}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="p-1.5 text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-lg transition-colors cursor-pointer"
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {isModalOpen && (
+              <motion.div
+                key="user-modal-overlay"
+                variants={modalOverlayVariants}
+                initial="hidden"
+                animate="visible"
+                exit="exit"
+                onClick={() => setIsModalOpen(false)}
+                className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-stone-900/60 backdrop-blur-xs"
+              >
+                <motion.div
+                  key="user-modal-card"
+                  variants={modalDialogVariants}
+                  initial="hidden"
+                  animate="visible"
+                  exit="exit"
+                  onClick={(e) => e.stopPropagation()}
+                  className="bg-white rounded-2xl shadow-2xl border border-stone-300 w-full max-w-md max-h-[90dvh] overflow-hidden flex flex-col"
                 >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
+                  <div className="shrink-0 p-5 border-b border-stone-200 flex items-center justify-between bg-stone-50/80">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-8 h-8 rounded-lg bg-[#EAF2F8] text-[#1F4E79] flex items-center justify-center font-bold">
+                        <UserPlus className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <h3 className="font-serif font-bold text-stone-900 text-base leading-tight">
+                          {userToEdit ? 'Modifier l’utilisateur' : 'Ajouter un utilisateur'}
+                        </h3>
+                        <p className="text-[11px] text-stone-500 font-serif">
+                          {userToEdit ? 'Mise à jour des identifiants et affectation' : 'Création d’un nouvel accès système'}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setIsModalOpen(false)}
+                      className="p-1.5 text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-lg transition-colors cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
 
-              <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs">
+                  <form onSubmit={handleSubmit} className="overflow-y-auto flex-1 p-6 space-y-4 text-xs">
                 {error && (
                   <motion.div
                     initial={{ opacity: 0, y: -6 }}
@@ -1111,11 +1114,13 @@ export const UsersView: React.FC = () => {
                     )}
                   </button>
                 </div>
-              </form>
-            </motion.div>
-          </motion.div>
+                  </form>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body
         )}
-      </AnimatePresence>
 
       {/* Confirmation Modal for User Deletion */}
       <AnimatePresence>
@@ -1598,85 +1603,89 @@ export const UsersView: React.FC = () => {
       </AnimatePresence>
 
       {/* Fullscreen Photo Lightbox Modal */}
-      <AnimatePresence>
-        {fullscreenPhoto && (
-          <div className="fixed inset-0 z-100 flex items-center justify-center overflow-hidden p-4 sm:p-6 transition-all duration-300">
-            {/* Dark backdrop with blur */}
-            <motion.div
-              key="fullscreen-photo-backdrop"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              onClick={() => setFullscreenPhoto(null)}
-              className="absolute inset-0 bg-stone-950/90 backdrop-blur-md cursor-zoom-out"
-            />
-
-            {/* Lightbox content card */}
-            <motion.div
-              key="fullscreen-photo-card"
-              initial={{ opacity: 0, scale: 0.9, y: 15 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: 15 }}
-              transition={{ type: 'spring', damping: 26, stiffness: 320 }}
-              className="relative z-10 max-w-3xl max-h-[92vh] w-full flex flex-col items-center pointer-events-auto"
-              onClick={(e) => e.stopPropagation()}
-            >
-              {/* Top toolbar */}
-              <div className="w-full flex items-center justify-between gap-4 mb-3 text-white px-2">
-                <div className="min-w-0">
-                  <h3 className="font-serif font-bold text-base sm:text-lg text-white truncate drop-shadow-xs">
-                    {fullscreenPhoto.title}
-                  </h3>
-                  {fullscreenPhoto.subtitle && (
-                    <p className="text-xs text-stone-300 font-serif truncate">
-                      {fullscreenPhoto.subtitle}
-                    </p>
-                  )}
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <a
-                    href={fullscreenPhoto.url}
-                    download={`${fullscreenPhoto.title.toLowerCase().replace(/\s+/g, '_')}_photo.jpg`}
-                    className="p-2 text-stone-300 hover:text-white hover:bg-white/15 rounded-xl transition-colors cursor-pointer"
-                    title="Télécharger la photo"
-                    aria-label="Télécharger la photo"
-                  >
-                    <Download className="w-5 h-5" />
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => setFullscreenPhoto(null)}
-                    className="p-2 text-stone-300 hover:text-white hover:bg-white/15 rounded-xl transition-colors cursor-pointer"
-                    title="Fermer (Échap)"
-                    aria-label="Fermer le plein écran"
-                  >
-                    <X className="w-6 h-6" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Centered high-resolution image */}
-              <div className="relative rounded-2xl overflow-hidden shadow-2xl border border-white/15 bg-stone-900/60 flex items-center justify-center max-h-[75vh] max-w-full">
-                <img
-                  src={fullscreenPhoto.url}
-                  alt={fullscreenPhoto.title}
-                  className="max-h-[75vh] max-w-full w-auto h-auto object-contain rounded-2xl select-none"
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {fullscreenPhoto && (
+              <div className="fixed inset-0 z-[120] flex items-center justify-center overflow-hidden p-3 sm:p-6">
+                {/* Dark backdrop with blur */}
+                <motion.div
+                  key="fullscreen-photo-backdrop"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.2 }}
+                  onClick={() => setFullscreenPhoto(null)}
+                  className="fixed inset-0 bg-stone-950/90 backdrop-blur-md cursor-zoom-out"
                 />
-              </div>
 
-              {/* Bottom hint */}
-              <div className="mt-3 flex items-center gap-2 text-stone-400 text-[11px] font-serif">
-                <span>Appuyez sur</span>
-                <kbd className="px-1.5 py-0.5 bg-white/10 rounded text-[10px] font-mono text-stone-300 border border-white/10">
-                  Échap
-                </kbd>
-                <span>ou cliquez à l'extérieur pour fermer</span>
+                {/* Lightbox content card */}
+                <motion.div
+                  key="fullscreen-photo-card"
+                  initial={{ opacity: 0, scale: 0.9, y: 15 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.9, y: 15 }}
+                  transition={{ type: 'spring', damping: 26, stiffness: 320 }}
+                  className="relative z-10 max-w-3xl max-h-[92dvh] w-full flex flex-col items-center pointer-events-auto"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {/* Top toolbar */}
+                  <div className="w-full flex items-center justify-between gap-4 mb-3 text-white px-2">
+                    <div className="min-w-0">
+                      <h3 className="font-serif font-bold text-base sm:text-lg text-white truncate drop-shadow-xs">
+                        {fullscreenPhoto.title}
+                      </h3>
+                      {fullscreenPhoto.subtitle && (
+                        <p className="text-xs text-stone-300 font-serif truncate">
+                          {fullscreenPhoto.subtitle}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <a
+                        href={fullscreenPhoto.url}
+                        download={`${fullscreenPhoto.title.toLowerCase().replace(/\s+/g, '_')}_photo.jpg`}
+                        className="p-2 text-stone-300 hover:text-white hover:bg-white/15 rounded-xl transition-colors cursor-pointer"
+                        title="Télécharger la photo"
+                        aria-label="Télécharger la photo"
+                      >
+                        <Download className="w-5 h-5" />
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => setFullscreenPhoto(null)}
+                        className="p-2 text-stone-300 hover:text-white hover:bg-white/15 rounded-xl transition-colors cursor-pointer"
+                        title="Fermer (Échap)"
+                        aria-label="Fermer le plein écran"
+                      >
+                        <X className="w-6 h-6" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Centered high-resolution image */}
+                  <div className="relative rounded-2xl overflow-hidden shadow-2xl border border-white/15 bg-stone-900/60 flex items-center justify-center max-h-[75dvh] max-w-full">
+                    <img
+                      src={fullscreenPhoto.url}
+                      alt={fullscreenPhoto.title}
+                      className="max-h-[75dvh] max-w-full w-auto h-auto object-contain rounded-2xl select-none"
+                    />
+                  </div>
+
+                  {/* Bottom hint */}
+                  <div className="mt-3 flex items-center gap-2 text-stone-400 text-[11px] font-serif">
+                    <span>Appuyez sur</span>
+                    <kbd className="px-1.5 py-0.5 bg-white/10 rounded text-[10px] font-mono text-stone-300 border border-white/10">
+                      Échap
+                    </kbd>
+                    <span>ou cliquez à l'extérieur pour fermer</span>
+                  </div>
+                </motion.div>
               </div>
-            </motion.div>
-          </div>
+            )}
+          </AnimatePresence>,
+          document.body
         )}
-      </AnimatePresence>
 
       {/* Official ID Badge Modal / Slide-in Drawer from Right */}
       <AnimatePresence>

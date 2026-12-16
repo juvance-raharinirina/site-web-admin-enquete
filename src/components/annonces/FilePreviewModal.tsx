@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   X,
@@ -14,7 +15,6 @@ import {
   Maximize2,
   Table,
 } from 'lucide-react';
-import { useApp } from '../../context/AppContext';
 
 export interface PreviewFileItem {
   id_fichier?: string;
@@ -33,7 +33,6 @@ interface FilePreviewModalProps {
 }
 
 export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({ fichier, isOpen, onClose }) => {
-  const { sidebarCollapsed } = useApp();
   const [zoomLevel, setZoomLevel] = useState<number>(1);
   const [csvContent, setCsvContent] = useState<string[][] | null>(null);
   const [textContent, setTextContent] = useState<string | null>(null);
@@ -107,7 +106,7 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({ fichier, isO
     }
   }, [fichier, isOpen, isCsv, isText, fileSource]);
 
-  if (!isOpen || !fichier) return null;
+  if (typeof document === 'undefined') return null;
 
   const formatFileSize = (bytes?: number): string => {
     if (!bytes) return '';
@@ -141,25 +140,30 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({ fichier, isO
     window.open(fileSource, '_blank');
   };
 
-  return (
-    <AnimatePresence>
-      <div className={`fixed inset-0 z-60 flex items-center justify-center p-3 sm:p-4 overflow-y-auto transition-all duration-300 ${sidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[260px]'}`}>
-        {/* Backdrop */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          onClick={onClose}
-          className="fixed inset-0 bg-stone-950/92 backdrop-blur-sm"
-        />
+  const safeNomFichier = fichier?.nom_fichier || '';
 
-        {/* Modal Window */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.96, y: 16 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.96, y: 16 }}
-          className="relative w-full max-w-5xl overflow-hidden rounded-2xl border border-stone-800 bg-stone-900 shadow-2xl my-auto max-h-[94vh] flex flex-col text-stone-100"
-        >
+  return createPortal(
+    <AnimatePresence>
+      {isOpen && fichier && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center p-3 sm:p-4">
+          {/* Backdrop */}
+          <motion.div
+            key="file-preview-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={onClose}
+            className="fixed inset-0 bg-stone-950/92 backdrop-blur-sm"
+          />
+
+          {/* Modal Window */}
+          <motion.div
+            key="file-preview-dialog"
+            initial={{ opacity: 0, scale: 0.96, y: 16 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 16 }}
+            className="relative z-10 w-full max-w-5xl overflow-hidden rounded-2xl border border-stone-800 bg-stone-900 shadow-2xl max-h-[92dvh] flex flex-col text-stone-100"
+          >
           {/* Header */}
           <div className="flex items-center justify-between border-b border-stone-800 px-5 py-3.5 bg-stone-950/90 shrink-0">
             <div className="flex items-center gap-3 min-w-0">
@@ -390,8 +394,10 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({ fichier, isO
               </div>
             )}
           </div>
-        </motion.div>
-      </div>
-    </AnimatePresence>
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>,
+    document.body
   );
 };

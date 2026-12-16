@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X,
   MapPin,
@@ -1259,50 +1260,53 @@ export const EnqueteDetailModal: React.FC = () => {
           </motion.div>
 
           {/* Photo Lightbox Modal */}
-          {previewPhotoUrl && (
-            <div
-              className="fixed inset-0 z-60 bg-stone-950/85 backdrop-blur-sm flex items-center justify-center p-4 cursor-pointer"
-              onClick={() => setPreviewPhotoUrl(null)}
-            >
+          {previewPhotoUrl &&
+            typeof document !== 'undefined' &&
+            createPortal(
               <div
-                className="relative max-w-3xl w-full bg-white rounded-2xl overflow-hidden shadow-2xl p-2 cursor-default"
-                onClick={(e) => e.stopPropagation()}
+                className="fixed inset-0 z-[120] bg-stone-950/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 cursor-pointer"
+                onClick={() => setPreviewPhotoUrl(null)}
               >
-                <div className="flex items-center justify-between p-3 border-b border-stone-200">
-                  <span className="font-serif font-bold text-stone-900 text-sm">
-                    Cliché terrain • {selectedEnquete.nom} {selectedEnquete.prenom}
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <a
-                      href={previewPhotoUrl}
-                      download={`photo_enquete_${selectedEnquete.code_unique || 'cliche'}.jpg`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="p-1.5 text-stone-600 hover:text-stone-900 hover:bg-stone-100 rounded-lg cursor-pointer transition-colors"
-                      title="Télécharger l'image originale"
-                    >
-                      <Download className="w-4 h-4" />
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => setPreviewPhotoUrl(null)}
-                      className="p-1 text-stone-500 hover:text-stone-900 hover:bg-stone-100 rounded-lg cursor-pointer transition-colors"
-                    >
-                      <X className="w-5 h-5" />
-                    </button>
+                <div
+                  className="relative max-w-3xl w-full max-h-[90dvh] bg-white rounded-2xl overflow-hidden shadow-2xl p-2 cursor-default flex flex-col"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="shrink-0 flex items-center justify-between p-3 border-b border-stone-200">
+                    <span className="font-serif font-bold text-stone-900 text-sm">
+                      Cliché terrain • {selectedEnquete.nom} {selectedEnquete.prenom}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <a
+                        href={previewPhotoUrl}
+                        download={`photo_enquete_${selectedEnquete.code_unique || 'cliche'}.jpg`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="p-1.5 text-stone-600 hover:text-stone-900 hover:bg-stone-100 rounded-lg cursor-pointer transition-colors"
+                        title="Télécharger l'image originale"
+                      >
+                        <Download className="w-4 h-4" />
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => setPreviewPhotoUrl(null)}
+                        className="p-1 text-stone-500 hover:text-stone-900 hover:bg-stone-100 rounded-lg cursor-pointer transition-colors"
+                      >
+                        <X className="w-5 h-5" />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="p-2 bg-stone-100 flex items-center justify-center flex-1 min-h-0 max-h-[75dvh] overflow-hidden">
+                    <img
+                      src={previewPhotoUrl}
+                      alt="Aperçu agrandi"
+                      className="max-h-[70dvh] object-contain rounded-lg"
+                      referrerPolicy="no-referrer"
+                    />
                   </div>
                 </div>
-                <div className="p-2 bg-stone-100 flex items-center justify-center max-h-[75vh] overflow-hidden">
-                  <img
-                    src={previewPhotoUrl}
-                    alt="Aperçu agrandi"
-                    className="max-h-[70vh] object-contain rounded-lg"
-                    referrerPolicy="no-referrer"
-                  />
-                </div>
-              </div>
-            </div>
-          )}
+              </div>,
+              document.body
+            )}
 
           {/* GPS Interactive Map Modal with Point Mena */}
           <GpsMapModal

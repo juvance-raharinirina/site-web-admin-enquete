@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X, ClipboardCheck, Plus, Sparkles, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Questionnaire, QuestionnaireStatus } from '../../types';
@@ -74,10 +75,12 @@ export const NewQuestionnaireModal: React.FC<NewQuestionnaireModalProps> = ({
     }
   };
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4">
           {/* Backdrop with fade animation */}
           <motion.div
             key="new-questionnaire-backdrop"
@@ -101,10 +104,10 @@ export const NewQuestionnaireModal: React.FC<NewQuestionnaireModalProps> = ({
               stiffness: 300,
               mass: 0.8,
             }}
-            className="relative bg-white rounded-2xl shadow-2xl border border-stone-200 w-full max-w-lg overflow-hidden flex flex-col z-10 my-8"
+            className="relative bg-white rounded-2xl shadow-2xl border border-stone-200 w-full max-w-lg max-h-[90dvh] overflow-hidden flex flex-col z-10"
           >
             {/* Header */}
-            <div className="p-5 border-b border-stone-200 flex items-center justify-between bg-stone-50/80">
+            <div className="shrink-0 p-5 border-b border-stone-200 flex items-center justify-between bg-stone-50/80">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-lg bg-stone-100 text-stone-800 flex items-center justify-center border border-stone-200/80 shadow-2xs">
                   <ClipboardCheck className="w-4 h-4 text-[#1F4E79]" />
@@ -128,7 +131,7 @@ export const NewQuestionnaireModal: React.FC<NewQuestionnaireModalProps> = ({
             </div>
 
             {/* Form Body */}
-            <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs">
+            <form onSubmit={handleSubmit} className="overflow-y-auto flex-1 p-6 space-y-4 text-xs">
               {error && (
                 <motion.div
                   initial={{ opacity: 0, y: -6 }}
@@ -254,6 +257,7 @@ export const NewQuestionnaireModal: React.FC<NewQuestionnaireModalProps> = ({
           </motion.div>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 };
